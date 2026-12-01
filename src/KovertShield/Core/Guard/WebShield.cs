@@ -8,7 +8,7 @@ namespace KovertShield.Core.Guard;
 /// <summary>
 /// Web Shield: blocks known malware-distribution and phishing domains for every browser and app
 /// by adding a clearly marked section to the Windows hosts file. The list comes from Kovert Intel
-/// (abuse.ch URLhaus + ThreatFox, refreshed daily). Turning it off removes only our section.
+/// (abuse.ch URLhaus + ThreatFox and phishing domains via curbengh/malware-filter, refreshed daily). Turning it off removes only our section.
 /// </summary>
 public static class WebShield
 {
@@ -153,7 +153,7 @@ public static class WebShield
             var lines = WithoutSection(current);
             lines.Add("");
             lines.Add(BeginMarker);
-            lines.Add($"# {domains.Count:N0} domains · updated {DateTime.Now:yyyy-MM-dd HH:mm} · source: abuse.ch URLhaus/ThreatFox via Kovert Intel");
+            lines.Add($"# {domains.Count:N0} domains · updated {DateTime.Now:yyyy-MM-dd HH:mm} · source: abuse.ch URLhaus/ThreatFox + phishing lists via Kovert Intel");
             lines.AddRange(domains.Select(d => "0.0.0.0 " + d));
             lines.Add(EndMarker);
             await WriteHostsAsync(lines);

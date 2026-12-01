@@ -45,7 +45,8 @@ Runs alongside Microsoft Defender, in the window or quietly in the notification 
   user-writable folders get a full file check.
 - **Startup changes** — alerts the moment something adds itself to Run keys or the Startup folder, with one-click undo.
 - **Web Shield** — blocks known malware-distribution and C2 domains for every browser and app via a clearly marked,
-  removable hosts-file section, refreshed daily from abuse.ch URLhaus + ThreatFox through Kovert Intel.
+  removable hosts-file section, refreshed daily through Kovert Intel from abuse.ch URLhaus + ThreatFox and the
+  phishing list, via [curbengh/malware-filter](https://github.com/curbengh/malware-filter) (CC0/MIT).
 
 ### Protection
 Live switches for Defender's real-time shields — including **Network Protection (blocks malicious and

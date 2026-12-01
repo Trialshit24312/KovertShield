@@ -134,29 +134,41 @@ def update_web_blocklist(new_domains):
             seen[d] = today
     ordered = sorted(seen.items(), key=lambda kv: (kv[1], kv[0]), reverse=True)[:MAX_WEB_DOMAINS]
     with open(path, "w") as f:
-        f.write("# Kovert Shield Web Shield block list — malware distribution and C2 domains (abuse.ch URLhaus + ThreatFox, CC0).\n")
+        f.write("# Kovert Shield Web Shield block list — malware, C2 and phishing domains (abuse.ch URLhaus/ThreatFox via curbengh malware-filter, CC0/MIT).\n")
         for d, date in sorted(ordered):
             f.write(f"{d}  # last-seen {date}\n")
     print(f"Web block list: {len(ordered)} domains ({len(set(new_domains))} seen this run)")
 
 
-def fetch_urlhaus(key):
-    """URLhaus host list of currently active malware-distribution hosts."""
+MALWARE_FILTER = {
+    # curbengh/malware-filter (CC0/MIT): URLhaus domains, and phishing domains, already in hosts format
+    "urlhaus": ["https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts.txt",
+                "https://curbengh.github.io/malware-filter/urlhaus-filter-hosts.txt",
+                "https://malware-filter.pages.dev/urlhaus-filter-hosts.txt"],
+    "phishing": ["https://malware-filter.gitlab.io/malware-filter/phishing-filter-hosts.txt",
+                 "https://curbengh.github.io/malware-filter/phishing-filter-hosts.txt",
+                 "https://malware-filter.pages.dev/phishing-filter-hosts.txt"],
+}
+
+
+def fetch_web_lists():
+    """Malicious and phishing domain lists (no key needed)."""
     domains = []
-    headers = {"User-Agent": "KovertIntel"}
-    if key:
-        headers["Auth-Key"] = key
-    try:
-        req = urllib.request.Request("https://urlhaus.abuse.ch/downloads/hostfile/", headers=headers)
-        with urllib.request.urlopen(req, timeout=90) as resp:
-            for line in resp.read().decode("utf-8", "replace").splitlines():
-                line = line.split("#")[0].strip()
-                parts = line.split()
-                if len(parts) >= 2:
-                    domains.append(parts[1])
-        print(f"URLhaus: {len(domains)} hosts")
-    except Exception as e:
-        print("URLhaus fetch failed:", e)
+    for name, mirrors in MALWARE_FILTER.items():
+        for url in mirrors:
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "KovertIntel"})
+                with urllib.request.urlopen(req, timeout=90) as resp:
+                    got = []
+                    for line in resp.read().decode("utf-8", "replace").splitlines():
+                        parts = line.split("#")[0].split()
+                        if len(parts) >= 2:
+                            got.append(parts[1])
+                print(f"{name}: {len(got)} domains from {url}")
+                domains.extend(got)
+                break
+            except Exception as e:
+                print(f"{name} fetch failed from {url}: {e}")
     return domains
 
 
@@ -379,7 +391,7 @@ if __name__ == "__main__":
             fetch_abusech(key)
         else:
             print("ABUSECH_AUTH_KEY not set — skipping hash feeds (add it as a repo secret).")
-        WEB_SEEN.extend(fetch_urlhaus(key))
+        WEB_SEEN.extend(fetch_web_lists())
         if WEB_SEEN:
             update_web_blocklist(WEB_SEEN)
     build()

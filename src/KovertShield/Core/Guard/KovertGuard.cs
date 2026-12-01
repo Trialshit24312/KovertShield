@@ -320,7 +320,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         // Event-driven trace (needs admin) first, polling fallback otherwise.
         try
         {
-            var w = new ManagementEventWatcher(new WqlEventQuery("SELECT ProcessID, ParentProcessID, ProcessName FROM Win32_ProcessStartTrace"));
+            var w = new ManagementEventWatcher(new WqlEventQuery("SELECT * FROM Win32_ProcessStartTrace"));
             w.EventArrived += (_, e) => OnProcessStarted(
                 Convert.ToInt32(e.NewEvent["ProcessID"]), Convert.ToInt32(e.NewEvent["ParentProcessID"]), null, null);
             w.Start();
