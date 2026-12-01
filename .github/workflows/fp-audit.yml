@@ -1,0 +1,60 @@
+name: False-positive audit
+
+# A read-only FULL scan of a clean GitHub Windows runner (thousands of real, legit programs: Visual Studio, SDKs,
+# browsers, Python, Node, Java, Docker…). Anything Kovert Shield flags here is a false positive to study.
+# The report is pushed to the fp-reports branch (fp-audit.md).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 7 * * 0'   # weekly, Sunday
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout (SHA-256 repo)
+        shell: bash
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build
+        shell: bash
+        run: |
+          pip install pyyaml
+          python tools/intel_build.py
+          dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+
+      - name: Full scan (read-only)
+        shell: pwsh
+        timeout-minutes: 160
+        run: |
+          $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--fp-audit', "$PWD\fp-audit.md" -PassThru
+          if (-not $p.WaitForExit(155 * 60 * 1000)) { Write-Warning "Audit still running; killing it"; $p.Kill($true) }
+          Get-Content fp-audit.md -ErrorAction SilentlyContinue | Select-Object -First 120
+
+      - name: Publish report to the fp-reports branch
+        if: always()
+        shell: bash
+        run: |
+          [ -f fp-audit.md ] || exit 0
+          cp "$PROGRAMDATA/KovertShield/Logs/"*.log app.log 2>/dev/null || true
+          mkdir /tmp/rep && cd /tmp/rep
+          git init -q --object-format=sha256 .
+          git checkout -q -b fp-reports
+          cp "$GITHUB_WORKSPACE/fp-audit.md" .
+          [ -f "$GITHUB_WORKSPACE/app.log" ] && tail -n 400 "$GITHUB_WORKSPACE/app.log" > app-log-tail.txt
+          git add .
+          git -c user.name="Kovert CI" -c user.email="ci@users.noreply.github.com" commit -qm "FP audit for ${GITHUB_SHA::12}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" fp-reports

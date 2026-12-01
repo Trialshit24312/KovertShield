@@ -1,0 +1,250 @@
+using Microsoft.Win32;
+using KovertShield.Core.Security;
+using KovertShield.Core.Util;
+
+namespace KovertShield.Core.Scanning.Modules;
+
+/// <summary>
+/// High-precision checks for the ways stealers change trusted apps instead of dropping a file:
+/// Discord client injection, force-installed browser extensions, browser shortcuts that side-load an
+/// extension, and web-proxy hijacks. Each one is rare on a clean PC, so a hit is worth acting on.
+/// </summary>
+public sealed class AppTamperModule : IScanModule
+{
+    public string Name => "App & browser tampering";
+    public string Description => "Discord injection, forced browser extensions, hijacked shortcuts and proxies";
+
+    public const string CleanDiscordCore = "module.exports = require('./core.asar');";
+
+    /// <summary>Client mods people install on purpose — not malware, just reported for context.</summary>
+    private static readonly string[] KnownClientMods = { "betterdiscord", "vencord", "replugged", "powercord", "equicord", "openasar", "lightcord" };
+
+    public Task RunAsync(ScanContext ctx)
+    {
+        ctx.Report("Discord clients");
+        foreach (var file in FindDiscordCores())
+            if (CheckDiscordCore(file) is { } f) ctx.Add(f);
+
+        ctx.Report("Browser policies");
+        foreach (var f in CheckForcedExtensions()) ctx.Add(f);
+
+        ctx.Report("Browser shortcuts");
+        foreach (var f in CheckBrowserShortcuts()) ctx.Add(f);
+
+        ctx.Report("Proxy settings");
+        foreach (var f in CheckProxy()) ctx.Add(f);
+        return Task.CompletedTask;
+    }
+
+    // ------------------------------------------------------------------ Discord
+
+    public static IEnumerable<string> FindDiscordCores()
+    {
+        foreach (var flavour in new[] { "Discord", "DiscordPTB", "DiscordCanary", "DiscordDevelopment", "Lightcord" })
+        {
+            var root = Path.Combine(KnownLocations.LocalAppData, flavour);
+            if (!Directory.Exists(root)) continue;
+            IEnumerable<string> files;
+            try
+            {
+                files = Directory.EnumerateDirectories(root, "app-*")
+                    .SelectMany(app => Directory.Exists(Path.Combine(app, "modules"))
+                        ? Directory.EnumerateDirectories(Path.Combine(app, "modules"), "discord_desktop_core*")
+                        : Enumerable.Empty<string>())
+                    .Select(m => Path.Combine(m, "discord_desktop_core", "index.js"))
+                    .Where(File.Exists)
+                    .ToList();
+            }
+            catch { continue; }
+            foreach (var f in files) yield return f;
+        }
+    }
+
+    /// <summary>Checks one discord_desktop_core\index.js. Public so the self-test can run it on a planted copy.</summary>
+    public static Finding? CheckDiscordCore(string indexJs)
+    {
+        string text;
+        try { text = File.ReadAllText(indexJs); }
+        catch { return null; }
+        var trimmed = text.Trim();
+        if (trimmed == CleanDiscordCore || trimmed == CleanDiscordCore.TrimEnd(';')) return null;
+
+        var lower = trimmed.ToLowerInvariant();
+        var mod = KnownClientMods.FirstOrDefault(lower.Contains);
+        var client = indexJs.Split('\\', '/').FirstOrDefault(p => p.StartsWith("Discord", StringComparison.OrdinalIgnoreCase) || p.Equals("Lightcord", StringComparison.OrdinalIgnoreCase)) ?? "Discord";
+        var reasons = new List<string> { $"index.js is {text.Length:N0} characters; the clean file is one line" };
+        foreach (var (needle, why) in new[]
+                 {
+                     ("webhook", "Sends data to a webhook"), ("api/webhooks", "Discord webhook URL"), ("fetch(", "Makes web requests"),
+                     ("https.request", "Makes web requests"), ("token", "Reads the login token"), ("password", "Watches password changes"),
+                     ("/billing", "Watches payment methods"), ("onbeforerequest", "Intercepts Discord's own network traffic"),
+                     ("webcontents", "Runs code inside Discord's window"), ("eval(", "Runs code built at runtime"), ("atob(", "Decodes hidden text"),
+                 })
+            if (lower.Contains(needle) && !reasons.Contains(why)) reasons.Add(why);
+
+        if (mod is not null && reasons.Count <= 2)
+            return new Finding
+            {
+                Key = $"tamper:discord-mod:{indexJs}".ToLowerInvariant(), Area = ScanArea.Heuristics, Severity = Severity.Info,
+                Title = $"{client} is running a client mod ({mod})",
+                Detail = "Client mods load extra code into Discord. Fine if you installed it — only use mods from their official sites.",
+                Location = indexJs, Reasons = reasons,
+            };
+
+        var file = indexJs;
+        return new Finding
+        {
+            Key = $"tamper:discord:{indexJs}".ToLowerInvariant(), Area = ScanArea.Heuristics, Severity = Severity.Critical, Score = 95,
+            Title = $"{client} has been injected with token-stealing code",
+            Detail = "Malware rewrote Discord's own startup file so it can keep stealing your token, passwords and payment details even after you change them. " +
+                     "After fixing: log out everywhere, change your Discord password, turn on 2FA and review Authorized Apps.",
+            Location = indexJs, Reasons = reasons,
+            Fix = new FixAction("Restore clean Discord", ct => SafeOps.WithVaultAsync($"Discord injection ({client})", "Threat",
+                "Injected discord_desktop_core index.js", async tx =>
+                {
+                    foreach (var name in new[] { "Discord", "DiscordPTB", "DiscordCanary", "DiscordDevelopment", "Lightcord" })
+                        Native.ProcessUtil.KillByName(name + ".exe");
+                    if (await tx.AddFileAsync(file, ct) is null) return FixResult.Fail("Could not back up the injected file, so nothing was changed.");
+                    File.SetAttributes(file, FileAttributes.Normal);
+                    await File.WriteAllTextAsync(file, CleanDiscordCore, ct);
+                    return FixResult.Ok($"{client} restored. Now change your Discord password and turn on 2FA — the old token is then useless.");
+                })),
+        };
+    }
+
+    // ------------------------------------------------------------------ browsers
+
+    private static readonly (string Browser, string Key)[] ForceListKeys =
+    {
+        ("Chrome", @"SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist"),
+        ("Edge", @"SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallForcelist"),
+        ("Brave", @"SOFTWARE\Policies\BraveSoftware\Brave\ExtensionInstallForcelist"),
+        ("Opera", @"SOFTWARE\Policies\Opera Software\Opera\ExtensionInstallForcelist"),
+    };
+
+    private static readonly string[] StoreUpdateUrls = { "clients2.google.com/service/update2/crx", "edge.microsoft.com/extensionwebstorebase" };
+
+    public static List<Finding> CheckForcedExtensions()
+    {
+        var list = new List<Finding>();
+        foreach (var hive in new[] { "HKLM", "HKCU" })
+            foreach (var (browser, sub) in ForceListKeys)
+            {
+                var key = $@"{hive}\{sub}";
+                foreach (var (name, value) in Reg.Values(key))
+                {
+                    var v = value?.ToString() ?? "";
+                    var parts = v.Split(';', 2);
+                    var id = parts[0].Trim();
+                    var url = parts.Length > 1 ? parts[1].Trim() : "";
+                    var offStore = url.Length > 0 && !StoreUpdateUrls.Any(u => url.Contains(u, StringComparison.OrdinalIgnoreCase));
+                    var k = key;
+                    var n = name;
+                    list.Add(new Finding
+                    {
+                        Key = $"tamper:forceext:{key}:{name}".ToLowerInvariant(), Area = ScanArea.Registry,
+                        Severity = offStore ? Severity.Critical : Severity.High, Score = offStore ? 90 : 65,
+                        Title = $"{browser} is forced to install an extension you can't remove ({id})",
+                        Detail = "A policy makes the browser install this extension and hides the Remove button. Stealer and adware families (Rilide, ChromeLoader…) use this " +
+                                 "to read every page you visit. Ignore only if your school or work manages this PC.",
+                        Location = $@"{key}\{name}",
+                        Reasons = offStore
+                            ? new List<string> { $"Installs from outside the official store: {url}", "Policy-forced (can't be removed from the browser)" }
+                            : new List<string> { "Policy-forced from the web store (can't be removed from the browser)" },
+                        Fix = new FixAction("Remove the policy", ct => SafeOps.WithVaultAsync($"{browser} forced extension {id}", "Threat",
+                            "ExtensionInstallForcelist policy", tx => SafeOps.DeleteRegistryValueAsync(tx, k, n, ct))),
+                    });
+                }
+            }
+        return list;
+    }
+
+    private static readonly string[] BrowserExes = { "chrome.exe", "msedge.exe", "brave.exe", "opera.exe", "launcher.exe", "vivaldi.exe", "firefox.exe", "yandex.exe" };
+
+    public static List<Finding> CheckBrowserShortcuts()
+    {
+        var list = new List<Finding>();
+        var dirs = new[]
+        {
+            (KnownLocations.Desktop, false), (Path.Combine(KnownLocations.PublicDir, "Desktop"), false),
+            (Path.Combine(KnownLocations.AppData, @"Microsoft\Windows\Start Menu\Programs"), true),
+            (Path.Combine(KnownLocations.ProgramData, @"Microsoft\Windows\Start Menu\Programs"), true),
+            (Path.Combine(KnownLocations.AppData, @"Microsoft\Internet Explorer\Quick Launch"), true),
+        };
+        foreach (var (dir, deep) in dirs)
+        {
+            if (!Directory.Exists(dir)) continue;
+            IEnumerable<string> links;
+            try
+            {
+                links = Directory.EnumerateFiles(dir, "*.lnk", new EnumerationOptions { RecurseSubdirectories = deep, MaxRecursionDepth = 3, IgnoreInaccessible = true }).ToList();
+            }
+            catch { continue; }
+            foreach (var lnk in links)
+            {
+                var (target, args) = Shortcut.Resolve(lnk);
+                if (target is null || !BrowserExes.Contains(Path.GetFileName(target), StringComparer.OrdinalIgnoreCase)) continue;
+                var bad = new List<string>();
+                if (args.Contains("--load-extension", StringComparison.OrdinalIgnoreCase)) bad.Add("Loads an extension from a folder on disk (--load-extension)");
+                if (args.Contains("--disable-extensions-except", StringComparison.OrdinalIgnoreCase)) bad.Add("Turns off every other extension (--disable-extensions-except)");
+                if (args.Contains("--remote-debugging-port", StringComparison.OrdinalIgnoreCase)) bad.Add("Opens a debugging port other programs can use to read your cookies");
+                if (System.Text.RegularExpressions.Regex.IsMatch(args, @"https?://", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) bad.Add("Forces a start page/URL");
+                if (bad.Count == 0) continue;
+                var severe = bad.Count > 1 || !bad[0].StartsWith("Forces");
+                var file = lnk;
+                list.Add(new Finding
+                {
+                    Key = $"tamper:lnk:{lnk}".ToLowerInvariant(), Area = ScanArea.Startup,
+                    Severity = severe ? Severity.High : Severity.Low, Score = severe ? 70 : 32,
+                    Title = $"Browser shortcut was modified: {Path.GetFileNameWithoutExtension(lnk)}",
+                    Detail = $"It starts {Path.GetFileName(target)} with: {args}",
+                    Location = lnk, Reasons = bad,
+                    Fix = new FixAction("Clean the shortcut", ct => SafeOps.WithVaultAsync($"Browser shortcut {Path.GetFileName(file)}", "Threat", "Hijacked browser shortcut",
+                        async tx =>
+                        {
+                            if (await tx.AddFileAsync(file, ct) is null) return FixResult.Fail("Could not back up the shortcut.");
+                            return Shortcut.SetArguments(file, "") ? FixResult.Ok("Shortcut cleaned — the browser now starts normally.") : FixResult.Fail("Windows refused to update the shortcut.");
+                        })),
+                });
+            }
+        }
+        return list;
+    }
+
+    // ------------------------------------------------------------------ proxy
+
+    public static List<Finding> CheckProxy()
+    {
+        var list = new List<Finding>();
+        const string key = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+        var pac = Reg.GetString(key, "AutoConfigURL");
+        if (!string.IsNullOrWhiteSpace(pac))
+        {
+            var local = pac.StartsWith("file:", StringComparison.OrdinalIgnoreCase) || (pac.Length > 2 && pac[1] == ':');
+            var path = local ? pac.Replace("file:///", "").Replace("file://", "").Replace('/', '\\') : null;
+            var risky = path is not null && KnownLocations.IsUserWritable(path);
+            list.Add(new Finding
+            {
+                Key = "tamper:pac", Area = ScanArea.Settings, Severity = risky ? Severity.High : Severity.Medium, Score = risky ? 65 : 42,
+                Title = "Web traffic is routed by a proxy script",
+                Detail = $"Windows uses {pac} to decide where your browsing goes. Adware and banking trojans set this to watch or redirect traffic. Ignore if your work, school or VPN set it.",
+                Location = $@"{key}\AutoConfigURL",
+                Reasons = risky ? new List<string> { "The script lives in a user-writable folder" } : new List<string>(),
+                Fix = new FixAction("Remove proxy script", ct => SafeOps.WithVaultAsync("Proxy script", "Threat", "AutoConfigURL", tx => SafeOps.DeleteRegistryValueAsync(tx, key, "AutoConfigURL", ct))),
+            });
+        }
+        var server = Reg.GetString(key, "ProxyServer");
+        if (Reg.GetLong(key, "ProxyEnable") == 1 && server is not null &&
+            System.Text.RegularExpressions.Regex.IsMatch(server, @"(^|=)(127\.\d+\.\d+\.\d+|localhost|\[::1\]):\d+", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            list.Add(new Finding
+            {
+                Key = "tamper:proxy-local", Area = ScanArea.Settings, Severity = Severity.Medium, Score = 40,
+                Title = "Browsing goes through a program on this PC",
+                Detail = $"The Windows proxy is set to {server}. Debugging tools and some VPNs do this; so does adware that injects ads or steals logins.",
+                Location = $@"{key}\ProxyServer",
+                Fix = new FixAction("Turn off the proxy", ct => SafeOps.WithVaultAsync("Local proxy", "Threat", "ProxyEnable", tx =>
+                    SafeOps.SetRegistryValueAsync(tx, key, "ProxyEnable", 0, RegistryValueKind.DWord, ct))),
+            });
+        return list;
+    }
+}

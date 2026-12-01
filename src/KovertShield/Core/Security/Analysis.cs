@@ -102,6 +102,8 @@ public sealed class PeReport
     public bool IsDotNet { get; set; }
     public double MaxEntropy { get; set; }
     public List<string> PackerHints { get; } = new();
+    /// <summary>Script-to-exe packager (PyInstaller, AutoIt, pkg…) if the program is really a bundled script.</summary>
+    public string? Packager { get; set; }
     public Dictionary<IndicatorGroup, List<string>> Indicators { get; set; } = new();
     /// <summary>The bytes that were read (first few MB) so rule engines can reuse them.</summary>
     public byte[]? Data { get; set; }
@@ -129,8 +131,16 @@ public static class PeAnalyzer
         {
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var len = (int)Math.Min(fs.Length, maxBytes);
-            data = new byte[len];
+            const int tail = 4 * 1024 * 1024;
+            // Bundled scripts (PyInstaller, pkg) keep their table of contents at the END of the file — read that too.
+            var extra = fs.Length > maxBytes ? (int)Math.Min(tail, fs.Length - maxBytes) : 0;
+            data = new byte[len + extra];
             fs.ReadExactly(data, 0, len);
+            if (extra > 0)
+            {
+                fs.Seek(-extra, SeekOrigin.End);
+                fs.ReadExactly(data, len, extra);
+            }
         }
         catch { return report; }
 
@@ -153,9 +163,30 @@ public static class PeAnalyzer
         catch (BadImageFormatException) { }
         catch (InvalidOperationException) { }
 
+        report.Packager = DetectPackager(data);
         report.Indicators = IndicatorCatalog.Match(data);
         report.Data = data;
         return report;
+    }
+
+    private static readonly (string Name, byte[] Marker)[] Packagers =
+    {
+        ("PyInstaller (Python)", new byte[] { (byte)'M', (byte)'E', (byte)'I', 0x0C, 0x0B, 0x0A, 0x0B, 0x0E }),
+        ("PyInstaller (Python)", "_MEIPASS"u8.ToArray()),
+        ("Nuitka (Python)", "NUITKA_ONEFILE_PARENT"u8.ToArray()),
+        ("cx_Freeze (Python)", "cx_Freeze"u8.ToArray()),
+        ("AutoIt script", "AU3!EA06"u8.ToArray()),
+        ("AutoHotkey script", ">AUTOHOTKEY SCRIPT<"u8.ToArray()),
+        ("pkg (Node.js)", "pkg/prelude/bootstrap.js"u8.ToArray()),
+        ("Node.js single executable", "NODE_SEA_BLOB"u8.ToArray()),
+        ("Bat-to-Exe converter", "Bat To Exe Converter"u8.ToArray()),
+    };
+
+    public static string? DetectPackager(byte[] data)
+    {
+        foreach (var (name, marker) in Packagers)
+            if (data.AsSpan().IndexOf(marker) >= 0) return name;
+        return null;
     }
 
     public static double Entropy(ReadOnlySpan<byte> data)

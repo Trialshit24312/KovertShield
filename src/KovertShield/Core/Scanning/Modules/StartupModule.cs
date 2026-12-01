@@ -304,4 +304,19 @@ public static class Shortcut
         }
         catch { return (null, ""); }
     }
+
+    public static bool SetArguments(string lnk, string args)
+    {
+        try
+        {
+            var t = Type.GetTypeFromProgID("WScript.Shell");
+            if (t is null) return false;
+            dynamic shell = Activator.CreateInstance(t)!;
+            dynamic sc = shell.CreateShortcut(lnk);
+            sc.Arguments = args;
+            sc.Save();
+            return true;
+        }
+        catch { return false; }
+    }
 }

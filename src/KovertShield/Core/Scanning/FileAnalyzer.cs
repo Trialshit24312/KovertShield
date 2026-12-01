@@ -84,6 +84,9 @@ public static class FileAnalyzer
         if (fi.CreationTime > DateTime.Now.AddDays(-7))
             ev.Add(new Signal(SignalKind.Recent, W.Recent, $"Created recently ({fi.CreationTime:MMM d})"));
 
+        if (userWritable && (isPeExt || isScript || ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase)))
+            AddWebOrigin(ev, path, isScript);
+
         var masq = KnownLocations.MasqueradeOf(path);
         if (masq is not null)
             ev.Add(new Signal(SignalKind.Masquerade, masq.StartsWith("Name") ? 35 : W.Masquerade, masq));
@@ -105,6 +108,9 @@ public static class FileAnalyzer
                 var pe = PeAnalyzer.Analyze(path);
                 AddIndicatorSignals(ev, pe.Indicators);
                 if (pe.Data is not null) KovertIntel.AddSignals(ev, pe.Data, "pe", false, userWritable);
+                if (pe.Packager is not null && userWritable)
+                    ev.Add(new Signal(SignalKind.PackagedScript, pe.Packager.StartsWith("AutoIt") || pe.Packager.StartsWith("Bat") ? 14 : 4,
+                        $"A script bundled into an .exe with {pe.Packager} — the usual format of token stealers and fake cheats"));
                 if (pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4)
                     ev.Add(new Signal(SignalKind.Packed, W.Packed,
                         pe.PackerHints.Count > 0 ? $"Packed/obfuscated ({string.Join(", ", pe.PackerHints)})" : $"Highly compressed/encrypted code (entropy {pe.MaxEntropy:0.0})"));
@@ -136,6 +142,54 @@ public static class FileAnalyzer
             ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
     }
 
+    /// <summary>File-sharing and chat CDNs where fake cheats, cracks and "game mods" with stealers are usually hosted.</summary>
+    private static readonly string[] RiskyHosts =
+    {
+        "cdn.discordapp.com", "media.discordapp.net", "discord.gg", "mediafire.com", "mega.nz", "mega.co.nz", "gofile.io", "anonfiles",
+        "transfer.sh", "files.catbox.moe", "litter.catbox.moe", "pixeldrain.com", "dropboxusercontent.com", "workupload.com", "sendspace.com",
+        "file.io", "uploadhaven.com", "krakenfiles.com", "1fichier.com", "upload.ee", "t.me", "telegram.org", "bit.ly", "tinyurl.com",
+        "pastebin.com", "anydesk", "4shared.com", "sourceforge.net/projects/", "temp.sh", "bashupload.com", "qu.ax",
+    };
+
+    /// <summary>Mark-of-the-Web: Windows records where a downloaded file came from in its Zone.Identifier stream.</summary>
+    public static (int Zone, string? Host, string? Url) ReadWebOrigin(string path)
+    {
+        try
+        {
+            var ads = path + ":Zone.Identifier";
+            if (!File.Exists(ads)) return (0, null, null);
+            int zone = 0;
+            string? url = null, referrer = null;
+            foreach (var line in File.ReadLines(ads))
+            {
+                var kv = line.Split('=', 2);
+                if (kv.Length != 2) continue;
+                if (kv[0].Equals("ZoneId", StringComparison.OrdinalIgnoreCase)) int.TryParse(kv[1], out zone);
+                else if (kv[0].Equals("HostUrl", StringComparison.OrdinalIgnoreCase)) url = kv[1].Trim();
+                else if (kv[0].Equals("ReferrerUrl", StringComparison.OrdinalIgnoreCase)) referrer = kv[1].Trim();
+            }
+            url ??= referrer;
+            string? host = null;
+            if (url is not null && Uri.TryCreate(url, UriKind.Absolute, out var u)) host = u.Host;
+            return (zone, host, url);
+        }
+        catch { return (0, null, null); }
+    }
+
+    private static void AddWebOrigin(FileEvidence ev, string path, bool isScript)
+    {
+        var (zone, host, url) = ReadWebOrigin(path);
+        if (zone < 3) return; // 3 = Internet, 4 = Restricted
+        var risky = url is not null && RiskyHosts.Any(h => url.Contains(h, StringComparison.OrdinalIgnoreCase));
+        var where = host is null ? "the internet" : host;
+        if (risky)
+            ev.Add(new Signal(SignalKind.WebDownload, isScript ? 22 : 12, $"Downloaded from {where} (a file-sharing/chat site where fake cheats and cracks are spread)"));
+        else if (isScript)
+            ev.Add(new Signal(SignalKind.WebDownload, 12, $"Script downloaded from {where} — normal apps don't ship as loose scripts"));
+        else
+            ev.Add(new Signal(SignalKind.WebDownload, 1, $"Downloaded from {where}"));
+    }
+
     private static bool InHiddenFolder(FileInfo fi)
     {
         try
@@ -144,7 +198,9 @@ public static class FileAnalyzer
             for (int i = 0; i < 4 && d is not null; i++, d = d.Parent)
             {
                 if (d.Parent is null) break;
-                if ((d.Attributes & FileAttributes.Hidden) != 0 && !d.Name.Equals("AppData", StringComparison.OrdinalIgnoreCase))
+                // AppData and ProgramData are hidden by Windows itself — that says nothing about what's inside them
+                if ((d.Attributes & FileAttributes.Hidden) != 0 && !d.Name.Equals("AppData", StringComparison.OrdinalIgnoreCase)
+                    && !d.FullName.TrimEnd('\\').Equals(KnownLocations.ProgramData.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
                     return true;
             }
         }

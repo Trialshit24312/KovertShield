@@ -14969,7 +14969,8 @@
     "S0115",
     "T1056",
     "T1056.001",
-    "keylogging-apis"
+    "keylogging-apis",
+    "packaged-script-stealers"
    ]
   },
   {
@@ -19887,7 +19888,8 @@
     "T1564.007",
     "T1564.009",
     "T1564.014",
-    "fake-game-cheats-lure"
+    "fake-game-cheats-lure",
+    "packaged-script-stealers"
    ]
   },
   {
@@ -21786,6 +21788,7 @@
     "T1606",
     "T1606.001",
     "browser-credential-theft",
+    "packaged-script-stealers",
     "steam-session-theft",
     "telegram-session-theft"
    ]
@@ -24283,7 +24286,8 @@
     "T1555",
     "T1555.003",
     "T1555.004",
-    "browser-credential-theft"
+    "browser-credential-theft",
+    "packaged-script-stealers"
    ]
   },
   {
@@ -26842,7 +26846,8 @@
     "G0118",
     "T1567.001",
     "T1567.002",
-    "exfiltration-channels"
+    "exfiltration-channels",
+    "packaged-script-stealers"
    ]
   },
   {
@@ -28881,7 +28886,7 @@
    "links": [
     "kovert-rule-format"
    ],
-   "body": "# Sources and licenses\n\nKovert Shield is a free, personal-use project (no sales). That means data released for **non-commercial** use is fine\nto use here, as long as each source is credited and its license terms are followed.\n\n| Source | What we use | License / terms |\n|---|---|---|\n| abuse.ch ThreatFox | SHA-256 hashes + family names of recent malware | CC0. Needs a free Auth-Key (repo secret `ABUSECH_AUTH_KEY`). |\n| abuse.ch MalwareBazaar | Recent sample hashes + family names | Free for non-commercial use with an Auth-Key (see abuse.ch terms of use). |\n| LOLBAS Project | Windows binaries/scripts attackers abuse, with example commands and MITRE IDs (`tools/lolbas/`) | GPL-3.0 \u2014 notes keep the attribution; fine for this free, open project. |\n| Our own notes | Everything else in this vault | \u00a9 kovert7554 |\n\n**Good candidates to add later** (all allow non-commercial use with credit): Florian Roth's signature-base YARA rules\n(CC BY-NC 4.0), Elastic's protections-artifacts behaviour rules (Elastic License 2.0 \u2014 read before reusing),\nMITRE ATT&CK technique descriptions (free with attribution). YARA rules would need a converter into [[kovert-rule-format]]\nor a YARA engine in the app.\n\nIf the project ever becomes paid or commercial, re-check every row of this table first.",
+   "body": "# Sources and licenses\n\nKovert Shield is a free, personal-use project (no sales). That means data released for **non-commercial** use is fine\nto use here, as long as each source is credited and its license terms are followed.\n\n| Source | What we use | License / terms |\n|---|---|---|\n| abuse.ch ThreatFox | SHA-256 hashes + family names of recent malware | CC0. Needs a free Auth-Key (repo secret `ABUSECH_AUTH_KEY`). |\n| abuse.ch MalwareBazaar | Recent sample hashes + family names | Free for non-commercial use with an Auth-Key (see abuse.ch terms of use). |\n| LOLBAS Project | Windows binaries/scripts attackers abuse, with example commands and MITRE IDs (`tools/lolbas/`) | GPL-3.0 \u2014 notes keep the attribution; fine for this free, open project. |\n| SCOUT / CIPHER vault (kcyerrid) | 473 ATT&CK technique, 160 malware/tool, 118 threat-actor and 56 campaign notes (`attack/`), imported by `tools/import_scout.py` | MIT (per the project README) \u2014 https://github.com/kcyerrid/SCOUT |\n| MITRE ATT&CK\u00ae | Technique, software, group and campaign ids and names behind those notes | Free to use with attribution \u2014 \u00a9 The MITRE Corporation |\n| curbengh/malware-filter | URLhaus malware domains + phishing domains for Web Shield (`web/blocklist.txt`) | CC0 / MIT |\n| Our own notes | Everything else in this vault, including `attack-kovert/` | \u00a9 kovert7554 |\n\n**Good candidates to add later** (all allow non-commercial use with credit): Florian Roth's signature-base YARA rules\n(CC BY-NC 4.0), Elastic's protections-artifacts behaviour rules (Elastic License 2.0 \u2014 read before reusing),\nYARA rules would need a converter into [[kovert-rule-format]]\nor a YARA engine in the app.\n\nIf the project ever becomes paid or commercial, re-check every row of this table first.",
    "backlinks": [
     "kovert-intel"
    ]
@@ -29244,6 +29249,7 @@
    "backlinks": [
     "T1204.002",
     "discord-token-grabber",
+    "packaged-script-stealers",
     "redline-stealer",
     "steam-session-theft",
     "techniques",
@@ -29573,6 +29579,37 @@
     "xwizard-exe",
     "zipfldr-dll"
    ]
+  },
+  {
+   "id": "packaged-script-stealers",
+   "title": "Packaged-script stealers (PyInstaller, Discord injection)",
+   "type": "technique",
+   "tags": [
+    "stealer",
+    "python",
+    "discord",
+    "fake-cheats"
+   ],
+   "aliases": [
+    "pyinstaller stealer",
+    "python grabber",
+    "discord injection",
+    "index.js injection"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/techniques/packaged-script-stealers.md",
+   "links": [
+    "T1056.001",
+    "T1204.002",
+    "T1539",
+    "T1555.003",
+    "T1567",
+    "fake-game-cheats-lure"
+   ],
+   "body": "# Packaged-script stealers (PyInstaller, Discord injection)\n\nMost stealers that spread in gaming and FiveM communities are not written in C++ \u2014 they're Python (or Node.js) scripts\nturned into an `.exe` with **PyInstaller**, **Nuitka** or **pkg**, then shared as a \"cheat\", \"executor\", \"spoofer\",\n\"mod menu\" or \"FPS booster\" on Discord, MediaFire, Mega or GoFile. Open-source builders make them in a minute.\n\n## How to recognise them\n- **The bundle**: PyInstaller programs carry a table of contents at the end of the file listing every Python module\n  inside. Stealers give themselves away by the modules they bundle: `browser_cookie3` (browser cookies),\n  `win32crypt` (decrypting saved passwords), `discord_webhook` / `dhooks` (sending loot to Discord), `pynput`\n  (keylogging), `telebot` (Telegram exfiltration). Legit Python apps almost never combine two of these.\n- **Where it came from**: Windows remembers the download site in the file's Mark-of-the-Web. A program from\n  `cdn.discordapp.com` or a file-sharing site that isn't signed deserves a closer look ([[fake-game-cheats-lure]]).\n- **Discord injection**: many grabbers don't just steal the token once \u2014 they rewrite Discord's own\n  `discord_desktop_core\\index.js` so every future login, password change or new payment card is sent to the attacker.\n  The clean file is a single line, `module.exports = require('./core.asar');`. Anything else (that isn't a known\n  client mod such as Vencord or BetterDiscord) is an infection. Changing your password doesn't help until the file is\n  fixed, because the injected code reports the new password too.\n\n## What Kovert Shield does\n- Flags programs bundled with PyInstaller/Nuitka/AutoIt/pkg in user folders, and scores bundles whose module list\n  matches the rule below.\n- Reads the Mark-of-the-Web and adds weight for programs and scripts from chat/file-sharing CDNs.\n- Checks every installed Discord client (Stable, PTB, Canary) for an injected `index.js` and restores the clean\n  one (the injected file goes to the Recovery Vault as evidence).\n\nAfter cleaning a Discord injection: log out of Discord everywhere, change the password, turn on 2FA, and check\nAuthorized Apps \u2014 the stolen token stops working when the password changes.\n\n```\nid: python-stealer-modules\ntitle: Python stealer modules bundled in an .exe\nkind: Stealer\nweight: 50\nmin: 2\nfiles: [pe]\nstrings:\n  - \"browser_cookie3\"\n  - \"win32crypt\"\n  - \"discord_webhook\"\n  - \"dhooks\"\n  - \"pynput.keyboard\"\n  - \"telebot\"\n  - \"robloxpy\"\n  - \"browser_history\"\n```\n\n**MITRE ATT&CK:** [[T1555.003]], [[T1539]], [[T1567]], [[T1056.001]], [[T1204.002]]",
+   "backlinks": []
   },
   {
    "id": "process-injection",

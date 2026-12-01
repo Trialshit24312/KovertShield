@@ -38,6 +38,18 @@ public static class ProcessUtil
     }
 
     /// <summary>Kills every process whose image is the given file. Returns the number killed.</summary>
+    public static int KillByName(string exeName)
+    {
+        int killed = 0;
+        foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exeName)))
+        {
+            try { p.Kill(true); p.WaitForExit(3000); killed++; }
+            catch { }
+            finally { p.Dispose(); }
+        }
+        return killed;
+    }
+
     public static int KillByImage(string path)
     {
         int killed = 0;

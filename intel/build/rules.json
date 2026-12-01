@@ -376,6 +376,53 @@
    "userWritableOnly": true
   },
   {
+   "id": "python-stealer-modules",
+   "title": "Python stealer modules bundled in an .exe",
+   "note": "packaged-script-stealers",
+   "kind": "Stealer",
+   "weight": 50,
+   "min": 2,
+   "strings": [
+    {
+     "text": "browser_cookie3",
+     "nocase": false
+    },
+    {
+     "text": "win32crypt",
+     "nocase": false
+    },
+    {
+     "text": "discord_webhook",
+     "nocase": false
+    },
+    {
+     "text": "dhooks",
+     "nocase": false
+    },
+    {
+     "text": "pynput.keyboard",
+     "nocase": false
+    },
+    {
+     "text": "telebot",
+     "nocase": false
+    },
+    {
+     "text": "robloxpy",
+     "nocase": false
+    },
+    {
+     "text": "browser_history",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
    "id": "self-installing-autorun",
    "title": "Copies itself and adds an autostart entry",
    "note": "run-key-persistence",

@@ -100,7 +100,7 @@ public enum SignalKind
     Running, Persistence, UserWritable, Unsigned, BadSignature, Masquerade, HiddenFile, HiddenTask, DoubleExtension,
     RtlOverride, DisguisedExecutable, Packed, Keylogger, Injection, Stealer, Exfil, DefenderTamper, Ransom, AntiAnalysis,
     Downloader, KnownBad, DefenderDetection, ExcludedFromDefender, SuspiciousCommandLine, Recent, SideloadedDll,
-    Network, ScriptIndicators, NoFileOnDisk, IntelRule,
+    Network, ScriptIndicators, NoFileOnDisk, IntelRule, WebDownload, PackagedScript,
 }
 
 public sealed record Signal(SignalKind Kind, int Weight, string Reason);
@@ -215,11 +215,17 @@ public sealed class ScanContext
     public void Report(string item, double percent = -1) => _progress?.Report(new ScanProgress(_phase, item, percent));
     public int CountFile() => Interlocked.Increment(ref _filesScanned);
 
+    /// <summary>
+    /// True when a narrow Defender exclusion covers this file. Whole drives and big shared folders (C:\, Program Files,
+    /// the user profile, AppData…) are reported once as a risky exclusion instead — counting them against every file
+    /// they contain would make thousands of clean files look suspicious.
+    /// </summary>
     public bool IsExcludedFromDefender(string path)
     {
         foreach (var p in DefenderPrefs.ExclusionPath)
         {
             var dir = Environment.ExpandEnvironmentVariables(p).TrimEnd('\\');
+            if (IsBroadFolder(dir)) continue;
             if (string.Equals(path, dir, StringComparison.OrdinalIgnoreCase) || KnownLocations.IsUnder(path, dir)) return true;
         }
         var name = System.IO.Path.GetFileName(path);
@@ -227,6 +233,22 @@ public sealed class ScanContext
         var ext = System.IO.Path.GetExtension(path).TrimStart('.');
         return DefenderPrefs.ExclusionExtension.Any(e => string.Equals(e.TrimStart('.'), ext, StringComparison.OrdinalIgnoreCase));
     }
+
+    private static readonly string[] BroadFolders =
+    {
+        KnownLocations.WinDir, KnownLocations.System32, KnownLocations.ProgramFiles, KnownLocations.ProgramFilesX86,
+        KnownLocations.ProgramData, KnownLocations.UserProfile, KnownLocations.AppData, KnownLocations.LocalAppData,
+        KnownLocations.Temp, KnownLocations.Downloads, KnownLocations.Desktop, KnownLocations.Documents,
+        Path.GetDirectoryName(KnownLocations.UserProfile) ?? @"C:\Users",
+    };
+
+    public static bool IsBroadFolder(string dir)
+    {
+        dir = dir.TrimEnd('\\');
+        if (dir.Length <= 3) return true; // a drive root
+        return BroadFolders.Any(b => !string.IsNullOrEmpty(b) && string.Equals(dir, b.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+    }
+
 }
 
 public interface IScanModule

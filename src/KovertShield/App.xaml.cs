@@ -28,6 +28,17 @@ public partial class App : Application
             return;
         }
 
+        if (mode == "--fp-audit")
+        {
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            var report = e.Args.Length >= 2 ? e.Args[1] : Path.Combine(AppContext.BaseDirectory, "fp-audit.md");
+            int code;
+            try { code = Task.Run(() => SelfTest.RunFpAuditAsync(report)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { File.WriteAllText(report, ex.ToString()); code = 2; }
+            Shutdown(code);
+            return;
+        }
+
         if (mode == "--scheduled-scan")
         {
             Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
