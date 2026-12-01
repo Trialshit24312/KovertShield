@@ -176,6 +176,16 @@ public static class SelfTest
             finally { try { File.Delete(plant); File.Delete(grabber); } catch { } }
         });
 
+        await Run("ATT&CK mapping + malware family lookup", () =>
+        {
+            KovertIntel.Load();
+            var a = Attack.Techniques(new[] { "Dangerous file: invoice.pdf.exe", "Double extension \"invoice.pdf.exe\" hides that it's a program", "New auto-start entry in HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" });
+            var fam = Attack.Family(new[] { "Microsoft Defender identifies it as Trojan:Win32/AgentTesla!ml" });
+            var plugx = Attack.Family(new[] { "Backdoor:Win32/Plugx.A" });
+            var ok = a.Any(x => x.Id == "T1036.007") && a.Any(x => x.Id == "T1547.001") && fam?.Id == "agent-tesla" && plugx?.Id == "S0013";
+            return Task.FromResult((ok, $"techniques=[{string.Join(", ", a.Select(x => x.Label))}] family={fam?.Title} plugx={plugx?.Title} notes={KovertIntel.Notes.Count}"));
+        });
+
         await Run("Kovert Guard: command-line scoring", () =>
         {
             var ransom = Guard.KovertGuard.ScoreCommandLine("cmd.exe /c vssadmin delete shadows /all /quiet");

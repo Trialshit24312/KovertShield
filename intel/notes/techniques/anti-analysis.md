@@ -22,3 +22,5 @@ strings:
   - "wine_get_unix_file_name"
   - "CheckRemoteDebuggerPresent"
 ```
+
+**MITRE ATT&CK:** [[T1497]], [[T1622]]

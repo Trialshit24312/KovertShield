@@ -55,6 +55,7 @@ public sealed class MainViewModel : ObservableBase
         if (purged > 0) Log.Info($"Recovery Vault: removed {purged} backup(s) older than {State.Settings.VaultRetentionDays} days.");
         _ = State.GetHardwareAsync();
         State.Guard.Apply();
+        ResearchViewModel.Opener = id => { Research.Open(id); Navigate(Research); };
     }
 
     public SharedState State { get; }

@@ -18,3 +18,5 @@ strings:
   - "tdata"
   - "key_datas"
 ```
+
+**MITRE ATT&CK:** [[T1539]]

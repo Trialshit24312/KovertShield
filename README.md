@@ -35,6 +35,13 @@ the vault as a privacy-safe note.
 | File system | User folders, Temp, AppData, ProgramData, drive roots, **hidden & system folders**, and everything inside Defender exclusions |
 | Heuristics | Combines all evidence into a 0–100 threat score: signatures (incl. Windows catalog), masquerading as Windows files, double extensions, right-to-left filename tricks, disguised executables, packers/entropy, keylogger APIs, process injection, browser/Discord/wallet stealer strings, Discord-webhook/Telegram exfiltration, Defender tampering, ransomware commands. Top suspects are double-checked by Microsoft Defender's engine. |
 
+### Kovert Intel research vault + MITRE ATT&CK
+1,100+ notes you can browse and search in the app (Research page) — Kovert's own technique and malware-family notes plus the
+[SCOUT/CIPHER](https://github.com/kcyerrid/SCOUT) vault (MIT): every ATT&CK technique, 160 malware families and tools,
+118 threat actors and 56 campaigns. Every scan finding and Kovert Guard alert is tagged with the ATT&CK techniques it
+matches (click a chip to read how attackers use it), and Defender/Kovert detections show a short "What is …?" explainer
+for the malware family.
+
 ### Kovert Guard (real-time protection)
 Runs alongside Microsoft Defender, in the window or quietly in the notification area (optionally from sign-in):
 - **Downloads & files** — every program or script that lands in Downloads, Desktop, AppData, Temp, Public or the

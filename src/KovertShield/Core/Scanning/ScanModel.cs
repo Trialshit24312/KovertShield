@@ -67,6 +67,23 @@ public sealed class Finding : ObservableBase
         _ => Area.ToString(),
     };
     public bool HasReasons => Reasons.Count > 0;
+
+    // ---- MITRE ATT&CK + malware family context (from Kovert Intel)
+    private List<AttackRef>? _techniques;
+    private IntelNote? _family;
+    private bool _familyChecked;
+    public IReadOnlyList<AttackRef> Techniques => _techniques ??= Attack.Techniques(new[] { Title, Detail }, Reasons);
+    public bool HasTechniques => Techniques.Count > 0;
+    public IntelNote? FamilyNote
+    {
+        get
+        {
+            if (!_familyChecked) { _familyChecked = true; _family = Attack.Family(new[] { Title, Detail }, Reasons); }
+            return _family;
+        }
+    }
+    public bool HasFamily => FamilyNote is not null;
+    public string FamilySummary => FamilyNote is null ? "" : Attack.Summary(FamilyNote);
     public string ReasonsText => string.Join(Environment.NewLine, Reasons.Select(r => "•  " + r));
     public string StatusText => Status switch
     {

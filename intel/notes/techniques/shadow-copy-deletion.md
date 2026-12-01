@@ -28,3 +28,5 @@ strings:
   - text: "YOUR FILES HAVE BEEN ENCRYPTED"
     nocase: true
 ```
+
+**MITRE ATT&CK:** [[T1490]]

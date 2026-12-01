@@ -25,3 +25,5 @@ strings:
     nocase: true
   - text: "VirtualProtect"
 ```
+
+**MITRE ATT&CK:** [[T1562.001]]

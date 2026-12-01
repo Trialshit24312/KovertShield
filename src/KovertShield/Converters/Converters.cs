@@ -193,3 +193,13 @@ public sealed class ToneBrushConverter : IValueConverter
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
+
+/// <summary>True when both bound values are equal (segmented filters).</summary>
+public sealed class EqualsMultiConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object? parameter, System.Globalization.CultureInfo culture) =>
+        values.Length == 2 && Equals(values[0]?.ToString(), values[1]?.ToString());
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object? parameter, System.Globalization.CultureInfo culture) =>
+        throw new NotSupportedException();
+}

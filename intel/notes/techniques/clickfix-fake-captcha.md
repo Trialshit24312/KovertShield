@@ -12,3 +12,5 @@ already copied a malicious command (PowerShell or `mshta`) to your clipboard. Ru
 
 Traces: the RunMRU registry key (`HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU`) keeps the
 pasted command; see [[encoded-powershell]], [[lolbins]].
+
+**MITRE ATT&CK:** [[T1204.004]], [[T1204]]

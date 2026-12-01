@@ -25,3 +25,5 @@ strings:
   - "discordapp.com/api/webhooks/"
   - "api.telegram.org/bot"
 ```
+
+**MITRE ATT&CK:** [[T1567]], [[T1041]]

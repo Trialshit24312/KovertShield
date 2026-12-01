@@ -25,3 +25,5 @@ strings:
     nocase: true
   - "wallet.dat"
 ```
+
+**MITRE ATT&CK:** [[T1005]]

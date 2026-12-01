@@ -19,6 +19,7 @@
             <conv:NumberConverter x:Key="Number" />
             <conv:ApplyVisConverter x:Key="ApplyVis" />
             <conv:ToneBrushConverter x:Key="ToneBrush" />
+            <conv:EqualsMultiConverter x:Key="EqualsConv" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

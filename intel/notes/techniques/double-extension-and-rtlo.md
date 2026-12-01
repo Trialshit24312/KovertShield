@@ -10,3 +10,5 @@ tags: [initial-access, disguise]
 - Programs given a document icon and a `.scr`/`.com`/`.pif` extension.
 
 Kovert Shield flags all three (double extension, hidden right-to-left character, program disguised with a document extension).
+
+**MITRE ATT&CK:** [[T1036.007]], [[T1036.002]]

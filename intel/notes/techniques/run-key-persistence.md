@@ -23,3 +23,5 @@ strings:
   - text: "attrib +h"
     nocase: true
 ```
+
+**MITRE ATT&CK:** [[T1547.001]]

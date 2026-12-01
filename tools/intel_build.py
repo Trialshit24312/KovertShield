@@ -326,6 +326,7 @@ def build():
             "aliases": [str(a) for a in (meta.get("aliases") or [])],
             "severity": meta.get("severity"),
             "status": meta.get("status", "reviewed"),
+            "source": meta.get("source"),
             "path": os.path.relpath(path, INTEL).replace(os.sep, "/"),
             "links": links,
             "body": body,

@@ -28,3 +28,5 @@ strings:
   - text: "\\Network\\Cookies"
   - "logins.json"
 ```
+
+**MITRE ATT&CK:** [[T1555.003]], [[T1539]]

@@ -1,6 +1,7 @@
 <UserControl x:Class="KovertShield.Views.ResearchView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KovertShield.ViewModels"
              x:Name="Page">
     <Grid Margin="36,4,36,28">
         <Grid.RowDefinitions>
@@ -35,9 +36,27 @@
             <Border Style="{StaticResource CardBorder}" Padding="12">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="Search notes" Style="{StaticResource Caption}" Margin="2,0,0,4" />
-                    <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" ToolTip="Search notes, tags, aliases" />
+                    <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" Margin="0,0,0,8" ToolTip="Search notes, tags, aliases, ATT&amp;CK ids (e.g. T1547 or PlugX)" />
+                    <ItemsControl DockPanel.Dock="Top" ItemsSource="{x:Static vm:ResearchViewModel.Kinds}" Margin="-2,0,-2,6">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <RadioButton Style="{StaticResource Segment}" GroupName="kind" Content="{Binding}" Margin="2" FontSize="11.5" Padding="9,3"
+                                             Command="{Binding DataContext.SetKindCommand, ElementName=Page}" CommandParameter="{Binding}">
+                                    <RadioButton.IsChecked>
+                                        <MultiBinding Converter="{StaticResource EqualsConv}" Mode="OneWay">
+                                            <Binding />
+                                            <Binding Path="DataContext.Kind" ElementName="Page" />
+                                        </MultiBinding>
+                                    </RadioButton.IsChecked>
+                                </RadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding CountText}" Style="{StaticResource Caption}" Margin="2,0,0,6" />
                     <ListBox ItemsSource="{Binding Notes}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0"
-                             ItemContainerStyle="{StaticResource NavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                             ItemContainerStyle="{StaticResource NavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
@@ -68,9 +87,11 @@
                         </StackPanel>
                         <TextBlock Text="{Binding Selected.Title}" Style="{StaticResource H1}" Margin="0,10,0,14" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding DisplayBody}" TextWrapping="Wrap" FontSize="13.5" LineHeight="22" Foreground="{StaticResource Text}" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,18,0,0">
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,18,0,0" TextWrapping="Wrap">
                             <Run Text="intel/" /><Run Text="{Binding Selected.Path, Mode=OneWay}" />
                         </TextBlock>
+                        <TextBlock Text="{Binding Selected.Source, StringFormat=Source: {0}}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding Selected.Source, Converter={StaticResource HasValueVis}}" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>

@@ -17,3 +17,5 @@ Payloads: [[discord-token-grabber]], [[redline-stealer]], [[lumma-stealer]], [[x
 
 Kovert Shield signals: unsigned program in Downloads/Temp, [[double-extension-and-rtlo]], stealer rules, Defender exclusions
 added right before launch ([[defender-tampering]]).
+
+**MITRE ATT&CK:** [[T1204.002]]

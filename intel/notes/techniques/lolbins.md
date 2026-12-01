@@ -15,3 +15,5 @@ Malware abuses trusted Windows programs so the process looks legitimate:
 
 The program is signed by Microsoft — what matters is **what it's told to run**. Kovert Shield inspects command lines and
 scores the payload file instead. See [[encoded-powershell]], [[dll-sideloading]].
+
+**MITRE ATT&CK:** [[T1218]]

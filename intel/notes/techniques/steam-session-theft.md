@@ -21,3 +21,5 @@ strings:
   - text: "\\Epic Games\\"
   - text: "Riot Games"
 ```
+
+**MITRE ATT&CK:** [[T1539]]

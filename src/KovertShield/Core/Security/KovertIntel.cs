@@ -45,7 +45,13 @@ public sealed class IntelNote
     public string Body { get; set; } = "";
 
     public string TagsText => string.Join("  ", Tags.Select(t => "#" + t));
-    public string TypeText => Type switch { "family" => "Malware family", "technique" => "Technique", "guide" => "Guide", "tool" => "Tool", _ => Type };
+    public string TypeText => Type switch
+    {
+        "family" => "Malware family", "technique" => "Technique", "guide" => "Guide", "tool" => "Tool",
+        "attack-technique" => "ATT&CK technique", "attack-software" => "Malware & tools (ATT&CK)", "actor" => "Threat actor", "campaign" => "Campaign",
+        _ => Type,
+    };
+    public string? Source { get; set; }
     public bool IsStub => Status == "stub";
 }
 
@@ -61,6 +67,8 @@ public static class KovertIntel
 
     public static IReadOnlyList<IntelRule> Rules => _rules;
     public static IReadOnlyList<IntelNote> Notes => _notes;
+    private static Dictionary<string, IntelNote> _byId = new(StringComparer.OrdinalIgnoreCase);
+    public static IntelNote? FindNote(string id) => _byId.GetValueOrDefault(id.Trim());
     public static int Version { get; private set; }
     public static string Updated { get; private set; } = "built-in";
 
@@ -71,6 +79,7 @@ public static class KovertIntel
         _rules = LoadJson<RulesFile>("rules.json")?.Rules ?? new();
         foreach (var r in _rules) Compile(r);
         _notes = LoadJson<NotesFile>("notes.json")?.Notes ?? new();
+        _byId = _notes.GroupBy(n => n.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
         try
         {
             var idx = Path.Combine(LocalDir, "index.json");

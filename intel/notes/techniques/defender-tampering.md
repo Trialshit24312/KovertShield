@@ -28,3 +28,5 @@ strings:
   - text: "DisableBehaviorMonitoring"
     nocase: true
 ```
+
+**MITRE ATT&CK:** [[T1562.001]]

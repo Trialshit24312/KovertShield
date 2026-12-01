@@ -200,9 +200,17 @@ public sealed class ResearchViewModel : ObservableBase, IPage
     private IntelNote? _selected;
     private string _message = "";
 
+    /// <summary>Set by the main window: open a note from anywhere (finding details, Guard alerts).</summary>
+    public static Action<string>? Opener { get; set; }
+    public static ICommand OpenGlobalCommand { get; } = new RelayCommand(p => { if (p is string id) Opener?.Invoke(id); });
+
+    public static readonly string[] Kinds = { "All", "Kovert", "Malware", "Techniques", "Actors", "Campaigns" };
+    private string _kind = "All";
+
     public ResearchViewModel()
     {
         OpenNoteCommand = new RelayCommand(p => { if (p is string id) Select(id); });
+        SetKindCommand = new RelayCommand(p => { if (p is string k) Kind = k; });
         UpdateCommand = new AsyncRelayCommand(async () =>
         {
             Message = "Downloading the latest Kovert Intel…";
@@ -219,7 +227,11 @@ public sealed class ResearchViewModel : ObservableBase, IPage
         Reload();
     }
 
-    public ObservableCollection<IntelNote> Notes { get; } = new();
+    private List<IntelNote> _notesView = new();
+    public List<IntelNote> Notes { get => _notesView; private set => Set(ref _notesView, value); }
+    public ICommand SetKindCommand { get; }
+    public string Kind { get => _kind; set { if (Set(ref _kind, value)) Filter(); } }
+    public string CountText => $"{Notes.Count:N0} note(s)";
     public ObservableCollection<IntelNote> Linked { get; } = new();
     public ObservableCollection<IntelNote> Backlinked { get; } = new();
     public ICommand OpenNoteCommand { get; }
@@ -291,11 +303,17 @@ public sealed class ResearchViewModel : ObservableBase, IPage
     private string TitleOf(string id) => Find(id)?.Title ?? id;
     private static IntelNote? Find(string id) => KovertIntel.Notes.FirstOrDefault(n => n.Id.Equals(id.Trim(), StringComparison.OrdinalIgnoreCase));
 
+    public void Open(string id) => Select(id);
+
     private void Select(string id)
     {
         var n = Find(id);
         if (n is null) { Message = $"No note for \"{id}\" yet — that's a research gap worth filling."; return; }
-        Search = "";
+        _search = "";
+        OnPropertyChanged(nameof(Search));
+        if (!Matches(n)) _kind = "All";
+        OnPropertyChanged(nameof(Kind));
+        Filter();
         Selected = n;
     }
 
@@ -306,14 +324,36 @@ public sealed class ResearchViewModel : ObservableBase, IPage
         OnPropertyChanged(nameof(StatsText));
     }
 
+    private bool Matches(IntelNote n) => Kind switch
+    {
+        "Kovert" => n.Type is not ("attack-technique" or "attack-software" or "actor" or "campaign"),
+        "Malware" => n.Type is "family" or "attack-software",
+        "Techniques" => n.Type is "technique" or "attack-technique",
+        "Actors" => n.Type == "actor",
+        "Campaigns" => n.Type == "campaign",
+        _ => true,
+    };
+
+    private static int Rank(IntelNote n) => n.Type switch
+    {
+        "guide" => 0, "family" => 1, "technique" => 2, "attack-software" => 4, "attack-technique" => 5, "actor" => 6, "campaign" => 7, _ => 3,
+    };
+
     private void Filter()
     {
-        Notes.Clear();
         var q = Search.Trim();
-        foreach (var n in KovertIntel.Notes
-                     .Where(n => q.Length == 0 || n.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || n.Tags.Any(t => t.Contains(q, StringComparison.OrdinalIgnoreCase))
-                                 || n.Aliases.Any(a => a.Contains(q, StringComparison.OrdinalIgnoreCase)) || n.Body.Contains(q, StringComparison.OrdinalIgnoreCase))
-                     .OrderBy(n => n.Type == "guide" ? 0 : n.Type == "family" ? 1 : n.Type == "technique" ? 2 : 3).ThenBy(n => n.Title))
-            Notes.Add(n);
+        // titles/aliases first, then body matches, so "plugx" or "T1547" lands on the right note
+        Notes = KovertIntel.Notes
+            .Where(Matches)
+            .Select(n => (n, score: q.Length == 0 ? 0
+                : n.Id.Equals(q, StringComparison.OrdinalIgnoreCase) ? 0
+                : n.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || n.Aliases.Any(a => a.Contains(q, StringComparison.OrdinalIgnoreCase)) ? 1
+                : n.Tags.Any(t => t.Contains(q, StringComparison.OrdinalIgnoreCase)) ? 2
+                : n.Body.Contains(q, StringComparison.OrdinalIgnoreCase) ? 3 : -1))
+            .Where(x => x.score >= 0)
+            .OrderBy(x => x.score).ThenBy(x => Rank(x.n)).ThenBy(x => x.n.Title)
+            .Select(x => x.n)
+            .ToList();
+        OnPropertyChanged(nameof(CountText));
     }
 }
