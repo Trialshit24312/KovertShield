@@ -1,0 +1,328 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Net;
+using System.Text;
+using System.Windows.Input;
+using KovertShield.Core;
+using KovertShield.Core.Mvvm;
+using KovertShield.Core.Scanning;
+using KovertShield.Core.Security;
+using KovertShield.Core.Tuning;
+
+namespace KovertShield.ViewModels;
+
+public sealed class PhaseItem : ObservableBase
+{
+    private PhaseStatus _status;
+    private string _detail = "";
+
+    public PhaseItem(string name, string description)
+    {
+        Name = name;
+        Description = description;
+    }
+
+    public string Name { get; }
+    public string Description { get; }
+    public PhaseStatus Status
+    {
+        get => _status;
+        set { if (Set(ref _status, value)) { OnPropertyChanged(nameof(Glyph)); OnPropertyChanged(nameof(IsRunning)); } }
+    }
+    public string Detail { get => _detail; set => Set(ref _detail, value); }
+    public bool IsRunning => Status == PhaseStatus.Running;
+    public string Glyph => Status switch
+    {
+        PhaseStatus.Done => "",
+        PhaseStatus.Failed => "",
+        PhaseStatus.Running => "",
+        PhaseStatus.Skipped => "",
+        _ => "",
+    };
+}
+
+public sealed class ScanViewModel : ObservableBase, IPage
+{
+    private readonly SharedState _state;
+    private CancellationTokenSource? _cts;
+    private bool _isScanning;
+    private bool _hasResults;
+    private double _progress;
+    private string _phase = "";
+    private string _item = "";
+    private int _files;
+    private string _elapsed = "";
+    private string _filter = "All";
+    private string _summary = "";
+    private ScanMode _mode = ScanMode.Quick;
+    private string? _customPath;
+    private bool _isFixing;
+    private readonly List<Finding> _all = new();
+
+    public ScanViewModel(SharedState state)
+    {
+        _state = state;
+        foreach (var m in ScanEngine.CreateModules()) Phases.Add(new PhaseItem(m.Name, m.Description));
+        StartCommand = new RelayCommand(p =>
+        {
+            var mode = p is string s && Enum.TryParse<ScanMode>(s, out var m) ? m : Mode;
+            Start(mode);
+        }, _ => !IsScanning && !IsFixing);
+        CancelCommand = new RelayCommand(() => _cts?.Cancel(), () => IsScanning);
+        FixSelectedCommand = new AsyncRelayCommand(FixSelectedAsync, () => !IsScanning && !IsFixing);
+        FixOneCommand = new AsyncRelayCommand(p => p is Finding f ? FixAsync(new[] { f }) : Task.CompletedTask);
+        IgnoreCommand = new RelayCommand(p =>
+        {
+            if (p is not Finding f) return;
+            IgnoreList.Add(f.Key);
+            f.Status = FindingStatus.Ignored;
+            f.IsSelected = false;
+            Log.Info($"Ignored: {f.Title}");
+        });
+        SelectAllCommand = new RelayCommand(() =>
+        {
+            var target = !Visible.Where(f => f.CanFix).All(f => f.IsSelected);
+            foreach (var f in Visible.Where(f => f.CanFix)) f.IsSelected = target;
+        });
+        BrowseCommand = new RelayCommand(() =>
+        {
+            var p = Dialogs.PickFolder();
+            if (p is not null) { CustomPath = p; Mode = ScanMode.Custom; }
+        });
+        FilterCommand = new RelayCommand(p => Filter = p as string ?? "All");
+        ExportCommand = new RelayCommand(Export, () => HasResults);
+        OpenLocationCommand = new RelayCommand(p =>
+        {
+            if (p is Finding { Location: { } loc } && (File.Exists(loc) || Directory.Exists(loc)))
+                Process.Start("explorer.exe", File.Exists(loc) ? $"/select,\"{loc}\"" : $"\"{loc}\"");
+        });
+    }
+
+    public ObservableCollection<PhaseItem> Phases { get; } = new();
+    public ObservableCollection<Finding> Visible { get; } = new();
+
+    public ICommand StartCommand { get; }
+    public ICommand CancelCommand { get; }
+    public ICommand FixSelectedCommand { get; }
+    public ICommand FixOneCommand { get; }
+    public ICommand IgnoreCommand { get; }
+    public ICommand SelectAllCommand { get; }
+    public ICommand BrowseCommand { get; }
+    public ICommand FilterCommand { get; }
+    public ICommand ExportCommand { get; }
+    public ICommand OpenLocationCommand { get; }
+
+    public bool UpdateDefinitions { get; set; } = true;
+    public bool VerifyWithDefender { get; set; } = true;
+    public bool IncludeCleanup { get; set; } = true;
+
+    public ScanMode Mode
+    {
+        get => _mode;
+        set { if (Set(ref _mode, value)) { OnPropertyChanged(nameof(IsQuick)); OnPropertyChanged(nameof(IsFull)); OnPropertyChanged(nameof(IsCustom)); } }
+    }
+    public bool IsQuick { get => Mode == ScanMode.Quick; set { if (value) Mode = ScanMode.Quick; } }
+    public bool IsFull { get => Mode == ScanMode.Full; set { if (value) Mode = ScanMode.Full; } }
+    public bool IsCustom { get => Mode == ScanMode.Custom; set { if (value) Mode = ScanMode.Custom; } }
+    public string? CustomPath { get => _customPath; set => Set(ref _customPath, value); }
+
+    public bool IsScanning
+    {
+        get => _isScanning;
+        private set { if (Set(ref _isScanning, value)) { OnPropertyChanged(nameof(IsIdle)); Requery(); } }
+    }
+    public bool IsIdle => !IsScanning;
+    public bool IsFixing { get => _isFixing; private set { if (Set(ref _isFixing, value)) Requery(); } }
+    public bool HasResults { get => _hasResults; private set { if (Set(ref _hasResults, value)) Requery(); } }
+    public double Progress { get => _progress; private set => Set(ref _progress, value); }
+    public string CurrentPhase { get => _phase; private set => Set(ref _phase, value); }
+    public string CurrentItem { get => _item; private set => Set(ref _item, value); }
+    public int FilesScanned { get => _files; private set => Set(ref _files, value); }
+    public string Elapsed { get => _elapsed; private set => Set(ref _elapsed, value); }
+    public string Summary { get => _summary; private set => Set(ref _summary, value); }
+
+    public int CriticalCount => _all.Count(f => f.Severity == Severity.Critical && f.Status != FindingStatus.Ignored);
+    public int HighCount => _all.Count(f => f.Severity == Severity.High && f.Status != FindingStatus.Ignored);
+    public int MediumCount => _all.Count(f => f.Severity == Severity.Medium && f.Status != FindingStatus.Ignored);
+    public int LowCount => _all.Count(f => f.Severity <= Severity.Low && f.Status != FindingStatus.Ignored);
+    public int FixedCount => _all.Count(f => f.Status == FindingStatus.Fixed);
+
+    public string Filter
+    {
+        get => _filter;
+        set { if (Set(ref _filter, value)) RebuildVisible(); }
+    }
+
+    public Task OnShownAsync() => Task.CompletedTask;
+
+    private void Requery()
+    {
+        foreach (var c in new[] { StartCommand, CancelCommand, ExportCommand })
+            (c as RelayCommand)?.RaiseCanExecuteChanged();
+        (FixSelectedCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+    }
+
+    private bool PassesFilter(Finding f) => Filter switch
+    {
+        "Threats" => f.Area is ScanArea.Heuristics or ScanArea.Memory or ScanArea.Startup || f.Severity >= Severity.High,
+        "Security" => f.Area is ScanArea.Settings or ScanArea.Exclusions or ScanArea.Registry or ScanArea.Updates or ScanArea.System,
+        "Cleanup" => f.Area == ScanArea.Cleanup,
+        _ => true,
+    };
+
+    private void RebuildVisible()
+    {
+        Visible.Clear();
+        foreach (var f in _all.Where(PassesFilter).OrderByDescending(f => f.Severity).ThenByDescending(f => f.Score))
+            Visible.Add(f);
+    }
+
+    private void CountsChanged()
+    {
+        foreach (var n in new[] { nameof(CriticalCount), nameof(HighCount), nameof(MediumCount), nameof(LowCount), nameof(FixedCount) })
+            OnPropertyChanged(n);
+    }
+
+    public async void Start(ScanMode mode)
+    {
+        if (IsScanning) return;
+        if (mode == ScanMode.Custom && string.IsNullOrWhiteSpace(CustomPath))
+        {
+            CustomPath = Dialogs.PickFolder();
+            if (CustomPath is null) return;
+        }
+        Mode = mode;
+        _cts = new CancellationTokenSource();
+        IsScanning = true;
+        HasResults = false;
+        _all.Clear();
+        Visible.Clear();
+        CountsChanged();
+        foreach (var p in Phases) { p.Status = PhaseStatus.Pending; p.Detail = ""; }
+        Progress = 0;
+        Summary = "";
+
+        var options = new ScanOptions
+        {
+            Mode = mode, CustomPath = CustomPath, UpdateDefinitions = UpdateDefinitions,
+            VerifyWithDefender = VerifyWithDefender, IncludeRegistryCleanup = IncludeCleanup,
+        };
+        var modules = ScanEngine.CreateModules();
+        int phaseIndex = 0;
+        var progress = new Progress<ScanProgress>(p =>
+        {
+            CurrentPhase = p.Phase;
+            CurrentItem = p.Item;
+            var inPhase = p.Percent >= 0 ? p.Percent / 100.0 : 0.5;
+            Progress = Math.Min(100, (phaseIndex + inPhase) * 100.0 / modules.Count);
+        });
+        var ctx = new ScanContext(options, progress, _cts.Token);
+        ctx.FindingAdded += f => Ui.Post(() =>
+        {
+            _all.Add(f);
+            if (PassesFilter(f)) Visible.Add(f);
+            f.IsSelected = f.CanFix && f.Severity >= Severity.Medium;
+            CountsChanged();
+        });
+        var engine = new ScanEngine();
+        engine.PhaseChanged += (i, status, detail) => Ui.Post(() =>
+        {
+            phaseIndex = i;
+            Phases[i].Status = status;
+            Phases[i].Detail = detail ?? "";
+            if (status == PhaseStatus.Done) Progress = (i + 1) * 100.0 / modules.Count;
+        });
+
+        var sw = Stopwatch.StartNew();
+        using var timer = new Timer(_ => Ui.Post(() =>
+        {
+            Elapsed = sw.Elapsed.ToString(@"mm\:ss");
+            FilesScanned = ctx.FilesScanned;
+        }), null, 0, 500);
+
+        ScanSummary summary;
+        try { summary = await engine.RunAsync(ctx, modules); }
+        finally
+        {
+            sw.Stop();
+            IsScanning = false;
+        }
+
+        FilesScanned = ctx.FilesScanned;
+        Elapsed = sw.Elapsed.ToString(@"mm\:ss");
+        Progress = summary.Cancelled ? Progress : 100;
+        foreach (var p in Phases.Where(p => p.Status is PhaseStatus.Pending or PhaseStatus.Running))
+            p.Status = PhaseStatus.Skipped;
+        RebuildVisible();
+        HasResults = true;
+        Summary = summary.Cancelled
+            ? "Scan cancelled — showing what was found so far."
+            : _all.Count == 0
+                ? "No problems found. Your PC looks clean."
+                : $"Found {summary.Threats} threat(s), {summary.Medium} warning(s) and {summary.Low + summary.Info} minor item(s). Everything Kovert Shield fixes is backed up to the Recovery Vault first.";
+    }
+
+    private Task FixSelectedAsync()
+    {
+        var targets = _all.Where(f => f.IsSelected && f.CanFix).ToList();
+        if (targets.Count == 0)
+        {
+            Dialogs.Info("Nothing selected", "Tick the items you want to fix first.");
+            return Task.CompletedTask;
+        }
+        if (!Dialogs.Confirm("Fix selected items?",
+                $"Kovert Shield will fix {targets.Count} item(s). Every file, registry key and setting it changes is saved to the Recovery Vault first, so you can restore anything later."))
+            return Task.CompletedTask;
+        return FixAsync(targets);
+    }
+
+    private async Task FixAsync(IReadOnlyList<Finding> targets)
+    {
+        IsFixing = true;
+        try
+        {
+            if (_state.Settings.CreateRestorePoint) await RestorePoint.EnsureAsync("Kovert Shield scan fixes");
+            foreach (var f in targets.OrderByDescending(t => t.Area == ScanArea.Heuristics))
+            {
+                if (f.Fix is null) continue;
+                f.Status = FindingStatus.Fixing;
+                FixResult r;
+                try { r = await Task.Run(() => f.Fix.Run(CancellationToken.None)); }
+                catch (Exception ex) { r = FixResult.Fail(ex.Message); }
+                f.Status = r.Success ? FindingStatus.Fixed : FindingStatus.Failed;
+                f.ResultMessage = r.Message;
+                f.IsSelected = false;
+                (r.Success ? (Action<string>)Log.Success : Log.Warn)($"{f.Title}: {r.Message}");
+            }
+        }
+        finally
+        {
+            IsFixing = false;
+            CountsChanged();
+        }
+    }
+
+    private void Export()
+    {
+        var sb = new StringBuilder();
+        sb.Append("<!DOCTYPE html><html><head><meta charset='utf-8'><title>Kovert Shield scan report</title><style>")
+          .Append("body{font-family:Segoe UI,sans-serif;background:#0b0f17;color:#e6e9f0;padding:32px}h1{color:#a78bfa}")
+          .Append(".f{background:#141b2b;border-radius:10px;padding:14px 18px;margin:10px 0;border-left:4px solid #8b95a7}")
+          .Append(".Critical{border-color:#ff4d6d}.High{border-color:#ff8a3d}.Medium{border-color:#ffc53d}.Low{border-color:#4da3ff}")
+          .Append("small{color:#8b95a7}ul{margin:6px 0}</style></head><body>")
+          .Append($"<h1>Kovert Shield scan report</h1><p>{DateTime.Now:F} · {Mode} scan · {FilesScanned:N0} files · {Elapsed}</p>");
+        foreach (var f in _all.OrderByDescending(f => f.Severity))
+        {
+            sb.Append($"<div class='f {f.Severity}'><b>[{f.SeverityText}] {WebUtility.HtmlEncode(f.Title)}</b> <small>{f.AreaText} {f.StatusText}</small>")
+              .Append($"<div>{WebUtility.HtmlEncode(f.Detail)}</div>");
+            if (f.Location is not null) sb.Append($"<small>{WebUtility.HtmlEncode(f.Location)}</small>");
+            if (f.HasReasons) sb.Append("<ul>").Append(string.Concat(f.Reasons.Select(r => $"<li>{WebUtility.HtmlEncode(r)}</li>"))).Append("</ul>");
+            sb.Append("</div>");
+        }
+        sb.Append($"<p><small>{AppInfo.Name} {AppInfo.VersionText} · made by {AppInfo.Author}</small></p></body></html>");
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), $"KovertShield-Report-{DateTime.Now:yyyyMMdd-HHmm}.html");
+        File.WriteAllText(path, sb.ToString());
+        Log.Info("Report saved to " + path);
+        Dialogs.Open(path);
+    }
+}

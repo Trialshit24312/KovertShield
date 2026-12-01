@@ -1,0 +1,61 @@
+<UserControl x:Class="KovertShield.Views.ActivityView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="36,4,36,28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid Margin="0,0,0,18">
+            <StackPanel>
+                <TextBlock Text="Activity" Style="{StaticResource H1}" />
+                <TextBlock Text="Everything Kovert Shield has done this session. Full logs are kept on disk." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Style="{StaticResource GhostButton}" Content="Clear view" Command="{Binding ClearCommand}" />
+                <Button Style="{StaticResource SmallButton}" Content="Open log folder" Command="{Binding OpenLogsCommand}" Margin="8,0,0,0" />
+            </StackPanel>
+        </Grid>
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="0">
+            <ListBox ItemsSource="{Binding Entries}" Background="Transparent" BorderThickness="0" Padding="12"
+                     VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <ContentPresenter Margin="6,3" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding TimeText}" Style="{StaticResource Caption}" FontFamily="Cascadia Mono, Consolas" />
+                            <TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="11" FontWeight="Bold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                        <Setter Property="Foreground" Value="{StaticResource Text3}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LevelText}" Value="SUCCESS"><Setter Property="Foreground" Value="{StaticResource Good}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding LevelText}" Value="WARN"><Setter Property="Foreground" Value="{StaticResource Warn}" /></DataTrigger>
+                                            <DataTrigger Binding="{Binding LevelText}" Value="ERROR"><Setter Property="Foreground" Value="{StaticResource Bad}" /></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" FontSize="12.5" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+    </Grid>
+</UserControl>

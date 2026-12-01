@@ -1,0 +1,253 @@
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+using KovertShield.Core;
+using KovertShield.Core.Mvvm;
+using KovertShield.Core.Security;
+using KovertShield.Core.Tuning;
+
+namespace KovertShield.ViewModels;
+
+public sealed class TweakGroup
+{
+    public TweakGroup(string title, string glyph, IEnumerable<Tweak> tweaks)
+    {
+        Title = title;
+        Glyph = glyph;
+        Tweaks = new ObservableCollection<Tweak>(tweaks);
+    }
+
+    public string Title { get; }
+    public string Glyph { get; }
+    public ObservableCollection<Tweak> Tweaks { get; }
+}
+
+public sealed class TuningViewModel : ObservableBase, IPage
+{
+    private readonly SharedState _state;
+    private bool _busy;
+    private bool _analyzed;
+    private string _message = "";
+    private int _dpi = 800;
+    private double _sens = 1.0;
+    private string _pollingText = "Move your mouse quickly inside the box";
+
+    public TuningViewModel(SharedState state)
+    {
+        _state = state;
+        AnalyzeCommand = new AsyncRelayCommand(() => AnalyzeAsync(true), () => !Busy);
+        ApplyRecommendedCommand = new AsyncRelayCommand(ApplyRecommendedAsync, () => !Busy && _analyzed);
+        ApplyCommand = new AsyncRelayCommand(p => p is Tweak t ? ApplyAsync(t) : Task.CompletedTask);
+        RevertCommand = new AsyncRelayCommand(p => p is Tweak t ? RevertAsync(t) : Task.CompletedTask);
+        RevertAllCommand = new AsyncRelayCommand(RevertAllAsync, () => !Busy);
+        UpdateRulesCommand = new AsyncRelayCommand(UpdateRulesAsync, () => !Busy);
+        OpenLinkCommand = new RelayCommand(p => { if (p is Advice { Link: { } l }) Dialogs.Open(l); });
+        SetGoalCommand = new AsyncRelayCommand(async p =>
+        {
+            if (p is string s && Enum.TryParse<TuningGoal>(s, out var g)) { Goal = g; await EvaluateAsync(); }
+        });
+    }
+
+    public ICommand AnalyzeCommand { get; }
+    public ICommand ApplyRecommendedCommand { get; }
+    public ICommand ApplyCommand { get; }
+    public ICommand RevertCommand { get; }
+    public ICommand RevertAllCommand { get; }
+    public ICommand UpdateRulesCommand { get; }
+    public ICommand OpenLinkCommand { get; }
+    public ICommand SetGoalCommand { get; }
+
+    public ObservableCollection<InfoRow> HardwareRows { get; } = new();
+    public ObservableCollection<Advice> Advice { get; } = new();
+    public ObservableCollection<TweakGroup> Groups { get; } = new();
+
+    public bool Busy
+    {
+        get => _busy;
+        private set
+        {
+            if (!Set(ref _busy, value)) return;
+            foreach (var c in new[] { AnalyzeCommand, ApplyRecommendedCommand, RevertAllCommand, UpdateRulesCommand })
+                (c as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+
+    public string Message { get => _message; set => Set(ref _message, value); }
+    public string RulesText => $"Tuning rules v{_state.Knowledge.Version} · {_state.Knowledge.Rules.Count} rules · updated {_state.Knowledge.Updated}";
+
+    public TuningGoal Goal
+    {
+        get => _state.Goal;
+        set
+        {
+            _state.Goal = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsGaming)); OnPropertyChanged(nameof(IsStreaming));
+            OnPropertyChanged(nameof(IsBalanced)); OnPropertyChanged(nameof(IsWork));
+        }
+    }
+    public bool IsGaming => Goal == TuningGoal.Gaming;
+    public bool IsStreaming => Goal == TuningGoal.Streaming;
+    public bool IsBalanced => Goal == TuningGoal.Balanced;
+    public bool IsWork => Goal == TuningGoal.Work;
+
+    public int RecommendedCount => _state.Tweaks.Count(t => t.IsRecommended && t.IsApplicable);
+    public int AppliedCount => _state.Tweaks.Count(t => t.IsRecommended && t.IsApplicable && t.IsApplied);
+    public double Score => RecommendedCount == 0 ? 0 : AppliedCount * 100.0 / RecommendedCount;
+
+    // --- mouse helpers
+    public int Dpi { get => _dpi; set { if (Set(ref _dpi, value)) OnPropertyChanged(nameof(EDpiText)); } }
+    public double Sensitivity { get => _sens; set { if (Set(ref _sens, value)) OnPropertyChanged(nameof(EDpiText)); } }
+    public string EDpiText => $"eDPI {Dpi * Sensitivity:0}";
+    public string PollingText { get => _pollingText; set => Set(ref _pollingText, value); }
+
+    public Task OnShownAsync() => _analyzed ? Task.CompletedTask : AnalyzeAsync(false);
+
+    public async Task AnalyzeAsync(bool refreshHardware)
+    {
+        Busy = true;
+        try
+        {
+            Message = "Fingerprinting your hardware…";
+            var hw = await _state.GetHardwareAsync(refreshHardware);
+            var rows = new List<InfoRow>
+            {
+                new("Processor", $"{hw.CpuName} ({hw.Cores} cores / {hw.Threads} threads)"),
+                new("Memory", $"{hw.RamGb:0} GB · {hw.RamSticks} stick(s) · {hw.RamSpeedConfigured} MT/s" + (hw.XmpLikelyOff ? $" (rated {hw.RamSpeedRated})" : ""), hw.XmpLikelyOff ? 2 : 0),
+            };
+            foreach (var g in hw.Gpus)
+                rows.Add(new InfoRow("Graphics", $"{g.Name}{(g.VramGb > 0 ? $" · {g.VramGb:0.#} GB" : "")} · driver {g.DriverVersion}{(g.DriverDate is { } d ? $" ({d:MMM yyyy})" : "")}", g.DriverAgeDays > 120 ? 2 : 0));
+            foreach (var d in hw.Displays)
+                rows.Add(new InfoRow("Display", $"{d.Width}×{d.Height} @ {d.CurrentHz} Hz (max {d.MaxHz} Hz)", d.CurrentHz < d.MaxHz ? 2 : 0));
+            rows.Add(new InfoRow("Storage", $"Windows drive: {hw.SystemDriveMedia}", hw.SystemDriveMedia == "HDD" ? 2 : 0));
+            rows.Add(new InfoRow("System", $"{hw.OsName} (build {hw.OsBuild}) · {(hw.IsLaptop ? "Laptop" : "Desktop")} {hw.Manufacturer} {hw.Model}".Trim()));
+            if (hw.FiveMInstalled) rows.Add(new InfoRow("Games", "FiveM detected", 1));
+            Ui.Post(() => { HardwareRows.Clear(); foreach (var r in rows) HardwareRows.Add(r); });
+
+            Message = "Checking current settings…";
+            foreach (var t in _state.Tweaks) await t.RefreshAsync(hw);
+            await EvaluateAsync();
+
+            var order = new[] { TweakCategory.Display, TweakCategory.Windows, TweakCategory.Graphics, TweakCategory.Mouse, TweakCategory.Game, TweakCategory.Privacy };
+            var glyphs = new Dictionary<TweakCategory, string>
+            {
+                [TweakCategory.Display] = "", [TweakCategory.Windows] = "", [TweakCategory.Graphics] = "",
+                [TweakCategory.Mouse] = "", [TweakCategory.Game] = "", [TweakCategory.Privacy] = "",
+            };
+            var groups = order.Select(c => new TweakGroup(
+                    c == TweakCategory.Privacy ? "Privacy & ads" : c == TweakCategory.Game ? "FiveM / GTA V" : c.ToString(),
+                    glyphs[c],
+                    _state.Tweaks.Where(t => t.Category == c).OrderByDescending(t => t.IsRecommended).ThenBy(t => t.State == TweakState.NotApplicable)))
+                .Where(g => g.Tweaks.Count > 0).ToList();
+            Ui.Post(() => { Groups.Clear(); foreach (var g in groups) Groups.Add(g); });
+            _analyzed = true;
+            Message = $"Analyzed {hw.Summary}";
+        }
+        catch (Exception ex)
+        {
+            Message = "Analysis failed: " + ex.Message;
+            Log.Error("Performance analysis failed", ex);
+        }
+        finally
+        {
+            Busy = false;
+            ScoreChanged();
+        }
+    }
+
+    private async Task EvaluateAsync()
+    {
+        var hw = await _state.GetHardwareAsync();
+        var advice = Advisor.Evaluate(_state.Knowledge, hw, Goal, _state.Tweaks);
+        Ui.Post(() => { Advice.Clear(); foreach (var a in advice) Advice.Add(a); });
+        ScoreChanged();
+    }
+
+    private void ScoreChanged()
+    {
+        OnPropertyChanged(nameof(RecommendedCount));
+        OnPropertyChanged(nameof(AppliedCount));
+        OnPropertyChanged(nameof(Score));
+        OnPropertyChanged(nameof(RulesText));
+    }
+
+    private async Task ApplyRecommendedAsync()
+    {
+        var hw = await _state.GetHardwareAsync();
+        var todo = _state.Tweaks.Where(t => t.IsRecommended && t.IsApplicable && !t.IsApplied).ToList();
+        if (todo.Count == 0) { Message = "Everything recommended for your PC is already applied."; return; }
+        if (!Dialogs.Confirm("Apply recommended settings?",
+                $"Kovert Shield will apply {todo.Count} optimization(s) for {Goal}:\n\n• " + string.Join("\n• ", todo.Select(t => t.Name)) +
+                "\n\nEach one can be reverted individually, and the originals are saved in the Recovery Vault."))
+            return;
+        Busy = true;
+        try
+        {
+            if (_state.Settings.CreateRestorePoint) await RestorePoint.EnsureAsync("Kovert Shield performance tuning");
+            int ok = 0, fail = 0;
+            bool restart = false;
+            foreach (var t in todo)
+            {
+                Message = $"Applying: {t.Name}";
+                var r = await t.ApplyAsync(hw);
+                if (r.Success) { ok++; restart |= t.RequiresRestart; } else fail++;
+            }
+            Message = $"Applied {ok} optimization(s){(fail > 0 ? $", {fail} couldn't be applied (see Activity)" : "")}.{(restart ? " Restart your PC to finish." : "")}";
+        }
+        finally
+        {
+            Busy = false;
+            ScoreChanged();
+        }
+    }
+
+    private async Task ApplyAsync(Tweak t)
+    {
+        var hw = await _state.GetHardwareAsync();
+        var r = await t.ApplyAsync(hw);
+        Message = $"{t.Name}: {r.Message}";
+        ScoreChanged();
+    }
+
+    private async Task RevertAsync(Tweak t)
+    {
+        var hw = await _state.GetHardwareAsync();
+        var r = await t.RevertAsync(hw);
+        Message = $"{t.Name}: {r.Message}";
+        ScoreChanged();
+    }
+
+    private async Task RevertAllAsync()
+    {
+        var changed = _state.Tweaks.Where(t => t.CanRevert).ToList();
+        if (changed.Count == 0) { Message = "Nothing to revert."; return; }
+        if (!Dialogs.Confirm("Revert all?", $"Put {changed.Count} setting(s) back exactly as they were before Kovert Shield changed them?")) return;
+        Busy = true;
+        try
+        {
+            var hw = await _state.GetHardwareAsync();
+            foreach (var t in changed) await t.RevertAsync(hw);
+            Message = $"Reverted {changed.Count} setting(s).";
+        }
+        finally
+        {
+            Busy = false;
+            ScoreChanged();
+        }
+    }
+
+    private async Task UpdateRulesAsync()
+    {
+        Busy = true;
+        try
+        {
+            var (ok, msg) = await Advisor.UpdateAsync();
+            Message = msg;
+            if (ok)
+            {
+                _state.Knowledge = Advisor.Load();
+                await EvaluateAsync();
+            }
+        }
+        finally { Busy = false; }
+    }
+}

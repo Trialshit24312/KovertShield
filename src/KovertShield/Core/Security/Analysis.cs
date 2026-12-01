@@ -1,0 +1,455 @@
+using System.Reflection.PortableExecutable;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace KovertShield.Core.Security;
+
+public enum IndicatorGroup { Keyboard, Injection, Stealer, Exfil, DefenderTamper, Ransom, AntiAnalysis, Download, Persistence }
+
+/// <summary>Byte/string indicators used for static heuristics on unsigned executables and scripts.</summary>
+public static class IndicatorCatalog
+{
+    public static readonly (string Text, IndicatorGroup Group)[] All =
+    {
+        ("SetWindowsHookExA", IndicatorGroup.Keyboard), ("SetWindowsHookExW", IndicatorGroup.Keyboard),
+        ("GetAsyncKeyState", IndicatorGroup.Keyboard), ("GetKeyboardState", IndicatorGroup.Keyboard),
+        ("RegisterRawInputDevices", IndicatorGroup.Keyboard), ("keylog", IndicatorGroup.Keyboard),
+
+        ("VirtualAllocEx", IndicatorGroup.Injection), ("WriteProcessMemory", IndicatorGroup.Injection),
+        ("CreateRemoteThread", IndicatorGroup.Injection), ("NtCreateThreadEx", IndicatorGroup.Injection),
+        ("QueueUserAPC", IndicatorGroup.Injection), ("SetThreadContext", IndicatorGroup.Injection),
+        ("NtUnmapViewOfSection", IndicatorGroup.Injection), ("ZwUnmapViewOfSection", IndicatorGroup.Injection),
+
+        ("Login Data", IndicatorGroup.Stealer), ("Local State", IndicatorGroup.Stealer),
+        ("Local Storage\\leveldb", IndicatorGroup.Stealer), ("Telegram Desktop", IndicatorGroup.Stealer),
+        ("wallet.dat", IndicatorGroup.Stealer), ("exodus.wallet", IndicatorGroup.Stealer),
+        ("CryptUnprotectData", IndicatorGroup.Stealer), ("cookies.sqlite", IndicatorGroup.Stealer),
+        ("logins.json", IndicatorGroup.Stealer), ("nkbihfbeogaeaoehlefnkodbefgpgknn", IndicatorGroup.Stealer),
+        ("recentservers.xml", IndicatorGroup.Stealer), ("loginusers.vdf", IndicatorGroup.Stealer),
+        ("discordapp", IndicatorGroup.Stealer), ("dQw4w9WgXcQ:", IndicatorGroup.Stealer),
+
+        ("discord.com/api/webhooks", IndicatorGroup.Exfil), ("discordapp.com/api/webhooks", IndicatorGroup.Exfil),
+        ("api.telegram.org/bot", IndicatorGroup.Exfil), ("pastebin.com/raw", IndicatorGroup.Exfil),
+        ("transfer.sh", IndicatorGroup.Exfil), ("gofile.io", IndicatorGroup.Exfil), ("ngrok", IndicatorGroup.Exfil),
+
+        ("Add-MpPreference", IndicatorGroup.DefenderTamper), ("DisableRealtimeMonitoring", IndicatorGroup.DefenderTamper),
+        ("ExclusionPath", IndicatorGroup.DefenderTamper), ("DisableAntiSpyware", IndicatorGroup.DefenderTamper),
+
+        ("vssadmin delete shadows", IndicatorGroup.Ransom), ("vssadmin.exe delete shadows", IndicatorGroup.Ransom),
+        ("shadowcopy delete", IndicatorGroup.Ransom), ("recoveryenabled no", IndicatorGroup.Ransom),
+        ("wbadmin delete catalog", IndicatorGroup.Ransom), ("YOUR FILES HAVE BEEN ENCRYPTED", IndicatorGroup.Ransom),
+
+        ("CheckRemoteDebuggerPresent", IndicatorGroup.AntiAnalysis), ("VBoxService", IndicatorGroup.AntiAnalysis),
+        ("vmtoolsd", IndicatorGroup.AntiAnalysis), ("SbieDll.dll", IndicatorGroup.AntiAnalysis),
+        ("wine_get_unix_file_name", IndicatorGroup.AntiAnalysis),
+
+        ("URLDownloadToFile", IndicatorGroup.Download), ("DownloadString", IndicatorGroup.Download),
+        ("InternetOpenUrl", IndicatorGroup.Download),
+
+        ("CurrentVersion\\Run", IndicatorGroup.Persistence), ("schtasks /create", IndicatorGroup.Persistence),
+    };
+
+    public static readonly Dictionary<IndicatorGroup, string> Describe = new()
+    {
+        [IndicatorGroup.Keyboard] = "Can capture keystrokes (keylogger APIs)",
+        [IndicatorGroup.Injection] = "Can inject code into other processes",
+        [IndicatorGroup.Stealer] = "References browser passwords, Discord tokens, or crypto wallets",
+        [IndicatorGroup.Exfil] = "Contains data-exfiltration endpoints (Discord webhook / Telegram bot / paste sites)",
+        [IndicatorGroup.DefenderTamper] = "Tries to change Microsoft Defender settings",
+        [IndicatorGroup.Ransom] = "Contains ransomware-style commands (deleting backups/shadow copies)",
+        [IndicatorGroup.AntiAnalysis] = "Checks for virtual machines / sandboxes (evasion)",
+        [IndicatorGroup.Download] = "Downloads files from the internet",
+        [IndicatorGroup.Persistence] = "Sets itself to start automatically",
+    };
+
+    private static readonly (byte[] Ascii, byte[] Utf16, IndicatorGroup Group, string Text)[] Patterns =
+        All.Select(a => (Encoding.ASCII.GetBytes(a.Text), Encoding.Unicode.GetBytes(a.Text), a.Group, a.Text)).ToArray();
+
+    public static Dictionary<IndicatorGroup, List<string>> Match(ReadOnlySpan<byte> data)
+    {
+        var hits = new Dictionary<IndicatorGroup, List<string>>();
+        foreach (var p in Patterns)
+        {
+            if (data.IndexOf(p.Ascii) >= 0 || data.IndexOf(p.Utf16) >= 0)
+            {
+                if (!hits.TryGetValue(p.Group, out var l)) hits[p.Group] = l = new();
+                l.Add(p.Text);
+            }
+        }
+        return hits;
+    }
+
+    public static Dictionary<IndicatorGroup, List<string>> MatchText(string text)
+    {
+        var hits = new Dictionary<IndicatorGroup, List<string>>();
+        foreach (var (t, g) in All)
+        {
+            if (text.Contains(t, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!hits.TryGetValue(g, out var l)) hits[g] = l = new();
+                l.Add(t);
+            }
+        }
+        return hits;
+    }
+}
+
+public sealed class PeReport
+{
+    public bool IsPe { get; set; }
+    public bool IsDll { get; set; }
+    public bool IsDotNet { get; set; }
+    public double MaxEntropy { get; set; }
+    public List<string> PackerHints { get; } = new();
+    public Dictionary<IndicatorGroup, List<string>> Indicators { get; set; } = new();
+}
+
+public static class PeAnalyzer
+{
+    private static readonly string[] PackerSections = { "UPX0", "UPX1", ".aspack", ".adata", ".vmp0", ".vmp1", ".themida", ".enigma1", ".MPRESS1", ".petite", "PEC2", ".nsp0", ".packed" };
+
+    public static bool HasMzHeader(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return fs.ReadByte() == 'M' && fs.ReadByte() == 'Z';
+        }
+        catch { return false; }
+    }
+
+    public static PeReport Analyze(string path, int maxBytes = 24 * 1024 * 1024)
+    {
+        var report = new PeReport();
+        byte[] data;
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var len = (int)Math.Min(fs.Length, maxBytes);
+            data = new byte[len];
+            fs.ReadExactly(data, 0, len);
+        }
+        catch { return report; }
+
+        try
+        {
+            using var pe = new PEReader(new MemoryStream(data, false));
+            var h = pe.PEHeaders;
+            report.IsPe = true;
+            report.IsDll = h.IsDll;
+            report.IsDotNet = h.CorHeader is not null;
+            foreach (var s in h.SectionHeaders)
+            {
+                if (PackerSections.Any(p => s.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
+                    report.PackerHints.Add($"section {s.Name}");
+                long off = s.PointerToRawData, size = s.SizeOfRawData;
+                if (size > 4096 && off >= 0 && off + size <= data.Length)
+                    report.MaxEntropy = Math.Max(report.MaxEntropy, Entropy(data.AsSpan((int)off, (int)size)));
+            }
+        }
+        catch (BadImageFormatException) { }
+        catch (InvalidOperationException) { }
+
+        report.Indicators = IndicatorCatalog.Match(data);
+        return report;
+    }
+
+    public static double Entropy(ReadOnlySpan<byte> data)
+    {
+        Span<int> counts = stackalloc int[256];
+        foreach (var b in data) counts[b]++;
+        double e = 0, len = data.Length;
+        foreach (var c in counts)
+        {
+            if (c == 0) continue;
+            var p = c / len;
+            e -= p * Math.Log2(p);
+        }
+        return e;
+    }
+
+    public static string? Sha256(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1 << 16);
+            return Convert.ToHexString(SHA256.HashData(fs));
+        }
+        catch { return null; }
+    }
+}
+
+/// <summary>Parses startup/service/task command lines into executable + payload paths.</summary>
+public static class CommandLine
+{
+    private static readonly string[] ExeExts = { ".exe", ".com", ".scr", ".bat", ".cmd", ".pif" };
+
+    public static readonly HashSet<string> ScriptHosts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "rundll32.exe", "regsvr32.exe", "wscript.exe", "cscript.exe", "mshta.exe", "powershell.exe", "pwsh.exe",
+        "cmd.exe", "javaw.exe", "java.exe", "msiexec.exe", "python.exe", "pythonw.exe", "node.exe", "conhost.exe",
+    };
+
+    private static readonly Regex PayloadRx = new(
+        @"""(?<p>[^""]+?\.(dll|ocx|cpl|vbs|vbe|js|jse|wsf|hta|ps1|bat|cmd|exe|jar|py|scr))""|(?<p>[A-Za-z]:\\[^\s,""]+?\.(dll|ocx|cpl|vbs|vbe|js|jse|wsf|hta|ps1|bat|cmd|exe|jar|py|scr))\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static (string? Exe, string? Payload) Parse(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return (null, null);
+        var cmd = Environment.ExpandEnvironmentVariables(raw.Trim());
+        string exe, rest;
+        if (cmd.StartsWith('"'))
+        {
+            var end = cmd.IndexOf('"', 1);
+            exe = end < 0 ? cmd.Trim('"') : cmd[1..end];
+            rest = end < 0 ? "" : cmd[(end + 1)..];
+        }
+        else
+        {
+            int best = -1, bestLen = 0;
+            foreach (var ext in ExeExts)
+            {
+                var idx = cmd.IndexOf(ext, StringComparison.OrdinalIgnoreCase);
+                while (idx >= 0)
+                {
+                    var after = idx + ext.Length;
+                    if (after == cmd.Length || cmd[after] == ' ' || cmd[after] == ',')
+                    {
+                        if (best < 0 || idx < best) { best = idx; bestLen = ext.Length; }
+                        break;
+                    }
+                    idx = cmd.IndexOf(ext, after, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            if (best >= 0)
+            {
+                exe = cmd[..(best + bestLen)];
+                rest = cmd[(best + bestLen)..];
+            }
+            else
+            {
+                var sp = cmd.IndexOf(' ');
+                exe = sp < 0 ? cmd : cmd[..sp];
+                rest = sp < 0 ? "" : cmd[sp..];
+            }
+        }
+
+        var resolved = ResolvePath(exe);
+        string? payload = null;
+        if (resolved is not null && ScriptHosts.Contains(Path.GetFileName(resolved)))
+        {
+            foreach (Match m in PayloadRx.Matches(rest))
+            {
+                var p = ResolvePath(m.Groups["p"].Value);
+                if (p is null) continue;
+                payload = p;
+                if (File.Exists(p)) break;
+            }
+        }
+        return (resolved, payload);
+    }
+
+    public static string? ResolvePath(string? p)
+    {
+        if (string.IsNullOrWhiteSpace(p)) return null;
+        p = Environment.ExpandEnvironmentVariables(p.Trim().Trim('"'));
+        var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        if (p.StartsWith(@"\??\")) p = p[4..];
+        if (p.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase)) p = Path.Combine(win, p[12..]);
+        else if (p.StartsWith(@"SystemRoot\", StringComparison.OrdinalIgnoreCase)) p = Path.Combine(win, p[11..]);
+        else if (p.StartsWith(@"system32\", StringComparison.OrdinalIgnoreCase)) p = Path.Combine(win, p);
+        try
+        {
+            if (!Path.IsPathRooted(p))
+            {
+                foreach (var dir in new[] { Environment.SystemDirectory, win, Path.Combine(win, "SysWOW64") })
+                {
+                    var c = Path.Combine(dir, p);
+                    if (File.Exists(c)) return c;
+                    if (File.Exists(c + ".exe")) return c + ".exe";
+                }
+                return p;
+            }
+            return Path.GetFullPath(p);
+        }
+        catch { return p; }
+    }
+
+    public static readonly (Regex Rx, string Reason)[] SuspiciousPatterns =
+    {
+        (new(@"\s-e(nc|ncodedcommand|c)?\s+[A-Za-z0-9+/=]{24,}", RegexOptions.IgnoreCase), "Runs Base64-encoded (hidden) PowerShell"),
+        (new(@"-w(in(dowstyle)?)?\s+h(idden)?\b", RegexOptions.IgnoreCase), "Runs PowerShell in a hidden window"),
+        (new(@"\b(iex|invoke-expression)\b", RegexOptions.IgnoreCase), "Executes code built or downloaded at runtime (IEX)"),
+        (new(@"downloadstring|downloadfile|invoke-webrequest|\biwr\b|start-bitstransfer|net\.webclient|invoke-restmethod", RegexOptions.IgnoreCase), "Downloads content from the internet"),
+        (new(@"mshta(\.exe)?\s+[""']?(https?:|javascript:|vbscript:)", RegexOptions.IgnoreCase), "mshta running a remote or inline script"),
+        (new(@"regsvr32(\.exe)?[^\n]*/i:\s*https?:", RegexOptions.IgnoreCase), "regsvr32 loading a remote scriptlet"),
+        (new(@"rundll32(\.exe)?[^\n]*javascript:", RegexOptions.IgnoreCase), "rundll32 executing inline JavaScript"),
+        (new(@"certutil(\.exe)?[^\n]*-urlcache", RegexOptions.IgnoreCase), "certutil abused as a downloader"),
+        (new(@"bitsadmin(\.exe)?[^\n]*/transfer", RegexOptions.IgnoreCase), "bitsadmin abused as a downloader"),
+        (new(@"frombase64string", RegexOptions.IgnoreCase), "Decodes a Base64 payload"),
+        (new(@"add-mppreference|set-mppreference[^\n]*disable", RegexOptions.IgnoreCase), "Changes Microsoft Defender settings"),
+        (new(@"vssadmin(\.exe)?\s+delete\s+shadows|shadowcopy\s+delete", RegexOptions.IgnoreCase), "Deletes shadow copies (ransomware behaviour)"),
+        (new(@"GetAsyncKeyState|SetWindowsHookEx", RegexOptions.IgnoreCase), "Script captures keystrokes"),
+    };
+
+    public static List<string> Suspicious(string? text)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrWhiteSpace(text)) return list;
+        foreach (var (rx, reason) in SuspiciousPatterns)
+            if (rx.IsMatch(text)) list.Add(reason);
+        return list;
+    }
+}
+
+public static class KnownLocations
+{
+    public static readonly string WinDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    public static readonly string System32 = Environment.SystemDirectory;
+    public static readonly string SysWow64 = Path.Combine(WinDir, "SysWOW64");
+    public static readonly string UserProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    public static readonly string AppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    public static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    public static readonly string ProgramData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+    public static readonly string Desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+    public static readonly string Documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+    public static readonly string Downloads = Path.Combine(UserProfile, "Downloads");
+    public static readonly string Temp = Path.GetTempPath().TrimEnd('\\');
+    public static readonly string PublicDir = Environment.GetEnvironmentVariable("PUBLIC") ?? @"C:\Users\Public";
+    public static readonly string ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+    public static readonly string ProgramFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+    public static readonly string UserStartup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+    public static readonly string CommonStartup = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
+
+    /// <summary>System binaries and the only folders they legitimately run from.</summary>
+    private static readonly Dictionary<string, string[]> SystemBinaries = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["svchost.exe"] = new[] { System32, SysWow64 }, ["lsass.exe"] = new[] { System32 },
+        ["csrss.exe"] = new[] { System32 }, ["winlogon.exe"] = new[] { System32 },
+        ["services.exe"] = new[] { System32 }, ["smss.exe"] = new[] { System32 },
+        ["wininit.exe"] = new[] { System32 }, ["spoolsv.exe"] = new[] { System32 },
+        ["taskhostw.exe"] = new[] { System32 }, ["dllhost.exe"] = new[] { System32, SysWow64 },
+        ["conhost.exe"] = new[] { System32 }, ["rundll32.exe"] = new[] { System32, SysWow64 },
+        ["RuntimeBroker.exe"] = new[] { System32 }, ["sihost.exe"] = new[] { System32 },
+        ["ctfmon.exe"] = new[] { System32, SysWow64 }, ["dwm.exe"] = new[] { System32 },
+        ["lsaiso.exe"] = new[] { System32 }, ["fontdrvhost.exe"] = new[] { System32 },
+        ["audiodg.exe"] = new[] { System32 }, ["WmiPrvSE.exe"] = new[] { Path.Combine(System32, "wbem"), Path.Combine(SysWow64, "wbem") },
+        ["explorer.exe"] = new[] { WinDir, SysWow64 }, ["regsvr32.exe"] = new[] { System32, SysWow64 },
+        ["cmd.exe"] = new[] { System32, SysWow64 }, ["mshta.exe"] = new[] { System32, SysWow64 },
+        ["wscript.exe"] = new[] { System32, SysWow64 }, ["cscript.exe"] = new[] { System32, SysWow64 },
+        ["SearchIndexer.exe"] = new[] { System32 }, ["taskmgr.exe"] = new[] { System32, SysWow64 },
+    };
+
+    public static bool IsUnder(string path, string dir) =>
+        !string.IsNullOrEmpty(dir) &&
+        path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsUserWritable(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return false;
+        if (path.Contains(@"\AppData\", StringComparison.OrdinalIgnoreCase)) return true;
+        if (path.Contains(@"\Temp\", StringComparison.OrdinalIgnoreCase)) return true;
+        if (path.Contains(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase)) return true;
+        if (IsUnder(path, PublicDir) || IsUnder(path, Downloads) || IsUnder(path, Desktop) || IsUnder(path, Documents)) return true;
+        if (IsUnder(path, @"C:\PerfLogs")) return true;
+        if (IsUnder(path, ProgramData) && !IsUnder(path, Path.Combine(ProgramData, "Microsoft"))
+            && !IsUnder(path, Path.Combine(ProgramData, "Package Cache"))) return true;
+        return false;
+    }
+
+    public static bool IsWindowsDir(string path) => IsUnder(path, WinDir);
+
+    /// <summary>A system binary name running/stored outside its real folder.</summary>
+    public static string? MasqueradeOf(string path)
+    {
+        var name = Path.GetFileName(path);
+        var dir = Path.GetDirectoryName(path) ?? "";
+        if (SystemBinaries.TryGetValue(name, out var allowed))
+        {
+            return allowed.Any(a => string.Equals(dir.TrimEnd('\\'), a.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                ? null
+                : $"Named like the Windows file {name} but located in {dir}";
+        }
+        // Look-alike names (svch0st.exe, scvhost.exe, lsas.exe...)
+        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || IsWindowsDir(path)) return null;
+        foreach (var sys in SystemBinaries.Keys)
+        {
+            if (sys.Length < 8 || string.Equals(sys, name, StringComparison.OrdinalIgnoreCase)) continue;
+            if (Levenshtein(name.ToLowerInvariant(), sys.ToLowerInvariant()) == 1)
+                return $"Name \"{name}\" imitates the Windows file {sys}";
+        }
+        return null;
+    }
+
+    private static int Levenshtein(string a, string b)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (int i = 1; i <= a.Length; i++)
+            for (int j = 1; j <= b.Length; j++)
+                d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+        return d[a.Length, b.Length];
+    }
+}
+
+/// <summary>Known-bad SHA-256 hashes: built-in test hashes + MalwareBazaar feed + user lists.</summary>
+public static class ThreatIntel
+{
+    // EICAR antivirus test file — lets users safely verify detection works.
+    private const string Eicar = "275A021BBFB6489E54D471899F7DB9D1663FC695EC2FE2A2C4538AABF651FD0F";
+    private static HashSet<string> _bad = new(StringComparer.OrdinalIgnoreCase) { Eicar };
+    private static readonly Regex HashRx = new("^[A-Fa-f0-9]{64}$", RegexOptions.Compiled);
+
+    public static int Count => _bad.Count;
+    public static DateTime? LastUpdated { get; private set; }
+
+    public static void Load()
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Eicar };
+        try
+        {
+            if (Directory.Exists(AppPaths.Intel))
+                foreach (var f in Directory.EnumerateFiles(AppPaths.Intel, "*.txt"))
+                {
+                    foreach (var line in File.ReadLines(f))
+                    {
+                        var t = line.Trim();
+                        if (HashRx.IsMatch(t)) set.Add(t);
+                    }
+                    var w = File.GetLastWriteTime(f);
+                    if (LastUpdated is null || w > LastUpdated) LastUpdated = w;
+                }
+        }
+        catch (Exception ex) { Log.Warn("Threat intel load failed: " + ex.Message); }
+        _bad = set;
+    }
+
+    public static bool IsKnownBad(string? sha256) => sha256 is not null && _bad.Contains(sha256);
+
+    public static async Task<int> UpdateAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"KovertShield/{AppInfo.VersionText}");
+            var text = await http.GetStringAsync("https://bazaar.abuse.ch/export/txt/sha256/recent/", ct);
+            var hashes = text.Split('\n').Select(l => l.Trim()).Where(l => HashRx.IsMatch(l)).ToList();
+            if (hashes.Count > 0)
+            {
+                Directory.CreateDirectory(AppPaths.Intel);
+                await File.WriteAllLinesAsync(Path.Combine(AppPaths.Intel, "malwarebazaar-recent.txt"), hashes, ct);
+            }
+            Load();
+            return hashes.Count;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            Log.Warn("Could not refresh the MalwareBazaar hash feed: " + ex.Message);
+            Load();
+            return 0;
+        }
+    }
+}

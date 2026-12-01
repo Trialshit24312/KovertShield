@@ -1,1 +1,95 @@
-# KovertGuard
+# Kovert Shield
+
+**Windows security scanner, cleaner and performance tuner — made by kovert7554 (Kovert Developments).**
+
+Kovert Shield scans a PC for viruses, keyloggers, token stealers and tampering, hardens Windows'
+built-in protections, removes bloatware and junk, and tunes Windows, the mouse, the GPU driver and
+FiveM for the exact hardware it's running on. **Every change is backed up to the Recovery Vault first
+and can be undone.**
+
+## Features
+
+### Security scan (Quick · Full · Custom folder)
+| Phase | What it does |
+|---|---|
+| Check for updates | New app versions, Microsoft Defender definitions, MalwareBazaar hash feed |
+| Pre-scan | Admin rights, Defender/antivirus status, threat intel |
+| Defender exclusions | Flags exclusions that hide malware (whole drives, `powershell.exe`, `.exe`, AppData/Temp, stale paths) |
+| Windows settings | Real-time/behaviour/download scanning, Tamper Protection, Network Protection, PUA blocking, cloud protection, firewall, UAC, SmartScreen, SMBv1, Windows Update, Remote Desktop, hosts-file hijacks |
+| Memory & processes | Every running process: file-less processes, encoded/hidden PowerShell, LOLBin abuse, unsigned DLL side-loading, network activity |
+| Startup & persistence | Run keys, Startup folders, scheduled tasks (incl. hidden), services/drivers, Winlogon, IFEO hijacks, AppInit DLLs, WMI event subscriptions |
+| Registry | Defender-disabling policies, Task Manager/Regedit lockouts, UAC-bypass hijacks (ms-settings, mscfile), `.exe` association hijacks, broken "show hidden files", proxy hijacks, orphaned uninstall/App Path entries |
+| File system | User folders, Temp, AppData, ProgramData, drive roots, **hidden & system folders**, and everything inside Defender exclusions |
+| Heuristics | Combines all evidence into a 0–100 threat score: signatures (incl. Windows catalog), masquerading as Windows files, double extensions, right-to-left filename tricks, disguised executables, packers/entropy, keylogger APIs, process injection, browser/Discord/wallet stealer strings, Discord-webhook/Telegram exfiltration, Defender tampering, ransomware commands. Top suspects are double-checked by Microsoft Defender's engine. |
+
+### Protection
+Live switches for Defender's real-time shields — including **Network Protection (blocks malicious and
+phishing websites in every browser/app)**, PUA blocking (stops harmful downloads), behaviour monitoring,
+cloud protection, ransomware protection and the firewall — plus a risk-rated list of Defender exclusions.
+
+### Performance (per-system tuning)
+Kovert Shield fingerprints the PC (CPU, cores, RAM amount/sticks/speed vs rated, GPU + real VRAM + driver
+age, every monitor's current vs max refresh rate, laptop vs desktop, hybrid graphics, system drive type,
+Windows build, FiveM) and matches it against a tuning **knowledge base** (`knowledge/knowledge.json`).
+Rules recommend or veto tweaks for that hardware — e.g. dual-CCD Ryzen X3D chips keep the Balanced plan,
+RTX 40/50 keep GPU scheduling on for Frame Generation, XMP/EXPO off is detected, Windows 10 end-of-support
+is flagged. Goals: Gaming · Streaming · Balanced · Work.
+
+Tweaks (each individually reversible): high-performance power plan · Game Mode · hardware GPU scheduling ·
+background recording off · windowed-game optimizations · multimedia scheduler · max monitor refresh rate ·
+mouse acceleration off · pointer speed 6/11 · NVIDIA (Prefer max performance, Low Latency, texture filtering)
+via the official NVIDIA driver API · FiveM dedicated-GPU pinning · FiveM competitive/balanced graphics presets
+matched to VRAM · ads/suggested apps/telemetry off. Includes an eDPI calculator and a mouse polling-rate test.
+
+**Update rules** downloads the newest `knowledge/knowledge.json` from this repo — edit that file to add research.
+
+### Optimizer
+- **Bloatware**: preinstalled Store apps (Candy Crush, TikTok, Clipchamp, Cortana, Quick Assist…), OEM tools and
+  trialware/PUPs (McAfee/Norton trials, driver "updaters", scareware). "Safe to remove" vs "Optional". Xbox,
+  Store, security, drivers and GPU panels are never touched.
+- **Junk**: temp files, Windows Update cache, crash dumps, browser/Discord caches, FiveM cache, shader caches, Recycle Bin.
+- **Startup apps**: enable/disable exactly like Task Manager (nothing deleted).
+
+### Recovery Vault
+Before *anything* is removed or changed — files, registry keys, scheduled tasks, apps, Defender settings,
+exclusions — a zip is written to `C:\ProgramData\KovertShield\Vault`. File contents are XOR-scrambled and
+renamed `*.kvault`, so nothing inside can run, open or import itself, even if extracted. Press **Restore**
+to put an entry back. Backups expire after a configurable number of days (default 30). A Windows restore
+point is also created before the first batch of changes each session.
+
+> Store apps can't be zipped (Windows locks their folders). The vault keeps their identity and restores them
+> by re-registering the package, or opens the Microsoft Store page if Windows already cleaned it up.
+> Desktop programs are removed by their own uninstaller; the vault keeps a scrambled copy of their files and
+> registration, but a clean reinstall from the vendor is the reliable way back.
+
+## Download / build
+
+Every push builds `KovertShield.exe` (self-contained, no .NET install needed) in **Actions → latest run → Artifacts**.
+Tag a version (`git tag v1.0.0 && git push --tags`) to publish it as a GitHub Release.
+
+Build locally (Windows, .NET 8 SDK):
+```
+dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```
+
+The app requires administrator rights (it asks via UAC).
+
+## Notes
+- **Code signing**: an unsigned exe that needs admin and changes Defender settings will trigger SmartScreen
+  ("Windows protected your PC" → More info → Run anyway) and may be flagged by some antivirus engines.
+  Sign releases with a code-signing certificate before distributing.
+- Kovert Shield works *with* Microsoft Defender rather than replacing its engine; real-time blocking comes from
+  Defender's shields that the app turns on and verifies. A Kovert-native real-time monitor is planned for v2.
+- Registry "cleaning" only removes provably orphaned entries; it's tidying, not a speed boost.
+- Nothing here disables security features (VBS/HVCI, Defender, mitigations) for FPS.
+
+## Layout
+```
+src/KovertShield/
+  Core/Security     Recovery Vault, SafeOps, Defender bridge, signatures, PE/heuristic analysis, threat intel
+  Core/Scanning     Scan engine + modules (updates, pre-scan, exclusions, settings, memory, startup, registry, files, heuristics)
+  Core/Tuning       Hardware fingerprint, advisor, tweaks, NVIDIA, bloatware, junk cleaner, startup apps
+  ViewModels/       Page logic (no WPF dependency)
+  Views/ Themes/    Dark WPF UI
+knowledge/knowledge.json   Tuning research rules (downloaded by the app's "Update rules")
+```

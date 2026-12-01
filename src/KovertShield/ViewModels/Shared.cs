@@ -1,0 +1,102 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using KovertShield.Core;
+using KovertShield.Core.Mvvm;
+using KovertShield.Core.Tuning;
+using KovertShield.Core.Tuning.Tweaks;
+
+namespace KovertShield.ViewModels;
+
+/// <summary>Hooks the UI layer provides (message boxes, folder picker). Defaults keep the core testable.</summary>
+public static class Dialogs
+{
+    public static Func<string, string, bool> Confirm { get; set; } = (_, _) => true;
+    public static Action<string, string> Info { get; set; } = (_, _) => { };
+    public static Func<string?> PickFolder { get; set; } = () => null;
+
+    public static void Open(string target)
+    {
+        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+        catch (Exception ex) { Log.Warn($"Could not open {target}: {ex.Message}"); }
+    }
+}
+
+/// <summary>State shared by several pages: hardware fingerprint, tweaks and settings.</summary>
+public sealed class SharedState : ObservableBase
+{
+    private HardwareProfile? _hardware;
+    private Task<HardwareProfile>? _detecting;
+
+    public SharedState()
+    {
+        Settings = AppSettings.Load();
+        Tweaks = new ObservableCollection<Tweak>(TweakCatalog.CreateAll());
+        Knowledge = Advisor.Load();
+    }
+
+    public AppSettings Settings { get; }
+    public ObservableCollection<Tweak> Tweaks { get; }
+    public KnowledgeBase Knowledge { get; set; }
+
+    public HardwareProfile? Hardware
+    {
+        get => _hardware;
+        private set => Set(ref _hardware, value);
+    }
+
+    public Task<HardwareProfile> GetHardwareAsync(bool refresh = false)
+    {
+        if (!refresh && _hardware is not null) return Task.FromResult(_hardware);
+        if (!refresh && _detecting is not null) return _detecting;
+        _detecting = DetectAsync();
+        return _detecting;
+    }
+
+    private async Task<HardwareProfile> DetectAsync()
+    {
+        var hw = await Task.Run(() => HardwareProfile.DetectAsync());
+        Hardware = hw;
+        Log.Info("System fingerprint: " + hw.Summary);
+        return hw;
+    }
+
+    public TuningGoal Goal
+    {
+        get => Enum.TryParse<TuningGoal>(Settings.Goal, out var g) ? g : TuningGoal.Gaming;
+        set
+        {
+            Settings.Goal = value.ToString();
+            Settings.Save();
+            OnPropertyChanged();
+        }
+    }
+}
+
+public sealed class NavItem
+{
+    public NavItem(string title, string glyph, object viewModel)
+    {
+        Title = title;
+        Glyph = glyph;
+        ViewModel = viewModel;
+    }
+
+    public string Title { get; }
+    public string Glyph { get; }
+    public object ViewModel { get; }
+}
+
+public sealed class InfoRow
+{
+    public InfoRow(string label, string value, int level = 0)
+    {
+        Label = label;
+        Value = value;
+        Level = level;
+    }
+
+    public string Label { get; }
+    public string Value { get; }
+    /// <summary>0 = neutral, 1 = good, 2 = warning, 3 = bad</summary>
+    public int Level { get; }
+}
