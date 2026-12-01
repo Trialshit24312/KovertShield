@@ -16,6 +16,9 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     private string _hardware = "Detecting hardware…";
     private string _vault = "";
     private string _tuning = "";
+    private double _securityScore;
+    private double _performanceScore;
+    private string _scheduledText = "";
 
     public DashboardViewModel(MainViewModel main)
     {
@@ -25,7 +28,11 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         OptimizeCommand = new RelayCommand(() => _main.Navigate(_main.Tuning));
         CleanCommand = new RelayCommand(() => _main.Navigate(_main.Optimizer));
         ProtectionCommand = new RelayCommand(() => _main.Navigate(_main.Protection));
+        ToolsCommand = new RelayCommand(() => _main.Navigate(_main.Tools));
+        VaultCommand = new RelayCommand(() => _main.Navigate(_main.Vault));
+        _main.State.GameOptimizer.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Core.Tuning.GameOptimizer.Status)) OnPropertyChanged(nameof(GameStatus)); };
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
+        SmartScan = new SmartScanViewModel(main);
         _main.State.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SharedState.Hardware)) Hardware = _main.State.Hardware?.Summary ?? "";
@@ -38,9 +45,19 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     public ICommand OptimizeCommand { get; }
     public ICommand CleanCommand { get; }
     public ICommand ProtectionCommand { get; }
+    public ICommand ToolsCommand { get; }
+    public ICommand VaultCommand { get; }
+    public string GameStatus => _main.State.GameOptimizer.Enabled ? _main.State.GameOptimizer.Status : "Off — boost FiveM & games";
     public ICommand RefreshCommand { get; }
 
     public ObservableCollection<InfoRow> Shields { get; } = new();
+    public SmartScanViewModel SmartScan { get; }
+
+    /// <summary>0-100, from the last scan plus live protection status.</summary>
+    public double SecurityScore { get => _securityScore; set => Set(ref _securityScore, value); }
+    /// <summary>0-100, share of the recommended optimizations for this PC that are applied.</summary>
+    public double PerformanceScore { get => _performanceScore; set => Set(ref _performanceScore, value); }
+    public string ScheduledText { get => _scheduledText; set => Set(ref _scheduledText, value); }
 
     public string StatusTitle { get => _statusTitle; set => Set(ref _statusTitle, value); }
     public string StatusDetail { get => _statusDetail; set => Set(ref _statusDetail, value); }
@@ -96,6 +113,22 @@ public sealed class DashboardViewModel : ObservableBase, IPage
             StatusLevel = 1; StatusTitle = "You're protected";
             StatusDetail = "No threats found and all protections are on.";
         }
+
+        var score = 100.0;
+        if (last is null) score -= 15;
+        else score -= Math.Min(60, last.Critical * 30 + last.High * 12) + Math.Min(20, last.Medium * 3);
+        if (status.Available && !status.RealTime) score -= 30;
+        if (prefs.NetworkProtection != 1) score -= 8;
+        if (prefs.PuaProtection != 1) score -= 6;
+        if (!status.TamperProtected) score -= 6;
+        if (status.SignatureAgeDays > 3) score -= 5;
+        SecurityScore = Math.Clamp(score, 0, 100);
+        PerformanceScore = _main.Tuning.Score;
+
+        var sched = ScheduledScan.LoadResult();
+        ScheduledText = sched is null ? "" : sched.Critical + sched.High > 0
+            ? $"Scheduled scan on {sched.FinishedAt:MMM d} found {sched.Critical + sched.High} threat(s). Run Smart Scan to review and fix them."
+            : "";
 
         var entries = RecoveryVault.List();
         VaultText = $"{entries.Count} backup(s) · {Fmt.Bytes(RecoveryVault.TotalBytes())}";

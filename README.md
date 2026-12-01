@@ -9,12 +9,25 @@ and can be undone.**
 
 ## Features
 
+**Home & Smart Scan** — Security and Performance score rings, one-button Smart Scan (threats + junk + bloatware +
+performance) and **Fix everything**. First-run onboarding lets people pick **Simple** or **Advanced** mode (switchable any time).
+
+**Tools** — Game Optimizer (moves background apps to spare cores at lower priority while FiveM/GTA/other games run,
+restores them after), webcam & microphone monitor (from Windows' own access records, with block switches), password
+leak check (Have I Been Pwned k-anonymity — the password never leaves the PC), duplicate file finder, app uninstaller,
+weekly automatic scan.
+
+**Kovert Intel** — our own research vault (`intel/`): Obsidian-style notes with `[[links]]` compiled into detection rules,
+hash feeds and an in-app research browser. Updated daily by the Kovert Intel workflow; any scan result can be sent to
+the vault as a privacy-safe note.
+
 ### Security scan (Quick · Full · Custom folder)
 | Phase | What it does |
 |---|---|
 | Check for updates | New app versions, Microsoft Defender definitions, MalwareBazaar hash feed |
 | Pre-scan | Admin rights, Defender/antivirus status, threat intel |
 | Defender exclusions | Flags exclusions that hide malware (whole drives, `powershell.exe`, `.exe`, AppData/Temp, stale paths) |
+| Vulnerabilities | Outdated apps via winget (one-click update), open/WEP Wi-Fi, unfinished Windows updates, Remote Assistance |
 | Windows settings | Real-time/behaviour/download scanning, Tamper Protection, Network Protection, PUA blocking, cloud protection, firewall, UAC, SmartScreen, SMBv1, Windows Update, Remote Desktop, hosts-file hijacks |
 | Memory & processes | Every running process: file-less processes, encoded/hidden PowerShell, LOLBin abuse, unsigned DLL side-loading, network activity |
 | Startup & persistence | Run keys, Startup folders, scheduled tasks (incl. hidden), services/drivers, Winlogon, IFEO hijacks, AppInit DLLs, WMI event subscriptions |

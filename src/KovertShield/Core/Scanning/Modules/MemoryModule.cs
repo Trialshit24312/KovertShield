@@ -23,6 +23,7 @@ public sealed class MemoryModule : IScanModule
         var procs = json.Items().Select(e => new
         {
             Pid = (int)(e.Long("ProcessId") ?? 0),
+            Parent = (int)(e.Long("ParentProcessId") ?? 0),
             Name = e.Str("Name") ?? "",
             Path = e.Str("ExecutablePath"),
             Cmd = e.Str("CommandLine"),
@@ -32,10 +33,12 @@ public sealed class MemoryModule : IScanModule
         {
             foreach (var p in Process.GetProcesses())
             {
-                using (p) procs.Add(new { Pid = p.Id, Name = p.ProcessName + ".exe", Path = ProcessUtil.ImagePath(p.Id), Cmd = (string?)null });
+                using (p) procs.Add(new { Pid = p.Id, Parent = 0, Name = p.ProcessName + ".exe", Path = ProcessUtil.ImagePath(p.Id), Cmd = (string?)null });
             }
         }
 
+        var self = Environment.ProcessId;
+        procs.RemoveAll(p => p.Pid == self || p.Parent == self); // our own PowerShell/reg helpers
         var net = NetTable.ActiveInternetConnectionsByPid();
         int i = 0;
         foreach (var p in procs)

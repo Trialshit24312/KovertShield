@@ -8,7 +8,7 @@ namespace KovertShield.ViewModels;
 
 public sealed class MainViewModel : ObservableBase
 {
-    private NavItem _selected;
+    private NavItem _selected = null!;
 
     public MainViewModel()
     {
@@ -48,6 +48,38 @@ public sealed class MainViewModel : ObservableBase
     public OptimizerViewModel Optimizer { get; }
     public VaultViewModel Vault { get; }
     public ActivityViewModel Activity { get; }
+    public ToolsViewModel Tools { get; }
+    public ResearchViewModel Research { get; }
+    public System.Windows.Input.ICommand ToggleModeCommand { get; }
+    public System.Windows.Input.ICommand FinishOnboardingCommand { get; }
+    private readonly List<(NavItem Item, bool AdvancedOnly)> _allNav;
+
+    public bool ShowOnboarding => !State.Settings.OnboardingDone;
+
+    public bool Advanced
+    {
+        get => State.Advanced;
+        set
+        {
+            State.Advanced = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(ModeText));
+            RebuildNav();
+            Log.Info($"{(value ? "Advanced" : "Simple")} mode.");
+        }
+    }
+
+    public string ModeText => Advanced ? "Advanced mode" : "Simple mode";
+
+    private void RebuildNav()
+    {
+        var current = _selected;
+        NavItems.Clear();
+        foreach (var (item, adv) in _allNav)
+            if (!adv || State.Advanced) NavItems.Add(item);
+        if (current is not null && NavItems.Contains(current)) Selected = current;
+        else if (NavItems.Count > 0 && current is not null) Selected = NavItems[0];
+    }
     public ObservableCollection<NavItem> NavItems { get; }
 
     public string Title => $"{AppInfo.Name}";
@@ -71,7 +103,14 @@ public sealed class MainViewModel : ObservableBase
     public void Navigate(object vm)
     {
         var item = NavItems.FirstOrDefault(n => n.ViewModel == vm);
-        if (item is not null) Selected = item;
+        if (item is not null) { Selected = item; return; }
+        // Pages hidden in Simple mode can still be opened from buttons.
+        var hidden = _allNav.Select(n => n.Item).FirstOrDefault(n => n.ViewModel == vm);
+        if (hidden is null) return;
+        _selected = hidden;
+        OnPropertyChanged(nameof(Selected));
+        OnPropertyChanged(nameof(CurrentPage));
+        if (vm is IPage page) _ = page.OnShownAsync();
     }
 
     public void StartScan(ScanMode mode)

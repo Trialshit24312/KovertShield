@@ -19,9 +19,9 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
         _state = state;
         foreach (var c in JunkCleaner.Categories()) Junk.Add(c);
         ScanBloatCommand = new AsyncRelayCommand(ScanBloatAsync, () => !Busy);
-        RemoveBloatCommand = new AsyncRelayCommand(RemoveBloatAsync, () => !Busy);
+        RemoveBloatCommand = new AsyncRelayCommand(() => RemoveBloatAsync(true), () => !Busy);
         AnalyzeJunkCommand = new AsyncRelayCommand(AnalyzeJunkAsync, () => !Busy);
-        CleanJunkCommand = new AsyncRelayCommand(CleanJunkAsync, () => !Busy);
+        CleanJunkCommand = new AsyncRelayCommand(() => CleanJunkAsync(true), () => !Busy);
         RefreshStartupCommand = new AsyncRelayCommand(LoadStartupAsync);
         OneClickCommand = new AsyncRelayCommand(OneClickAsync, () => !Busy);
     }
@@ -49,6 +49,7 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
     }
 
     public string Message { get => _message; set => Set(ref _message, value); }
+    public long JunkBytes => Junk.Where(j => j.IsSelected).Sum(j => j.Bytes);
     public string JunkTotal => $"{Fmt.Bytes(Junk.Where(j => j.IsSelected).Sum(j => j.Bytes))} can be freed";
     public string BloatTotal => $"{Bloat.Count} found · {Bloat.Count(b => b.IsSelected)} selected";
     public string StartupTotal => $"{Startup.Count(s => s.Enabled)} of {Startup.Count} apps start with Windows";
@@ -61,7 +62,7 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
         await AnalyzeJunkAsync();
     }
 
-    private async Task ScanBloatAsync()
+    public async Task ScanBloatAsync()
     {
         Message = "Looking for bloatware…";
         var items = await Task.Run(() => BloatCatalog.ScanAsync());
@@ -78,11 +79,11 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
         Message = items.Count == 0 ? "No known bloatware found." : $"Found {items.Count} removable app(s).";
     }
 
-    private async Task RemoveBloatAsync()
+    public async Task RemoveBloatAsync(bool confirm)
     {
         var targets = Bloat.Where(b => b.IsSelected).ToList();
         if (targets.Count == 0) { Message = "Tick the apps you want removed."; return; }
-        if (!Dialogs.Confirm("Remove selected apps?",
+        if (confirm && !Dialogs.Confirm("Remove selected apps?",
                 $"Remove {targets.Count} app(s)?\n\n• " + string.Join("\n• ", targets.Select(t => t.Name)) +
                 "\n\nA restore record (and a scrambled copy of desktop programs' files) is kept in the Recovery Vault. Desktop programs open their own uninstaller."))
             return;
@@ -104,7 +105,7 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
         await ScanBloatAsync();
     }
 
-    private async Task AnalyzeJunkAsync()
+    public async Task AnalyzeJunkAsync()
     {
         Busy = true;
         try
@@ -124,11 +125,11 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
 
     private void JunkChanged(object? s, System.ComponentModel.PropertyChangedEventArgs e) => OnPropertyChanged(nameof(JunkTotal));
 
-    private async Task CleanJunkAsync()
+    public async Task CleanJunkAsync(bool confirm)
     {
         var targets = Junk.Where(j => j.IsSelected && j.Files > 0).ToList();
         if (targets.Count == 0) { Message = "Nothing selected to clean."; return; }
-        if (!Dialogs.Confirm("Clean junk files?",
+        if (confirm && !Dialogs.Confirm("Clean junk files?",
                 $"Clean {Fmt.Bytes(targets.Sum(t => t.Bytes))}?\n\nEvery deleted file is first zipped into the Recovery Vault (scrambled so nothing can run). " +
                 $"Old backups are cleared automatically after {_state.Settings.VaultRetentionDays} days, or you can purge them yourself to reclaim the space."))
             return;
@@ -168,8 +169,8 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
     private async Task OneClickAsync()
     {
         foreach (var b in Bloat) b.IsSelected = b.Recommended;
-        await CleanJunkAsync();
-        await RemoveBloatAsync();
+        await CleanJunkAsync(true);
+        await RemoveBloatAsync(true);
     }
 }
 

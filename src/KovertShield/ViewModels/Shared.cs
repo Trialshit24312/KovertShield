@@ -32,6 +32,30 @@ public sealed class SharedState : ObservableBase
         Settings = AppSettings.Load();
         Tweaks = new ObservableCollection<Tweak>(TweakCatalog.CreateAll());
         Knowledge = Advisor.Load();
+        Core.Security.KovertIntel.Load();
+        GameOptimizer = new GameOptimizer();
+        if (Settings.GameOptimizerOn) GameOptimizer.Enabled = true;
+        GameOptimizer.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Core.Tuning.GameOptimizer.Enabled))
+            {
+                Settings.GameOptimizerOn = GameOptimizer.Enabled;
+                Settings.Save();
+            }
+        };
+    }
+
+    public GameOptimizer GameOptimizer { get; }
+
+    public bool Advanced
+    {
+        get => Settings.AdvancedMode;
+        set
+        {
+            Settings.AdvancedMode = value;
+            Settings.Save();
+            OnPropertyChanged();
+        }
     }
 
     public AppSettings Settings { get; }

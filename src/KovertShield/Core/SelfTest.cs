@@ -141,10 +141,18 @@ public static class SelfTest
             return (true, $"bloat={bloat.Count} [{string.Join(", ", bloat.Take(8).Select(b => b.Name))}] junk={Fmt.Bytes(junk.Sum(j => j.Bytes))} startup={startup.Count}");
         });
 
-        await Run("Quick scan (read-only) + planted fake keylogger", async () =>
+        await Run("Kovert Intel loaded", () =>
+        {
+            KovertIntel.Load();
+            return Task.FromResult((KovertIntel.Rules.Count > 0 && KovertIntel.Notes.Count > 0, $"rules={KovertIntel.Rules.Count} notes={KovertIntel.Notes.Count}"));
+        });
+
+        await Run("Quick scan (read-only) + planted fake keylogger and token grabber", async () =>
         {
             var plant = Path.Combine(KnownLocations.Downloads, "invoice.pdf.exe");
+            var grabber = Path.Combine(KnownLocations.AppData, "kovert-test-grabber.js");
             Directory.CreateDirectory(KnownLocations.Downloads);
+            await File.WriteAllTextAsync(grabber, "// harmless Kovert Shield test\nconst p = path.join(process.env.APPDATA, 'discord', 'Local Storage', 'leveldb'); const k = JSON.parse(ls).os_crypt.encrypted_key; fetch('https://discord.com/api/webhooks/0/test')");
             await File.WriteAllTextAsync(plant, "MZ\0\0 This is a harmless Kovert Shield test file. SetWindowsHookExA GetAsyncKeyState https://discord.com/api/webhooks/0/test");
             try
             {
@@ -157,13 +165,15 @@ public static class SelfTest
                 engine.PhaseChanged += (i, s, d) => { if (s == PhaseStatus.Failed) failed.Add($"{modules[i].Name}: {d}"); };
                 var summary = await engine.RunAsync(ctx, modules);
                 var caught = ctx.Findings.FirstOrDefault(f => f.Location?.Equals(plant, StringComparison.OrdinalIgnoreCase) == true);
+                var caught2 = ctx.Findings.FirstOrDefault(f => f.Location?.Equals(grabber, StringComparison.OrdinalIgnoreCase) == true);
                 var detail = $"files={summary.FilesScanned} time={summary.Duration:mm\\:ss} C/H/M/L/I={summary.Critical}/{summary.High}/{summary.Medium}/{summary.Low}/{summary.Info} " +
-                             $"failedPhases=[{string.Join("; ", failed)}] planted={(caught is null ? "MISSED" : $"{caught.Severity} score {caught.Score}: {caught.Title}")}\n" +
+                             $"failedPhases=[{string.Join("; ", failed)}] planted={(caught is null ? "MISSED" : $"{caught.Severity} score {caught.Score}: {caught.Title}")} " +
+                             $"grabber={(caught2 is null ? "MISSED" : $"{caught2.Severity} score {caught2.Score}: {caught2.Title}")}\n" +
                              string.Join("\n", ctx.Findings.OrderByDescending(f => f.Severity).ThenByDescending(f => f.Score).Take(40)
                                  .Select(f => $"  [{f.Severity} {f.Score}] {f.Area}: {f.Title} — {f.Location} :: {string.Join(" | ", f.Reasons)}"));
-                return (failed.Count == 0 && caught is not null && caught.Severity >= Severity.High, detail);
+                return (failed.Count == 0 && caught is not null && caught.Severity >= Severity.High && caught2 is not null && caught2.Severity >= Severity.High, detail);
             }
-            finally { try { File.Delete(plant); } catch { } }
+            finally { try { File.Delete(plant); File.Delete(grabber); } catch { } }
         });
 
         return results;

@@ -1,0 +1,295 @@
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+using KovertShield.Core;
+using KovertShield.Core.Mvvm;
+using KovertShield.Core.Security;
+using KovertShield.Core.Tuning;
+
+namespace KovertShield.ViewModels;
+
+public sealed class ToolsViewModel : ObservableBase, IPage
+{
+    private readonly SharedState _state;
+    private bool _loaded;
+    private string _message = "";
+    private string _passwordResult = "";
+    private int _passwordLevel;
+    private string _strength = "";
+    private string _search = "";
+    private bool _scheduled;
+    private bool _busyDupes;
+    private bool _blockCamera;
+    private bool _blockMic;
+    private List<BloatItem> _allApps = new();
+
+    public ToolsViewModel(SharedState state)
+    {
+        _state = state;
+        RefreshPrivacyCommand = new RelayCommand(LoadPrivacy);
+        CheckPasswordCommand = new AsyncRelayCommand(p => CheckPasswordAsync(p as string ?? ""));
+        RefreshAppsCommand = new AsyncRelayCommand(LoadAppsAsync);
+        UninstallCommand = new AsyncRelayCommand(p => p is BloatItem b ? UninstallAsync(b) : Task.CompletedTask);
+        FindDuplicatesCommand = new AsyncRelayCommand(FindDuplicatesAsync, () => !BusyDupes);
+        RemoveDuplicatesCommand = new AsyncRelayCommand(RemoveDuplicatesAsync, () => !BusyDupes);
+        ToggleScheduleCommand = new AsyncRelayCommand(ToggleScheduleAsync);
+        ToggleCameraCommand = new AsyncRelayCommand(() => ToggleDeviceAsync("webcam"));
+        ToggleMicCommand = new AsyncRelayCommand(() => ToggleDeviceAsync("microphone"));
+    }
+
+    public GameOptimizer Game => _state.GameOptimizer;
+    public ObservableCollection<DeviceAccess> DeviceAccess { get; } = new();
+    public ObservableCollection<BloatItem> Apps { get; } = new();
+    public ObservableCollection<DuplicateGroup> Duplicates { get; } = new();
+
+    public ICommand RefreshPrivacyCommand { get; }
+    public ICommand CheckPasswordCommand { get; }
+    public ICommand RefreshAppsCommand { get; }
+    public ICommand UninstallCommand { get; }
+    public ICommand FindDuplicatesCommand { get; }
+    public ICommand RemoveDuplicatesCommand { get; }
+    public ICommand ToggleScheduleCommand { get; }
+    public ICommand ToggleCameraCommand { get; }
+    public ICommand ToggleMicCommand { get; }
+
+    public string Message { get => _message; set => Set(ref _message, value); }
+    public string PasswordResult { get => _passwordResult; set => Set(ref _passwordResult, value); }
+    public int PasswordLevel { get => _passwordLevel; set => Set(ref _passwordLevel, value); }
+    public string Strength { get => _strength; set => Set(ref _strength, value); }
+    public bool Scheduled { get => _scheduled; set => Set(ref _scheduled, value); }
+    public bool BlockCamera { get => _blockCamera; set => Set(ref _blockCamera, value); }
+    public bool BlockMic { get => _blockMic; set => Set(ref _blockMic, value); }
+    public bool BusyDupes
+    {
+        get => _busyDupes;
+        set
+        {
+            if (!Set(ref _busyDupes, value)) return;
+            (FindDuplicatesCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+            (RemoveDuplicatesCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+    public string DuplicatesText => Duplicates.Count == 0 ? "No scan yet" :
+        $"{Duplicates.Count} set(s) of duplicates · {Fmt.Bytes(Duplicates.Sum(g => g.Wasted))} wasted";
+    public string AppsText => $"{Apps.Count} of {_allApps.Count} apps";
+
+    public string Search
+    {
+        get => _search;
+        set { if (Set(ref _search, value)) FilterApps(); }
+    }
+
+    public async Task OnShownAsync()
+    {
+        if (_loaded) return;
+        _loaded = true;
+        LoadPrivacy();
+        Scheduled = await ScheduledScan.IsEnabledAsync();
+        await LoadAppsAsync();
+    }
+
+    private void LoadPrivacy()
+    {
+        var list = PrivacyMonitor.Read();
+        DeviceAccess.Clear();
+        foreach (var d in list) DeviceAccess.Add(d);
+        BlockCamera = PrivacyMonitor.IsDesktopAccessBlocked("webcam");
+        BlockMic = PrivacyMonitor.IsDesktopAccessBlocked("microphone");
+    }
+
+    private async Task ToggleDeviceAsync(string cap)
+    {
+        var blocked = PrivacyMonitor.IsDesktopAccessBlocked(cap);
+        var r = await PrivacyMonitor.SetDesktopAccessAsync(cap, allow: blocked);
+        Message = r.Success ? $"Desktop apps are now {(blocked ? "allowed" : "blocked from using")} the {(cap == "webcam" ? "camera" : "microphone")}." : r.Message;
+        LoadPrivacy();
+    }
+
+    private async Task CheckPasswordAsync(string password)
+    {
+        if (string.IsNullOrEmpty(password)) { PasswordResult = "Type a password first."; PasswordLevel = 0; return; }
+        var (_, label) = PasswordCheck.Strength(password);
+        Strength = $"Strength: {label}";
+        PasswordResult = "Checking…";
+        try
+        {
+            var n = await PasswordCheck.CountBreachesAsync(password);
+            PasswordLevel = n > 0 ? 3 : label == "Weak" ? 2 : 1;
+            PasswordResult = n > 0
+                ? $"Found in {n:N0} data breach(es). Stop using this password everywhere."
+                : "Not found in any known data breach.";
+        }
+        catch (Exception ex)
+        {
+            PasswordLevel = 0;
+            PasswordResult = "Couldn't reach the breach database: " + ex.Message;
+        }
+    }
+
+    private async Task LoadAppsAsync()
+    {
+        _allApps = await Task.Run(() => InstalledApps.ListAsync());
+        FilterApps();
+    }
+
+    private void FilterApps()
+    {
+        Apps.Clear();
+        foreach (var a in _allApps.Where(a => Search.Length == 0 || a.Name.Contains(Search, StringComparison.OrdinalIgnoreCase) || a.Category.Contains(Search, StringComparison.OrdinalIgnoreCase)))
+            Apps.Add(a);
+        OnPropertyChanged(nameof(AppsText));
+    }
+
+    private async Task UninstallAsync(BloatItem app)
+    {
+        if (!Dialogs.Confirm("Uninstall?", $"Uninstall {app.Name}?\n\nA restore record (and a scrambled copy of a desktop program's files) is kept in the Recovery Vault."))
+            return;
+        app.Status = "Uninstalling…";
+        var r = await Task.Run(() => BloatCatalog.RemoveAsync(app));
+        app.Status = r.Success ? "Removed" : "Failed";
+        Message = r.Message;
+        await LoadAppsAsync();
+    }
+
+    private async Task FindDuplicatesAsync()
+    {
+        BusyDupes = true;
+        try
+        {
+            Message = "Looking for duplicate files in Downloads, Desktop, Documents, Pictures, Videos and Music…";
+            var groups = await DuplicateFinder.FindAsync(DuplicateFinder.DefaultFolders);
+            Duplicates.Clear();
+            foreach (var g in groups) Duplicates.Add(g);
+            OnPropertyChanged(nameof(DuplicatesText));
+            Message = DuplicatesText;
+        }
+        finally { BusyDupes = false; }
+    }
+
+    private async Task RemoveDuplicatesAsync()
+    {
+        var files = Duplicates.SelectMany(g => g.Files).Where(f => f.IsSelected).ToList();
+        if (files.Count == 0) { Message = "Nothing selected."; return; }
+        if (Duplicates.Any(g => g.Files.All(f => f.IsSelected)))
+        {
+            Message = "At least one set has every copy selected — keep one copy of each file.";
+            return;
+        }
+        if (!Dialogs.Confirm("Remove duplicates?", $"Remove {files.Count} duplicate file(s) ({Fmt.Bytes(files.Sum(f => f.Size))})? They're copied to the Recovery Vault first."))
+            return;
+        BusyDupes = true;
+        try
+        {
+            var r = await Task.Run(() => DuplicateFinder.RemoveAsync(files));
+            Message = r.Message;
+        }
+        finally { BusyDupes = false; }
+        await FindDuplicatesAsync();
+    }
+
+    private async Task ToggleScheduleAsync()
+    {
+        var r = Scheduled ? await ScheduledScan.DisableAsync() : await ScheduledScan.EnableAsync(DayOfWeek.Sunday, 12);
+        Message = r.Message;
+        Scheduled = await ScheduledScan.IsEnabledAsync();
+    }
+}
+
+public sealed class ResearchViewModel : ObservableBase, IPage
+{
+    private string _search = "";
+    private IntelNote? _selected;
+    private string _message = "";
+
+    public ResearchViewModel()
+    {
+        OpenNoteCommand = new RelayCommand(p => { if (p is string id) Select(id); });
+        UpdateCommand = new AsyncRelayCommand(async () =>
+        {
+            Message = "Downloading the latest Kovert Intel…";
+            var (_, msg) = await KovertIntel.UpdateAsync();
+            Message = msg;
+            Reload();
+        });
+        OpenSubmissionsCommand = new RelayCommand(() =>
+        {
+            Directory.CreateDirectory(KovertIntel.SubmissionsDir);
+            Dialogs.Open(KovertIntel.SubmissionsDir);
+        });
+        OpenRepoCommand = new RelayCommand(() => Dialogs.Open($"https://github.com/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}/tree/main/intel"));
+        Reload();
+    }
+
+    public ObservableCollection<IntelNote> Notes { get; } = new();
+    public ObservableCollection<IntelNote> Linked { get; } = new();
+    public ObservableCollection<IntelNote> Backlinked { get; } = new();
+    public ICommand OpenNoteCommand { get; }
+    public ICommand UpdateCommand { get; }
+    public ICommand OpenSubmissionsCommand { get; }
+    public ICommand OpenRepoCommand { get; }
+
+    public string Message { get => _message; set => Set(ref _message, value); }
+    public string StatsText => $"{KovertIntel.Notes.Count} notes · {KovertIntel.Rules.Count} detection rules · {ThreatIntel.Count:N0} malware hashes · updated {KovertIntel.Updated}";
+
+    public string Search
+    {
+        get => _search;
+        set { if (Set(ref _search, value)) Filter(); }
+    }
+
+    public IntelNote? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (!Set(ref _selected, value)) return;
+            OnPropertyChanged(nameof(DisplayBody));
+            OnPropertyChanged(nameof(HasSelection));
+            Linked.Clear();
+            Backlinked.Clear();
+            if (value is null) return;
+            foreach (var id in value.Links) if (Find(id) is { } n) Linked.Add(n);
+            foreach (var id in value.Backlinks) if (Find(id) is { } n) Backlinked.Add(n);
+        }
+    }
+
+    public bool HasSelection => Selected is not null;
+
+    /// <summary>Light Markdown clean-up for reading inside the app.</summary>
+    public string DisplayBody => Selected is null ? "" : System.Text.RegularExpressions.Regex.Replace(
+        Selected.Body.Replace("**", "").Replace("`", ""), @"\[\[([^\]|#]+)(?:[#|]([^\]]*))?\]\]", m => m.Groups[2].Success ? m.Groups[2].Value : TitleOf(m.Groups[1].Value));
+
+    public Task OnShownAsync()
+    {
+        OnPropertyChanged(nameof(StatsText));
+        return Task.CompletedTask;
+    }
+
+    private string TitleOf(string id) => Find(id)?.Title ?? id;
+    private static IntelNote? Find(string id) => KovertIntel.Notes.FirstOrDefault(n => n.Id.Equals(id.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Select(string id)
+    {
+        var n = Find(id);
+        if (n is null) { Message = $"No note for \"{id}\" yet — that's a research gap worth filling."; return; }
+        Search = "";
+        Selected = n;
+    }
+
+    private void Reload()
+    {
+        Filter();
+        Selected ??= Find("kovert-intel") ?? Notes.FirstOrDefault();
+        OnPropertyChanged(nameof(StatsText));
+    }
+
+    private void Filter()
+    {
+        Notes.Clear();
+        var q = Search.Trim();
+        foreach (var n in KovertIntel.Notes
+                     .Where(n => q.Length == 0 || n.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || n.Tags.Any(t => t.Contains(q, StringComparison.OrdinalIgnoreCase))
+                                 || n.Aliases.Any(a => a.Contains(q, StringComparison.OrdinalIgnoreCase)) || n.Body.Contains(q, StringComparison.OrdinalIgnoreCase))
+                     .OrderBy(n => n.Type == "guide" ? 0 : n.Type == "family" ? 1 : n.Type == "technique" ? 2 : 3).ThenBy(n => n.Title))
+            Notes.Add(n);
+    }
+}

@@ -478,6 +478,9 @@ public sealed class AppSettings
     public int VaultRetentionDays { get; set; } = 30;
     public bool CreateRestorePoint { get; set; } = true;
     public string Goal { get; set; } = nameof(TuningGoal.Gaming);
+    public bool AdvancedMode { get; set; }
+    public bool OnboardingDone { get; set; }
+    public bool GameOptimizerOn { get; set; }
 
     public static AppSettings Load()
     {

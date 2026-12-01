@@ -91,6 +91,13 @@ public sealed class ScanViewModel : ObservableBase, IPage
         });
         FilterCommand = new RelayCommand(p => Filter = p as string ?? "All");
         ExportCommand = new RelayCommand(Export, () => HasResults);
+        SendToIntelCommand = new RelayCommand(p =>
+        {
+            if (p is not Finding f) return;
+            var file = KovertIntel.CreateSubmission(f);
+            Log.Info("Intel submission written: " + file);
+            Dialogs.Open(KovertIntel.SubmissionsDir);
+        });
         OpenLocationCommand = new RelayCommand(p =>
         {
             if (p is Finding { Location: { } loc } && (File.Exists(loc) || Directory.Exists(loc)))
@@ -111,6 +118,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
     public ICommand FilterCommand { get; }
     public ICommand ExportCommand { get; }
     public ICommand OpenLocationCommand { get; }
+    public ICommand SendToIntelCommand { get; }
 
     public bool UpdateDefinitions { get; set; } = true;
     public bool VerifyWithDefender { get; set; } = true;
@@ -183,13 +191,17 @@ public sealed class ScanViewModel : ObservableBase, IPage
             OnPropertyChanged(n);
     }
 
-    public async void Start(ScanMode mode)
+    public IReadOnlyList<Finding> AllFindings => _all;
+
+    public void Start(ScanMode mode) => _ = RunScanAsync(mode);
+
+    public async Task<ScanSummary?> RunScanAsync(ScanMode mode)
     {
-        if (IsScanning) return;
+        if (IsScanning) return null;
         if (mode == ScanMode.Custom && string.IsNullOrWhiteSpace(CustomPath))
         {
             CustomPath = Dialogs.PickFolder();
-            if (CustomPath is null) return;
+            if (CustomPath is null) return null;
         }
         Mode = mode;
         _cts = new CancellationTokenSource();
@@ -260,6 +272,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
             : _all.Count == 0
                 ? "No problems found. Your PC looks clean."
                 : $"Found {summary.Threats} threat(s), {summary.Medium} warning(s) and {summary.Low + summary.Info} minor item(s). Everything Kovert Shield fixes is backed up to the Recovery Vault first.";
+        return summary;
     }
 
     private Task FixSelectedAsync()
@@ -276,7 +289,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
         return FixAsync(targets);
     }
 
-    private async Task FixAsync(IReadOnlyList<Finding> targets)
+    public async Task FixAsync(IReadOnlyList<Finding> targets)
     {
         IsFixing = true;
         try

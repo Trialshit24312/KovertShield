@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:KovertShield.ViewModels"
         xmlns:v="clr-namespace:KovertShield.Views"
+        xmlns:c="clr-namespace:KovertShield.Controls"
         Title="Kovert Shield" Width="1320" Height="860" MinWidth="1080" MinHeight="680"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Bg0}"
         Icon="Assets/kovert.ico" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
@@ -19,6 +20,8 @@
         <DataTemplate DataType="{x:Type vm:OptimizerViewModel}"><v:OptimizerView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:VaultViewModel}"><v:VaultView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ActivityViewModel}"><v:ActivityView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ToolsViewModel}"><v:ToolsView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ResearchViewModel}"><v:ResearchView /></DataTemplate>
     </Window.Resources>
 
     <Border x:Name="Root" BorderBrush="{StaticResource Line}" BorderThickness="1">
@@ -40,6 +43,15 @@
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Bottom">
+                        <Border CornerRadius="10" Padding="12,10" Margin="0,0,0,10" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ModeText}" FontSize="12.5" FontWeight="SemiBold" />
+                                    <TextBlock Text="Show every detail" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" IsChecked="{Binding Advanced, Mode=OneWay}" Command="{Binding ToggleModeCommand}" />
+                            </Grid>
+                        </Border>
                         <Border CornerRadius="10" Padding="12,10" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal">
@@ -102,7 +114,62 @@
                     <Button x:Name="CloseButton" Style="{StaticResource ChromeButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Close" />
                 </StackPanel>
 
-                <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False" />
+                <c:FadeContentControl Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False" />
+            </Grid>
+
+            <!-- ======================================================== first-run onboarding -->
+            <Grid Grid.ColumnSpan="2" Margin="0,40,0,0" Background="#F00A0D14" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
+                <Border MaxWidth="860" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="40" CornerRadius="24" Padding="44,40"
+                        Background="{StaticResource HeroGradient}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Image Source="Assets/kovert.png" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="Welcome to Kovert Shield" Style="{StaticResource H1}" FontSize="30" />
+                                <TextBlock Text="Security, cleanup and performance tuning — made by kovert7554" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <UniformGrid Columns="3" Margin="-8,28,-8,0">
+                            <Border Margin="8" CornerRadius="14" Padding="16" Background="#26000000">
+                                <StackPanel>
+                                    <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="Finds what others miss" Style="{StaticResource H3}" Margin="0,10,0,4" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="Keyloggers, token stealers, hidden startup tricks and Defender exclusions — on top of Microsoft Defender's engine." />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="8" CornerRadius="14" Padding="16" Background="#26000000">
+                                <StackPanel>
+                                    <TextBlock Text="&#xEC4A;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent2}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="Tuned to your exact PC" Style="{StaticResource H3}" Margin="0,10,0,4" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="Windows, mouse, NVIDIA and FiveM settings matched to your CPU, GPU, RAM and monitor." />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="8" CornerRadius="14" Padding="16" Background="#26000000">
+                                <StackPanel>
+                                    <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Good}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="Everything is reversible" Style="{StaticResource H3}" Margin="0,10,0,4" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="Every change is zipped into the Recovery Vault first — scrambled so it can't run — until you restore it." />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <TextBlock Text="How do you want to use it?" Style="{StaticResource H2}" Margin="0,28,0,12" />
+                        <UniformGrid Columns="2" Margin="-8,0">
+                            <Button Margin="8" Padding="20,18" HorizontalContentAlignment="Left" Command="{Binding FinishOnboardingCommand}" CommandParameter="Simple" Style="{StaticResource PrimaryButton}">
+                                <StackPanel>
+                                    <TextBlock Text="Simple" FontSize="16" FontWeight="Bold" Foreground="White" />
+                                    <TextBlock Text="Just keep me safe and fast. One button does it all." Foreground="#DDFFFFFF" FontWeight="Normal" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Button>
+                            <Button Margin="8" Padding="20,18" HorizontalContentAlignment="Left" Command="{Binding FinishOnboardingCommand}" CommandParameter="Advanced">
+                                <StackPanel>
+                                    <TextBlock Text="Advanced" FontSize="16" FontWeight="Bold" />
+                                    <TextBlock Text="Show me every scan phase, research notes and logs." Foreground="{StaticResource Text2}" FontWeight="Normal" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" Text="A Smart Scan starts right after you choose. You can switch modes any time at the bottom of the sidebar." />
+                    </StackPanel>
+                </Border>
             </Grid>
         </Grid>
     </Border>

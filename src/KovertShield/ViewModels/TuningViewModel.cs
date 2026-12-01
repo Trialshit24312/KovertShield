@@ -35,7 +35,7 @@ public sealed class TuningViewModel : ObservableBase, IPage
     {
         _state = state;
         AnalyzeCommand = new AsyncRelayCommand(() => AnalyzeAsync(true), () => !Busy);
-        ApplyRecommendedCommand = new AsyncRelayCommand(ApplyRecommendedAsync, () => !Busy && _analyzed);
+        ApplyRecommendedCommand = new AsyncRelayCommand(() => ApplyRecommendedAsync(true), () => !Busy && _analyzed);
         ApplyCommand = new AsyncRelayCommand(p => p is Tweak t ? ApplyAsync(t) : Task.CompletedTask);
         RevertCommand = new AsyncRelayCommand(p => p is Tweak t ? RevertAsync(t) : Task.CompletedTask);
         RevertAllCommand = new AsyncRelayCommand(RevertAllAsync, () => !Busy);
@@ -170,12 +170,14 @@ public sealed class TuningViewModel : ObservableBase, IPage
         OnPropertyChanged(nameof(RulesText));
     }
 
-    private async Task ApplyRecommendedAsync()
+    public int PendingCount => _state.Tweaks.Count(t => t.IsRecommended && t.IsApplicable && !t.IsApplied);
+
+    public async Task ApplyRecommendedAsync(bool confirm)
     {
         var hw = await _state.GetHardwareAsync();
         var todo = _state.Tweaks.Where(t => t.IsRecommended && t.IsApplicable && !t.IsApplied).ToList();
         if (todo.Count == 0) { Message = "Everything recommended for your PC is already applied."; return; }
-        if (!Dialogs.Confirm("Apply recommended settings?",
+        if (confirm && !Dialogs.Confirm("Apply recommended settings?",
                 $"Kovert Shield will apply {todo.Count} optimization(s) for {Goal}:\n\n• " + string.Join("\n• ", todo.Select(t => t.Name)) +
                 "\n\nEach one can be reverted individually, and the originals are saved in the Recovery Vault."))
             return;

@@ -1,0 +1,226 @@
+<UserControl x:Class="KovertShield.Views.ToolsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Page">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="36,4,36,36">
+            <TextBlock Text="Tools" Style="{StaticResource H1}" />
+            <TextBlock Text="Game booster, privacy and housekeeping tools." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+
+            <Border Margin="0,16,0,0" CornerRadius="10" Padding="14,10" Background="{StaticResource AccentSoft}" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </Border>
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ===================================================== left -->
+                <StackPanel>
+                    <!-- Game Optimizer -->
+                    <Border Style="{StaticResource CardBorder}" Background="{StaticResource HeroGradient}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="44" Height="44" CornerRadius="12" Background="{StaticResource AccentGradient}" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="20" Foreground="White" HorizontalAlignment="Center" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0">
+                                <TextBlock Text="Game Optimizer" Style="{StaticResource H2}" />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                           Text="When FiveM, GTA or another game starts, browsers, launchers and updaters are moved to spare CPU cores at lower priority and the game gets a boost. Everything goes back to normal when you quit. Voice chat, OBS and anti-cheats are never touched." />
+                                <TextBlock Text="{Binding Game.Status}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <CheckBox Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Game.Enabled}" VerticalAlignment="Top" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Privacy -->
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE714;" Style="{StaticResource Icon}" Foreground="{StaticResource Bad}" />
+                                    <TextBlock Text="Webcam &amp; microphone monitor" Style="{StaticResource H2}" Margin="10,0,0,0" />
+                                </StackPanel>
+                                <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshPrivacyCommand}" HorizontalAlignment="Right" />
+                            </Grid>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,12" Text="Every app that has used your camera or microphone, from Windows' own records. Unsigned apps in user folders are flagged." />
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding BlockCamera, Mode=OneWay}" Command="{Binding ToggleCameraCommand}" />
+                                    <TextBlock Text="Block camera for desktop apps" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12.5" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding BlockMic, Mode=OneWay}" Command="{Binding ToggleMicCommand}" />
+                                    <TextBlock Text="Block microphone for desktop apps" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12.5" />
+                                </StackPanel>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding DeviceAccess}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowBorder}" Padding="12,9">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="28" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding DeviceGlyph}" Style="{StaticResource Icon}" FontSize="14" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}" />
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding TrustText}" Style="{StaticResource Caption}" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="2" Text="{Binding WhenText}" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Password check -->
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8D7;" Style="{StaticResource Icon}" Foreground="{StaticResource Warn}" />
+                                <TextBlock Text="Password leak check" Style="{StaticResource H2}" Margin="10,0,0,0" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,12"
+                                       Text="Checks whether a password appears in known data breaches. Your password never leaves this PC — only the first 5 characters of its SHA-1 fingerprint are sent (k-anonymity), and nothing is saved." />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <PasswordBox x:Name="PasswordInput" KeyDown="PasswordInput_KeyDown" />
+                                <Button Grid.Column="1" Style="{StaticResource SmallPrimary}" Content="Check" Margin="8,0,0,0" Click="CheckPassword_Click" />
+                            </Grid>
+                            <TextBlock Text="{Binding Strength}" Style="{StaticResource Caption}" Margin="0,10,0,0" />
+                            <TextBlock Text="{Binding PasswordResult}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Foreground="{Binding PasswordLevel, Converter={StaticResource LevelBrush}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Scheduled scan -->
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                        <Grid>
+                            <StackPanel Margin="0,0,60,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE787;" Style="{StaticResource Icon}" Foreground="{StaticResource InfoBlue}" />
+                                    <TextBlock Text="Weekly automatic scan" Style="{StaticResource H2}" Margin="10,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="Runs a quick scan every Sunday at noon in the background (read-only — nothing is changed). Results show on the Home page." />
+                            </StackPanel>
+                            <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Top" IsChecked="{Binding Scheduled, Mode=OneWay}" Command="{Binding ToggleScheduleCommand}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- ===================================================== right -->
+                <StackPanel Grid.Column="2">
+                    <!-- Duplicates -->
+                    <Border Style="{StaticResource CardBorder}">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent2}" />
+                                        <TextBlock Text="Duplicate files" Style="{StaticResource H2}" Margin="10,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding DuplicatesText}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <Button Style="{StaticResource GhostButton}" Content="Find duplicates" Command="{Binding FindDuplicatesCommand}" />
+                                    <Button Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12" Content="Remove selected" Command="{Binding RemoveDuplicatesCommand}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,10" Text="The oldest copy of each file is kept; newer copies are pre-selected. Removed files go to the Recovery Vault." />
+                            <ItemsControl ItemsSource="{Binding Duplicates}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowBorder}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <ItemsControl ItemsSource="{Binding Files}" Margin="0,6,0,0">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <CheckBox IsChecked="{Binding IsSelected}" Margin="0,3">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding Folder}" FontSize="12" TextTrimming="CharacterEllipsis" MaxWidth="460" />
+                                                                    <TextBlock Text="{Binding Info}" Style="{StaticResource Caption}" />
+                                                                </StackPanel>
+                                                            </CheckBox>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Uninstaller -->
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" Foreground="{StaticResource Good}" />
+                                        <TextBlock Text="App uninstaller" Style="{StaticResource H2}" Margin="10,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding AppsText}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshAppsCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" />
+                            </Grid>
+                            <TextBox Margin="0,12,0,10" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search apps" />
+                            <ItemsControl ItemsSource="{Binding Apps}" MaxHeight="620">
+                                <ItemsControl.Template>
+                                    <ControlTemplate TargetType="ItemsControl">
+                                        <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="True"><ItemsPresenter /></ScrollViewer>
+                                    </ControlTemplate>
+                                </ItemsControl.Template>
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowBorder}" Padding="12,9">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,10,0">
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap">
+                                                        <Run Text="{Binding Category, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Note, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Status, Mode=OneWay}" Foreground="{StaticResource Accent2}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="12" Content="Uninstall" VerticalAlignment="Center"
+                                                        Command="{Binding DataContext.UninstallCommand, ElementName=Page}" CommandParameter="{Binding}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

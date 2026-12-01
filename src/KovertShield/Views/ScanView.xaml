@@ -194,6 +194,10 @@
                                                             Command="{Binding DataContext.OpenLocationCommand, ElementName=Page}" CommandParameter="{Binding}">
                                                         <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text2}" />
                                                     </Button>
+                                                    <Button Style="{StaticResource GhostButton}" Padding="8,4" Margin="6,0,0,0" ToolTip="Send to Kovert Intel (creates a research note with the hash and warning signs only)"
+                                                            Command="{Binding DataContext.SendToIntelCommand, ElementName=Page}" CommandParameter="{Binding}">
+                                                        <TextBlock Text="&#xE82D;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text2}" />
+                                                    </Button>
                                                     <Button Style="{StaticResource GhostButton}" Padding="8,4" Margin="6,0,0,0" ToolTip="Ignore — never show this again"
                                                             Command="{Binding DataContext.IgnoreCommand, ElementName=Page}" CommandParameter="{Binding}">
                                                         <TextBlock Text="&#xED1A;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text2}" />

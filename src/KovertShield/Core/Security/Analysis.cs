@@ -358,9 +358,33 @@ public static class KnownLocations
         if (IsUnder(path, PublicDir) || IsUnder(path, Downloads) || IsUnder(path, Desktop) || IsUnder(path, Documents)) return true;
         if (IsUnder(path, @"C:\PerfLogs")) return true;
         if (IsUnder(path, ProgramData) && !IsUnder(path, Path.Combine(ProgramData, "Microsoft"))
-            && !IsUnder(path, Path.Combine(ProgramData, "Package Cache"))) return true;
+            && !IsUnder(path, Path.Combine(ProgramData, "Package Cache")))
+            return DirGrantsUsersWrite(Path.GetDirectoryName(path) ?? ProgramData);
         return false;
     }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> AclCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] EveryoneSids = { "S-1-5-32-545", "S-1-5-11", "S-1-1-0", "S-1-5-4" }; // Users, Authenticated Users, Everyone, Interactive
+
+    /// <summary>ProgramData folders created by installers are admin-only; only folders ordinary users can write to count.</summary>
+    private static bool DirGrantsUsersWrite(string dir) => AclCache.GetOrAdd(dir, d =>
+    {
+        try
+        {
+            var acl = new DirectoryInfo(d).GetAccessControl();
+            const System.Security.AccessControl.FileSystemRights write =
+                System.Security.AccessControl.FileSystemRights.WriteData | System.Security.AccessControl.FileSystemRights.CreateFiles;
+            foreach (System.Security.AccessControl.FileSystemAccessRule rule in acl.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)))
+            {
+                if (rule.AccessControlType != System.Security.AccessControl.AccessControlType.Allow) continue;
+                if (!EveryoneSids.Contains(rule.IdentityReference.Value)) continue;
+                if ((rule.FileSystemRights & write) != 0 && (rule.PropagationFlags & System.Security.AccessControl.PropagationFlags.InheritOnly) == 0)
+                    return true;
+            }
+            return false;
+        }
+        catch { return true; }
+    });
 
     public static bool IsWindowsDir(string path) => IsUnder(path, WinDir);
 
