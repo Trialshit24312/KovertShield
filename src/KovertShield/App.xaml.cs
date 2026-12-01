@@ -28,6 +28,25 @@ public partial class App : Application
             return;
         }
 
+        if (mode == "--update-test")
+        {
+            // CI: an old build updates itself from the live release, without restarting into the new one.
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            var outFile = e.Args.Length >= 2 ? e.Args[1] : "update-test.txt";
+            var restarted = false;
+            AppUpdater.Instance.Restarting += _ => restarted = true;
+            string text;
+            try
+            {
+                var r = Task.Run(() => AppUpdater.Instance.InstallAsync()).GetAwaiter().GetResult();
+                text = $"from={AppInfo.VersionText} success={r.Success} restartRequested={restarted} message={r.Message}";
+            }
+            catch (Exception ex) { text = "error: " + ex; }
+            File.WriteAllText(outFile, text);
+            Shutdown(text.Contains("success=True") && restarted ? 0 : 1);
+            return;
+        }
+
         if (mode == "--fp-audit")
         {
             Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
