@@ -111,9 +111,29 @@ public partial class App : Application
                 var wait = item.Title is "Performance" or "Optimizer" or "Tools" or "Protection" ? 12000 : 5000;
                 await Shot($"{i++:00}-{item.Title.Replace(' ', '-').ToLowerInvariant()}", wait);
             }
+
+            // the dashboard again once live data has built up, top and scrolled to the bottom
+            vm.Selected = vm.NavItems.First();
+            await Shot("10-home-again", 4000);
+            if (FindChild<System.Windows.Controls.ScrollViewer>(window, sv => sv.ScrollableHeight > 0) is { } scroller)
+            {
+                scroller.ScrollToEnd();
+                await Shot("11-home-bottom", 1500);
+            }
         }
         catch (Exception ex) { File.AppendAllText(Path.Combine(dir, "error.txt"), ex.ToString()); }
         Shutdown(0);
+    }
+
+    private static T? FindChild<T>(DependencyObject root, Func<T, bool> match) where T : DependencyObject
+    {
+        for (int n = 0; n < VisualTreeHelper.GetChildrenCount(root); n++)
+        {
+            var child = VisualTreeHelper.GetChild(root, n);
+            if (child is T t && match(t)) return t;
+            if (FindChild(child, match) is { } found) return found;
+        }
+        return null;
     }
 
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

@@ -14,8 +14,8 @@
         </Style>
         <Style x:Key="Chip" TargetType="Border">
             <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="12,8" />
-            <Setter Property="Margin" Value="0,0,10,8" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="Margin" Value="0,0,8,8" />
             <Setter Property="Background" Value="#3305102A" />
             <Setter Property="BorderBrush" Value="#2A3B82F6" />
             <Setter Property="BorderThickness" Value="1" />
@@ -30,7 +30,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="2.3*" />
                 <ColumnDefinition Width="14" />
-                <ColumnDefinition Width="1*" MinWidth="330" />
+                <ColumnDefinition Width="1*" MinWidth="300" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -69,9 +69,9 @@
                             </DrawingBrush>
                         </Rectangle.Fill>
                     </Rectangle>
-                    <c:HeroShield HorizontalAlignment="Right" Width="300" Margin="0,-6,10,-10" Level="{Binding HeroLevel}" />
+                    <c:HeroShield HorizontalAlignment="Right" Width="230" Margin="0,-6,0,-10" Level="{Binding HeroLevel}" />
 
-                    <StackPanel Margin="30,26,300,24">
+                    <StackPanel Margin="28,24,220,22">
                         <TextBlock Text="{Binding Greeting}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" FontSize="13" />
                         <TextBlock Text="{Binding HeroTitle}" Style="{StaticResource H1}" FontSize="26" TextWrapping="Wrap" Margin="0,8,0,0" />
                         <TextBlock Text="{Binding HeroSubtitle}" Foreground="{StaticResource Text2}" Margin="0,8,0,0" TextWrapping="Wrap" />
@@ -82,7 +82,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" Foreground="{Binding RealtimeLevel, Converter={StaticResource LevelBrush}}" />
                                         <StackPanel Margin="10,0,0,0">
-                                            <TextBlock Text="Real-time protection" Style="{StaticResource Caption}" />
+                                            <TextBlock Text="Protection" Style="{StaticResource Caption}" />
                                             <TextBlock Text="{Binding RealtimeText}" FontWeight="SemiBold" FontSize="12.5" Foreground="{Binding RealtimeLevel, Converter={StaticResource LevelBrush}}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -100,7 +100,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE823;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent2}" />
                                         <StackPanel Margin="10,0,0,0">
-                                            <TextBlock Text="Kovert Intel update" Style="{StaticResource Caption}" />
+                                            <TextBlock Text="Intel update" Style="{StaticResource Caption}" />
                                             <TextBlock Text="{Binding LastUpdate}" FontWeight="SemiBold" FontSize="12.5" />
                                         </StackPanel>
                                     </StackPanel>
@@ -178,30 +178,34 @@
                     </Grid>
                     <Grid Grid.Row="1" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="136" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <c:HealthGauge Width="150" Height="150" Value="{Binding HealthScore}" Caption="{Binding HealthLabel}" />
+                        <c:HealthGauge Width="136" Height="136" Value="{Binding HealthScore}" Caption="{Binding HealthLabel}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
                             <Grid Style="{StaticResource Metric}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Text="Security" Margin="22,0,0,0" FontSize="12.5" />
-                                <TextBlock Text="{Binding SecurityText}" HorizontalAlignment="Right" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Security" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding SecurityText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                             <Grid Style="{StaticResource Metric}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xEC4A;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Text="Performance" Margin="22,0,0,0" FontSize="12.5" />
-                                <TextBlock Text="{Binding PerformanceText}" HorizontalAlignment="Right" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Performance" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding PerformanceText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                             <Grid Style="{StaticResource Metric}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Text="Privacy" Margin="22,0,0,0" FontSize="12.5" />
-                                <TextBlock Text="{Binding PrivacyText}" HorizontalAlignment="Right" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Privacy" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding PrivacyText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                             <Grid Style="{StaticResource Metric}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Text="Stability" Margin="22,0,0,0" FontSize="12.5" />
-                                <TextBlock Text="{Binding StabilityText}" HorizontalAlignment="Right" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Stability" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding StabilityText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                         </StackPanel>
                     </Grid>
@@ -218,7 +222,7 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="5" CornerRadius="14" Padding="12,16,12,14" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                            <Border Margin="5" CornerRadius="14" Padding="8,16,8,14" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                                 <StackPanel>
                                     <Grid Width="44" Height="44" HorizontalAlignment="Center">
                                         <Ellipse Fill="{Binding Tone, Converter={StaticResource ToneBrush}, ConverterParameter=soft}" />
@@ -226,7 +230,7 @@
                                         <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="19" HorizontalAlignment="Center"
                                                    Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                                     </Grid>
-                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextAlignment="Center" Margin="0,4,0,10" Height="32" />
                                     <Button Command="{Binding Command}" Padding="8,6" BorderThickness="1"
                                             Background="{Binding Tone, Converter={StaticResource ToneBrush}, ConverterParameter=soft}"

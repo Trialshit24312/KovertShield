@@ -65,11 +65,11 @@ public sealed class DashboardViewModel : ObservableBase, IPage
 
         QuickActions = new List<ActionCard>
         {
-            new() { Title = "Smart Scan", Description = "Threats, junk, bloat and speed in one go", Glyph = "\uE721", Tone = "blue", Button = "Scan Now", Command = SmartScan.RunCommand },
-            new() { Title = "Privacy Check", Description = "Camera, mic and tracking", Glyph = "\uE72E", Tone = "teal", Button = "Check Now", Command = ToolsCommand },
-            new() { Title = "Vulnerability Check", Description = "Outdated apps and weak settings", Glyph = "\uEA18", Tone = "orange", Button = "Check Now", Command = QuickScanCommand },
-            new() { Title = "Malware Removal", Description = "Full scan of every drive", Glyph = "\uE7BA", Tone = "purple", Button = "Scan Now", Command = FullScanCommand },
-            new() { Title = "Optimize PC", Description = "Settings tuned to your hardware", Glyph = "\uEC4A", Tone = "green", Button = "Tune Now", Command = OptimizeCommand },
+            new() { Title = "Smart Scan", Description = "Threats, junk and speed", Glyph = "\uE721", Tone = "blue", Button = "Scan Now", Command = SmartScan.RunCommand },
+            new() { Title = "Privacy Check", Description = "Camera, mic, tracking", Glyph = "\uE72E", Tone = "teal", Button = "Check Now", Command = ToolsCommand },
+            new() { Title = "App Updates", Description = "Outdated, risky apps", Glyph = "\uEA18", Tone = "orange", Button = "Check Now", Command = QuickScanCommand },
+            new() { Title = "Deep Scan", Description = "Every file, every drive", Glyph = "\uE7BA", Tone = "purple", Button = "Scan Now", Command = FullScanCommand },
+            new() { Title = "Optimize PC", Description = "Tuned to your hardware", Glyph = "\uEC4A", Tone = "green", Button = "Tune Now", Command = OptimizeCommand },
         };
         _main.State.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SharedState.Hardware)) OnPropertyChanged(nameof(Hardware)); };
         _ = RefreshAsync();
@@ -109,7 +109,7 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     public double PrivacyScore { get => _privacy; private set { if (Set(ref _privacy, value)) OnPropertyChanged(nameof(PrivacyText)); } }
     public double StabilityScore { get => _stability; private set { if (Set(ref _stability, value)) OnPropertyChanged(nameof(StabilityText)); } }
     public string SecurityText => Score(SecurityScore);
-    public string PerformanceText => PerformanceScore < 0 ? "Not analyzed" : Score(PerformanceScore);
+    public string PerformanceText => PerformanceScore < 0 ? "—" : Score(PerformanceScore);
     public string PrivacyText => Score(PrivacyScore);
     public string StabilityText => Score(StabilityScore);
     private static string Score(double v) => v < 0 ? "…" : $"{v:0}/100";
