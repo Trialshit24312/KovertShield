@@ -55,6 +55,22 @@ jobs:
           Get-Content selftest.json -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "Self-test failed (exit $($p.ExitCode))"; exit 1 }
 
+      - name: Render UI screenshots
+        if: always()
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--screenshots', "$PWD\screenshots" -PassThru
+          if (-not $p.WaitForExit(5 * 60 * 1000)) { $p.Kill($true) }
+          Get-ChildItem screenshots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: screenshots
+
       - name: Show app log
         if: always()
         shell: pwsh

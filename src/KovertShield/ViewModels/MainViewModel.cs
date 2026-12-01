@@ -56,6 +56,15 @@ public sealed class MainViewModel : ObservableBase
 
     public bool ShowOnboarding => !State.Settings.OnboardingDone;
 
+    /// <summary>Used by --screenshots to capture pages without saving any settings.</summary>
+    public void HideOnboardingForCapture()
+    {
+        State.Settings.OnboardingDone = true;
+        State.Settings.AdvancedMode = true;
+        OnPropertyChanged(nameof(ShowOnboarding));
+        RebuildNav();
+    }
+
     public bool Advanced
     {
         get => State.Advanced;

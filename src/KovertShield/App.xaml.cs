@@ -1,5 +1,7 @@
 using System.Threading;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using KovertShield.Core;
 using KovertShield.Core.Mvvm;
@@ -13,7 +15,9 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        if (e.Args.Length >= 1 && e.Args[0] == "--selftest")
+        var mode = e.Args.Length >= 1 ? e.Args[0] : "";
+
+        if (mode == "--selftest")
         {
             Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
             var output = e.Args.Length >= 2 ? e.Args[1] : Path.Combine(AppContext.BaseDirectory, "selftest.json");
@@ -24,7 +28,24 @@ public partial class App : Application
             return;
         }
 
-        _single =new Mutex(true, "KovertShield.SingleInstance", out var first);
+        if (mode == "--scheduled-scan")
+        {
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            try { Task.Run(Core.Security.ScheduledScan.RunHeadlessAsync).GetAwaiter().GetResult(); }
+            catch (Exception ex) { Log.Error("Scheduled scan failed", ex); }
+            Shutdown(0);
+            return;
+        }
+
+        if (mode == "--screenshots")
+        {
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            var dir = e.Args.Length >= 2 ? e.Args[1] : Path.Combine(AppContext.BaseDirectory, "screenshots");
+            _ = CaptureAsync(dir);
+            return;
+        }
+
+        _single = new Mutex(true, "KovertShield.SingleInstance", out var first);
         if (!first)
         {
             MessageBox.Show("Kovert Shield is already running.", "Kovert Shield", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -51,6 +72,48 @@ public partial class App : Application
         var window = new MainWindow { DataContext = new MainViewModel() };
         MainWindow = window;
         window.Show();
+    }
+
+    /// <summary>Renders every page to PNG (used by CI to review the UI on a real Windows machine). Changes nothing.</summary>
+    private async Task CaptureAsync(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            DispatcherUnhandledException += (_, a) => { File.AppendAllText(Path.Combine(dir, "error.txt"), a.Exception + "\n\n"); a.Handled = true; };
+            var vm = new MainViewModel();
+            var window = new MainWindow
+            {
+                DataContext = vm, Width = 1440, Height = 900,
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = 0, Top = 0,
+            };
+            MainWindow = window;
+            window.Show();
+
+            async Task Shot(string name, int waitMs)
+            {
+                await Task.Delay(waitMs);
+                window.UpdateLayout();
+                var bmp = new RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                bmp.Render(window);
+                var enc = new PngBitmapEncoder();
+                enc.Frames.Add(BitmapFrame.Create(bmp));
+                await using var fs = File.Create(Path.Combine(dir, name + ".png"));
+                enc.Save(fs);
+            }
+
+            await Shot("00-onboarding", 2500);
+            vm.HideOnboardingForCapture();
+            int i = 1;
+            foreach (var item in vm.NavItems.ToList())
+            {
+                vm.Selected = item;
+                var wait = item.Title is "Performance" or "Optimizer" or "Tools" or "Protection" ? 12000 : 5000;
+                await Shot($"{i++:00}-{item.Title.Replace(' ', '-').ToLowerInvariant()}", wait);
+            }
+        }
+        catch (Exception ex) { File.AppendAllText(Path.Combine(dir, "error.txt"), ex.ToString()); }
+        Shutdown(0);
     }
 
     private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
