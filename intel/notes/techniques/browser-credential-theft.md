@@ -27,6 +27,13 @@ strings:
   - text: "Web Data"
   - text: "\\Network\\Cookies"
   - "logins.json"
+# Every Electron/CEF app embeds Chromium's own password/cookie code — that's the browser, not a thief.
+exclude:
+  - "electron.asar"
+  - "Chromium Embedded Framework"
+  - "v8_context_snapshot"
+  - "CefSharp"
+  - "chrome_elf.dll"
 ```
 
 **MITRE ATT&CK:** [[T1555.003]], [[T1539]]

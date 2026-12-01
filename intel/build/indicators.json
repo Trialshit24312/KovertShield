@@ -1,0 +1,224 @@
+{
+ "indicators": [
+  {
+   "text": "SetWindowsHookExA",
+   "group": "Keyboard"
+  },
+  {
+   "text": "SetWindowsHookExW",
+   "group": "Keyboard"
+  },
+  {
+   "text": "GetAsyncKeyState",
+   "group": "Keyboard"
+  },
+  {
+   "text": "GetKeyboardState",
+   "group": "Keyboard"
+  },
+  {
+   "text": "RegisterRawInputDevices",
+   "group": "Keyboard"
+  },
+  {
+   "text": "keylog",
+   "group": "Keyboard"
+  },
+  {
+   "text": "VirtualAllocEx",
+   "group": "Injection"
+  },
+  {
+   "text": "WriteProcessMemory",
+   "group": "Injection"
+  },
+  {
+   "text": "CreateRemoteThread",
+   "group": "Injection"
+  },
+  {
+   "text": "NtCreateThreadEx",
+   "group": "Injection"
+  },
+  {
+   "text": "QueueUserAPC",
+   "group": "Injection"
+  },
+  {
+   "text": "SetThreadContext",
+   "group": "Injection"
+  },
+  {
+   "text": "NtUnmapViewOfSection",
+   "group": "Injection"
+  },
+  {
+   "text": "ZwUnmapViewOfSection",
+   "group": "Injection"
+  },
+  {
+   "text": "Login Data",
+   "group": "Stealer"
+  },
+  {
+   "text": "Local State",
+   "group": "Stealer"
+  },
+  {
+   "text": "Local Storage\\leveldb",
+   "group": "Stealer"
+  },
+  {
+   "text": "Telegram Desktop",
+   "group": "Stealer"
+  },
+  {
+   "text": "wallet.dat",
+   "group": "Stealer"
+  },
+  {
+   "text": "exodus.wallet",
+   "group": "Stealer"
+  },
+  {
+   "text": "CryptUnprotectData",
+   "group": "Stealer"
+  },
+  {
+   "text": "cookies.sqlite",
+   "group": "Stealer"
+  },
+  {
+   "text": "logins.json",
+   "group": "Stealer"
+  },
+  {
+   "text": "nkbihfbeogaeaoehlefnkodbefgpgknn",
+   "group": "Stealer"
+  },
+  {
+   "text": "recentservers.xml",
+   "group": "Stealer"
+  },
+  {
+   "text": "loginusers.vdf",
+   "group": "Stealer"
+  },
+  {
+   "text": "discordapp",
+   "group": "Stealer"
+  },
+  {
+   "text": "dQw4w9WgXcQ:",
+   "group": "Stealer"
+  },
+  {
+   "text": "discord.com/api/webhooks",
+   "group": "Exfil"
+  },
+  {
+   "text": "discordapp.com/api/webhooks",
+   "group": "Exfil"
+  },
+  {
+   "text": "api.telegram.org/bot",
+   "group": "Exfil"
+  },
+  {
+   "text": "pastebin.com/raw",
+   "group": "Exfil"
+  },
+  {
+   "text": "transfer.sh",
+   "group": "Exfil"
+  },
+  {
+   "text": "gofile.io",
+   "group": "Exfil"
+  },
+  {
+   "text": "Add-MpPreference",
+   "group": "DefenderTamper"
+  },
+  {
+   "text": "DisableRealtimeMonitoring",
+   "group": "DefenderTamper"
+  },
+  {
+   "text": "ExclusionPath",
+   "group": "DefenderTamper"
+  },
+  {
+   "text": "DisableAntiSpyware",
+   "group": "DefenderTamper"
+  },
+  {
+   "text": "Set-MpPreference",
+   "group": "DefenderTamper"
+  },
+  {
+   "text": "vssadmin delete shadows",
+   "group": "Ransom"
+  },
+  {
+   "text": "vssadmin.exe delete shadows",
+   "group": "Ransom"
+  },
+  {
+   "text": "shadowcopy delete",
+   "group": "Ransom"
+  },
+  {
+   "text": "recoveryenabled no",
+   "group": "Ransom"
+  },
+  {
+   "text": "wbadmin delete catalog",
+   "group": "Ransom"
+  },
+  {
+   "text": "YOUR FILES HAVE BEEN ENCRYPTED",
+   "group": "Ransom"
+  },
+  {
+   "text": "CheckRemoteDebuggerPresent",
+   "group": "AntiAnalysis"
+  },
+  {
+   "text": "VBoxService",
+   "group": "AntiAnalysis"
+  },
+  {
+   "text": "vmtoolsd",
+   "group": "AntiAnalysis"
+  },
+  {
+   "text": "SbieDll.dll",
+   "group": "AntiAnalysis"
+  },
+  {
+   "text": "wine_get_unix_file_name",
+   "group": "AntiAnalysis"
+  },
+  {
+   "text": "URLDownloadToFile",
+   "group": "Download"
+  },
+  {
+   "text": "DownloadString",
+   "group": "Download"
+  },
+  {
+   "text": "InternetOpenUrl",
+   "group": "Download"
+  },
+  {
+   "text": "CurrentVersion\\Run",
+   "group": "Persistence"
+  },
+  {
+   "text": "schtasks /create",
+   "group": "Persistence"
+  }
+ ]
+}

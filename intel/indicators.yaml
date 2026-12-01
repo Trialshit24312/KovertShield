@@ -1,0 +1,67 @@
+about: Byte/string indicators for static heuristics (FileAnalyzer). Kept as data so
+  the app binary doesn't carry them in plain text; compiled to build/indicators.json.
+groups:
+  Keyboard:
+  - SetWindowsHookExA
+  - SetWindowsHookExW
+  - GetAsyncKeyState
+  - GetKeyboardState
+  - RegisterRawInputDevices
+  - keylog
+  Injection:
+  - VirtualAllocEx
+  - WriteProcessMemory
+  - CreateRemoteThread
+  - NtCreateThreadEx
+  - QueueUserAPC
+  - SetThreadContext
+  - NtUnmapViewOfSection
+  - ZwUnmapViewOfSection
+  Stealer:
+  - Login Data
+  - Local State
+  - Local Storage\leveldb
+  - Telegram Desktop
+  - wallet.dat
+  - exodus.wallet
+  - CryptUnprotectData
+  - cookies.sqlite
+  - logins.json
+  - nkbihfbeogaeaoehlefnkodbefgpgknn
+  - recentservers.xml
+  - loginusers.vdf
+  - discordapp
+  - 'dQw4w9WgXcQ:'
+  Exfil:
+  - discord.com/api/webhooks
+  - discordapp.com/api/webhooks
+  - api.telegram.org/bot
+  - pastebin.com/raw
+  - transfer.sh
+  - gofile.io
+  DefenderTamper:
+  - Add-MpPreference
+  - DisableRealtimeMonitoring
+  - ExclusionPath
+  - DisableAntiSpyware
+  - Set-MpPreference
+  Ransom:
+  - vssadmin delete shadows
+  - vssadmin.exe delete shadows
+  - shadowcopy delete
+  - recoveryenabled no
+  - wbadmin delete catalog
+  - YOUR FILES HAVE BEEN ENCRYPTED
+  AntiAnalysis:
+  - CheckRemoteDebuggerPresent
+  - VBoxService
+  - vmtoolsd
+  - SbieDll.dll
+  - wine_get_unix_file_name
+  Download:
+  - URLDownloadToFile
+  - DownloadString
+  - InternetOpenUrl
+  Persistence:
+  - CurrentVersion\Run
+  - schtasks /create

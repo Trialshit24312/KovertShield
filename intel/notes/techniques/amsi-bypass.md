@@ -17,13 +17,18 @@ kind: DefenderTamper
 weight: 55
 min: 2
 files: [script, pe]
+# AmsiScanBuffer alone is normal: .NET and script hosts call it to get scanned. Bypasses name the internals they patch.
 strings:
-  - text: "AmsiScanBuffer"
   - text: "amsiInitFailed"
     nocase: true
-  - text: "amsi.dll"
+  - text: "AmsiUtils"
     nocase: true
-  - text: "VirtualProtect"
+  - text: "amsiContext"
+    nocase: true
+  - text: "AmsiScanBuffer"
+  - text: "[Ref].Assembly.GetType"
+    nocase: true
+  - "0x80070057"
 ```
 
 **MITRE ATT&CK:** [[T1562.001]]

@@ -34,6 +34,8 @@ public static class FileAnalyzer
     public static bool IsCandidate(string path, bool userWritable)
     {
         if (SystemRootFiles.Contains(Path.GetFileName(path)) || KnownLocations.IsSelf(path)) return false;
+        // Store apps: admin-only folder, signed at the package level (files inside carry no signature of their own)
+        if (path.Contains(@"\Program Files\WindowsApps\", StringComparison.OrdinalIgnoreCase)) return false;
         var ext = Path.GetExtension(path);
         if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase) && !userWritable) return false; // drivers are checked via services
         if (PeExts.Contains(ext) || ScriptExts.Contains(ext)) return true;
@@ -46,7 +48,7 @@ public static class FileAnalyzer
         if (ev.Analyzed) return;
         ev.Analyzed = true;
         var path = ev.Path;
-        if (KnownLocations.IsSelf(path)) return;
+        if (KnownLocations.IsSelf(path) || IsKovertBuild(path)) return;
         FileInfo fi;
         try
         {
@@ -67,7 +69,7 @@ public static class FileAnalyzer
             if (fi.Length < 1024 || fi.Length > 150L * 1024 * 1024 || !PeAnalyzer.HasMzHeader(path)) return;
             isPe = true;
             ev.Add(ext.Length == 0
-                ? new Signal(SignalKind.DisguisedExecutable, 15, "A program with no file extension")
+                ? new Signal(SignalKind.DisguisedExecutable, 8, "A program with no file extension")
                 : new Signal(SignalKind.DisguisedExecutable, W.Disguised, $"A program disguised with a \"{ext}\" extension"));
         }
 
@@ -101,7 +103,11 @@ public static class FileAnalyzer
             if (sig.State == TrustState.Unsigned)
                 ev.Add(new Signal(SignalKind.Unsigned, W.Unsigned, "Not digitally signed"));
             else if (sig.State == TrustState.Invalid)
-                ev.Add(new Signal(SignalKind.BadSignature, W.BadSignature, "Digital signature is invalid or tampered"));
+                ev.Add(new Signal(SignalKind.BadSignature, W.BadSignature, "Digital signature is invalid — the file was changed after it was signed"));
+            else if (sig.State == TrustState.Revoked)
+                ev.Add(new Signal(SignalKind.BadSignature, 50, $"Signed with a revoked certificate ({sig.Signer}) — often a stolen code-signing certificate"));
+            else if (sig.State == TrustState.Untrusted)
+                ev.Add(new Signal(SignalKind.BadSignature, 6, $"Signed by {sig.Signer ?? "an unknown publisher"}, but the certificate can't be verified (expired or unknown issuer)"));
 
             if (!sig.IsTrusted && fi.Length <= 200L * 1024 * 1024)
             {
@@ -140,6 +146,18 @@ public static class FileAnalyzer
 
         if (ThreatIntel.IsKnownBad(ev.Sha256))
             ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
+    }
+
+    /// <summary>Other copies/builds of Kovert Shield carry every indicator string it looks for — don't flag ourselves.</summary>
+    private static bool IsKovertBuild(string path)
+    {
+        if (!Path.GetFileName(path).StartsWith("KovertShield", StringComparison.OrdinalIgnoreCase)) return false;
+        try
+        {
+            var vi = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+            return vi.ProductName == "Kovert Shield" && (vi.LegalCopyright ?? "").Contains("kovert7554");
+        }
+        catch { return false; }
     }
 
     /// <summary>File-sharing and chat CDNs where fake cheats, cracks and "game mods" with stealers are usually hosted.</summary>
@@ -220,18 +238,25 @@ public static class FileAnalyzer
             ev.Add(new Signal(SignalKind.Keylogger, 45, Detail(IndicatorGroup.Keyboard) + " and can send data out"));
         else if (Count(IndicatorGroup.Keyboard) >= 2)
             ev.Add(new Signal(SignalKind.Keylogger, download ? 18 : 10, Detail(IndicatorGroup.Keyboard)));
+        // Debuggers, runtimes and game tools import these too; on their own they only add a little.
+        var capabilities = Count(IndicatorGroup.Stealer) >= 2 || exfil || Count(IndicatorGroup.Ransom) > 0 || Count(IndicatorGroup.Keyboard) >= 2;
         if (Count(IndicatorGroup.Injection) >= 3)
-            ev.Add(new Signal(SignalKind.Injection, 30, Detail(IndicatorGroup.Injection)));
+            ev.Add(new Signal(SignalKind.Injection, capabilities ? 30 : 15, Detail(IndicatorGroup.Injection)));
         else if (Count(IndicatorGroup.Injection) == 2)
-            ev.Add(new Signal(SignalKind.Injection, 12, Detail(IndicatorGroup.Injection)));
+            ev.Add(new Signal(SignalKind.Injection, capabilities ? 12 : 5, Detail(IndicatorGroup.Injection)));
         if (Count(IndicatorGroup.Stealer) >= 3)
             ev.Add(new Signal(SignalKind.Stealer, exfil ? 50 : 30, Detail(IndicatorGroup.Stealer)));
         else if (Count(IndicatorGroup.Stealer) == 2)
             ev.Add(new Signal(SignalKind.Stealer, exfil ? 30 : 12, Detail(IndicatorGroup.Stealer)));
         if (Count(IndicatorGroup.Exfil) > 0)
             ev.Add(new Signal(SignalKind.Exfil, 30, Detail(IndicatorGroup.Exfil)));
-        if (Count(IndicatorGroup.DefenderTamper) > 0)
+        // The policy NAMES (DisableRealtimeMonitoring…) appear in Windows Security and admin tools; the cmdlets that
+        // change them are what tampering scripts and droppers actually carry.
+        var cmdlet = hits.TryGetValue(IndicatorGroup.DefenderTamper, out var dt) && dt.Any(t => t.EndsWith("-MpPreference", StringComparison.OrdinalIgnoreCase));
+        if (cmdlet)
             ev.Add(new Signal(SignalKind.DefenderTamper, 35, Detail(IndicatorGroup.DefenderTamper)));
+        else if (Count(IndicatorGroup.DefenderTamper) >= 2)
+            ev.Add(new Signal(SignalKind.DefenderTamper, 8, Detail(IndicatorGroup.DefenderTamper)));
         if (Count(IndicatorGroup.Ransom) > 0)
             ev.Add(new Signal(SignalKind.Ransom, Count(IndicatorGroup.Ransom) >= 2 ? 50 : 30, Detail(IndicatorGroup.Ransom)));
         if (Count(IndicatorGroup.AntiAnalysis) >= 2)
@@ -253,10 +278,13 @@ public static class FileAnalyzer
             // Trusted publishers: only strong behavioural evidence keeps a score.
             score = (int)(score * (ev.Signature.IsMicrosoft ? 0.15 : 0.3));
         }
-        else if (KnownLocations.IsProtectedInstallDir(ev.Path) && !signals.Any(s => s.Kind is SignalKind.Persistence or SignalKind.Running or SignalKind.SuspiciousCommandLine))
+        else if (!signals.Any(s => s.Kind is SignalKind.Persistence or SignalKind.Running or SignalKind.SuspiciousCommandLine or SignalKind.IntelRule
+                                         or SignalKind.Masquerade or SignalKind.DoubleExtension or SignalKind.RtlOverride))
         {
             // Program Files / Windows need admin rights to write: plenty of legit unsigned tools live there.
-            score = (int)(score * 0.35);
+            if (KnownLocations.IsProtectedInstallDir(ev.Path)) score = (int)(score * 0.35);
+            // Other admin-only folders (C:\msys64, C:\Strawberry, tool caches…): same idea, a bit less trust.
+            else if (!signals.Any(s => s.Kind == SignalKind.UserWritable) && !KnownLocations.IsUserWritable(ev.Path)) score = (int)(score * 0.5);
         }
         return Math.Clamp(score, 0, 100);
     }

@@ -37,4 +37,10 @@ strings:
   - "discord.com/api/webhooks"
   - "discordapp.com/api/webhooks"
   - "discord_desktop_core"
+exclude:
+  - "electron.asar"
+  - "Chromium Embedded Framework"
+  - "v8_context_snapshot"
+  - "CefSharp"
+  - "chrome_elf.dll"
 ```

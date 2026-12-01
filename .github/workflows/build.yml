@@ -46,6 +46,19 @@ jobs:
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
           -p:DebugType=none -p:Version=1.0.${{ github.run_number }} -o publish
 
+      - name: Make sure Microsoft Defender doesn't flag Kovert Shield itself
+        shell: pwsh
+        run: |
+          $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $mp) { $mp = Get-Item "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
+          $targets = @((Resolve-Path publish\KovertShield.exe).Path) + @(Get-ChildItem src\KovertShield\obj\Release, src\KovertShield\bin\Release -Recurse -Include KovertShield.dll, KovertShield.exe | ForEach-Object FullName)
+          $bad = @()
+          foreach ($t in $targets) {
+            $out = & $mp.FullName -Scan -ScanType 3 -File $t -DisableRemediation 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 2) { $bad += "$t`n$out" } else { Write-Host "clean: $t" }
+          }
+          if ($bad.Count -gt 0) { $bad | ForEach-Object { Write-Host $_ }; Write-Error "Microsoft Defender flags a Kovert Shield binary"; exit 1 }
+
       - name: Write update manifest (version.json)
         shell: pwsh
         run: |

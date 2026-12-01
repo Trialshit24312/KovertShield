@@ -81,6 +81,12 @@ def compile_rule(r, note_id, note_title, errors):
     if not strings:
         errors.append(f"{rid}: no strings")
         return None
+    exclude = []
+    for s in r.get("exclude", []) or []:
+        if isinstance(s, str):
+            exclude.append({"text": s, "nocase": False})
+        elif isinstance(s, dict) and "text" in s:
+            exclude.append({"text": str(s["text"]), "nocase": bool(s.get("nocase", False))})
     kind = r.get("kind", "Generic")
     if kind not in VALID_KINDS:
         errors.append(f"{rid}: unknown kind {kind}")
@@ -98,6 +104,7 @@ def compile_rule(r, note_id, note_title, errors):
         "weight": weight,
         "min": min_matches,
         "strings": strings,
+        "exclude": exclude,
         "fileTypes": r.get("files", ["pe", "script"]),
         "requireUnsigned": bool(r.get("unsigned_only", True)),
         "userWritableOnly": bool(r.get("user_writable_only", False)),
@@ -354,6 +361,18 @@ def build():
     json.dump({"rules": rules}, open(os.path.join(BUILD, "rules.json"), "w"), indent=1)
     json.dump({"notes": notes}, open(os.path.join(BUILD, "notes.json"), "w"), indent=1)
 
+    # static-heuristic indicators (kept out of the C# source so the exe doesn't carry them in plain text)
+    ind = yaml.safe_load(open(os.path.join(INTEL, "indicators.yaml"), encoding="utf-8"))
+    items = [{"text": t, "group": g} for g, texts in ind["groups"].items() for t in texts]
+    json.dump({"indicators": items}, open(os.path.join(BUILD, "indicators.json"), "w"), indent=1)
+
+    # gzip copies are what the app embeds
+    import gzip
+    for name in ("rules.json", "notes.json", "indicators.json"):
+        raw = open(os.path.join(BUILD, name), "rb").read()
+        with gzip.GzipFile(os.path.join(BUILD, name + ".gz"), "wb", mtime=0) as gz:
+            gz.write(raw)
+
     feeds = []
     for f in sorted(glob.glob(os.path.join(FEEDS, "*.txt"))):
         count = sum(1 for l in open(f) if HASH_RX.match(l.strip()))
@@ -370,6 +389,7 @@ def build():
         "files": [
             {"path": "build/rules.json", "sha256": digest(os.path.join(BUILD, "rules.json"))},
             {"path": "build/notes.json", "sha256": digest(os.path.join(BUILD, "notes.json"))},
+            {"path": "build/indicators.json", "sha256": digest(os.path.join(BUILD, "indicators.json"))},
         ] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds]
           + [{"path": "web/" + os.path.basename(w), "sha256": digest(w),
               "domains": sum(1 for l in open(w) if l.strip() and not l.startswith("#"))}

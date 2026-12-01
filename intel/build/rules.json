@@ -37,6 +37,28 @@
      "nocase": false
     }
    ],
+   "exclude": [
+    {
+     "text": "electron.asar",
+     "nocase": false
+    },
+    {
+     "text": "Chromium Embedded Framework",
+     "nocase": false
+    },
+    {
+     "text": "v8_context_snapshot",
+     "nocase": false
+    },
+    {
+     "text": "CefSharp",
+     "nocase": false
+    },
+    {
+     "text": "chrome_elf.dll",
+     "nocase": false
+    }
+   ],
    "fileTypes": [
     "pe",
     "script"
@@ -53,15 +75,11 @@
    "min": 3,
    "strings": [
     {
-     "text": "SetWindowsHookEx",
-     "nocase": false
-    },
-    {
-     "text": "GetAsyncKeyState",
-     "nocase": false
-    },
-    {
      "text": "smtp.",
+     "nocase": false
+    },
+    {
+     "text": "SmtpClient",
      "nocase": false
     },
     {
@@ -69,10 +87,31 @@
      "nocase": false
     },
     {
-     "text": "Clipboard",
+     "text": "KeyLogger",
+     "nocase": false
+    },
+    {
+     "text": "[BACKSPACE]",
+     "nocase": false
+    },
+    {
+     "text": "[ENTER]",
+     "nocase": false
+    },
+    {
+     "text": "[CAPSLOCK]",
+     "nocase": false
+    },
+    {
+     "text": "{BACKSPACE}",
+     "nocase": false
+    },
+    {
+     "text": "Clipboard Logs",
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe"
    ],
@@ -108,6 +147,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -124,22 +164,31 @@
    "min": 2,
    "strings": [
     {
-     "text": "AmsiScanBuffer",
-     "nocase": false
-    },
-    {
      "text": "amsiInitFailed",
      "nocase": true
     },
     {
-     "text": "amsi.dll",
+     "text": "AmsiUtils",
      "nocase": true
     },
     {
-     "text": "VirtualProtect",
+     "text": "amsiContext",
+     "nocase": true
+    },
+    {
+     "text": "AmsiScanBuffer",
+     "nocase": false
+    },
+    {
+     "text": "[Ref].Assembly.GetType",
+     "nocase": true
+    },
+    {
+     "text": "0x80070057",
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "script",
     "pe"
@@ -180,6 +229,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -224,6 +274,28 @@
      "nocase": false
     }
    ],
+   "exclude": [
+    {
+     "text": "electron.asar",
+     "nocase": false
+    },
+    {
+     "text": "Chromium Embedded Framework",
+     "nocase": false
+    },
+    {
+     "text": "v8_context_snapshot",
+     "nocase": false
+    },
+    {
+     "text": "CefSharp",
+     "nocase": false
+    },
+    {
+     "text": "chrome_elf.dll",
+     "nocase": false
+    }
+   ],
    "fileTypes": [
     "pe",
     "script"
@@ -260,6 +332,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -304,6 +377,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -324,22 +398,31 @@
      "nocase": true
     },
     {
+     "text": "Set-MpPreference",
+     "nocase": true
+    },
+    {
      "text": "-ExclusionPath",
      "nocase": true
     },
     {
-     "text": "DisableRealtimeMonitoring",
+     "text": "-ExclusionProcess",
      "nocase": true
     },
     {
-     "text": "DisableAntiSpyware",
+     "text": "-DisableRealtimeMonitoring",
      "nocase": true
     },
     {
-     "text": "DisableBehaviorMonitoring",
+     "text": "-DisableBehaviorMonitoring",
+     "nocase": true
+    },
+    {
+     "text": "-DisableIOAVProtection",
      "nocase": true
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -368,6 +451,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -416,6 +500,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe"
    ],
@@ -447,6 +532,7 @@
      "nocase": true
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -483,6 +569,7 @@
      "nocase": true
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -519,6 +606,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"
@@ -547,6 +635,7 @@
      "nocase": false
     }
    ],
+   "exclude": [],
    "fileTypes": [
     "pe",
     "script"

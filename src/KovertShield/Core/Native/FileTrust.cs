@@ -4,7 +4,16 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace KovertShield.Core.Native;
 
-public enum TrustState { Unknown, Signed, Unsigned, Invalid }
+public enum TrustState
+{
+    Unknown, Signed, Unsigned,
+    /// <summary>The file was changed after signing (bad digest) — a real red flag.</summary>
+    Invalid,
+    /// <summary>Signed with a certificate the issuer revoked — often a stolen code-signing cert.</summary>
+    Revoked,
+    /// <summary>Signed, but the chain can't be verified here (expired without timestamp, unknown root…) — weak signal.</summary>
+    Untrusted,
+}
 
 public sealed record SignatureInfo(TrustState State, string? Signer, bool IsMicrosoft, bool ViaCatalog)
 {
@@ -13,7 +22,9 @@ public sealed record SignatureInfo(TrustState State, string? Signer, bool IsMicr
     {
         TrustState.Signed => $"Signed by {Signer ?? "a trusted publisher"}{(ViaCatalog ? " (Windows catalog)" : "")}",
         TrustState.Unsigned => "Not digitally signed",
-        TrustState.Invalid => "Digital signature is INVALID or tampered",
+        TrustState.Invalid => "Digital signature is INVALID — the file was changed after signing",
+        TrustState.Revoked => $"Signed with a REVOKED certificate ({Signer ?? "unknown"})",
+        TrustState.Untrusted => $"Signed by {Signer ?? "an unknown publisher"}, but the certificate can't be verified on this PC",
         _ => "Signature unknown",
     };
 }
@@ -37,6 +48,9 @@ public static class FileTrust
     private const int TRUST_E_SUBJECT_FORM_UNKNOWN = unchecked((int)0x800B0003);
     private const int TRUST_E_PROVIDER_UNKNOWN = unchecked((int)0x800B0001);
     private const int CERT_E_EXPIRED = unchecked((int)0x800B0101);
+    private const int TRUST_E_BAD_DIGEST = unchecked((int)0x80096010);
+    private const int TRUST_E_CERT_SIGNATURE = unchecked((int)0x80096004);
+    private const int CERT_E_REVOKED = unchecked((int)0x800B010C);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WINTRUST_FILE_INFO
@@ -133,7 +147,13 @@ public static class FileTrust
                 }
                 return new(TrustState.Unsigned, null, false, false);
             }
-            return new(TrustState.Invalid, GetSigner(path), false, false);
+            var who = GetSigner(path);
+            return rc switch
+            {
+                TRUST_E_BAD_DIGEST or TRUST_E_CERT_SIGNATURE => new(TrustState.Invalid, who, false, false),
+                CERT_E_REVOKED => new(TrustState.Revoked, who, false, false),
+                _ => new(TrustState.Untrusted, who, IsMs(who), false),
+            };
         }
         catch
         {

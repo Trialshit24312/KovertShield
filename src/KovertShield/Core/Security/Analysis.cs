@@ -10,45 +10,23 @@ public enum IndicatorGroup { Keyboard, Injection, Stealer, Exfil, DefenderTamper
 /// <summary>Byte/string indicators used for static heuristics on unsigned executables and scripts.</summary>
 public static class IndicatorCatalog
 {
-    public static readonly (string Text, IndicatorGroup Group)[] All =
+    /// <summary>The indicator strings live in Kovert Intel (intel/indicators.yaml), not in this binary.</summary>
+    public static (string Text, IndicatorGroup Group)[] All => _all ??= Load();
+    private static (string Text, IndicatorGroup Group)[]? _all;
+    private static (byte[] Ascii, byte[] Utf16, IndicatorGroup Group, string Text)[]? _patterns;
+
+    public static void Reload()
     {
-        ("SetWindowsHookExA", IndicatorGroup.Keyboard), ("SetWindowsHookExW", IndicatorGroup.Keyboard),
-        ("GetAsyncKeyState", IndicatorGroup.Keyboard), ("GetKeyboardState", IndicatorGroup.Keyboard),
-        ("RegisterRawInputDevices", IndicatorGroup.Keyboard), ("keylog", IndicatorGroup.Keyboard),
+        _all = null;
+        _patterns = null;
+    }
 
-        ("VirtualAllocEx", IndicatorGroup.Injection), ("WriteProcessMemory", IndicatorGroup.Injection),
-        ("CreateRemoteThread", IndicatorGroup.Injection), ("NtCreateThreadEx", IndicatorGroup.Injection),
-        ("QueueUserAPC", IndicatorGroup.Injection), ("SetThreadContext", IndicatorGroup.Injection),
-        ("NtUnmapViewOfSection", IndicatorGroup.Injection), ("ZwUnmapViewOfSection", IndicatorGroup.Injection),
-
-        ("Login Data", IndicatorGroup.Stealer), ("Local State", IndicatorGroup.Stealer),
-        ("Local Storage\\leveldb", IndicatorGroup.Stealer), ("Telegram Desktop", IndicatorGroup.Stealer),
-        ("wallet.dat", IndicatorGroup.Stealer), ("exodus.wallet", IndicatorGroup.Stealer),
-        ("CryptUnprotectData", IndicatorGroup.Stealer), ("cookies.sqlite", IndicatorGroup.Stealer),
-        ("logins.json", IndicatorGroup.Stealer), ("nkbihfbeogaeaoehlefnkodbefgpgknn", IndicatorGroup.Stealer),
-        ("recentservers.xml", IndicatorGroup.Stealer), ("loginusers.vdf", IndicatorGroup.Stealer),
-        ("discordapp", IndicatorGroup.Stealer), ("dQw4w9WgXcQ:", IndicatorGroup.Stealer),
-
-        ("discord.com/api/webhooks", IndicatorGroup.Exfil), ("discordapp.com/api/webhooks", IndicatorGroup.Exfil),
-        ("api.telegram.org/bot", IndicatorGroup.Exfil), ("pastebin.com/raw", IndicatorGroup.Exfil),
-        ("transfer.sh", IndicatorGroup.Exfil), ("gofile.io", IndicatorGroup.Exfil), ("ngrok", IndicatorGroup.Exfil),
-
-        ("Add-MpPreference", IndicatorGroup.DefenderTamper), ("DisableRealtimeMonitoring", IndicatorGroup.DefenderTamper),
-        ("ExclusionPath", IndicatorGroup.DefenderTamper), ("DisableAntiSpyware", IndicatorGroup.DefenderTamper),
-
-        ("vssadmin delete shadows", IndicatorGroup.Ransom), ("vssadmin.exe delete shadows", IndicatorGroup.Ransom),
-        ("shadowcopy delete", IndicatorGroup.Ransom), ("recoveryenabled no", IndicatorGroup.Ransom),
-        ("wbadmin delete catalog", IndicatorGroup.Ransom), ("YOUR FILES HAVE BEEN ENCRYPTED", IndicatorGroup.Ransom),
-
-        ("CheckRemoteDebuggerPresent", IndicatorGroup.AntiAnalysis), ("VBoxService", IndicatorGroup.AntiAnalysis),
-        ("vmtoolsd", IndicatorGroup.AntiAnalysis), ("SbieDll.dll", IndicatorGroup.AntiAnalysis),
-        ("wine_get_unix_file_name", IndicatorGroup.AntiAnalysis),
-
-        ("URLDownloadToFile", IndicatorGroup.Download), ("DownloadString", IndicatorGroup.Download),
-        ("InternetOpenUrl", IndicatorGroup.Download),
-
-        ("CurrentVersion\\Run", IndicatorGroup.Persistence), ("schtasks /create", IndicatorGroup.Persistence),
-    };
+    private static (string, IndicatorGroup)[] Load() =>
+        KovertIntel.LoadIndicators()
+            .Select(x => (x.Text, Enum.TryParse<IndicatorGroup>(x.Group, out var g) ? g : (IndicatorGroup?)null))
+            .Where(x => x.Item2 is not null)
+            .Select(x => (x.Text, x.Item2!.Value))
+            .ToArray();
 
     public static readonly Dictionary<IndicatorGroup, string> Describe = new()
     {
@@ -63,8 +41,8 @@ public static class IndicatorCatalog
         [IndicatorGroup.Persistence] = "Sets itself to start automatically",
     };
 
-    private static readonly (byte[] Ascii, byte[] Utf16, IndicatorGroup Group, string Text)[] Patterns =
-        All.Select(a => (Encoding.ASCII.GetBytes(a.Text), Encoding.Unicode.GetBytes(a.Text), a.Group, a.Text)).ToArray();
+    private static (byte[] Ascii, byte[] Utf16, IndicatorGroup Group, string Text)[] Patterns =>
+        _patterns ??= All.Select(a => (Encoding.ASCII.GetBytes(a.Text), Encoding.Unicode.GetBytes(a.Text), a.Group, a.Text)).ToArray();
 
     public static Dictionary<IndicatorGroup, List<string>> Match(ReadOnlySpan<byte> data)
     {

@@ -1,16 +1,20 @@
 {
  "version": 2026120122,
- "updated": "2026-12-01T22:08:15Z",
+ "updated": "2026-12-01T22:56:35Z",
  "notes": 1102,
  "rules": 15,
  "files": [
   {
    "path": "build/rules.json",
-   "sha256": "0fbf5d0c14ec8772fdd784f2008cb9c271bf9e1fbeafadc565a692ed3e21543f"
+   "sha256": "a8fa10919a99295bca9b4c0fc0beac339d82c51c98f712a16023e32e745c5f1d"
   },
   {
    "path": "build/notes.json",
-   "sha256": "cea6408c18f3b69aa497f7ec4f29e3e6be89d7046d1fe0f8ed360decb006dffc"
+   "sha256": "cfee8d6f5921f935d5f2630f4582eeb87eb187b023785d9ceb21e4559e67c89d"
+  },
+  {
+   "path": "build/indicators.json",
+   "sha256": "396631a702ae717b1d1fd7458d92afd367713d25d56b09c5d633aba57438b09d"
   },
   {
    "path": "web/blocklist.txt",

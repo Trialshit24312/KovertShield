@@ -17,10 +17,15 @@ kind: Keylogger
 weight: 45
 min: 3
 files: [pe]
+# Keyboard APIs are scored separately (GUI toolkits and terminals use them too); this rule looks for the logging + mailing side.
 strings:
-  - "SetWindowsHookEx"
-  - "GetAsyncKeyState"
   - "smtp."
+  - "SmtpClient"
   - "Keystrokes"
-  - "Clipboard"
+  - "KeyLogger"
+  - "[BACKSPACE]"
+  - "[ENTER]"
+  - "[CAPSLOCK]"
+  - "{BACKSPACE}"
+  - "Clipboard Logs"
 ```

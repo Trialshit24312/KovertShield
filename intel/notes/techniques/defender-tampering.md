@@ -16,16 +16,21 @@ title: Tries to switch off or blind Microsoft Defender
 kind: DefenderTamper
 weight: 50
 min: 2
+# Policy names alone appear in Windows Security and admin tools; the PowerShell parameters are what tampering carries.
 strings:
   - text: "Add-MpPreference"
     nocase: true
+  - text: "Set-MpPreference"
+    nocase: true
   - text: "-ExclusionPath"
     nocase: true
-  - text: "DisableRealtimeMonitoring"
+  - text: "-ExclusionProcess"
     nocase: true
-  - text: "DisableAntiSpyware"
+  - text: "-DisableRealtimeMonitoring"
     nocase: true
-  - text: "DisableBehaviorMonitoring"
+  - text: "-DisableBehaviorMonitoring"
+    nocase: true
+  - text: "-DisableIOAVProtection"
     nocase: true
 ```
 

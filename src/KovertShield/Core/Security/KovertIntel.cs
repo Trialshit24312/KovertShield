@@ -22,12 +22,15 @@ public sealed class IntelRule
     public int Weight { get; set; } = 30;
     public int Min { get; set; } = 1;
     public List<IntelString> Strings { get; set; } = new();
+    /// <summary>If any of these is present the rule doesn't fire (e.g. the Chromium runtime inside every Electron app).</summary>
+    public List<IntelString> Exclude { get; set; } = new();
     public List<string> FileTypes { get; set; } = new() { "pe", "script" };
     public bool RequireUnsigned { get; set; } = true;
     public bool UserWritableOnly { get; set; }
 
     // compiled patterns: (ascii, utf16) for case-sensitive; lowercase variants for nocase
     internal List<(List<(byte[] A, byte[] W)> Variants, bool NoCase)> Compiled { get; } = new();
+    internal List<(List<(byte[] A, byte[] W)> Variants, bool NoCase)> CompiledExclude { get; } = new();
 }
 
 public sealed class IntelNote
@@ -77,6 +80,7 @@ public static class KovertIntel
     public static void Load()
     {
         _rules = LoadJson<RulesFile>("rules.json")?.Rules ?? new();
+        IndicatorCatalog.Reload();
         foreach (var r in _rules) Compile(r);
         _notes = LoadJson<NotesFile>("notes.json")?.Notes ?? new();
         _byId = _notes.GroupBy(n => n.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
@@ -97,6 +101,11 @@ public static class KovertIntel
     private sealed class NotesFile { public List<IntelNote> Notes { get; set; } = new(); }
 
     /// <summary>Downloaded copy first, built-in copy as fallback.</summary>
+    public sealed record IndicatorItem(string Text, string Group);
+    private sealed class IndicatorsFile { public List<IndicatorItem> Indicators { get; set; } = new(); }
+
+    public static List<IndicatorItem> LoadIndicators() => LoadJson<IndicatorsFile>("indicators.json")?.Indicators ?? new();
+
     private static T? LoadJson<T>(string name) where T : class
     {
         try
@@ -108,7 +117,15 @@ public static class KovertIntel
         try
         {
             var asm = Assembly.GetExecutingAssembly();
-            var res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("intel." + name, StringComparison.OrdinalIgnoreCase));
+            // Built-in copies are gzip-compressed so the exe doesn't carry thousands of malware strings in plain text.
+            var names = asm.GetManifestResourceNames();
+            var gz = names.FirstOrDefault(n => n.EndsWith("intel." + name + ".gz", StringComparison.OrdinalIgnoreCase));
+            if (gz is not null)
+            {
+                using var zs = new System.IO.Compression.GZipStream(asm.GetManifestResourceStream(gz)!, System.IO.Compression.CompressionMode.Decompress);
+                return JsonSerializer.Deserialize<T>(zs, Opts);
+            }
+            var res = names.FirstOrDefault(n => n.EndsWith("intel." + name, StringComparison.OrdinalIgnoreCase));
             if (res is null) return null;
             using var s = asm.GetManifestResourceStream(res)!;
             return JsonSerializer.Deserialize<T>(s, Opts);
@@ -119,6 +136,12 @@ public static class KovertIntel
     private static void Compile(IntelRule r)
     {
         r.Compiled.Clear();
+        r.CompiledExclude.Clear();
+        foreach (var s in r.Exclude)
+        {
+            var t = s.NoCase ? s.Text.ToLowerInvariant() : s.Text;
+            r.CompiledExclude.Add((new List<(byte[], byte[])> { (Encoding.UTF8.GetBytes(t), Encoding.Unicode.GetBytes(t)) }, s.NoCase));
+        }
         foreach (var s in r.Strings)
         {
             var t = s.NoCase ? s.Text.ToLowerInvariant() : s.Text;
@@ -152,7 +175,17 @@ public static class KovertIntel
                 }
                 if (hit) hits.Add(r.Strings[i].Text);
             }
-            if (hits.Count >= r.Min) results.Add((r, hits));
+            if (hits.Count < r.Min) continue;
+            var excluded = false;
+            foreach (var (variants, nocase) in r.CompiledExclude)
+            {
+                if (nocase) lower ??= ToLowerAscii(data);
+                ReadOnlySpan<byte> hay = nocase ? lower : data;
+                foreach (var (a, w) in variants)
+                    if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { excluded = true; break; }
+                if (excluded) break;
+            }
+            if (!excluded) results.Add((r, hits));
         }
         return results;
     }
