@@ -29,10 +29,11 @@ public sealed class PreScanModule : IScanModule
         ctx.AvProducts = await Defender.GetAvProductsAsync(ctx.Token);
         ctx.MpCmdRun = Defender.FindMpCmdRun();
 
-        ctx.Report("Loading threat intelligence");
+        ctx.Report("Loading Kovert Intel");
+        KovertIntel.Load();
         ThreatIntel.Load();
         Log.Info($"Pre-scan: Defender {(ctx.Defender.Available ? "available" : "unavailable")}, " +
-                 $"{ctx.DefenderPrefs.ExclusionPath.Count} path exclusions, {ThreatIntel.Count} known-bad hashes.");
+                 $"{ctx.DefenderPrefs.ExclusionPath.Count} path exclusions, {ThreatIntel.Count:N0} known-bad hashes, {KovertIntel.Rules.Count} Kovert Intel rules.");
     }
 }
 
@@ -85,9 +86,8 @@ public sealed class UpdateModule : IScanModule
             }
         }
 
-        ctx.Report("Refreshing malware hash feed (MalwareBazaar)");
-        var n = await ThreatIntel.UpdateAsync(ctx.Token);
-        if (n > 0) Log.Info($"Threat intel: {n} recent malware hashes loaded.");
+        ctx.Report("Updating Kovert Intel (rules, research notes, malware hashes)");
+        await ThreatIntel.UpdateAsync(ctx.Token);
     }
 }
 

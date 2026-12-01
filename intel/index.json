@@ -1,0 +1,16 @@
+{
+ "version": 2026120115,
+ "updated": "2026-12-01T15:09:07Z",
+ "notes": 40,
+ "rules": 14,
+ "files": [
+  {
+   "path": "build/rules.json",
+   "sha256": "1f67744ba639649cdb920699e4fac46073198f4dafa654cd06370e109f8e9b2d"
+  },
+  {
+   "path": "build/notes.json",
+   "sha256": "9a875d0bc269f9b013543f73ec389df90f9ce24de0c51cb97edf70710e9dcb4c"
+  }
+ ]
+}

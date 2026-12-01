@@ -103,6 +103,8 @@ public sealed class PeReport
     public double MaxEntropy { get; set; }
     public List<string> PackerHints { get; } = new();
     public Dictionary<IndicatorGroup, List<string>> Indicators { get; set; } = new();
+    /// <summary>The bytes that were read (first few MB) so rule engines can reuse them.</summary>
+    public byte[]? Data { get; set; }
 }
 
 public static class PeAnalyzer
@@ -119,7 +121,7 @@ public static class PeAnalyzer
         catch { return false; }
     }
 
-    public static PeReport Analyze(string path, int maxBytes = 24 * 1024 * 1024)
+    public static PeReport Analyze(string path, int maxBytes = 8 * 1024 * 1024)
     {
         var report = new PeReport();
         byte[] data;
@@ -152,6 +154,7 @@ public static class PeAnalyzer
         catch (InvalidOperationException) { }
 
         report.Indicators = IndicatorCatalog.Match(data);
+        report.Data = data;
         return report;
     }
 
@@ -361,6 +364,19 @@ public static class KnownLocations
 
     public static bool IsWindowsDir(string path) => IsUnder(path, WinDir);
 
+    /// <summary>Admin-only install locations. Malware rarely lives here without admin rights, so scores are damped.</summary>
+    public static bool IsProtectedInstallDir(string path) =>
+        !IsUserWritable(path) &&
+        (IsUnder(path, ProgramFiles) || IsUnder(path, ProgramFilesX86) || IsWindowsDir(path));
+
+    /// <summary>Kovert Shield's own files (its exe contains every indicator string it searches for).</summary>
+    public static bool IsSelf(string path)
+    {
+        var self = Environment.ProcessPath;
+        return (self is not null && string.Equals(path, self, StringComparison.OrdinalIgnoreCase)) ||
+               IsUnder(path, AppPaths.Root);
+    }
+
     /// <summary>A system binary name running/stored outside its real folder.</summary>
     public static string? MasqueradeOf(string path)
     {
@@ -372,8 +388,8 @@ public static class KnownLocations
                 ? null
                 : $"Named like the Windows file {name} but located in {dir}";
         }
-        // Look-alike names (svch0st.exe, scvhost.exe, lsas.exe...)
-        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || IsWindowsDir(path)) return null;
+        // Look-alike names (svch0st.exe, scvhost.exe, lsas.exe...) only matter where malware can drop files.
+        if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !IsUserWritable(path)) return null;
         foreach (var sys in SystemBinaries.Keys)
         {
             if (sys.Length < 8 || string.Equals(sys, name, StringComparison.OrdinalIgnoreCase)) continue;
@@ -411,8 +427,9 @@ public static class ThreatIntel
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Eicar };
         try
         {
-            if (Directory.Exists(AppPaths.Intel))
-                foreach (var f in Directory.EnumerateFiles(AppPaths.Intel, "*.txt"))
+            var files = (Directory.Exists(AppPaths.Intel) ? Directory.EnumerateFiles(AppPaths.Intel, "*.txt") : Enumerable.Empty<string>())
+                .Concat(KovertIntel.HashFeedFiles());
+                foreach (var f in files)
                 {
                     foreach (var line in File.ReadLines(f))
                     {
@@ -429,27 +446,11 @@ public static class ThreatIntel
 
     public static bool IsKnownBad(string? sha256) => sha256 is not null && _bad.Contains(sha256);
 
+    /// <summary>Hash feeds now come from the Kovert Intel vault (built daily from abuse.ch by the repo's workflow).</summary>
     public static async Task<int> UpdateAsync(CancellationToken ct)
     {
-        try
-        {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd($"KovertShield/{AppInfo.VersionText}");
-            var text = await http.GetStringAsync("https://bazaar.abuse.ch/export/txt/sha256/recent/", ct);
-            var hashes = text.Split('\n').Select(l => l.Trim()).Where(l => HashRx.IsMatch(l)).ToList();
-            if (hashes.Count > 0)
-            {
-                Directory.CreateDirectory(AppPaths.Intel);
-                await File.WriteAllLinesAsync(Path.Combine(AppPaths.Intel, "malwarebazaar-recent.txt"), hashes, ct);
-            }
-            Load();
-            return hashes.Count;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
-        {
-            Log.Warn("Could not refresh the MalwareBazaar hash feed: " + ex.Message);
-            Load();
-            return 0;
-        }
+        var (ok, msg) = await KovertIntel.UpdateAsync(ct);
+        (ok ? (Action<string>)Log.Info : Log.Warn)(msg);
+        return Count;
     }
 }

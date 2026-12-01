@@ -1,0 +1,48 @@
+name: Kovert Intel
+
+# Daily: pull fresh malware hashes + family sightings from abuse.ch (if ABUSECH_AUTH_KEY is set),
+# create stub notes for trending families, validate every note, compile rules, and commit the vault.
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  push:
+    paths: [ 'intel/notes/**', 'tools/intel_build.py' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kovert-intel
+  cancel-in-progress: false
+
+jobs:
+  build-intel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (SHA-256 repo)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin "${{ github.ref_name }}"
+          git checkout -B "${{ github.ref_name }}" FETCH_HEAD
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install pyyaml
+
+      - name: Fetch feeds and build the vault
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+        run: python tools/intel_build.py --fetch
+
+      - name: Commit changes
+        run: |
+          git config user.name "Kovert Intel Bot"
+          git config user.email "intel-bot@users.noreply.github.com"
+          git add intel
+          if git diff --cached --quiet; then echo "No intel changes."; exit 0; fi
+          git commit -m "intel: update $(date -u +%Y-%m-%d)"
+          git push origin "HEAD:${{ github.ref_name }}"

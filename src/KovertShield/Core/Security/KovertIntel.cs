@@ -1,0 +1,262 @@
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using KovertShield.Core.Scanning;
+
+namespace KovertShield.Core.Security;
+
+public sealed class IntelString
+{
+    public string Text { get; set; } = "";
+    public bool NoCase { get; set; }
+}
+
+public sealed class IntelRule
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Note { get; set; } = "";
+    public string Kind { get; set; } = "Generic";
+    public int Weight { get; set; } = 30;
+    public int Min { get; set; } = 1;
+    public List<IntelString> Strings { get; set; } = new();
+    public List<string> FileTypes { get; set; } = new() { "pe", "script" };
+    public bool RequireUnsigned { get; set; } = true;
+    public bool UserWritableOnly { get; set; }
+
+    // compiled patterns: (ascii, utf16) for case-sensitive; lowercase variants for nocase
+    internal List<(List<(byte[] A, byte[] W)> Variants, bool NoCase)> Compiled { get; } = new();
+}
+
+public sealed class IntelNote
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Type { get; set; } = "note";
+    public List<string> Tags { get; set; } = new();
+    public List<string> Aliases { get; set; } = new();
+    public string? Severity { get; set; }
+    public string Status { get; set; } = "reviewed";
+    public string Path { get; set; } = "";
+    public List<string> Links { get; set; } = new();
+    public List<string> Backlinks { get; set; } = new();
+    public string Body { get; set; } = "";
+
+    public string TagsText => string.Join("  ", Tags.Select(t => "#" + t));
+    public string TypeText => Type switch { "family" => "Malware family", "technique" => "Technique", "guide" => "Guide", "tool" => "Tool", _ => Type };
+    public bool IsStub => Status == "stub";
+}
+
+/// <summary>
+/// Kovert Intel: the research vault compiled into detection rules, hash feeds and notes.
+/// Ships inside the app and updates from the GitHub repo (intel/index.json).
+/// </summary>
+public static class KovertIntel
+{
+    private static readonly JsonSerializerOptions Opts = new() { PropertyNameCaseInsensitive = true };
+    private static List<IntelRule> _rules = new();
+    private static List<IntelNote> _notes = new();
+
+    public static IReadOnlyList<IntelRule> Rules => _rules;
+    public static IReadOnlyList<IntelNote> Notes => _notes;
+    public static int Version { get; private set; }
+    public static string Updated { get; private set; } = "built-in";
+
+    private static string LocalDir => Path.Combine(AppPaths.Intel, "vault");
+
+    public static void Load()
+    {
+        _rules = LoadJson<RulesFile>("rules.json")?.Rules ?? new();
+        foreach (var r in _rules) Compile(r);
+        _notes = LoadJson<NotesFile>("notes.json")?.Notes ?? new();
+        try
+        {
+            var idx = Path.Combine(LocalDir, "index.json");
+            if (File.Exists(idx))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(idx));
+                Version = doc.RootElement.TryGetProperty("version", out var v) ? v.GetInt32() : 0;
+                Updated = doc.RootElement.TryGetProperty("updated", out var u) ? u.GetString() ?? "" : "";
+            }
+        }
+        catch { }
+    }
+
+    private sealed class RulesFile { public List<IntelRule> Rules { get; set; } = new(); }
+    private sealed class NotesFile { public List<IntelNote> Notes { get; set; } = new(); }
+
+    /// <summary>Downloaded copy first, built-in copy as fallback.</summary>
+    private static T? LoadJson<T>(string name) where T : class
+    {
+        try
+        {
+            var local = Path.Combine(LocalDir, "build", name);
+            if (File.Exists(local)) return JsonSerializer.Deserialize<T>(File.ReadAllText(local), Opts);
+        }
+        catch (Exception ex) { Log.Warn($"Downloaded intel {name} unreadable, using built-in copy: {ex.Message}"); }
+        try
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            var res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("intel." + name, StringComparison.OrdinalIgnoreCase));
+            if (res is null) return null;
+            using var s = asm.GetManifestResourceStream(res)!;
+            return JsonSerializer.Deserialize<T>(s, Opts);
+        }
+        catch { return null; }
+    }
+
+    private static void Compile(IntelRule r)
+    {
+        r.Compiled.Clear();
+        foreach (var s in r.Strings)
+        {
+            var t = s.NoCase ? s.Text.ToLowerInvariant() : s.Text;
+            // Paths appear with single backslashes in binaries but escaped ("\\") or with "/" in script source.
+            var forms = new HashSet<string> { t };
+            if (t.Contains('\\')) { forms.Add(t.Replace("\\", "\\\\")); forms.Add(t.Replace('\\', '/')); }
+            r.Compiled.Add((forms.Select(f => (Encoding.UTF8.GetBytes(f), Encoding.Unicode.GetBytes(f))).ToList(), s.NoCase));
+        }
+    }
+
+    /// <summary>Evaluates all rules against file content. <paramref name="lower"/> is a lowercase copy, created lazily.</summary>
+    public static List<(IntelRule Rule, List<string> Hits)> Match(ReadOnlySpan<byte> data, string fileType, bool signed, bool userWritable)
+    {
+        var results = new List<(IntelRule, List<string>)>();
+        byte[]? lower = null;
+        foreach (var r in _rules)
+        {
+            if (!r.FileTypes.Contains(fileType)) continue;
+            if (r.RequireUnsigned && signed) continue;
+            if (r.UserWritableOnly && !userWritable) continue;
+            var hits = new List<string>();
+            for (int i = 0; i < r.Compiled.Count; i++)
+            {
+                var (variants, nocase) = r.Compiled[i];
+                if (nocase) lower ??= ToLowerAscii(data);
+                ReadOnlySpan<byte> hay = nocase ? lower : data;
+                bool hit = false;
+                foreach (var (a, w) in variants)
+                {
+                    if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { hit = true; break; }
+                }
+                if (hit) hits.Add(r.Strings[i].Text);
+            }
+            if (hits.Count >= r.Min) results.Add((r, hits));
+        }
+        return results;
+    }
+
+    private static byte[] ToLowerAscii(ReadOnlySpan<byte> data)
+    {
+        var b = data.ToArray();
+        for (int i = 0; i < b.Length; i++) if (b[i] >= 'A' && b[i] <= 'Z') b[i] += 32;
+        return b;
+    }
+
+    public static void AddSignals(FileEvidence ev, ReadOnlySpan<byte> data, string fileType, bool signed, bool userWritable)
+    {
+        foreach (var (rule, hits) in Match(data, fileType, signed, userWritable))
+            ev.Add(new Signal(SignalKind.IntelRule, rule.Weight,
+                $"Kovert Intel rule \"{rule.Title}\" ({string.Join(", ", hits.Take(4))}) — see note [[{rule.Note}]]"));
+    }
+
+    // ------------------------------------------------------------------ update from the repo
+
+    public static async Task<(bool ok, string message)> UpdateAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd($"KovertShield/{AppInfo.VersionText}");
+            var baseUrl = AppInfo.RawBase + "intel/";
+            var indexJson = await http.GetStringAsync(baseUrl + "index.json", ct);
+            using var doc = JsonDocument.Parse(indexJson);
+            var root = doc.RootElement;
+            int downloaded = 0;
+            foreach (var f in root.GetProperty("files").EnumerateArray())
+            {
+                var rel = f.GetProperty("path").GetString()!;
+                if (rel.Contains("..")) continue;
+                var target = Path.Combine(LocalDir, rel.Replace('/', Path.DirectorySeparatorChar));
+                var want = f.TryGetProperty("sha256", out var sh) ? sh.GetString() : null;
+                if (want is not null && File.Exists(target) && string.Equals(HashFile(target), want, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                var bytes = await http.GetByteArrayAsync(baseUrl + rel, ct);
+                if (want is not null && !string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), want, StringComparison.OrdinalIgnoreCase))
+                    return (false, $"Integrity check failed for {rel}; kept the previous intel.");
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                await File.WriteAllBytesAsync(target, bytes, ct);
+                downloaded++;
+            }
+            Directory.CreateDirectory(LocalDir);
+            await File.WriteAllTextAsync(Path.Combine(LocalDir, "index.json"), indexJson, ct);
+            Load();
+            ThreatIntel.Load();
+            return (true, $"Kovert Intel updated: {_rules.Count} rules, {_notes.Count} notes, {ThreatIntel.Count:N0} malware hashes ({downloaded} file(s) downloaded).");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            Load();
+            return (false, "Could not reach the Kovert Intel repo: " + ex.Message);
+        }
+    }
+
+    private static string HashFile(string path)
+    {
+        using var fs = File.OpenRead(path);
+        return Convert.ToHexString(SHA256.HashData(fs));
+    }
+
+    public static IEnumerable<string> HashFeedFiles()
+    {
+        var feeds = Path.Combine(LocalDir, "feeds");
+        return Directory.Exists(feeds) ? Directory.EnumerateFiles(feeds, "*.txt") : Enumerable.Empty<string>();
+    }
+
+    // ------------------------------------------------------------------ submissions from the app
+
+    public static string SubmissionsDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Kovert Intel Submissions");
+
+    /// <summary>Writes a privacy-safe research note for a finding (hash + signals, no user names or content).</summary>
+    public static string CreateSubmission(Finding f)
+    {
+        Directory.CreateDirectory(SubmissionsDir);
+        var name = Path.GetFileName(f.Location ?? f.Title);
+        var sha = f.Location is not null && File.Exists(f.Location) ? PeAnalyzer.Sha256(f.Location) : null;
+        var slug = Regex.Replace((name ?? "finding").ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+        var file = Path.Combine(SubmissionsDir, $"{DateTime.Now:yyyyMMdd-HHmm}-{slug}.md");
+        var location = f.Location is null ? "n/a" : Anonymize(f.Location);
+        var sb = new StringBuilder();
+        sb.AppendLine("---");
+        sb.AppendLine($"title: \"{f.Title.Replace("\"", "'")}\"");
+        sb.AppendLine("type: family");
+        sb.AppendLine("status: submission");
+        sb.AppendLine($"tags: [submission, {f.Area.ToString().ToLowerInvariant()}, {f.Severity.ToString().ToLowerInvariant()}]");
+        sb.AppendLine("---");
+        sb.AppendLine($"# {f.Title}");
+        sb.AppendLine();
+        sb.AppendLine($"- **Seen:** {DateTime.Now:yyyy-MM-dd} by Kovert Shield {AppInfo.VersionText}");
+        sb.AppendLine($"- **Severity / score:** {f.Severity} / {f.Score}");
+        sb.AppendLine($"- **File name:** `{name}`");
+        sb.AppendLine($"- **Location type:** `{location}`");
+        if (sha is not null) sb.AppendLine($"- **SHA-256:** `{sha}`");
+        sb.AppendLine();
+        sb.AppendLine("## Warning signs");
+        foreach (var r in f.Reasons) sb.AppendLine($"- {r}");
+        sb.AppendLine();
+        sb.AppendLine("## Research notes");
+        sb.AppendLine("_What is it? Which family? How did it arrive? Add [[links]] to related notes._");
+        File.WriteAllText(file, sb.ToString());
+        return file;
+    }
+
+    /// <summary>Replaces the user's profile path so submissions don't contain account names.</summary>
+    private static string Anonymize(string path)
+    {
+        var profile = KnownLocations.UserProfile;
+        return path.StartsWith(profile, StringComparison.OrdinalIgnoreCase) ? "%USERPROFILE%" + path[profile.Length..] : path;
+    }
+}

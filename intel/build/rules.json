@@ -1,0 +1,511 @@
+{
+ "rules": [
+  {
+   "id": "discord-token-grabber",
+   "title": "Discord token grabber",
+   "note": "discord-token-grabber",
+   "kind": "Stealer",
+   "weight": 50,
+   "min": 4,
+   "strings": [
+    {
+     "text": "local storage",
+     "nocase": true
+    },
+    {
+     "text": "leveldb",
+     "nocase": false
+    },
+    {
+     "text": "dQw4w9WgXcQ:",
+     "nocase": false
+    },
+    {
+     "text": "encrypted_key",
+     "nocase": false
+    },
+    {
+     "text": "discord.com/api/webhooks",
+     "nocase": false
+    },
+    {
+     "text": "discordapp.com/api/webhooks",
+     "nocase": false
+    },
+    {
+     "text": "discord_desktop_core",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "smtp-keylogger",
+   "title": "Keylogger that emails what you type",
+   "note": "snake-keylogger",
+   "kind": "Keylogger",
+   "weight": 45,
+   "min": 3,
+   "strings": [
+    {
+     "text": "SetWindowsHookEx",
+     "nocase": false
+    },
+    {
+     "text": "GetAsyncKeyState",
+     "nocase": false
+    },
+    {
+     "text": "smtp.",
+     "nocase": false
+    },
+    {
+     "text": "Keystrokes",
+     "nocase": false
+    },
+    {
+     "text": "Clipboard",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "hidden-coin-miner",
+   "title": "Cryptocurrency miner",
+   "note": "xmrig-miner",
+   "kind": "Miner",
+   "weight": 40,
+   "min": 2,
+   "strings": [
+    {
+     "text": "stratum+tcp://",
+     "nocase": false
+    },
+    {
+     "text": "stratum+ssl://",
+     "nocase": false
+    },
+    {
+     "text": "--donate-level",
+     "nocase": false
+    },
+    {
+     "text": "xmrig",
+     "nocase": true
+    },
+    {
+     "text": "randomx",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "amsi-bypass",
+   "title": "Disables Windows script scanning (AMSI bypass)",
+   "note": "amsi-bypass",
+   "kind": "DefenderTamper",
+   "weight": 55,
+   "min": 2,
+   "strings": [
+    {
+     "text": "AmsiScanBuffer",
+     "nocase": false
+    },
+    {
+     "text": "amsiInitFailed",
+     "nocase": true
+    },
+    {
+     "text": "amsi.dll",
+     "nocase": true
+    },
+    {
+     "text": "VirtualProtect",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "script",
+    "pe"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "sandbox-evasion",
+   "title": "Checks for virtual machines and sandboxes",
+   "note": "anti-analysis",
+   "kind": "AntiAnalysis",
+   "weight": 20,
+   "min": 3,
+   "strings": [
+    {
+     "text": "VBoxService",
+     "nocase": false
+    },
+    {
+     "text": "VBoxTray",
+     "nocase": false
+    },
+    {
+     "text": "vmtoolsd",
+     "nocase": false
+    },
+    {
+     "text": "SbieDll.dll",
+     "nocase": false
+    },
+    {
+     "text": "wine_get_unix_file_name",
+     "nocase": false
+    },
+    {
+     "text": "CheckRemoteDebuggerPresent",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "chromium-credential-stealer",
+   "title": "Steals saved browser passwords and cookies",
+   "note": "browser-credential-theft",
+   "kind": "Stealer",
+   "weight": 45,
+   "min": 4,
+   "strings": [
+    {
+     "text": "Login Data",
+     "nocase": false
+    },
+    {
+     "text": "Local State",
+     "nocase": false
+    },
+    {
+     "text": "encrypted_key",
+     "nocase": false
+    },
+    {
+     "text": "CryptUnprotectData",
+     "nocase": false
+    },
+    {
+     "text": "Web Data",
+     "nocase": false
+    },
+    {
+     "text": "\\Network\\Cookies",
+     "nocase": false
+    },
+    {
+     "text": "logins.json",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "crypto-clipper",
+   "title": "Swaps crypto addresses in your clipboard",
+   "note": "clipboard-hijacking",
+   "kind": "Stealer",
+   "weight": 40,
+   "min": 4,
+   "strings": [
+    {
+     "text": "GetClipboardData",
+     "nocase": false
+    },
+    {
+     "text": "SetClipboardData",
+     "nocase": false
+    },
+    {
+     "text": "AddClipboardFormatListener",
+     "nocase": false
+    },
+    {
+     "text": "^(bc1|[13])",
+     "nocase": false
+    },
+    {
+     "text": "^0x[a-fA-F0-9]{40}",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "crypto-wallet-stealer",
+   "title": "Targets cryptocurrency wallets",
+   "note": "crypto-wallet-theft",
+   "kind": "Stealer",
+   "weight": 45,
+   "min": 3,
+   "strings": [
+    {
+     "text": "nkbihfbeogaeaoehlefnkodbefgpgknn",
+     "nocase": false
+    },
+    {
+     "text": "bfnaelmomeimhlpmgjnjophhpkkoljpa",
+     "nocase": false
+    },
+    {
+     "text": "egjidjbpglichdcondbcbdnbeeppgdph",
+     "nocase": false
+    },
+    {
+     "text": "exodus.wallet",
+     "nocase": false
+    },
+    {
+     "text": "\\Electrum\\wallets",
+     "nocase": false
+    },
+    {
+     "text": "atomic\\Local Storage",
+     "nocase": true
+    },
+    {
+     "text": "wallet.dat",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "defender-tamper-script",
+   "title": "Tries to switch off or blind Microsoft Defender",
+   "note": "defender-tampering",
+   "kind": "DefenderTamper",
+   "weight": 50,
+   "min": 2,
+   "strings": [
+    {
+     "text": "Add-MpPreference",
+     "nocase": true
+    },
+    {
+     "text": "-ExclusionPath",
+     "nocase": true
+    },
+    {
+     "text": "DisableRealtimeMonitoring",
+     "nocase": true
+    },
+    {
+     "text": "DisableAntiSpyware",
+     "nocase": true
+    },
+    {
+     "text": "DisableBehaviorMonitoring",
+     "nocase": true
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "hardcoded-exfil-endpoint",
+   "title": "Contains a hard-coded data-exfiltration endpoint",
+   "note": "exfiltration-channels",
+   "kind": "Exfil",
+   "weight": 35,
+   "min": 1,
+   "strings": [
+    {
+     "text": "discord.com/api/webhooks/",
+     "nocase": false
+    },
+    {
+     "text": "discordapp.com/api/webhooks/",
+     "nocase": false
+    },
+    {
+     "text": "api.telegram.org/bot",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": true
+  },
+  {
+   "id": "self-installing-autorun",
+   "title": "Copies itself and adds an autostart entry",
+   "note": "run-key-persistence",
+   "kind": "Persistence",
+   "weight": 20,
+   "min": 3,
+   "strings": [
+    {
+     "text": "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+     "nocase": false
+    },
+    {
+     "text": "schtasks",
+     "nocase": true
+    },
+    {
+     "text": "/create",
+     "nocase": false
+    },
+    {
+     "text": "attrib +h",
+     "nocase": true
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "ransomware-backup-wipe",
+   "title": "Deletes backups like ransomware",
+   "note": "shadow-copy-deletion",
+   "kind": "Ransom",
+   "weight": 55,
+   "min": 2,
+   "strings": [
+    {
+     "text": "delete shadows",
+     "nocase": true
+    },
+    {
+     "text": "shadowcopy delete",
+     "nocase": true
+    },
+    {
+     "text": "recoveryenabled no",
+     "nocase": true
+    },
+    {
+     "text": "delete catalog",
+     "nocase": true
+    },
+    {
+     "text": "YOUR FILES HAVE BEEN ENCRYPTED",
+     "nocase": true
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "game-account-stealer",
+   "title": "Steals game account sessions",
+   "note": "steam-session-theft",
+   "kind": "Stealer",
+   "weight": 35,
+   "min": 3,
+   "strings": [
+    {
+     "text": "loginusers.vdf",
+     "nocase": false
+    },
+    {
+     "text": "ssfn",
+     "nocase": false
+    },
+    {
+     "text": ".ROBLOSECURITY",
+     "nocase": false
+    },
+    {
+     "text": "\\Epic Games\\",
+     "nocase": false
+    },
+    {
+     "text": "Riot Games",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "telegram-session-stealer",
+   "title": "Steals Telegram Desktop sessions",
+   "note": "telegram-session-theft",
+   "kind": "Stealer",
+   "weight": 30,
+   "min": 2,
+   "strings": [
+    {
+     "text": "Telegram Desktop",
+     "nocase": false
+    },
+    {
+     "text": "tdata",
+     "nocase": false
+    },
+    {
+     "text": "key_datas",
+     "nocase": false
+    }
+   ],
+   "fileTypes": [
+    "pe",
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  }
+ ]
+}

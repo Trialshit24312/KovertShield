@@ -159,7 +159,8 @@ public static class SelfTest
                 var caught = ctx.Findings.FirstOrDefault(f => f.Location?.Equals(plant, StringComparison.OrdinalIgnoreCase) == true);
                 var detail = $"files={summary.FilesScanned} time={summary.Duration:mm\\:ss} C/H/M/L/I={summary.Critical}/{summary.High}/{summary.Medium}/{summary.Low}/{summary.Info} " +
                              $"failedPhases=[{string.Join("; ", failed)}] planted={(caught is null ? "MISSED" : $"{caught.Severity} score {caught.Score}: {caught.Title}")}\n" +
-                             string.Join("\n", ctx.Findings.OrderByDescending(f => f.Severity).Take(40).Select(f => $"  [{f.Severity}] {f.Area}: {f.Title} — {f.Location}"));
+                             string.Join("\n", ctx.Findings.OrderByDescending(f => f.Severity).ThenByDescending(f => f.Score).Take(40)
+                                 .Select(f => $"  [{f.Severity} {f.Score}] {f.Area}: {f.Title} — {f.Location} :: {string.Join(" | ", f.Reasons)}"));
                 return (failed.Count == 0 && caught is not null && caught.Severity >= Severity.High, detail);
             }
             finally { try { File.Delete(plant); } catch { } }

@@ -28,6 +28,12 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      - name: Compile Kovert Intel vault (embedded in the exe)
+        shell: bash
+        run: |
+          pip install pyyaml
+          python tools/intel_build.py
+
       - name: Restore
         run: dotnet restore src/KovertShield/KovertShield.csproj
 

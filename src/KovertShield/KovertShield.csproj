@@ -29,6 +29,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\knowledge\knowledge.json" LogicalName="KovertShield.knowledge.json" />
+    <EmbeddedResource Include="..\..\intel\build\rules.json" LogicalName="KovertShield.intel.rules.json" />
+    <EmbeddedResource Include="..\..\intel\build\notes.json" LogicalName="KovertShield.intel.notes.json" />
     <Resource Include="Assets\kovert.ico" />
     <Resource Include="Assets\kovert.png" />
   </ItemGroup>

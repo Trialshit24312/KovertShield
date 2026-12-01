@@ -1,0 +1,906 @@
+{
+ "notes": [
+  {
+   "id": "agent-tesla",
+   "title": "Agent Tesla",
+   "type": "family",
+   "tags": [
+    "keylogger",
+    "stealer",
+    "dotnet"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/families/agent-tesla.md",
+   "links": [
+    "browser-credential-theft",
+    "exfiltration-channels",
+    "keylogging-apis"
+   ],
+   "body": "# Agent Tesla\n\n.NET keylogger and credential stealer sold since around 2014, usually delivered by phishing email attachments.\nRecords keystrokes ([[keylogging-apis]]), clipboard and screenshots, and steals saved passwords\n([[browser-credential-theft]]). Sends data out over SMTP email, FTP or Telegram ([[exfiltration-channels]]).",
+   "backlinks": [
+    "exfiltration-channels",
+    "malware-families",
+    "snake-keylogger"
+   ]
+  },
+  {
+   "id": "asyncrat",
+   "title": "AsyncRAT",
+   "type": "family",
+   "tags": [
+    "rat",
+    "dotnet",
+    "open-source"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/families/asyncrat.md",
+   "links": [
+    "encoded-powershell",
+    "keylogging-apis",
+    "quasar-rat",
+    "run-key-persistence",
+    "scheduled-task-persistence",
+    "xworm"
+   ],
+   "body": "# AsyncRAT\n\nAn open-source .NET remote access trojan published on GitHub in 2019 and heavily reused by criminals. Gives the attacker\nremote control: keylogging ([[keylogging-apis]]), file access, remote desktop, running more malware. Usually persists with\n[[run-key-persistence]] or [[scheduled-task-persistence]] and is delivered by loaders and [[encoded-powershell]].\nRelated: [[xworm]], [[quasar-rat]].",
+   "backlinks": [
+    "malware-families",
+    "njrat"
+   ]
+  },
+  {
+   "id": "discord-token-grabber",
+   "title": "Discord token grabber",
+   "type": "family",
+   "tags": [
+    "stealer",
+    "discord",
+    "gaming"
+   ],
+   "aliases": [
+    "token logger",
+    "Discord grabber"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/families/discord-token-grabber.md",
+   "links": [
+    "browser-credential-theft",
+    "crypto-wallet-theft",
+    "exfiltration-channels",
+    "fake-game-cheats-lure",
+    "steam-session-theft"
+   ],
+   "body": "# Discord token grabber\n\nThe most common malware in gaming communities. Usually a small Python (packed with PyInstaller), Node.js or .NET\nprogram disguised as a cheat, mod menu, \"FPS booster\" or game asset \u2014 see [[fake-game-cheats-lure]].\n\n**What it does**\n- Reads Discord's local storage (`%APPDATA%\\discord\\Local Storage\\leveldb`) to steal the login token \u2014 a token is\n  as good as your password + 2FA.\n- Decrypts tokens and browser passwords using the key in Chromium's `Local State` file ([[browser-credential-theft]]).\n- Often also grabs Roblox/Steam cookies ([[steam-session-theft]]), crypto wallets ([[crypto-wallet-theft]]) and screenshots.\n- Sends everything to a Discord webhook or Telegram bot ([[exfiltration-channels]]).\n- Some \"inject\" into Discord's own JavaScript so the token is re-stolen after every password change.\n\n**If you were hit:** change your Discord password (this invalidates old tokens), turn on 2FA, check\n`%LOCALAPPDATA%\\Discord\\app-*\\modules\\discord_desktop_core-*\\discord_desktop_core\\index.js` is the original\none-liner, and review other accounts saved in your browser.\n\n```\nid: discord-token-grabber\ntitle: Discord token grabber\nkind: Stealer\nweight: 50\nmin: 4\nstrings:\n  - text: \"local storage\"\n    nocase: true\n  - \"leveldb\"\n  - \"dQw4w9WgXcQ:\"\n  - \"encrypted_key\"\n  - \"discord.com/api/webhooks\"\n  - \"discordapp.com/api/webhooks\"\n  - \"discord_desktop_core\"\n```",
+   "backlinks": [
+    "fake-game-cheats-lure",
+    "malware-families",
+    "steam-session-theft"
+   ]
+  },
+  {
+   "id": "lumma-stealer",
+   "title": "Lumma Stealer",
+   "type": "family",
+   "tags": [
+    "stealer",
+    "maas"
+   ],
+   "aliases": [
+    "LummaC2",
+    "Lumma"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/families/lumma-stealer.md",
+   "links": [
+    "clickfix-fake-captcha",
+    "encoded-powershell",
+    "lolbins"
+   ],
+   "body": "# Lumma Stealer (LummaC2)\n\nMalware-as-a-service stealer active since 2022, written in C/C++. Heavily spread through fake CAPTCHA pages that trick\npeople into pasting a PowerShell command ([[clickfix-fake-captcha]]), cracked software and fake game downloads.\nSteals browser data, crypto wallets and 2FA browser extensions. In May 2025 Microsoft and the US Justice Department\nseized a large part of its infrastructure (thousands of domains); variants continued afterwards.\n\nWatch for: [[encoded-powershell]] launched from the Run dialog, `mshta` fetching remote content ([[lolbins]]).",
+   "backlinks": [
+    "clickfix-fake-captcha",
+    "fake-game-cheats-lure",
+    "malware-families"
+   ]
+  },
+  {
+   "id": "njrat",
+   "title": "njRAT",
+   "type": "family",
+   "tags": [
+    "rat",
+    "dotnet"
+   ],
+   "aliases": [
+    "Bladabindi"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/families/njrat.md",
+   "links": [
+    "asyncrat"
+   ],
+   "body": "# njRAT (Bladabindi)\n\nLong-running .NET RAT (2012+). Keylogging, webcam/microphone capture, remote shell, file transfer. Builders are freely\navailable, so it shows up in \"free hack\" downloads. See [[asyncrat]] for the modern equivalent.",
+   "backlinks": [
+    "malware-families"
+   ]
+  },
+  {
+   "id": "quasar-rat",
+   "title": "Quasar RAT",
+   "type": "family",
+   "tags": [
+    "rat",
+    "dotnet",
+    "open-source"
+   ],
+   "aliases": [],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/families/quasar-rat.md",
+   "links": [
+    "scheduled-task-persistence"
+   ],
+   "body": "# Quasar RAT\n\nOpen-source C# remote administration tool that is widely abused as a RAT, including by espionage groups.\nFeatures: keylogging, remote desktop, password recovery, reverse proxy. Typically installed via [[scheduled-task-persistence]].",
+   "backlinks": [
+    "asyncrat",
+    "malware-families"
+   ]
+  },
+  {
+   "id": "redline-stealer",
+   "title": "RedLine Stealer",
+   "type": "family",
+   "tags": [
+    "stealer",
+    "maas",
+    "dotnet"
+   ],
+   "aliases": [
+    "RedLine"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/families/redline-stealer.md",
+   "links": [
+    "browser-credential-theft",
+    "crypto-wallet-theft",
+    "fake-game-cheats-lure",
+    "telegram-session-theft"
+   ],
+   "body": "# RedLine Stealer\n\nA .NET information stealer sold as malware-as-a-service since around 2020 and one of the most widespread stealers of\nthe early 2020s. Spread through fake cracks, game cheats, YouTube \"free software\" videos and malicious ads\n([[fake-game-cheats-lure]]).\n\nSteals saved browser passwords, cookies and autofill ([[browser-credential-theft]]), crypto wallets\n([[crypto-wallet-theft]]), Telegram sessions ([[telegram-session-theft]]), Discord tokens, VPN and FTP credentials, plus\nsystem information. In October 2024 an international law-enforcement action (\"Operation Magnus\") disrupted RedLine and\nthe related META stealer, but copies and clones still circulate.\n\nDetection in Kovert Shield comes from the combined stealer rules (browser + wallet + exfil) rather than one family string.",
+   "backlinks": [
+    "fake-game-cheats-lure",
+    "malware-families"
+   ]
+  },
+  {
+   "id": "snake-keylogger",
+   "title": "Snake Keylogger",
+   "type": "family",
+   "tags": [
+    "keylogger",
+    "stealer",
+    "dotnet"
+   ],
+   "aliases": [
+    "404 Keylogger"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/families/snake-keylogger.md",
+   "links": [
+    "agent-tesla",
+    "keylogging-apis"
+   ],
+   "body": "# Snake Keylogger\n\n.NET keylogger/stealer (also sold as \"404 Keylogger\"). Captures keystrokes, clipboard and screenshots and steals browser\ncredentials; exfiltrates via SMTP, FTP or Telegram. See [[agent-tesla]], [[keylogging-apis]].\n\n```\nid: smtp-keylogger\ntitle: Keylogger that emails what you type\nkind: Keylogger\nweight: 45\nmin: 3\nfiles: [pe]\nstrings:\n  - \"SetWindowsHookEx\"\n  - \"GetAsyncKeyState\"\n  - \"smtp.\"\n  - \"Keystrokes\"\n  - \"Clipboard\"\n```",
+   "backlinks": [
+    "exfiltration-channels",
+    "malware-families"
+   ]
+  },
+  {
+   "id": "vidar-stealer",
+   "title": "Vidar Stealer",
+   "type": "family",
+   "tags": [
+    "stealer",
+    "maas"
+   ],
+   "aliases": [
+    "Vidar"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/families/vidar-stealer.md",
+   "links": [
+    "browser-credential-theft",
+    "crypto-wallet-theft"
+   ],
+   "body": "# Vidar\n\nCommodity info-stealer (derived from the older Arkei stealer) seen since 2018. Known for hiding its command-server\naddress inside public profile pages (for example gaming or messaging profiles) so the address can change without a new\nbuild. Steals browser data, wallets and files, then often deletes itself. See [[browser-credential-theft]], [[crypto-wallet-theft]].",
+   "backlinks": [
+    "malware-families"
+   ]
+  },
+  {
+   "id": "xmrig-miner",
+   "title": "XMRig miners",
+   "type": "family",
+   "tags": [
+    "miner",
+    "crypto"
+   ],
+   "aliases": [],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/families/xmrig-miner.md",
+   "links": [
+    "fake-game-cheats-lure"
+   ],
+   "body": "# XMRig-based coin miners\n\nXMRig is a legitimate open-source Monero miner, but most copies found on gamers' PCs were dropped by malware: they burn\nyour GPU/CPU (lower FPS, higher temps, higher power bill) and often hide when Task Manager opens. Bundled with cracked\ngames and fake cheats ([[fake-game-cheats-lure]]).\n\n```\nid: hidden-coin-miner\ntitle: Cryptocurrency miner\nkind: Miner\nweight: 40\nmin: 2\nstrings:\n  - \"stratum+tcp://\"\n  - \"stratum+ssl://\"\n  - \"--donate-level\"\n  - text: \"xmrig\"\n    nocase: true\n  - \"randomx\"\n```",
+   "backlinks": [
+    "fake-game-cheats-lure",
+    "malware-families"
+   ]
+  },
+  {
+   "id": "xworm",
+   "title": "XWorm",
+   "type": "family",
+   "tags": [
+    "rat",
+    "dotnet",
+    "maas"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/families/xworm.md",
+   "links": [
+    "clipboard-hijacking",
+    "exfiltration-channels"
+   ],
+   "body": "# XWorm\n\n.NET RAT sold as a service since about 2022. Keylogger, remote control, file stealing, crypto clipping\n([[clipboard-hijacking]]) and an optional ransomware module; can spread via USB drives. Frequently uses Telegram for\nnotifications ([[exfiltration-channels]]).",
+   "backlinks": [
+    "asyncrat",
+    "fake-game-cheats-lure",
+    "malware-families"
+   ]
+  },
+  {
+   "id": "how-to-add-research",
+   "title": "How to add research",
+   "type": "guide",
+   "tags": [
+    "index",
+    "workflow"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/guides/how-to-add-research.md",
+   "links": [
+    "kovert-rule-format",
+    "note-id"
+   ],
+   "body": "# How to add research\n\n1. Create a note in `intel/notes/families/` or `intel/notes/techniques/` (file name = note id, e.g. `lumma-stealer.md`).\n2. Front matter: `title`, `type` (family/technique/tool/guide), `tags`, optional `aliases` and `severity`.\n3. Link related notes with `[[note-id]]`. A link to a note that doesn't exist yet is fine \u2014 it marks a research gap.\n4. If you can describe the threat with strings, add a ```kovert-rule``` block \u2014 see [[kovert-rule-format]].\n5. Run `python tools/intel_build.py`. It fails loudly on mistakes. Commit and push; the app picks it up on **Update intel**.\n\n**From the app:** on any scan result, **Send to Intel** writes a ready-made note (hash, path type, the warning signs that\nfired \u2014 no usernames or file contents) to `Documents\\Kovert Intel Submissions`. Review it, then drop it in the vault.\n\n**Testing a rule:** put a harmless text file containing the rule's strings in Downloads and run a Quick scan.",
+   "backlinks": [
+    "kovert-intel"
+   ]
+  },
+  {
+   "id": "kovert-intel",
+   "title": "Kovert Intel \u2014 start here",
+   "type": "guide",
+   "tags": [
+    "index"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/guides/kovert-intel.md",
+   "links": [
+    "how-to-add-research",
+    "kovert-rule-format",
+    "links",
+    "malware-families",
+    "sources-and-licenses",
+    "techniques"
+   ],
+   "body": "# Kovert Intel\n\nKovert Shield's own research vault. Every note is plain Markdown with `[[links]]` between notes, so it reads\nlike an Obsidian vault \u2014 but it's built for the app: the build script compiles the ```kovert-rule``` blocks in\nthese notes into detection rules that every copy of Kovert Shield downloads.\n\n## Map\n- [[malware-families]] \u2014 the malware we track (stealers, RATs, keyloggers, miners)\n- [[techniques]] \u2014 how malware gets in, hides, persists and steals\n- [[kovert-rule-format]] \u2014 how to write a detection rule\n- [[how-to-add-research]] \u2014 the workflow for adding notes and data\n- [[sources-and-licenses]] \u2014 where data comes from and what we're allowed to use\n\n## How data flows\n1. Research goes into a note (by hand, or as a submission from the app's **Send to Intel** button).\n2. `tools/intel_build.py` validates notes, compiles rules, and builds `intel/index.json`.\n3. The **Kovert Intel** GitHub workflow runs daily: pulls fresh malware hashes and family sightings\n   (when an abuse.ch key is configured), creates stub notes for trending families, rebuilds, commits.\n4. Kovert Shield's **Update intel** downloads the new rules, hashes and notes.",
+   "backlinks": []
+  },
+  {
+   "id": "malware-families",
+   "title": "Malware families",
+   "type": "guide",
+   "tags": [
+    "index",
+    "families"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/guides/malware-families.md",
+   "links": [
+    "agent-tesla",
+    "asyncrat",
+    "discord-token-grabber",
+    "keylogging-apis",
+    "lumma-stealer",
+    "njrat",
+    "quasar-rat",
+    "redline-stealer",
+    "snake-keylogger",
+    "vidar-stealer",
+    "xmrig-miner",
+    "xworm"
+   ],
+   "body": "# Malware families\n\n## Information stealers (the #1 threat to gamers)\n- [[discord-token-grabber]] \u2014 steals Discord tokens; often hidden in \"free\" cheats and mod menus\n- [[redline-stealer]] \u00b7 [[lumma-stealer]] \u00b7 [[vidar-stealer]]\n\n## Remote access trojans (RATs)\n- [[asyncrat]] \u00b7 [[xworm]] \u00b7 [[njrat]] \u00b7 [[quasar-rat]]\n\n## Keyloggers\n- [[agent-tesla]] \u00b7 [[snake-keylogger]] \u2014 see also [[keylogging-apis]]\n\n## Miners\n- [[xmrig-miner]]\n\nFamilies the daily pipeline sees often but nobody has researched yet appear under `families/auto/` as stubs.",
+   "backlinks": [
+    "kovert-intel"
+   ]
+  },
+  {
+   "id": "sources-and-licenses",
+   "title": "Sources and licenses",
+   "type": "guide",
+   "tags": [
+    "index",
+    "legal"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/guides/sources-and-licenses.md",
+   "links": [],
+   "body": "# Sources and licenses\n\n| Source | What we use | Terms |\n|---|---|---|\n| abuse.ch ThreatFox | SHA-256 hashes + family names of recent malware | ThreatFox datasets are CC0 (free for commercial and non-commercial use). Requires a free Auth-Key. |\n| abuse.ch MalwareBazaar | Recent sample hashes + family names | Requires a free Auth-Key. Check abuse.ch's terms before commercial redistribution; Spamhaus offers commercial access. |\n| Our own notes | Everything written in this vault | \u00a9 Kovert Developments |\n\n**Not used on purpose:** rule sets licensed for non-commercial use only (e.g. CC BY-NC signature collections) and\nGPL-licensed data sets, because Kovert Shield is a commercial product. Facts (an API name, a registry path) aren't\ncopyrightable \u2014 write notes in your own words and you're fine.",
+   "backlinks": [
+    "kovert-intel"
+   ]
+  },
+  {
+   "id": "techniques",
+   "title": "Techniques",
+   "type": "guide",
+   "tags": [
+    "index",
+    "techniques"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/guides/techniques.md",
+   "links": [
+    "amsi-bypass",
+    "anti-analysis",
+    "browser-credential-theft",
+    "clickfix-fake-captcha",
+    "clipboard-hijacking",
+    "crypto-wallet-theft",
+    "defender-tampering",
+    "dll-sideloading",
+    "double-extension-and-rtlo",
+    "encoded-powershell",
+    "exfiltration-channels",
+    "fake-game-cheats-lure",
+    "ifeo-hijack",
+    "keylogging-apis",
+    "lolbins",
+    "process-injection",
+    "run-key-persistence",
+    "scheduled-task-persistence",
+    "shadow-copy-deletion",
+    "steam-session-theft",
+    "telegram-session-theft",
+    "uac-bypass-fodhelper",
+    "wmi-persistence"
+   ],
+   "body": "# Techniques\n\n**Getting in:** [[fake-game-cheats-lure]] \u00b7 [[clickfix-fake-captcha]] \u00b7 [[double-extension-and-rtlo]]\n\n**Running quietly:** [[encoded-powershell]] \u00b7 [[lolbins]] \u00b7 [[dll-sideloading]] \u00b7 [[process-injection]] \u00b7 [[anti-analysis]] \u00b7 [[amsi-bypass]]\n\n**Staying on the PC:** [[run-key-persistence]] \u00b7 [[scheduled-task-persistence]] \u00b7 [[wmi-persistence]] \u00b7 [[ifeo-hijack]]\n\n**Disabling defences:** [[defender-tampering]] \u00b7 [[uac-bypass-fodhelper]]\n\n**Stealing:** [[browser-credential-theft]] \u00b7 [[crypto-wallet-theft]] \u00b7 [[clipboard-hijacking]] \u00b7 [[steam-session-theft]] \u00b7 [[telegram-session-theft]] \u00b7 [[keylogging-apis]]\n\n**Getting data out:** [[exfiltration-channels]]\n\n**Damage:** [[shadow-copy-deletion]]",
+   "backlinks": [
+    "kovert-intel"
+   ]
+  },
+  {
+   "id": "amsi-bypass",
+   "title": "AMSI bypass",
+   "type": "technique",
+   "tags": [
+    "evasion",
+    "powershell"
+   ],
+   "aliases": [],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/techniques/amsi-bypass.md",
+   "links": [],
+   "body": "# AMSI bypass\n\nAMSI lets Defender inspect scripts right before they run. Attack scripts patch it out \u2014 classically by overwriting\n`AmsiScanBuffer` in memory or flipping the `amsiInitFailed` flag \u2014 before loading their real payload. Legit scripts have\nno reason to do this.\n\n```\nid: amsi-bypass\ntitle: Disables Windows script scanning (AMSI bypass)\nkind: DefenderTamper\nweight: 55\nmin: 2\nfiles: [script, pe]\nstrings:\n  - text: \"AmsiScanBuffer\"\n  - text: \"amsiInitFailed\"\n    nocase: true\n  - text: \"amsi.dll\"\n    nocase: true\n  - text: \"VirtualProtect\"\n```",
+   "backlinks": [
+    "encoded-powershell",
+    "techniques"
+   ]
+  },
+  {
+   "id": "anti-analysis",
+   "title": "Anti-analysis checks",
+   "type": "technique",
+   "tags": [
+    "evasion"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/anti-analysis.md",
+   "links": [],
+   "body": "# Anti-analysis\n\nMalware checks for virtual machines, sandboxes and debuggers (VirtualBox/VMware tools, Sandboxie, Wine) and stays dormant\nif it finds them. Legit software rarely checks for all of these at once.\n\n```\nid: sandbox-evasion\ntitle: Checks for virtual machines and sandboxes\nkind: AntiAnalysis\nweight: 20\nmin: 3\nstrings:\n  - \"VBoxService\"\n  - \"VBoxTray\"\n  - \"vmtoolsd\"\n  - \"SbieDll.dll\"\n  - \"wine_get_unix_file_name\"\n  - \"CheckRemoteDebuggerPresent\"\n```",
+   "backlinks": [
+    "techniques"
+   ]
+  },
+  {
+   "id": "browser-credential-theft",
+   "title": "Browser credential theft",
+   "type": "technique",
+   "tags": [
+    "stealer",
+    "credentials"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/techniques/browser-credential-theft.md",
+   "links": [],
+   "body": "# Browser password and cookie theft\n\nChromium browsers store saved passwords in `Login Data` and cookies in `Cookies`, encrypted with a key kept in\n`Local State` (`encrypted_key`, protected by DPAPI). Stealers read all three and call `CryptUnprotectData`. Newer\nChrome versions add app-bound encryption, so stealers increasingly inject into the browser instead.\n\n**Protect yourself:** use a password manager with a master password instead of browser-saved passwords, and enable 2FA\neverywhere \u2014 stolen cookies can bypass passwords but session alerts help.\n\n```\nid: chromium-credential-stealer\ntitle: Steals saved browser passwords and cookies\nkind: Stealer\nweight: 45\nmin: 4\nstrings:\n  - \"Login Data\"\n  - \"Local State\"\n  - \"encrypted_key\"\n  - \"CryptUnprotectData\"\n  - text: \"Web Data\"\n  - text: \"\\\\Network\\\\Cookies\"\n  - \"logins.json\"\n```",
+   "backlinks": [
+    "agent-tesla",
+    "discord-token-grabber",
+    "redline-stealer",
+    "techniques",
+    "vidar-stealer"
+   ]
+  },
+  {
+   "id": "clickfix-fake-captcha",
+   "title": "ClickFix / fake CAPTCHA",
+   "type": "technique",
+   "tags": [
+    "initial-access",
+    "social-engineering",
+    "powershell"
+   ],
+   "aliases": [],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/techniques/clickfix-fake-captcha.md",
+   "links": [
+    "encoded-powershell",
+    "lolbins",
+    "lumma-stealer"
+   ],
+   "body": "# ClickFix (fake \"verify you are human\")\n\nA web page shows a fake CAPTCHA or error and tells you to press **Win + R**, then **Ctrl + V**, then **Enter**. The page\nalready copied a malicious command (PowerShell or `mshta`) to your clipboard. Running it downloads a stealer such as\n[[lumma-stealer]]. **No real website ever asks you to paste commands into Run.**\n\nTraces: the RunMRU registry key (`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU`) keeps the\npasted command; see [[encoded-powershell]], [[lolbins]].",
+   "backlinks": [
+    "lumma-stealer",
+    "techniques"
+   ]
+  },
+  {
+   "id": "clipboard-hijacking",
+   "title": "Clipboard hijacking (crypto clipper)",
+   "type": "technique",
+   "tags": [
+    "stealer",
+    "crypto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/clipboard-hijacking.md",
+   "links": [],
+   "body": "# Clipboard hijacking\n\n\"Clippers\" watch the clipboard and swap any crypto address you copy for the attacker's, so payments go to them.\nThey combine clipboard APIs with address-format patterns.\n\n```\nid: crypto-clipper\ntitle: Swaps crypto addresses in your clipboard\nkind: Stealer\nweight: 40\nmin: 4\nstrings:\n  - \"GetClipboardData\"\n  - \"SetClipboardData\"\n  - \"AddClipboardFormatListener\"\n  - \"^(bc1|[13])\"\n  - \"^0x[a-fA-F0-9]{40}\"\n```",
+   "backlinks": [
+    "techniques",
+    "xworm"
+   ]
+  },
+  {
+   "id": "crypto-wallet-theft",
+   "title": "Crypto wallet theft",
+   "type": "technique",
+   "tags": [
+    "stealer",
+    "crypto"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/techniques/crypto-wallet-theft.md",
+   "links": [],
+   "body": "# Crypto wallet theft\n\nStealers copy desktop wallet folders (Exodus, Electrum, Atomic) and browser-extension wallet storage, which lives in a\nfolder named after the extension ID (MetaMask's is `nkbihfbeogaeaoehlefnkodbefgpgknn`).\n\n```\nid: crypto-wallet-stealer\ntitle: Targets cryptocurrency wallets\nkind: Stealer\nweight: 45\nmin: 3\nstrings:\n  - \"nkbihfbeogaeaoehlefnkodbefgpgknn\"\n  - \"bfnaelmomeimhlpmgjnjophhpkkoljpa\"\n  - \"egjidjbpglichdcondbcbdnbeeppgdph\"\n  - \"exodus.wallet\"\n  - text: \"\\\\Electrum\\\\wallets\"\n  - text: \"atomic\\\\Local Storage\"\n    nocase: true\n  - \"wallet.dat\"\n```",
+   "backlinks": [
+    "discord-token-grabber",
+    "redline-stealer",
+    "techniques",
+    "vidar-stealer"
+   ]
+  },
+  {
+   "id": "defender-tampering",
+   "title": "Defender tampering",
+   "type": "technique",
+   "tags": [
+    "defense-evasion"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/techniques/defender-tampering.md",
+   "links": [],
+   "body": "# Defender tampering\n\nMalware (and many \"loader\" scripts) adds Defender exclusions for its own folder or for `powershell.exe`, or turns off\nreal-time protection via `Set-MpPreference` or registry policies. Kovert Shield audits every exclusion and policy and keeps\nthe originals in the Recovery Vault when it removes them. Turning on **Tamper Protection** blocks most of this.\n\n```\nid: defender-tamper-script\ntitle: Tries to switch off or blind Microsoft Defender\nkind: DefenderTamper\nweight: 50\nmin: 2\nstrings:\n  - text: \"Add-MpPreference\"\n    nocase: true\n  - text: \"-ExclusionPath\"\n    nocase: true\n  - text: \"DisableRealtimeMonitoring\"\n    nocase: true\n  - text: \"DisableAntiSpyware\"\n    nocase: true\n  - text: \"DisableBehaviorMonitoring\"\n    nocase: true\n```",
+   "backlinks": [
+    "fake-game-cheats-lure",
+    "techniques"
+   ]
+  },
+  {
+   "id": "dll-sideloading",
+   "title": "DLL side-loading",
+   "type": "technique",
+   "tags": [
+    "execution",
+    "evasion",
+    "persistence"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/dll-sideloading.md",
+   "links": [],
+   "body": "# DLL side-loading\n\nA legitimate signed program is copied next to a malicious DLL with the name it expects; the trusted program loads the\nattacker's code. Kovert Shield flags unsigned DLLs loaded from user-writable folders into running programs.",
+   "backlinks": [
+    "lolbins",
+    "techniques"
+   ]
+  },
+  {
+   "id": "double-extension-and-rtlo",
+   "title": "Double extensions and RTLO",
+   "type": "technique",
+   "tags": [
+    "initial-access",
+    "disguise"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/double-extension-and-rtlo.md",
+   "links": [],
+   "body": "# Double extensions and right-to-left override\n\n- `invoice.pdf.exe` \u2014 Windows hides known extensions by default, so this shows as `invoice.pdf`.\n- RTLO (U+202E) reverses the text after it: `photo\u202egpj.exe` displays as `photoexe.jpg`.\n- Programs given a document icon and a `.scr`/`.com`/`.pif` extension.\n\nKovert Shield flags all three (double extension, hidden right-to-left character, program disguised with a document extension).",
+   "backlinks": [
+    "fake-game-cheats-lure",
+    "techniques"
+   ]
+  },
+  {
+   "id": "encoded-powershell",
+   "title": "Encoded / hidden PowerShell",
+   "type": "technique",
+   "tags": [
+    "execution",
+    "powershell",
+    "evasion"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/encoded-powershell.md",
+   "links": [
+    "amsi-bypass",
+    "lolbins"
+   ],
+   "body": "# Encoded and hidden PowerShell\n\n`powershell -w hidden -enc <Base64>` runs a hidden window with an encoded script so nothing readable appears in the\ncommand line. Often combined with `IEX (New-Object Net.WebClient).DownloadString(...)` to run code straight from the internet.\nKovert Shield checks running processes, startup entries and scripts for these patterns. Related: [[amsi-bypass]], [[lolbins]].",
+   "backlinks": [
+    "asyncrat",
+    "clickfix-fake-captcha",
+    "lolbins",
+    "lumma-stealer",
+    "techniques"
+   ]
+  },
+  {
+   "id": "exfiltration-channels",
+   "title": "Exfiltration channels",
+   "type": "technique",
+   "tags": [
+    "exfiltration"
+   ],
+   "aliases": [],
+   "severity": "high",
+   "status": "reviewed",
+   "path": "notes/techniques/exfiltration-channels.md",
+   "links": [
+    "agent-tesla",
+    "snake-keylogger"
+   ],
+   "body": "# How stolen data leaves the PC\n\n- **Discord webhooks** \u2014 free, anonymous, and look like normal Discord traffic\n- **Telegram bot API** (`api.telegram.org/bot<token>/sendDocument`)\n- **SMTP email** with hard-coded credentials ([[agent-tesla]], [[snake-keylogger]])\n- **File-sharing / paste sites** (gofile, transfer.sh, pastebin raw)\n\nA hard-coded webhook or bot token inside a downloaded program is a very strong signal.\n\n```\nid: hardcoded-exfil-endpoint\ntitle: Contains a hard-coded data-exfiltration endpoint\nkind: Exfil\nweight: 35\nmin: 1\nuser_writable_only: true\nstrings:\n  - \"discord.com/api/webhooks/\"\n  - \"discordapp.com/api/webhooks/\"\n  - \"api.telegram.org/bot\"\n```",
+   "backlinks": [
+    "agent-tesla",
+    "discord-token-grabber",
+    "keylogging-apis",
+    "techniques",
+    "xworm"
+   ]
+  },
+  {
+   "id": "fake-game-cheats-lure",
+   "title": "Fake cheats, mod menus and cracks",
+   "type": "technique",
+   "tags": [
+    "initial-access",
+    "gaming",
+    "fivem",
+    "social-engineering"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/techniques/fake-game-cheats-lure.md",
+   "links": [
+    "defender-tampering",
+    "discord-token-grabber",
+    "double-extension-and-rtlo",
+    "lumma-stealer",
+    "redline-stealer",
+    "xmrig-miner",
+    "xworm"
+   ],
+   "body": "# Fake cheats, mod menus and cracks\n\nThe #1 way gamers get infected. \"Free\" FiveM/GTA mod menus, executors, aimbots, spoofers, \"FPS unlockers\" and cracked\ngames are shared on YouTube, TikTok, Discord servers and forums. Common tricks:\n- **\"Turn off your antivirus, it's a false positive\"** \u2014 real cheat makers say this too, which is exactly why it works.\n- **Password-protected zip/rar** so scanners can't look inside.\n- **Huge padded files** (hundreds of MB of zeros) to exceed upload/scan limits.\n- **Fake download pages** that look like the real project.\n\nPayloads: [[discord-token-grabber]], [[redline-stealer]], [[lumma-stealer]], [[xworm]], [[xmrig-miner]].\n\nKovert Shield signals: unsigned program in Downloads/Temp, [[double-extension-and-rtlo]], stealer rules, Defender exclusions\nadded right before launch ([[defender-tampering]]).",
+   "backlinks": [
+    "discord-token-grabber",
+    "redline-stealer",
+    "steam-session-theft",
+    "techniques",
+    "xmrig-miner"
+   ]
+  },
+  {
+   "id": "ifeo-hijack",
+   "title": "IFEO debugger hijack",
+   "type": "technique",
+   "tags": [
+    "persistence",
+    "defense-evasion"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/ifeo-hijack.md",
+   "links": [],
+   "body": "# Image File Execution Options hijack\n\nA `Debugger` value under `HKLM\\...\\Image File Execution Options\\<program>.exe` makes Windows launch something else\nwhenever that program starts \u2014 used to run malware or to block security tools from opening.",
+   "backlinks": [
+    "techniques"
+   ]
+  },
+  {
+   "id": "keylogging-apis",
+   "title": "How keyloggers capture keys",
+   "type": "technique",
+   "tags": [
+    "keylogger"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/keylogging-apis.md",
+   "links": [
+    "exfiltration-channels"
+   ],
+   "body": "# Keylogging APIs\n\n- `SetWindowsHookEx` with a low-level keyboard hook (`WH_KEYBOARD_LL`)\n- polling `GetAsyncKeyState` / `GetKeyboardState`\n- Raw Input (`RegisterRawInputDevices`)\n\nGames, overlays, macro tools, terminals and anti-cheats use these too \u2014 so on their own they mean little. A keylogger\n**also has to send what it captured somewhere** ([[exfiltration-channels]]). Kovert Shield only scores heavily when both appear.",
+   "backlinks": [
+    "agent-tesla",
+    "asyncrat",
+    "malware-families",
+    "snake-keylogger",
+    "techniques"
+   ]
+  },
+  {
+   "id": "lolbins",
+   "title": "Living-off-the-land binaries",
+   "type": "technique",
+   "tags": [
+    "execution",
+    "evasion"
+   ],
+   "aliases": [
+    "LOLBins"
+   ],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/lolbins.md",
+   "links": [
+    "dll-sideloading",
+    "encoded-powershell"
+   ],
+   "body": "# Living-off-the-land binaries\n\nMalware abuses trusted Windows programs so the process looks legitimate:\n- `mshta.exe` running a remote `.hta` or inline `javascript:`/`vbscript:`\n- `rundll32.exe` loading a DLL from Temp/AppData, or inline JavaScript\n- `regsvr32.exe /i:http...` (remote scriptlet)\n- `certutil.exe -urlcache` and `bitsadmin /transfer` used as downloaders\n- `wscript`/`cscript` running `.js`/`.vbs` from Downloads or Temp\n\nThe program is signed by Microsoft \u2014 what matters is **what it's told to run**. Kovert Shield inspects command lines and\nscores the payload file instead. See [[encoded-powershell]], [[dll-sideloading]].",
+   "backlinks": [
+    "clickfix-fake-captcha",
+    "encoded-powershell",
+    "lumma-stealer",
+    "techniques"
+   ]
+  },
+  {
+   "id": "process-injection",
+   "title": "Process injection",
+   "type": "technique",
+   "tags": [
+    "evasion",
+    "privilege"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/process-injection.md",
+   "links": [],
+   "body": "# Process injection\n\nWriting code into another running process (`VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread`, APC queueing,\nor \"process hollowing\" with `NtUnmapViewOfSection`) so malware runs inside a trusted process. Debuggers, game overlays\nand anti-cheats use some of the same APIs, so Kovert Shield only weighs this heavily when combined with other signals.",
+   "backlinks": [
+    "techniques"
+   ]
+  },
+  {
+   "id": "run-key-persistence",
+   "title": "Run key persistence",
+   "type": "technique",
+   "tags": [
+    "persistence"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/run-key-persistence.md",
+   "links": [],
+   "body": "# Run / RunOnce keys and Startup folder\n\nThe simplest persistence: an entry in `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` (or HKLM, RunOnce,\nWOW6432Node) or a shortcut in the Startup folder. Kovert Shield combines \"starts automatically\" with where the program\nlives and whether it's signed \u2014 an unsigned program in AppData that starts at login scores much higher than one in Program Files.\n\n```\nid: self-installing-autorun\ntitle: Copies itself and adds an autostart entry\nkind: Persistence\nweight: 20\nmin: 3\nstrings:\n  - \"Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\"\n  - text: \"schtasks\"\n    nocase: true\n  - \"/create\"\n  - text: \"attrib +h\"\n    nocase: true\n```",
+   "backlinks": [
+    "asyncrat",
+    "techniques"
+   ]
+  },
+  {
+   "id": "scheduled-task-persistence",
+   "title": "Scheduled task persistence",
+   "type": "technique",
+   "tags": [
+    "persistence"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/scheduled-task-persistence.md",
+   "links": [],
+   "body": "# Scheduled tasks\n\nTasks can start at logon, every few minutes, or when idle, and can be marked `Hidden`. Malware names them after\nWindows or browser updaters. Kovert Shield reads the task XML files directly and checks what each task runs.",
+   "backlinks": [
+    "asyncrat",
+    "quasar-rat",
+    "techniques"
+   ]
+  },
+  {
+   "id": "shadow-copy-deletion",
+   "title": "Shadow copy deletion",
+   "type": "technique",
+   "tags": [
+    "impact",
+    "ransomware"
+   ],
+   "aliases": [],
+   "severity": "critical",
+   "status": "reviewed",
+   "path": "notes/techniques/shadow-copy-deletion.md",
+   "links": [],
+   "body": "# Deleting backups before encrypting\n\nRansomware deletes Volume Shadow Copies and disables recovery so files can't be restored:\n`vssadmin delete shadows /all /quiet`, `wmic shadowcopy delete`, `bcdedit /set {default} recoveryenabled no`,\n`wbadmin delete catalog`. Turn on **Ransomware protection** (Controlled Folder Access) in Kovert Shield's Protection page.\n\n```\nid: ransomware-backup-wipe\ntitle: Deletes backups like ransomware\nkind: Ransom\nweight: 55\nmin: 2\nstrings:\n  - text: \"delete shadows\"\n    nocase: true\n  - text: \"shadowcopy delete\"\n    nocase: true\n  - text: \"recoveryenabled no\"\n    nocase: true\n  - text: \"delete catalog\"\n    nocase: true\n  - text: \"YOUR FILES HAVE BEEN ENCRYPTED\"\n    nocase: true\n```",
+   "backlinks": [
+    "techniques"
+   ]
+  },
+  {
+   "id": "steam-session-theft",
+   "title": "Steam and game account theft",
+   "type": "technique",
+   "tags": [
+    "stealer",
+    "gaming"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/steam-session-theft.md",
+   "links": [
+    "discord-token-grabber",
+    "fake-game-cheats-lure"
+   ],
+   "body": "# Steam / game account theft\n\nStealers grab Steam's `config\\loginusers.vdf`, `ssfn*` sentry files and browser cookies for Steam, Epic, Roblox and\nRiot to hijack accounts and sell skins/items. See [[discord-token-grabber]], [[fake-game-cheats-lure]].\n\n```\nid: game-account-stealer\ntitle: Steals game account sessions\nkind: Stealer\nweight: 35\nmin: 3\nstrings:\n  - \"loginusers.vdf\"\n  - \"ssfn\"\n  - \".ROBLOSECURITY\"\n  - text: \"\\\\Epic Games\\\\\"\n  - text: \"Riot Games\"\n```",
+   "backlinks": [
+    "discord-token-grabber",
+    "techniques"
+   ]
+  },
+  {
+   "id": "telegram-session-theft",
+   "title": "Telegram session theft",
+   "type": "technique",
+   "tags": [
+    "stealer"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/telegram-session-theft.md",
+   "links": [],
+   "body": "# Telegram session theft\n\nCopying `Telegram Desktop\\tdata` gives an attacker a logged-in Telegram session without the password.\n\n```\nid: telegram-session-stealer\ntitle: Steals Telegram Desktop sessions\nkind: Stealer\nweight: 30\nmin: 2\nstrings:\n  - \"Telegram Desktop\"\n  - \"tdata\"\n  - \"key_datas\"\n```",
+   "backlinks": [
+    "redline-stealer",
+    "techniques"
+   ]
+  },
+  {
+   "id": "uac-bypass-fodhelper",
+   "title": "UAC bypass (fodhelper / eventvwr)",
+   "type": "technique",
+   "tags": [
+    "privilege-escalation"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/uac-bypass-fodhelper.md",
+   "links": [],
+   "body": "# UAC bypass via per-user class hijacks\n\nSome auto-elevating Windows tools look up `HKCU\\Software\\Classes\\ms-settings\\shell\\open\\command` (fodhelper,\ncomputerdefaults) or `mscfile` (eventvwr). Malware writes its own command there and launches the tool \u2192 its command runs\nas admin without a UAC prompt. Kovert Shield flags those keys as Critical and can remove them (backed up first).",
+   "backlinks": [
+    "techniques"
+   ]
+  },
+  {
+   "id": "wmi-persistence",
+   "title": "WMI event subscription persistence",
+   "type": "technique",
+   "tags": [
+    "persistence",
+    "fileless"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/techniques/wmi-persistence.md",
+   "links": [],
+   "body": "# WMI event subscriptions\n\nA `__EventFilter` + `CommandLineEventConsumer`/`ActiveScriptEventConsumer` bound together runs code on a trigger (e.g.\nevery startup) with no file in any startup folder. Rare in legit consumer software, so Kovert Shield flags any it finds.",
+   "backlinks": [
+    "techniques"
+   ]
+  },
+  {
+   "id": "kovert-rule-format",
+   "title": "Kovert rule format",
+   "type": "tool",
+   "tags": [
+    "rules",
+    "spec"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "reviewed",
+   "path": "notes/tools/kovert-rule-format.md",
+   "links": [],
+   "body": "# Kovert rule format\n\nRules live inside notes in a fenced block labelled `kovert-rule` (YAML):\n\n```\nid: discord-token-grabber          # unique\ntitle: Discord token grabber        # shown in scan results\nkind: Stealer                       # Keylogger, Stealer, Exfil, Injection, DefenderTamper, Ransom, AntiAnalysis,\n                                    # Downloader, Persistence, Rat, Miner, Loader, Generic\nweight: 45                          # 1-100, added to the file's threat score\nmin: 3                              # how many strings must match\nfiles: [pe, script]                 # pe = programs/DLLs, script = .ps1/.js/.vbs/.bat/...\nunsigned_only: true                 # skip validly signed files (default true)\nuser_writable_only: false           # only fire in AppData/Temp/Downloads/... (default false)\nstrings:\n  - \"discord.com/api/webhooks\"\n  - text: \"dQw4w9WgXcQ:\"\n  - text: \"local storage\\\\leveldb\"\n    nocase: true\n```\n\nStrings are matched as ASCII and UTF-16 (so .NET string tables match too). Keep `min` high enough that a single\ncommon API name can't trigger the rule \u2014 legit software uses the same Windows APIs. Score bands: 30 = low, 40 = medium,\n60 = high, 85 = critical.",
+   "backlinks": [
+    "how-to-add-research",
+    "kovert-intel"
+   ]
+  }
+ ]
+}

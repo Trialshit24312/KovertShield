@@ -52,7 +52,12 @@ public sealed class FileSystemModule : IScanModule
                 foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable && d.IsReady))
                     Add(d.RootDirectory.FullName, 1);
                 foreach (var ex in ctx.DefenderPrefs.ExclusionPath)
-                    Add(Environment.ExpandEnvironmentVariables(ex), 4); // anything hiding in an exclusion gets a look
+                {
+                    // Anything hiding in an exclusion gets a look — shallowly if the exclusion is a whole drive/system folder.
+                    var p = Environment.ExpandEnvironmentVariables(ex);
+                    var broad = ExclusionModule.RatePath(ex).Severity >= Severity.High;
+                    Add(p, broad ? 1 : 4);
+                }
                 break;
         }
         return t.GroupBy(x => x.Path.TrimEnd('\\'), StringComparer.OrdinalIgnoreCase).Select(g => g.OrderByDescending(x => x.Depth).First()).ToList();
@@ -97,7 +102,7 @@ public sealed class FileSystemModule : IScanModule
 
         int total = candidates.Count, done = 0;
         Log.Info($"File system: {total:N0} candidate files across {targets.Count} locations.");
-        await Parallel.ForEachAsync(candidates, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount / 2), CancellationToken = ctx.Token },
+        await Parallel.ForEachAsync(candidates, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 12), CancellationToken = ctx.Token },
             (file, _) =>
             {
                 var n = Interlocked.Increment(ref done);
@@ -142,7 +147,7 @@ public sealed class HeuristicsModule : IScanModule
         }
 
         var suspects = all.Select(ev => (ev, score: FileAnalyzer.Score(ev)))
-            .Where(x => x.score >= 25)
+            .Where(x => x.score >= 30)
             .OrderByDescending(x => x.score)
             .ToList();
 
@@ -182,6 +187,8 @@ public sealed class HeuristicsModule : IScanModule
                 : signals.Any(s => s.Kind is SignalKind.Stealer or SignalKind.Exfil) ? $"Possible password/token stealer: {name}"
                 : signals.Any(s => s.Kind == SignalKind.Ransom) ? $"Ransomware behaviour: {name}"
                 : signals.Any(s => s.Kind == SignalKind.Masquerade) ? $"Program impersonating Windows: {name}"
+                : signals.FirstOrDefault(s => s.Kind == SignalKind.IntelRule) is { } ir && sev >= Severity.Medium
+                    ? $"{ir.Reason.Split('"')[1]}: {name}"
                 : sev >= Severity.High ? $"Likely malicious: {name}"
                 : $"Suspicious file: {name}";
 

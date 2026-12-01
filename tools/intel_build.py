@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""
+Kovert Intel builder.
+
+  python tools/intel_build.py            # validate notes, compile rules + notes bundle + index
+  python tools/intel_build.py --fetch    # also pull fresh data from abuse.ch (needs ABUSECH_AUTH_KEY)
+
+Inputs : intel/notes/**/*.md   (Markdown notes with YAML front matter and optional ```kovert-rule``` blocks)
+         intel/feeds/*.txt     (SHA-256 hash lists, one per line)
+Outputs: intel/build/rules.json, intel/build/notes.json, intel/index.json
+"""
+import datetime as dt
+import glob
+import hashlib
+import json
+import os
+import re
+import sys
+import urllib.request
+
+import yaml
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INTEL = os.path.join(ROOT, "intel")
+NOTES = os.path.join(INTEL, "notes")
+FEEDS = os.path.join(INTEL, "feeds")
+BUILD = os.path.join(INTEL, "build")
+
+HASH_RX = re.compile(r"^[A-Fa-f0-9]{64}$")
+LINK_RX = re.compile(r"\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]")
+RULE_RX = re.compile(r"```kovert-rule\s*\n(.*?)```", re.S)
+VALID_KINDS = {"Keylogger", "Stealer", "Exfil", "Injection", "DefenderTamper", "Ransom", "AntiAnalysis",
+               "Downloader", "Persistence", "Rat", "Miner", "Loader", "Generic"}
+MAX_FEED_HASHES = 250_000
+
+
+def slug(path):
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def parse_note(path):
+    text = open(path, encoding="utf-8").read()
+    meta, body = {}, text
+    if text.startswith("---"):
+        end = text.find("\n---", 3)
+        if end < 0:
+            raise ValueError(f"{path}: unterminated front matter")
+        meta = yaml.safe_load(text[3:end]) or {}
+        body = text[end + 4:].lstrip("\n")
+    rules = []
+    for block in RULE_RX.findall(body):
+        r = yaml.safe_load(block) or {}
+        rules.append(r)
+    clean_body = RULE_RX.sub(lambda m: "```\n" + m.group(1).strip() + "\n```", body).strip()
+    return meta, clean_body, rules
+
+
+def compile_rule(r, note_id, note_title, errors):
+    rid = r.get("id")
+    if not rid:
+        errors.append(f"{note_id}: rule without id")
+        return None
+    strings = []
+    for s in r.get("strings", []):
+        if isinstance(s, str):
+            strings.append({"text": s, "nocase": False})
+        elif isinstance(s, dict) and "text" in s:
+            strings.append({"text": str(s["text"]), "nocase": bool(s.get("nocase", False))})
+    if not strings:
+        errors.append(f"{rid}: no strings")
+        return None
+    kind = r.get("kind", "Generic")
+    if kind not in VALID_KINDS:
+        errors.append(f"{rid}: unknown kind {kind}")
+    min_matches = int(r.get("min", len(strings)))
+    if min_matches < 1 or min_matches > len(strings):
+        errors.append(f"{rid}: min must be 1..{len(strings)}")
+    weight = int(r.get("weight", 30))
+    if not 1 <= weight <= 100:
+        errors.append(f"{rid}: weight must be 1..100")
+    return {
+        "id": rid,
+        "title": r.get("title", note_title),
+        "note": note_id,
+        "kind": kind,
+        "weight": weight,
+        "min": min_matches,
+        "strings": strings,
+        "fileTypes": r.get("files", ["pe", "script"]),
+        "requireUnsigned": bool(r.get("unsigned_only", True)),
+        "userWritableOnly": bool(r.get("user_writable_only", False)),
+    }
+
+
+def fetch_abusech(key):
+    """Pull recent malware hashes + family names from MalwareBazaar and ThreatFox (CC0 data)."""
+    added, families = [], {}
+
+    def post(url, data):
+        req = urllib.request.Request(url, data=data, headers={"Auth-Key": key, "User-Agent": "KovertIntel"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        mb = post("https://mb-api.abuse.ch/api/v1/", b"query=get_recent&selector=time")
+        for s in mb.get("data") or []:
+            h = (s.get("sha256_hash") or "").upper()
+            if HASH_RX.match(h):
+                added.append(h)
+            fam = s.get("signature")
+            if fam:
+                families.setdefault(fam, {"count": 0, "tags": set()})
+                families[fam]["count"] += 1
+                families[fam]["tags"].update(s.get("tags") or [])
+        print(f"MalwareBazaar: {len(mb.get('data') or [])} samples")
+    except Exception as e:  # keep going if one source is down
+        print("MalwareBazaar fetch failed:", e)
+
+    try:
+        tf = post("https://threatfox-api.abuse.ch/api/v1/", json.dumps({"query": "get_iocs", "days": 1}).encode())
+        for ioc in tf.get("data") or []:
+            if ioc.get("ioc_type") == "sha256_hash":
+                h = (ioc.get("ioc") or "").upper()
+                if HASH_RX.match(h):
+                    added.append(h)
+            fam = ioc.get("malware_printable")
+            if fam and fam.lower() != "unknown malware":
+                families.setdefault(fam, {"count": 0, "tags": set()})
+                families[fam]["count"] += 1
+                families[fam]["tags"].update(ioc.get("tags") or [])
+        print(f"ThreatFox: {len(tf.get('data') or [])} IOCs")
+    except Exception as e:
+        print("ThreatFox fetch failed:", e)
+
+    # Rolling hash feed (newest first, deduped, capped)
+    feed = os.path.join(FEEDS, "abusech-sha256.txt")
+    old = [l.strip().upper() for l in open(feed)] if os.path.exists(feed) else []
+    seen, merged = set(), []
+    for h in added + old:
+        if HASH_RX.match(h) and h not in seen:
+            seen.add(h)
+            merged.append(h)
+    merged = merged[:MAX_FEED_HASHES]
+    with open(feed, "w") as f:
+        f.write("\n".join(merged) + "\n")
+    print(f"Hash feed: {len(merged)} hashes ({len(set(added))} new this run)")
+
+    # Family sightings (feeds the "what's trending" list and auto stub notes)
+    stats_path = os.path.join(FEEDS, "families.json")
+    stats = json.load(open(stats_path)) if os.path.exists(stats_path) else {}
+    today = dt.date.today().isoformat()
+    for fam, d in families.items():
+        e = stats.setdefault(fam, {"total": 0, "firstSeen": today, "lastSeen": today, "tags": []})
+        e["total"] += d["count"]
+        e["lastSeen"] = today
+        e["tags"] = sorted(set(e["tags"]) | {t for t in d["tags"] if t})[:20]
+    json.dump(dict(sorted(stats.items(), key=lambda kv: -kv[1]["total"])), open(stats_path, "w"), indent=1)
+
+    # Auto stub notes for frequently seen families that have no note yet
+    existing = {slug(p).lower() for p in glob.glob(os.path.join(NOTES, "**", "*.md"), recursive=True)}
+    auto_dir = os.path.join(NOTES, "families", "auto")
+    os.makedirs(auto_dir, exist_ok=True)
+    for fam, e in list(stats.items())[:60]:
+        s = re.sub(r"[^a-z0-9]+", "-", fam.lower()).strip("-")
+        if not s or s in existing or e["total"] < 5:
+            continue
+        with open(os.path.join(auto_dir, s + ".md"), "w", encoding="utf-8") as f:
+            f.write(f"---\ntitle: {fam}\ntype: family\nstatus: stub\nauto: true\ntags: [{', '.join(['auto'] + e['tags'][:6])}]\n---\n"
+                    f"# {fam}\n\n> Auto-created by the intel pipeline: seen {e['total']} times in abuse.ch feeds "
+                    f"(first {e['firstSeen']}, last {e['lastSeen']}). Research it and replace this stub.\n\n"
+                    f"Related: [[malware-families]]\n")
+
+
+def build():
+    os.makedirs(BUILD, exist_ok=True)
+    errors, notes, rules = [], [], []
+    ids = set()
+    for path in sorted(glob.glob(os.path.join(NOTES, "**", "*.md"), recursive=True)):
+        nid = slug(path)
+        if nid in ids:
+            errors.append(f"duplicate note id {nid}")
+        ids.add(nid)
+        try:
+            meta, body, raw_rules = parse_note(path)
+        except Exception as e:
+            errors.append(str(e))
+            continue
+        title = str(meta.get("title", nid))
+        links = sorted(set(l.strip() for l in LINK_RX.findall(body)))
+        notes.append({
+            "id": nid,
+            "title": title,
+            "type": meta.get("type", "note"),
+            "tags": [str(t) for t in (meta.get("tags") or [])],
+            "aliases": [str(a) for a in (meta.get("aliases") or [])],
+            "severity": meta.get("severity"),
+            "status": meta.get("status", "reviewed"),
+            "path": os.path.relpath(path, INTEL).replace(os.sep, "/"),
+            "links": links,
+            "body": body,
+        })
+        for r in raw_rules:
+            c = compile_rule(r, nid, title, errors)
+            if c:
+                rules.append(c)
+
+    # Backlinks + dangling links
+    by_id = {n["id"]: n for n in notes}
+    for n in notes:
+        n["backlinks"] = sorted(m["id"] for m in notes if n["id"] in m["links"])
+    for n in notes:
+        for l in n["links"]:
+            if l not in by_id:
+                print(f"note: [[{l}]] in {n['id']} has no note yet (fine — it marks something to research)")
+
+    if len({r['id'] for r in rules}) != len(rules):
+        errors.append("duplicate rule ids")
+    if errors:
+        print("ERRORS:\n  " + "\n  ".join(errors))
+        sys.exit(1)
+
+    json.dump({"rules": rules}, open(os.path.join(BUILD, "rules.json"), "w"), indent=1)
+    json.dump({"notes": notes}, open(os.path.join(BUILD, "notes.json"), "w"), indent=1)
+
+    feeds = []
+    for f in sorted(glob.glob(os.path.join(FEEDS, "*.txt"))):
+        count = sum(1 for l in open(f) if HASH_RX.match(l.strip()))
+        feeds.append({"path": "feeds/" + os.path.basename(f), "hashes": count})
+
+    def digest(p):
+        return hashlib.sha256(open(p, "rb").read()).hexdigest()
+
+    index = {
+        "version": int(dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).strftime("%Y%m%d%H")),
+        "updated": dt.datetime.now(dt.timezone.utc).replace(tzinfo=None).replace(microsecond=0).isoformat() + "Z",
+        "notes": len(notes),
+        "rules": len(rules),
+        "files": [
+            {"path": "build/rules.json", "sha256": digest(os.path.join(BUILD, "rules.json"))},
+            {"path": "build/notes.json", "sha256": digest(os.path.join(BUILD, "notes.json"))},
+        ] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds],
+    }
+    json.dump(index, open(os.path.join(INTEL, "index.json"), "w"), indent=1)
+    print(f"Built {len(notes)} notes, {len(rules)} rules, {sum(f['hashes'] for f in feeds)} feed hashes.")
+
+
+if __name__ == "__main__":
+    if "--fetch" in sys.argv:
+        key = os.environ.get("ABUSECH_AUTH_KEY", "").strip()
+        if key:
+            fetch_abusech(key)
+        else:
+            print("ABUSECH_AUTH_KEY not set — skipping feed download (add it as a repo secret).")
+    build()
