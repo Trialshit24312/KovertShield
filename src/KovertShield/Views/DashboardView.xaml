@@ -300,15 +300,15 @@
                         </Button>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="100" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <c:IssueDonut Width="104" Height="104" Critical="{Binding Critical}" High="{Binding High}" Medium="{Binding Medium}" Low="{Binding Low}" />
+                            <c:IssueDonut Width="96" Height="96" Critical="{Binding Critical}" High="{Binding High}" Medium="{Binding Medium}" Low="{Binding Low}" />
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
-                                <Grid Margin="0,3"><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{StaticResource Bad}" /><TextBlock Text="Critical" Margin="8,0,0,0" FontSize="12" Foreground="{StaticResource Text2}" /></StackPanel><TextBlock Text="{Binding Critical}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" /></Grid>
-                                <Grid Margin="0,3"><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{StaticResource Orange}" /><TextBlock Text="High" Margin="8,0,0,0" FontSize="12" Foreground="{StaticResource Text2}" /></StackPanel><TextBlock Text="{Binding High}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" /></Grid>
-                                <Grid Margin="0,3"><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{StaticResource Warn}" /><TextBlock Text="Medium" Margin="8,0,0,0" FontSize="12" Foreground="{StaticResource Text2}" /></StackPanel><TextBlock Text="{Binding Medium}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" /></Grid>
-                                <Grid Margin="0,3"><StackPanel Orientation="Horizontal"><Ellipse Width="7" Height="7" Fill="{StaticResource InfoBlue}" /><TextBlock Text="Low" Margin="8,0,0,0" FontSize="12" Foreground="{StaticResource Text2}" /></StackPanel><TextBlock Text="{Binding Low}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Bad}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Critical" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Critical}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Orange}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="High" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding High}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Warn}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Medium" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Medium}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource InfoBlue}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Low" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Low}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
                             </StackPanel>
                         </Grid>
                     </DockPanel>
@@ -373,7 +373,7 @@
                             </Grid>
                         </Grid>
                         <Border Height="1" Background="{StaticResource Line}" Margin="0,10" />
-                        <Grid Margin="0,3"><TextBlock Text="Malicious site blocking" FontSize="12" Foreground="{StaticResource Text2}" /><TextBlock Text="{Binding NetProtection}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Good}" /></Grid>
+                        <Grid Margin="0,3"><TextBlock Text="Malicious site blocking" FontSize="12" Foreground="{StaticResource Text2}" /><TextBlock Text="{Binding NetProtection}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" /></Grid>
                         <Grid Margin="0,3"><TextBlock Text="Ad tracking" FontSize="12" Foreground="{StaticResource Text2}" /><TextBlock Text="{Binding AdTracking}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" /></Grid>
                         <Grid Margin="0,3"><TextBlock Text="Windows telemetry" FontSize="12" Foreground="{StaticResource Text2}" /><TextBlock Text="{Binding Telemetry}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" /></Grid>
                     </StackPanel>
@@ -398,7 +398,7 @@
                             </StackPanel>
                         </Grid>
                         <Border Height="1" Background="{StaticResource Line}" Margin="0,10" />
-                        <Grid Margin="0,3"><TextBlock Text="High-risk (browsers, Discord…)" FontSize="12" Foreground="{StaticResource Text2}" /><TextBlock Text="{Binding OutdatedRisky}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Orange}" /></Grid>
+                        <Grid Margin="0,3"><TextBlock Text="High-risk apps" FontSize="12" Foreground="{StaticResource Text2}" /><TextBlock Text="{Binding OutdatedRisky}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Orange}" /></Grid>
                         <Grid Margin="0,3"><TextBlock Text="Other updates" FontSize="12" Foreground="{StaticResource Text2}" /><TextBlock Text="{Binding Outdated}" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Warn}" /></Grid>
                         <Button Style="{StaticResource LinkButton}" Command="{Binding IssuesCommand}" Margin="0,8,0,0" HorizontalAlignment="Left">
                             <TextBlock Text="View details  ›" Foreground="{StaticResource Accent2}" FontSize="12" />
