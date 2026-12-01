@@ -18,13 +18,14 @@ public static class SelfTest
 {
     public sealed record Check(string Name, bool Pass, string Detail, double Seconds);
 
-    public static async Task<List<Check>> RunAsync()
+    public static async Task<List<Check>> RunAsync(Action<List<Check>>? onProgress = null)
     {
         var results = new List<Check>();
 
         async Task Run(string name, Func<Task<(bool, string)>> test)
         {
             var sw = Stopwatch.StartNew();
+            Log.Info("SELFTEST start: " + name);
             try
             {
                 var (ok, detail) = await test();
@@ -34,6 +35,8 @@ public static class SelfTest
             {
                 results.Add(new Check(name, false, ex.ToString(), sw.Elapsed.TotalSeconds));
             }
+            Log.Info($"SELFTEST done: {name} ({sw.Elapsed.TotalSeconds:0.0}s) pass={results[^1].Pass}");
+            onProgress?.Invoke(results);
         }
 
         AppPaths.Ensure();
@@ -145,7 +148,9 @@ public static class SelfTest
             await File.WriteAllTextAsync(plant, "MZ\0\0 This is a harmless Kovert Shield test file. SetWindowsHookExA GetAsyncKeyState https://discord.com/api/webhooks/0/test");
             try
             {
-                var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Quick, UpdateDefinitions = false, VerifyWithDefender = true }, null, CancellationToken.None);
+                using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(15));
+                var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Quick, UpdateDefinitions = false, VerifyWithDefender = true },
+                    new Progress<ScanProgress>(p => { if (p.Percent < 0 || (int)p.Percent % 25 == 0) Log.Info($"SELFTEST scan: {p.Phase} :: {p.Item}"); }), cts.Token);
                 var engine = new ScanEngine();
                 var failed = new List<string>();
                 var modules = ScanEngine.CreateModules();
@@ -165,16 +170,18 @@ public static class SelfTest
 
     public static async Task<int> RunToFileAsync(string path)
     {
-        var results = await RunAsync();
-        var json = JsonSerializer.Serialize(new
+        void Write(List<Check> results, bool finished) => File.WriteAllText(path, JsonSerializer.Serialize(new
         {
             version = AppInfo.VersionText,
             admin = AppInfo.IsAdmin,
+            finished,
             passed = results.Count(r => r.Pass),
             failed = results.Count(r => !r.Pass),
             results,
-        }, new JsonSerializerOptions { WriteIndented = true });
-        await File.WriteAllTextAsync(path, json);
-        return results.All(r => r.Pass) ? 0 : 1;
+        }, new JsonSerializerOptions { WriteIndented = true }));
+
+        var final = await RunAsync(r => Write(r, false));
+        Write(final, true);
+        return final.All(r => r.Pass) ? 0 : 1;
     }
 }

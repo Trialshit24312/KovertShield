@@ -148,18 +148,25 @@ public sealed class HeuristicsModule : IScanModule
 
         if (ctx.Options.VerifyWithDefender && ctx.MpCmdRun is not null && ctx.Defender.Available)
         {
+            // Ask Defender's engine about the strongest suspects (a few at a time, each with a time limit).
+            var toVerify = suspects.Take(15).Select(x => x.ev).ToList();
             int n = 0;
-            foreach (var (ev, _) in suspects.Take(40))
+            await Parallel.ForEachAsync(toVerify, new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = ctx.Token }, async (ev, ct) =>
             {
-                ctx.Token.ThrowIfCancellationRequested();
-                ctx.Report("Asking Microsoft Defender about " + Path.GetFileName(ev.Path), 50 + ++n * 50.0 / Math.Min(40, suspects.Count));
-                var (detected, threat) = await Defender.ScanFileAsync(ctx.MpCmdRun, ev.Path, ctx.Token);
-                if (detected == true)
+                ctx.Report("Asking Microsoft Defender about " + Path.GetFileName(ev.Path), 50 + Interlocked.Increment(ref n) * 50.0 / toVerify.Count);
+                using var one = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                one.CancelAfter(TimeSpan.FromSeconds(60));
+                try
                 {
-                    ev.DefenderThreat = threat;
-                    ev.Add(new Signal(SignalKind.DefenderDetection, W.DefenderDetection, $"Microsoft Defender detects it as {threat}"));
+                    var (detected, threat) = await Defender.ScanFileAsync(ctx.MpCmdRun, ev.Path, one.Token);
+                    if (detected == true)
+                    {
+                        ev.DefenderThreat = threat;
+                        ev.Add(new Signal(SignalKind.DefenderDetection, W.DefenderDetection, $"Microsoft Defender detects it as {threat}"));
+                    }
                 }
-            }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Log.Warn($"Defender check timed out for {ev.Path}"); }
+            });
             suspects = suspects.Select(x => (x.ev, score: FileAnalyzer.Score(x.ev))).OrderByDescending(x => x.score).ToList();
         }
 

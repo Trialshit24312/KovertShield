@@ -42,10 +42,17 @@ jobs:
 
       - name: Self-test on Windows (headless, non-destructive)
         shell: pwsh
+        timeout-minutes: 25
         run: |
-          $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--selftest', "$PWD\selftest.json" -Wait -PassThru
-          Get-Content selftest.json
+          $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--selftest', "$PWD\selftest.json" -PassThru
+          if (-not $p.WaitForExit(22 * 60 * 1000)) { Write-Warning "Self-test still running after 22 min; killing it"; $p.Kill($true) }
+          Get-Content selftest.json -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "Self-test failed (exit $($p.ExitCode))"; exit 1 }
+
+      - name: Show app log
+        if: always()
+        shell: pwsh
+        run: Get-Content "$env:ProgramData\KovertShield\Logs\*.log" -Tail 200 -ErrorAction SilentlyContinue
 
       - name: Upload self-test report
         if: always()
