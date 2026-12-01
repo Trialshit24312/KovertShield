@@ -7,7 +7,7 @@ Kovert Intel builder.
 
 Inputs : intel/notes/**/*.md   (Markdown notes with YAML front matter and optional ```kovert-rule``` blocks)
          intel/feeds/*.txt     (SHA-256 hash lists, one per line)
-Outputs: intel/build/rules.json, intel/build/notes.json, intel/index.json
+Outputs: intel/build/rules.json, intel/build/notes.json, intel/web/blocklist.txt, intel/index.json
 """
 import datetime as dt
 import glob
@@ -25,6 +25,17 @@ INTEL = os.path.join(ROOT, "intel")
 NOTES = os.path.join(INTEL, "notes")
 FEEDS = os.path.join(INTEL, "feeds")
 BUILD = os.path.join(INTEL, "build")
+WEB = os.path.join(INTEL, "web")
+DOMAIN_RX = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$")
+WEB_KEEP_DAYS = 30
+MAX_WEB_DOMAINS = 50_000
+# shared platforms: never block the whole domain even if one URL on it served malware
+NEVER_BLOCK = ("microsoft.com windows.com windowsupdate.com live.com office.com office.net msn.com bing.com azureedge.net windows.net "
+               "sharepoint.com onedrive.com 1drv.ms google.com googleapis.com googleusercontent.com gstatic.com youtube.com github.com "
+               "githubusercontent.com github.io gitlab.com bitbucket.org discord.com discordapp.com discordapp.net discord.gg dropbox.com "
+               "dropboxusercontent.com mediafire.com mega.nz amazonaws.com cloudfront.net akamaihd.net cloudflare.com pages.dev workers.dev "
+               "steamcommunity.com steampowered.com fivem.net cfx.re apple.com icloud.com facebook.com instagram.com twitter.com x.com "
+               "telegram.org t.me nvidia.com amd.com adobe.com mozilla.org anthropic.com claude.ai openai.com chatgpt.com abuse.ch").split()
 
 HASH_RX = re.compile(r"^[A-Fa-f0-9]{64}$")
 LINK_RX = re.compile(r"\[\[([^\]|#]+)(?:[#|][^\]]*)?\]\]")
@@ -32,6 +43,7 @@ RULE_RX = re.compile(r"```kovert-rule\s*\n(.*?)```", re.S)
 VALID_KINDS = {"Keylogger", "Stealer", "Exfil", "Injection", "DefenderTamper", "Ransom", "AntiAnalysis",
                "Downloader", "Persistence", "Rat", "Miner", "Loader", "Generic"}
 MAX_FEED_HASHES = 250_000
+WEB_SEEN = []  # domains collected during --fetch
 
 
 def slug(path):
@@ -92,6 +104,62 @@ def compile_rule(r, note_id, note_title, errors):
     }
 
 
+def blockable(domain):
+    d = domain.strip().lower().rstrip(".")
+    if not DOMAIN_RX.match(d) or re.match(r"^\d+\.\d+\.\d+\.\d+$", d):
+        return None
+    if any(d == n or d.endswith("." + n) for n in NEVER_BLOCK):
+        return None
+    return d
+
+
+def update_web_blocklist(new_domains):
+    """Rolling malicious-domain list for Web Shield: domain  # last-seen date. Entries expire after WEB_KEEP_DAYS."""
+    os.makedirs(WEB, exist_ok=True)
+    path = os.path.join(WEB, "blocklist.txt")
+    today = dt.date.today().isoformat()
+    cutoff = (dt.date.today() - dt.timedelta(days=WEB_KEEP_DAYS)).isoformat()
+    seen = {}
+    if os.path.exists(path):
+        for line in open(path):
+            if line.startswith("#") or "#" not in line:
+                continue
+            d, date = line.split("#", 1)
+            d, date = d.strip(), date.strip().replace("last-seen ", "")
+            if blockable(d) and date >= cutoff:
+                seen[d] = date
+    for d in new_domains:
+        d = blockable(d)
+        if d:
+            seen[d] = today
+    ordered = sorted(seen.items(), key=lambda kv: (kv[1], kv[0]), reverse=True)[:MAX_WEB_DOMAINS]
+    with open(path, "w") as f:
+        f.write("# Kovert Shield Web Shield block list — malware distribution and C2 domains (abuse.ch URLhaus + ThreatFox, CC0).\n")
+        for d, date in sorted(ordered):
+            f.write(f"{d}  # last-seen {date}\n")
+    print(f"Web block list: {len(ordered)} domains ({len(set(new_domains))} seen this run)")
+
+
+def fetch_urlhaus(key):
+    """URLhaus host list of currently active malware-distribution hosts."""
+    domains = []
+    headers = {"User-Agent": "KovertIntel"}
+    if key:
+        headers["Auth-Key"] = key
+    try:
+        req = urllib.request.Request("https://urlhaus.abuse.ch/downloads/hostfile/", headers=headers)
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            for line in resp.read().decode("utf-8", "replace").splitlines():
+                line = line.split("#")[0].strip()
+                parts = line.split()
+                if len(parts) >= 2:
+                    domains.append(parts[1])
+        print(f"URLhaus: {len(domains)} hosts")
+    except Exception as e:
+        print("URLhaus fetch failed:", e)
+    return domains
+
+
 def fetch_abusech(key):
     """Pull recent malware hashes + family names from MalwareBazaar and ThreatFox (CC0 data)."""
     added, families = [], {}
@@ -119,6 +187,12 @@ def fetch_abusech(key):
     try:
         tf = post("https://threatfox-api.abuse.ch/api/v1/", json.dumps({"query": "get_iocs", "days": 1}).encode())
         for ioc in tf.get("data") or []:
+            if ioc.get("ioc_type") == "domain":
+                WEB_SEEN.append(ioc.get("ioc") or "")
+            elif ioc.get("ioc_type") == "url":
+                m = re.match(r"^[a-z]+://([^/:?#]+)", (ioc.get("ioc") or "").lower())
+                if m:
+                    WEB_SEEN.append(m.group(1))
             if ioc.get("ioc_type") == "sha256_hash":
                 h = (ioc.get("ioc") or "").upper()
                 if HASH_RX.match(h):
@@ -283,7 +357,10 @@ def build():
         "files": [
             {"path": "build/rules.json", "sha256": digest(os.path.join(BUILD, "rules.json"))},
             {"path": "build/notes.json", "sha256": digest(os.path.join(BUILD, "notes.json"))},
-        ] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds],
+        ] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds]
+          + [{"path": "web/" + os.path.basename(w), "sha256": digest(w),
+              "domains": sum(1 for l in open(w) if l.strip() and not l.startswith("#"))}
+             for w in sorted(glob.glob(os.path.join(WEB, "*.txt")))],
     }
     index_path = os.path.join(INTEL, "index.json")
     if os.path.exists(index_path):
@@ -301,5 +378,8 @@ if __name__ == "__main__":
         if key:
             fetch_abusech(key)
         else:
-            print("ABUSECH_AUTH_KEY not set — skipping feed download (add it as a repo secret).")
+            print("ABUSECH_AUTH_KEY not set — skipping hash feeds (add it as a repo secret).")
+        WEB_SEEN.extend(fetch_urlhaus(key))
+        if WEB_SEEN:
+            update_web_blocklist(WEB_SEEN)
     build()

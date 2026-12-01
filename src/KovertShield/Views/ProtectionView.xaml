@@ -20,6 +20,188 @@
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
             </Border>
 
+            <!-- ================================================= Kovert Guard -->
+            <Border Margin="0,18,0,0" CornerRadius="16" Padding="22,18" BorderBrush="#2A3B82F6" BorderThickness="1" DataContext="{Binding Guard}">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#0B1C3F" Offset="0" />
+                        <GradientStop Color="#0A1631" Offset="0.6" />
+                        <GradientStop Color="#0C2550" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="52" Height="52" VerticalAlignment="Top">
+                            <Ellipse Fill="{StaticResource AccentSoft}" />
+                            <Ellipse Stroke="{StaticResource Accent}" StrokeThickness="1.2" Opacity="0.6" />
+                            <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="22" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
+                        </Grid>
+                        <StackPanel Grid.Column="1" Margin="16,0,16,0">
+                            <TextBlock Text="Kovert Guard" Style="{StaticResource H2}" />
+                            <TextBlock Text="{Binding Engine.StatusText}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,3,0,0" />
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                       Text="Real-time protection that runs alongside Microsoft Defender: it checks every program and script that lands on your PC, watches new processes for ransomware and hidden-PowerShell tricks, and flags anything that adds itself to startup. Anything it removes is kept in the Recovery Vault." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                            <TextBlock Text="Real-time" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding On}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <UniformGrid Columns="4" Margin="-5,16,-5,0">
+                        <UniformGrid.Resources>
+                            <Style x:Key="GuardOpt" TargetType="Border">
+                                <Setter Property="Margin" Value="5" />
+                                <Setter Property="Padding" Value="12,10" />
+                                <Setter Property="CornerRadius" Value="12" />
+                                <Setter Property="Background" Value="#3305102A" />
+                                <Setter Property="BorderBrush" Value="#223B82F6" />
+                                <Setter Property="BorderThickness" Value="1" />
+                            </Style>
+                        </UniformGrid.Resources>
+                        <Border Style="{StaticResource GuardOpt}">
+                            <Grid>
+                                <StackPanel Margin="0,0,46,0">
+                                    <TextBlock Text="Downloads &amp; files" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Checks new programs and scripts" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Files}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource GuardOpt}">
+                            <Grid>
+                                <StackPanel Margin="0,0,46,0">
+                                    <TextBlock Text="New programs" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Stops ransomware commands" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Processes}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource GuardOpt}">
+                            <Grid>
+                                <StackPanel Margin="0,0,46,0">
+                                    <TextBlock Text="Startup changes" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Alerts on new auto-start items" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Startup}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource GuardOpt}">
+                            <Grid>
+                                <StackPanel Margin="0,0,46,0">
+                                    <TextBlock Text="Auto-block threats" FontWeight="SemiBold" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="Critical items go to the vault" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoBlock}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </UniformGrid>
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid Margin="0,0,16,0">
+                            <StackPanel Margin="0,0,56,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource ToneTeal}" />
+                                    <TextBlock Text="Web Shield" FontWeight="SemiBold" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding WebText}" Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Grid HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WebOn, Mode=OneWay}" Command="{Binding ToggleWebCommand}" />
+                            </Grid>
+                        </Grid>
+                        <Grid Grid.Column="1" Margin="0,0,16,0">
+                            <StackPanel Margin="0,0,56,0">
+                                <TextBlock Text="Start with Windows" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="Quietly, in the tray" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding StartWithWindows}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                        <Grid Grid.Column="2">
+                            <StackPanel Margin="0,0,56,0">
+                                <TextBlock Text="Keep running" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="When the window closes" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding KeepInTray}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                    </Grid>
+
+                    <Border Margin="0,14,0,0" CornerRadius="10" Padding="14,10" Background="{StaticResource AccentSoft}" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}">
+                        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- ================================================= Guard alerts -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="What Kovert Guard caught" Style="{StaticResource H2}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" Text="Critical threats are stopped automatically. Anything less certain waits for your decision." />
+                        </StackPanel>
+                        <Button Style="{StaticResource SmallButton}" Content="Clear resolved" Command="{Binding ClearCommand}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Visibility="{Binding HasEvents, Converter={StaticResource BoolVis}}" />
+                    </Grid>
+                    <TextBlock Text="Nothing yet — Kovert Guard hasn't had to step in." Foreground="{StaticResource Good}" Margin="0,12,0,0"
+                               Visibility="{Binding HasEvents, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                    <ItemsControl ItemsSource="{Binding Events}" Margin="0,10,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource RowBorder}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="38" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="30" Height="30" VerticalAlignment="Top" HorizontalAlignment="Left">
+                                            <Ellipse Stroke="{Binding Level, Converter={StaticResource LevelBrush}}" StrokeThickness="1.3" />
+                                            <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Center" Foreground="{Binding Level, Converter={StaticResource LevelBrush}}" />
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" Margin="6,0,14,0">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Style="{StaticResource Pill}" Padding="7,1" Background="{Binding Severity, Converter={StaticResource SeverityBrush}, ConverterParameter=soft}">
+                                                    <TextBlock Text="{Binding SeverityText}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding KindText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding TimeText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource H3}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Action}" Foreground="{StaticResource Accent2}" FontSize="12.5" Margin="0,2,0,0" />
+                                            <TextBlock Text="{Binding Path}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{StaticResource Text2}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding ReasonsText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" VerticalAlignment="Top">
+                                            <Button Style="{StaticResource DangerButton}" Padding="10,5" FontSize="12" Content="Quarantine" Margin="0,0,0,6"
+                                                    Command="{Binding DataContext.QuarantineCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                    Visibility="{Binding NeedsDecision, Converter={StaticResource BoolVis}}" />
+                                            <Button Style="{StaticResource SmallButton}" Content="Trust it" Margin="0,0,0,6"
+                                                    Command="{Binding DataContext.AllowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                    Visibility="{Binding NeedsDecision, Converter={StaticResource BoolVis}}" />
+                                            <Button Style="{StaticResource SmallButton}" Content="Restore"
+                                                    Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                    Visibility="{Binding CanRestore, Converter={StaticResource BoolVis}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <Grid Margin="0,18,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.25*" />
@@ -29,7 +211,7 @@
 
                 <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
-                        <TextBlock Text="Real-time shields" Style="{StaticResource H2}" />
+                        <TextBlock Text="Microsoft Defender shields" Style="{StaticResource H2}" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,14"
                                    Text="These run all the time — they block malicious websites, harmful downloads and malicious behaviour before it reaches your PC. Every change is recorded in the Recovery Vault." />
                         <ItemsControl ItemsSource="{Binding Toggles}">

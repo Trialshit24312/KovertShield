@@ -64,7 +64,7 @@ public static class KovertIntel
     public static int Version { get; private set; }
     public static string Updated { get; private set; } = "built-in";
 
-    private static string LocalDir => Path.Combine(AppPaths.Intel, "vault");
+    public static string LocalDir => Path.Combine(AppPaths.Intel, "vault");
 
     public static void Load()
     {
@@ -194,6 +194,7 @@ public static class KovertIntel
             await File.WriteAllTextAsync(Path.Combine(LocalDir, "index.json"), indexJson, ct);
             Load();
             ThreatIntel.Load();
+            _ = Guard.WebShield.RefreshIfEnabledAsync();
             return (true, $"Kovert Intel updated: {_rules.Count} rules, {_notes.Count} notes, {ThreatIntel.Count:N0} malware hashes ({downloaded} file(s) downloaded).");
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)

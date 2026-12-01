@@ -48,7 +48,9 @@ public partial class App : Application
         _single = new Mutex(true, "KovertShield.SingleInstance", out var first);
         if (!first)
         {
-            MessageBox.Show("Kovert Shield is already running.", "Kovert Shield", MessageBoxButton.OK, MessageBoxImage.Information);
+            // Already running (maybe hidden in the tray): ask that copy to show its window.
+            try { using var signal = EventWaitHandle.OpenExisting(ShowSignalName); signal.Set(); }
+            catch { MessageBox.Show("Kovert Shield is already running.", "Kovert Shield", MessageBoxButton.OK, MessageBoxImage.Information); }
             Shutdown();
             return;
         }
@@ -69,9 +71,71 @@ public partial class App : Application
         };
 
         base.OnStartup(e);
-        var window = new MainWindow { DataContext = new MainViewModel() };
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        var vm = new MainViewModel();
+        var window = new MainWindow { DataContext = vm };
         MainWindow = window;
-        window.Show();
+
+        _tray = new TrayIcon(ShowMain, ExitApp, () => vm.State.Guard.On = !vm.State.Guard.On);
+        vm.State.Guard.Notify += ev => Dispatcher.BeginInvoke(() =>
+            _tray?.Show(ev, () => { ShowMain(); vm.Navigate(vm.Protection); }));
+        window.Closing += (_, args) =>
+        {
+            if (_exiting) return;
+            if (vm.State.Settings.KeepRunningInTray && Core.Guard.KovertGuard.Instance.Running)
+            {
+                args.Cancel = true;
+                window.Hide();
+                if (!_toldAboutTray)
+                {
+                    _toldAboutTray = true;
+                    _tray?.Show("Kovert Shield is still protecting you",
+                        "Kovert Guard keeps running in the notification area. Right-click the shield icon to open Kovert Shield or exit.", false);
+                }
+                return;
+            }
+            ExitApp();
+        };
+
+        _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName);
+        var signalThread = new Thread(() =>
+        {
+            while (true)
+            {
+                try { if (!_showSignal.WaitOne()) break; } catch { break; }
+                Dispatcher.BeginInvoke(ShowMain);
+            }
+        }) { IsBackground = true, Name = "KovertShield show signal" };
+        signalThread.Start();
+
+        if (mode == "--background") Log.Info("Started in the background (tray) by the sign-in task.");
+        else window.Show();
+    }
+
+    private const string ShowSignalName = @"Local\KovertShield.Show";
+    private EventWaitHandle? _showSignal;
+    private TrayIcon? _tray;
+    private bool _exiting;
+    private bool _toldAboutTray;
+
+    private void ShowMain()
+    {
+        if (MainWindow is not { } w) return;
+        if (!w.IsVisible) w.Show();
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Activate();
+        w.Topmost = true;
+        w.Topmost = false;
+        w.Focus();
+    }
+
+    private void ExitApp()
+    {
+        _exiting = true;
+        try { Core.Guard.KovertGuard.Instance.Stop(); } catch { }
+        _tray?.Dispose();
+        _tray = null;
+        Shutdown();
     }
 
     /// <summary>Renders every page to PNG (used by CI to review the UI on a real Windows machine). Changes nothing.</summary>
@@ -145,6 +209,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         try { (MainWindow?.DataContext as MainViewModel)?.State.GameOptimizer.Dispose(); } catch { }
+        try { Core.Guard.KovertGuard.Instance.Stop(); } catch { }
+        _tray?.Dispose();
         _single?.Dispose();
         base.OnExit(e);
     }

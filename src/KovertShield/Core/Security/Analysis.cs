@@ -295,6 +295,8 @@ public static class CommandLine
         (new(@"add-mppreference|set-mppreference[^\n]*disable", RegexOptions.IgnoreCase), "Changes Microsoft Defender settings"),
         (new(@"vssadmin(\.exe)?\s+delete\s+shadows|shadowcopy\s+delete", RegexOptions.IgnoreCase), "Deletes shadow copies (ransomware behaviour)"),
         (new(@"GetAsyncKeyState|SetWindowsHookEx", RegexOptions.IgnoreCase), "Script captures keystrokes"),
+        (new(@"bcdedit(\.exe)?[^\n]*(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures)", RegexOptions.IgnoreCase), "Disables Windows recovery (ransomware behaviour)"),
+        (new(@"wbadmin(\.exe)?\s+delete\s+(catalog|systemstatebackup|backup)", RegexOptions.IgnoreCase), "Deletes Windows backups (ransomware behaviour)"),
     };
 
     public static List<string> Suspicious(string? text)

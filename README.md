@@ -35,6 +35,18 @@ the vault as a privacy-safe note.
 | File system | User folders, Temp, AppData, ProgramData, drive roots, **hidden & system folders**, and everything inside Defender exclusions |
 | Heuristics | Combines all evidence into a 0–100 threat score: signatures (incl. Windows catalog), masquerading as Windows files, double extensions, right-to-left filename tricks, disguised executables, packers/entropy, keylogger APIs, process injection, browser/Discord/wallet stealer strings, Discord-webhook/Telegram exfiltration, Defender tampering, ransomware commands. Top suspects are double-checked by Microsoft Defender's engine. |
 
+### Kovert Guard (real-time protection)
+Runs alongside Microsoft Defender, in the window or quietly in the notification area (optionally from sign-in):
+- **Downloads & files** — every program or script that lands in Downloads, Desktop, AppData, Temp, Public or the
+  Startup folders is scored by the same engine as the scanner; critical ones are quarantined into the Recovery Vault
+  within seconds, less certain ones wait for your decision (Quarantine / Trust it / Restore).
+- **New programs** — watches process starts and stops ransomware and stealth commands (shadow-copy deletion,
+  recovery disabling, remote scriptlets, hidden encoded PowerShell + Defender tampering); programs started from
+  user-writable folders get a full file check.
+- **Startup changes** — alerts the moment something adds itself to Run keys or the Startup folder, with one-click undo.
+- **Web Shield** — blocks known malware-distribution and C2 domains for every browser and app via a clearly marked,
+  removable hosts-file section, refreshed daily from abuse.ch URLhaus + ThreatFox through Kovert Intel.
+
 ### Protection
 Live switches for Defender's real-time shields — including **Network Protection (blocks malicious and
 phishing websites in every browser/app)**, PUA blocking (stops harmful downloads), behaviour monitoring,
@@ -91,8 +103,9 @@ The app requires administrator rights (it asks via UAC).
 - **Code signing**: an unsigned exe that needs admin and changes Defender settings will trigger SmartScreen
   ("Windows protected your PC" → More info → Run anyway) and may be flagged by some antivirus engines.
   Sign releases with a code-signing certificate before distributing.
-- Kovert Shield works *with* Microsoft Defender rather than replacing its engine; real-time blocking comes from
-  Defender's shields that the app turns on and verifies. A Kovert-native real-time monitor is planned for v2.
+- Kovert Shield works *with* Microsoft Defender rather than replacing its engine. Kovert Guard adds its own real-time
+  layer (file, process, startup and web) on top; it runs in user mode, so it reacts within seconds of a file landing or a
+  process starting rather than blocking the very first instruction the way a kernel driver can.
 - Registry "cleaning" only removes provably orphaned entries; it's tidying, not a speed boost.
 - Nothing here disables security features (VBS/HVCI, Defender, mitigations) for FPS.
 

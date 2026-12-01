@@ -33,6 +33,7 @@ public sealed class SharedState : ObservableBase
         Tweaks = new ObservableCollection<Tweak>(TweakCatalog.CreateAll());
         Knowledge = Advisor.Load();
         Core.Security.KovertIntel.Load();
+        Guard = new GuardViewModel(Settings);
         GameOptimizer = new GameOptimizer();
         if (Settings.GameOptimizerOn) GameOptimizer.Enabled = true;
         GameOptimizer.PropertyChanged += (_, e) =>
@@ -46,6 +47,7 @@ public sealed class SharedState : ObservableBase
     }
 
     public GameOptimizer GameOptimizer { get; }
+    public GuardViewModel Guard { get; }
     public Core.SystemMonitor Monitor { get; } = new();
 
     public bool Advanced

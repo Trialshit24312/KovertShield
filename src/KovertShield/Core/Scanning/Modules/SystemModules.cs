@@ -371,8 +371,10 @@ try { $h = Get-HotFix | Where-Object InstalledOn | Sort-Object InstalledOn -Desc
             if (!File.Exists(hosts)) return;
             var bad = new List<string>();
             var other = 0;
+            var managed = Guard.WebShield.ManagedLines();
             foreach (var raw in File.ReadLines(hosts))
             {
+                if (managed.Contains(raw.Trim())) continue; // Kovert Shield's own Web Shield block list
                 var line = raw.Split('#')[0].Trim();
                 if (line.Length == 0) continue;
                 var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);

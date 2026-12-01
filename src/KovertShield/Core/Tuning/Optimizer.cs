@@ -481,6 +481,12 @@ public sealed class AppSettings
     public bool AdvancedMode { get; set; }
     public bool OnboardingDone { get; set; }
     public bool GameOptimizerOn { get; set; }
+    public bool GuardOn { get; set; } = true;
+    public bool GuardFiles { get; set; } = true;
+    public bool GuardProcesses { get; set; } = true;
+    public bool GuardStartup { get; set; } = true;
+    public bool GuardAutoBlock { get; set; } = true;
+    public bool KeepRunningInTray { get; set; } = true;
 
     public static AppSettings Load()
     {

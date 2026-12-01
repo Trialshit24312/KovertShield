@@ -72,7 +72,23 @@ public sealed class DashboardViewModel : ObservableBase, IPage
             new() { Title = "Optimize PC", Description = "Tuned to your hardware", Glyph = "\uEC4A", Tone = "green", Button = "Tune Now", Command = OptimizeCommand },
         };
         _main.State.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SharedState.Hardware)) OnPropertyChanged(nameof(Hardware)); };
+        _main.State.Guard.Events.CollectionChanged += (_, _) => RefreshSoon();
+        _main.State.Guard.Engine.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Core.Guard.KovertGuard.Running)) RefreshSoon(); };
         _ = RefreshAsync();
+    }
+
+    private int _refreshQueued;
+
+    /// <summary>Coalesces bursts of Guard activity into one dashboard refresh.</summary>
+    private void RefreshSoon()
+    {
+        if (Interlocked.Exchange(ref _refreshQueued, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(3000);
+            Interlocked.Exchange(ref _refreshQueued, 0);
+            await Ui.InvokeAsync(() => _ = RefreshAsync());
+        });
     }
 
     public SmartScanViewModel SmartScan { get; }
@@ -152,15 +168,26 @@ public sealed class DashboardViewModel : ObservableBase, IPage
 
         // ---------- hero
         var threats = last?.Threats ?? 0;
-        var protectionOff = status.Available && !status.RealTime;
-        HeroLevel = threats > 0 || protectionOff ? 3 : last is null ? 2 : 1;
-        HeroTitle = threats > 0 ? $"{threats} threat(s) need your attention."
+        var guardOn = _main.State.Guard.Engine.Running;
+        var defenderOn = status.Available && status.RealTime;
+        var protectionOff = !defenderOn && !guardOn;
+        var webOn = Core.Guard.WebShield.IsEnabled;
+        var alerts = _main.State.Guard.OpenAlerts;
+        HeroLevel = threats > 0 || alerts > 0 || protectionOff ? 3 : last is null ? 2 : 1;
+        HeroTitle = alerts > 0 ? $"Kovert Guard needs your decision on {alerts} item(s)."
+            : threats > 0 ? $"{threats} threat(s) need your attention."
             : protectionOff ? "Real-time protection is turned off."
             : last is null ? "Let's check your PC." : "Your PC is protected and performing well.";
         HeroSubtitle = last is null ? "No scan yet — run Smart Scan to get started"
             : $"Last scan: {Ago(last.FinishedAt)}  •  {(last.Critical > 0 ? $"{last.Critical} critical issue(s)" : "No critical issues found")}";
-        RealtimeText = status.Available ? (status.RealTime ? "ON" : "OFF") : "Other AV";
-        RealtimeLevel = status.RealTime ? 1 : 3;
+        RealtimeText = (defenderOn, guardOn) switch
+        {
+            (true, true) => "ON",
+            (false, true) => status.Available ? "Guard only" : "Guard + other AV",
+            (true, false) => "Defender only",
+            _ => status.Available ? "OFF" : "Other AV",
+        };
+        RealtimeLevel = defenderOn && guardOn ? 1 : protectionOff ? 3 : 2;
         Definitions = status.SignatureVersion ?? "—";
         DefinitionsStatus = status.SignatureAgeDays <= 2 ? "Up to date" : $"{status.SignatureAgeDays} days old";
         LastUpdate = KovertIntel.Updated is { Length: > 9 } u && DateTime.TryParse(u, out var lu) ? Ago(lu.ToLocalTime()) : "Built-in";
@@ -180,7 +207,9 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         if (last is null) sec -= 15;
         else sec -= Math.Min(60, last.Critical * 30 + last.High * 12) + Math.Min(20, last.Medium * 3);
         if (protectionOff) sec -= 30;
-        if (prefs.NetworkProtection != 1) sec -= 8;
+        else if (!defenderOn || !guardOn) sec -= 10;
+        sec -= Math.Min(30, _main.State.Guard.OpenAlerts * 15);
+        if (prefs.NetworkProtection != 1 && !webOn) sec -= 8;
         if (prefs.PuaProtection != 1) sec -= 6;
         if (!status.TamperProtected) sec -= 6;
         if (status.SignatureAgeDays > 3) sec -= 5;
@@ -190,11 +219,11 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         CameraApps = access.Select(a => a.App).Distinct().Count();
         var adId = Reg.GetLong(@"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled");
         var tel = Reg.GetLong(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
-        NetProtection = prefs.NetworkProtection == 1 ? "ON" : "OFF";
+        NetProtection = prefs.NetworkProtection == 1 && webOn ? "ON" : prefs.NetworkProtection == 1 ? "Defender" : webOn ? "Web Shield" : "OFF";
         AdTracking = adId == 0 ? "Blocked" : "Allowed";
         Telemetry = tel is not null && tel <= 1 ? "Minimal" : "Default";
         var priv = 100.0;
-        if (prefs.NetworkProtection != 1) priv -= 20;
+        if (prefs.NetworkProtection != 1 && !webOn) priv -= 20;
         if (adId != 0) priv -= 10;
         if (tel is null || tel > 1) priv -= 10;
         priv -= Math.Min(50, access.Count(a => a.Suspicious) * 25);
@@ -227,6 +256,12 @@ public sealed class DashboardViewModel : ObservableBase, IPage
             {
                 Glyph = e.Category switch { "Threat" => "\uE7BA", "Junk" => "\uE74D", "Bloatware" => "\uE71D", "Tweak" => "\uEC4A", "Update" => "\uE895", "Privacy" => "\uE72E", _ => "\uEA18" },
                 Level = e.Category == "Threat" ? 2 : 1, Time = e.CreatedAt, Title = e.Label, Subtitle = e.Summary,
+            });
+        foreach (var g in _main.State.Guard.Events.ToList().Take(6))
+            items.Add(new ActivityItem
+            {
+                Glyph = g.Glyph, Level = g.Resolved ? (g.Severity >= Severity.High ? 2 : 1) : 3, Time = g.Time,
+                Title = "Kovert Guard: " + g.Title, Subtitle = g.Action,
             });
         if (KovertIntel.Updated is { Length: > 9 } iu && DateTime.TryParse(iu, out var intelTime))
             items.Add(new ActivityItem { Glyph = "\uE895", Level = 1, Time = intelTime.ToLocalTime(), Title = "Kovert Intel updated", Subtitle = $"{KovertIntel.Rules.Count} rules · {KovertIntel.Notes.Count} notes" });

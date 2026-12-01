@@ -53,8 +53,9 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
     private string _defenderText = "";
     private string _message = "";
 
-    public ProtectionViewModel()
+    public ProtectionViewModel(GuardViewModel guard)
     {
+        Guard = guard;
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         UpdateCommand = new AsyncRelayCommand(async () =>
         {
@@ -66,6 +67,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
         OpenSecurityCommand = new RelayCommand(() => Dialogs.Open("windowsdefender:"));
     }
 
+    public GuardViewModel Guard { get; }
     public ObservableCollection<ProtectionToggle> Toggles { get; } = new();
     public ObservableCollection<ExclusionItem> Exclusions { get; } = new();
     public ObservableCollection<InfoRow> Status { get; } = new();

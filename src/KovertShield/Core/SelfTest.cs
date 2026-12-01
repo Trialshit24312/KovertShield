@@ -176,6 +176,92 @@ public static class SelfTest
             finally { try { File.Delete(plant); File.Delete(grabber); } catch { } }
         });
 
+        await Run("Kovert Guard: command-line scoring", () =>
+        {
+            var ransom = Guard.KovertGuard.ScoreCommandLine("cmd.exe /c vssadmin delete shadows /all /quiet");
+            var stealth = Guard.KovertGuard.ScoreCommandLine("powershell.exe -NoP -w hidden -enc SQBFAFgAIAAoAE4AZQB3AC0ATwBiAGoAZQBjAHQAIABOAGUAdAAuAFcAZQBiAEMAbABpAGUAbgB0ACkA");
+            var benign = Guard.KovertGuard.ScoreCommandLine("\"C:\\Program Files\\Steam\\steam.exe\" -silent");
+            var ok = ransom.Score >= 85 && stealth.Score >= 40 && stealth.Score < 85 && benign.Score == 0;
+            return Task.FromResult((ok, $"ransom={ransom.Score} stealth={stealth.Score} benign={benign.Score}"));
+        });
+
+        await Run("Kovert Guard: dangerous download quarantined in real time", async () =>
+        {
+            var dir = Path.Combine(KnownLocations.Downloads, "KovertGuardTest");
+            Directory.CreateDirectory(dir);
+            var plant = Path.Combine(dir, "invoice.pdf.exe");
+            var guard = Guard.KovertGuard.Instance;
+            var seen = new TaskCompletionSource<Guard.GuardEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnDetected(Guard.GuardEvent e) { if (string.Equals(e.Path, plant, StringComparison.OrdinalIgnoreCase)) seen.TrySetResult(e); }
+            guard.Detected += OnDetected;
+            try
+            {
+                guard.Start(new Guard.GuardOptions { Files = true, Processes = true, Startup = false, AutoBlock = true, VerifyWithDefender = false });
+                await Task.Delay(1500);
+                await File.WriteAllTextAsync(plant, "MZ\0\0 This is a harmless Kovert Shield test file. SetWindowsHookExA GetAsyncKeyState https://discord.com/api/webhooks/0/test");
+                var done = await Task.WhenAny(seen.Task, Task.Delay(TimeSpan.FromSeconds(90)));
+                if (done != seen.Task) return (false, $"no event within 90s (files checked {guard.FilesChecked}, mode {guard.ProcessMode})");
+                var e = seen.Task.Result;
+                var gone = !File.Exists(plant);
+                if (e.VaultId is not null) RecoveryVault.Delete(e.VaultId);
+                var ok = e.Severity >= Severity.High && (e.Severity < Severity.Critical || (gone && e.VaultId is not null));
+                return (ok, $"{e.Severity} score {e.Score}: {e.Title} — {e.Action}; removed={gone}; files checked={guard.FilesChecked}; process watcher {guard.ProcessMode}; reasons: {string.Join(" | ", e.Reasons)}");
+            }
+            finally
+            {
+                guard.Detected -= OnDetected;
+                guard.Stop();
+                try { Directory.Delete(dir, true); } catch { }
+            }
+        });
+
+        await Run("Kovert Guard: ransomware command stopped", async () =>
+        {
+            var guard = Guard.KovertGuard.Instance;
+            guard.Start(new Guard.GuardOptions { Files = false, Processes = true, Startup = false, AutoBlock = true });
+            try
+            {
+                const string cmd = "/c \"echo vssadmin delete shadows /all /quiet >nul & ping -n 60 127.0.0.1 >nul\"";
+                using var p = Process.Start(new ProcessStartInfo(Path.Combine(KnownLocations.System32, "cmd.exe"), cmd) { CreateNoWindow = true, UseShellExecute = false })!;
+                await Task.Delay(1500);
+                var before = guard.ProcessesChecked;
+                var e = guard.EvaluateProcess(p.Id, p.MainModule?.FileName, "cmd.exe " + cmd);
+                var exited = p.WaitForExit(10_000);
+                if (!exited) try { p.Kill(true); } catch { }
+                return (e is not null && e.Severity == Severity.Critical && exited,
+                    $"event={(e is null ? "none" : $"{e.Severity} {e.Score} {e.Action}")} exited={exited} processesSeen={before} mode={guard.ProcessMode}");
+            }
+            finally { guard.Stop(); }
+        });
+
+        await Run("Web Shield: hosts block list add + remove", async () =>
+        {
+            var list = Guard.WebShield.BlocklistPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(list)!);
+            var hadList = File.Exists(list) ? await File.ReadAllBytesAsync(list) : null;
+            var hostsBefore = await File.ReadAllTextAsync(Guard.WebShield.HostsPath);
+            try
+            {
+                await File.WriteAllTextAsync(list, "kovert-selftest-blocked.com  # last-seen 2026-01-01\ncdn.discordapp.com  # must be skipped\nbad-example-kovert.net\n");
+                var on = await Guard.WebShield.EnableAsync(backupToVault: false);
+                var enabled = Guard.WebShield.IsEnabled;
+                var count = Guard.WebShield.BlockedCount;
+                string resolved;
+                try { resolved = string.Join(",", (await System.Net.Dns.GetHostAddressesAsync("kovert-selftest-blocked.com")).Select(a => a.ToString())); }
+                catch (Exception ex) { resolved = "error: " + ex.Message; }
+                var off = await Guard.WebShield.DisableAsync();
+                var hostsAfter = await File.ReadAllTextAsync(Guard.WebShield.HostsPath);
+                var restored = hostsAfter.Trim() == hostsBefore.Trim();
+                return (on.Success && enabled && count == 2 && off.Success && !Guard.WebShield.IsEnabled && restored,
+                    $"enable={on.Message} count={count} resolves={resolved} disable={off.Message} hostsRestored={restored}");
+            }
+            finally
+            {
+                if (hadList is null) File.Delete(list); else await File.WriteAllBytesAsync(list, hadList);
+                if (Guard.WebShield.IsEnabled) await Guard.WebShield.DisableAsync();
+            }
+        });
+
         return results;
     }
 

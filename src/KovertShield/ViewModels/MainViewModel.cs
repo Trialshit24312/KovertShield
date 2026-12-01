@@ -15,7 +15,7 @@ public sealed class MainViewModel : ObservableBase
         AppPaths.Ensure();
         State = new SharedState();
         Scan = new ScanViewModel(State);
-        Protection = new ProtectionViewModel();
+        Protection = new ProtectionViewModel(State.Guard);
         Tuning = new TuningViewModel(State);
         Optimizer = new OptimizerViewModel(State);
         Vault = new VaultViewModel(State);
@@ -54,6 +54,7 @@ public sealed class MainViewModel : ObservableBase
         var purged = RecoveryVault.PurgeOlderThan(State.Settings.VaultRetentionDays);
         if (purged > 0) Log.Info($"Recovery Vault: removed {purged} backup(s) older than {State.Settings.VaultRetentionDays} days.");
         _ = State.GetHardwareAsync();
+        State.Guard.Apply();
     }
 
     public SharedState State { get; }
