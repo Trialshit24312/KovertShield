@@ -20,19 +20,35 @@ public sealed class MainViewModel : ObservableBase
         Optimizer = new OptimizerViewModel(State);
         Vault = new VaultViewModel(State);
         Activity = new ActivityViewModel();
+        Tools = new ToolsViewModel(State);
+        Research = new ResearchViewModel();
         Dashboard = new DashboardViewModel(this);
 
-        NavItems = new ObservableCollection<NavItem>
+        _allNav = new List<(NavItem Item, bool AdvancedOnly)>
         {
-            new("Dashboard", "", Dashboard),
-            new("Scan", "", Scan),
-            new("Protection", "", Protection),
-            new("Performance", "", Tuning),
-            new("Optimizer", "", Optimizer),
-            new("Recovery Vault", "", Vault),
-            new("Activity", "", Activity),
+            (new("Home", "\uE80F", Dashboard), false),
+            (new("Scan", "\uE721", Scan), true),
+            (new("Protection", "\uEA18", Protection), false),
+            (new("Performance", "\uEC4A", Tuning), false),
+            (new("Optimizer", "\uE74D", Optimizer), false),
+            (new("Tools", "\uE90F", Tools), false),
+            (new("Research", "\uE82D", Research), true),
+            (new("Recovery Vault", "\uE72E", Vault), false),
+            (new("Activity", "\uE81C", Activity), true),
         };
+        NavItems = new ObservableCollection<NavItem>();
+        RebuildNav();
         _selected = NavItems[0];
+        ToggleModeCommand = new RelayCommand(() => { Advanced = !Advanced; });
+        FinishOnboardingCommand = new RelayCommand(p =>
+        {
+            Advanced = p as string == "Advanced";
+            State.Settings.OnboardingDone = true;
+            State.Settings.Save();
+            OnPropertyChanged(nameof(ShowOnboarding));
+            Selected = NavItems[0];
+            _ = Dashboard.SmartScan.RunAsync();
+        });
 
         Log.Info($"{AppInfo.Name} {AppInfo.VersionText} started{(AppInfo.IsAdmin ? " as administrator" : " WITHOUT administrator rights")}.");
         var purged = RecoveryVault.PurgeOlderThan(State.Settings.VaultRetentionDays);
