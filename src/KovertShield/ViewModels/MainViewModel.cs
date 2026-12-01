@@ -78,6 +78,8 @@ public sealed class MainViewModel : ObservableBase
         State.Settings.OnboardingDone = true;
         State.Settings.AdvancedMode = true;
         OnPropertyChanged(nameof(ShowOnboarding));
+        OnPropertyChanged(nameof(Advanced));
+        OnPropertyChanged(nameof(ModeText));
         RebuildNav();
     }
 

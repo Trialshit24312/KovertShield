@@ -262,11 +262,21 @@ public sealed class ResearchViewModel : ObservableBase, IPage
             if (Selected is null) return "";
             var lines = Selected.Body.Replace("**", "").Replace("`", "").Split('\n').ToList();
             if (lines.Count > 0 && lines[0].StartsWith("# ")) lines.RemoveAt(0); // title is shown above
-            var text = string.Join("\n", lines.Select(l =>
-                l.StartsWith("## ") ? "\n" + l[3..].ToUpperInvariant() :
-                l.StartsWith("# ") ? "\n" + l[2..].ToUpperInvariant() :
-                l.StartsWith("- ") ? "•  " + l[2..] :
-                l.StartsWith("> ") ? l[2..] : l)).Trim();
+            // Re-flow hard-wrapped paragraphs; keep headings, bullets and blank lines.
+            var output = new List<string>();
+            foreach (var raw in lines)
+            {
+                var l = raw.TrimEnd();
+                string? line = l.StartsWith("## ") ? "\n" + l[3..].ToUpperInvariant()
+                    : l.StartsWith("# ") ? "\n" + l[2..].ToUpperInvariant()
+                    : l.StartsWith("- ") ? "•  " + l[2..]
+                    : l.StartsWith("> ") ? l[2..] : null;
+                var continuation = line is null && l.Length > 0 && output.Count > 0 && output[^1].Length > 0
+                                   && !output[^1].StartsWith("\n") && !l.StartsWith("|") && !l.StartsWith("```");
+                if (continuation) output[^1] += " " + l.TrimStart();
+                else output.Add(line ?? l);
+            }
+            var text = string.Join("\n", output).Trim();
             return System.Text.RegularExpressions.Regex.Replace(text, @"\[\[([^\]|#]+)(?:[#|]([^\]]*))?\]\]",
                 m => m.Groups[2].Success ? m.Groups[2].Value : TitleOf(m.Groups[1].Value));
         }
