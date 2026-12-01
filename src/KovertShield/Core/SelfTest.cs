@@ -212,6 +212,14 @@ public static class SelfTest
                         $"vencord={mod?.Severity} forcedExtension={forced?.Severity}");
         });
 
+        await Run("Updater: version compare + manifest check", async () =>
+        {
+            var logic = AppUpdater.IsNewer(new Version(1, 0, 31), new Version(1, 0, 30)) && !AppUpdater.IsNewer(new Version(1, 0, 30), new Version(1, 0, 30))
+                        && !AppUpdater.IsNewer(new Version(1, 0, 9), new Version(1, 0, 30)) && AppUpdater.IsNewer(new Version(1, 1, 0), new Version(1, 0, 99));
+            var info = await AppUpdater.Instance.CheckAsync();
+            return (logic, $"compare ok={logic}; running {AppInfo.VersionText}; published: {(info is null ? AppUpdater.Instance.Status : info.VersionText + " sha " + info.Sha256[..12])}");
+        });
+
         await Run("Kovert Guard: command-line scoring", () =>
         {
             var ransom = Guard.KovertGuard.ScoreCommandLine("cmd.exe /c vssadmin delete shadows /all /quiet");

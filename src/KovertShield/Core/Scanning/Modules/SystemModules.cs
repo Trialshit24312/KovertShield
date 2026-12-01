@@ -45,27 +45,15 @@ public sealed class UpdateModule : IScanModule
     public async Task RunAsync(ScanContext ctx)
     {
         ctx.Report("Checking for a newer Kovert Shield");
-        try
-        {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("KovertShield");
-            var json = await http.GetStringAsync(AppInfo.ReleasesApi, ctx.Token);
-            using var doc = JsonDocument.Parse(json);
-            var tag = doc.RootElement.Str("tag_name")?.TrimStart('v', 'V');
-            if (tag is not null && Version.TryParse(tag, out var latest) && latest > AppInfo.Version)
-                ctx.Add(new Finding
-                {
-                    Key = "upd:app:" + tag, Area = ScanArea.Updates, Severity = Severity.Low,
-                    Title = $"Kovert Shield {tag} is available",
-                    Detail = $"You're on {AppInfo.VersionText}. Updates add new detections and tuning rules.",
-                    Fix = new FixAction("Open download page", _ =>
-                    {
-                        Process.Start(new ProcessStartInfo(AppInfo.ReleasesPage) { UseShellExecute = true });
-                        return Task.FromResult(FixResult.Ok("Opened the releases page."));
-                    }),
-                });
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("Update check skipped: " + ex.Message); }
+        var upd = await AppUpdater.Instance.CheckAsync(ctx.Token);
+        if (upd is not null)
+            ctx.Add(new Finding
+            {
+                Key = "upd:app:" + upd.VersionText, Area = ScanArea.Updates, Severity = Severity.Low,
+                Title = $"Kovert Shield {upd.VersionText} is available",
+                Detail = $"You're on {AppInfo.VersionText}. Updates add new detections, fewer false alarms and tuning rules.",
+                Fix = new FixAction("Update now", ct => AppUpdater.Instance.InstallAsync(false, ct)),
+            });
 
         if (ctx.Options.UpdateDefinitions && ctx.Defender.Available && !ctx.Defender.IsPassive)
         {

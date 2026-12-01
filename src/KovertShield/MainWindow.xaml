@@ -113,7 +113,38 @@
             </Border>
 
             <!-- ======================================================== content -->
-            <c:FadeContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CurrentPage}" Focusable="False" Margin="0,8,0,0" />
+            <DockPanel Grid.Row="1" Grid.Column="1">
+                <!-- update banner -->
+                <Border DockPanel.Dock="Top" Margin="22,12,22,0" CornerRadius="12" Padding="16,10" BorderBrush="#553B82F6" BorderThickness="1"
+                        Visibility="{Binding Updater.HasUpdate, Converter={StaticResource BoolVis}}">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#2A2563EB" Offset="0" />
+                            <GradientStop Color="#1438BDF8" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="18" Foreground="{StaticResource Accent2}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Updater.Headline}" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Updater.Status}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                            <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding Updater.Progress}" Visibility="{Binding Updater.Busy, Converter={StaticResource BoolVis}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource GhostButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource PrimaryButton}" Command="{Binding InstallUpdateCommand}" Padding="18,8">
+                                <TextBlock Text="Update now" Foreground="White" FontWeight="Bold" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <c:FadeContentControl Content="{Binding CurrentPage}" Focusable="False" Margin="0,8,0,0" />
+            </DockPanel>
 
             <!-- ======================================================== status bar -->
             <Border Grid.Row="2" Grid.Column="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Background="#070D1C">

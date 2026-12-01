@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using System.Collections.ObjectModel;
 using KovertShield.Core;
 using KovertShield.Core.Mvvm;
@@ -113,6 +114,21 @@ public sealed class MainViewModel : ObservableBase
 
     public string Title => $"{AppInfo.Name}";
     public string Version => AppInfo.VersionText;
+    public AppUpdater Updater => AppUpdater.Instance;
+    public bool IsBusy => Scan.IsScanning || Dashboard.SmartScan.IsRunning;
+
+    public ICommand InstallUpdateCommand { get; } = new AsyncRelayCommand(async () =>
+    {
+        var r = await Task.Run(() => AppUpdater.Instance.InstallAsync());
+        if (!r.Success) Dialogs.Info("Update", r.Message);
+    });
+
+    public ICommand ReleaseNotesCommand { get; } = new RelayCommand(() =>
+    {
+        var u = AppUpdater.Instance.Available;
+        if (u is not null && !string.IsNullOrWhiteSpace(u.Notes)) Dialogs.Info($"What's new in {u.VersionText}", u.Notes);
+        else Dialogs.Open(AppInfo.ReleasesPage);
+    });
     public string Credit => $"made by {AppInfo.Author}";
     public bool IsAdmin => AppInfo.IsAdmin;
     public string AdminText => IsAdmin ? "Administrator" : "Limited mode (not admin)";

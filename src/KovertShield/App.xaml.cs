@@ -56,7 +56,14 @@ public partial class App : Application
             return;
         }
 
+        var afterUpdate = e.Args.Contains("--after-update");
         _single = new Mutex(true, "KovertShield.SingleInstance", out var first);
+        if (!first && afterUpdate)
+        {
+            // the previous version is still closing — wait for it to let go
+            try { first = _single.WaitOne(TimeSpan.FromSeconds(20)); }
+            catch (AbandonedMutexException) { first = true; }
+        }
         if (!first)
         {
             // Already running (maybe hidden in the tray): ask that copy to show its window.
@@ -83,6 +90,19 @@ public partial class App : Application
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        AppUpdater.CleanupOldVersion();
+        AppUpdater.Instance.Restarting += psi => Dispatcher.BeginInvoke(() =>
+        {
+            _exiting = true;
+            try { Core.Guard.KovertGuard.Instance.Stop(); } catch { }
+            _tray?.Dispose();
+            _tray = null;
+            try { _single?.ReleaseMutex(); } catch { }
+            _single?.Dispose();
+            _single = null;
+            try { System.Diagnostics.Process.Start(psi); } catch (Exception ex) { Log.Error("Couldn't start the updated app", ex); }
+            Shutdown();
+        });
         var vm = new MainViewModel();
         var window = new MainWindow { DataContext = vm };
         MainWindow = window;
@@ -119,9 +139,44 @@ public partial class App : Application
         }) { IsBackground = true, Name = "KovertShield show signal" };
         signalThread.Start();
 
-        if (mode == "--background") Log.Info("Started in the background (tray) by the sign-in task.");
+        var background = e.Args.Contains("--background");
+        if (background) Log.Info("Started in the background (tray).");
         else window.Show();
+        if (afterUpdate)
+        {
+            Log.Success($"Kovert Shield updated to {AppInfo.VersionText}.");
+            _tray?.Show("Kovert Shield updated", $"You're now on {AppInfo.VersionText}.", false);
+        }
+        StartUpdateChecks(vm);
     }
+
+    /// <summary>Checks shortly after start and every 6 hours. Installs on its own only while the window is hidden in the tray.</summary>
+    private void StartUpdateChecks(MainViewModel vm)
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+        async Task CheckAsync()
+        {
+            var info = await AppUpdater.Instance.CheckAsync();
+            if (info is null) return;
+            var hidden = MainWindow is { IsVisible: false };
+            if (vm.State.Settings.AutoInstallUpdates && hidden && !vm.IsBusy)
+            {
+                Log.Info($"Installing {info.VersionText} automatically (Kovert Shield is in the tray).");
+                await AppUpdater.Instance.InstallAsync(startInBackground: true);
+                return;
+            }
+            if (!_toldAboutUpdate)
+            {
+                _toldAboutUpdate = true;
+                _tray?.Show($"Kovert Shield {info.VersionText} is available", "Click to open Kovert Shield and install it — it only takes a few seconds.", false, ShowMain);
+            }
+        }
+        timer.Tick += async (_, _) => await CheckAsync();
+        timer.Start();
+        _ = Dispatcher.InvokeAsync(async () => { await Task.Delay(TimeSpan.FromSeconds(15)); await CheckAsync(); });
+    }
+
+    private bool _toldAboutUpdate;
 
     private const string ShowSignalName = @"Local\KovertShield.Show";
     private EventWaitHandle? _showSignal;

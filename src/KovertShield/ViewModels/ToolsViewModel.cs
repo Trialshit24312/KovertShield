@@ -22,6 +22,20 @@ public sealed class ToolsViewModel : ObservableBase, IPage
     private bool _blockMic;
     private List<BloatItem> _allApps = new();
 
+    public AppUpdater Updater => AppUpdater.Instance;
+    public string Version => AppInfo.VersionText;
+    public bool AutoUpdate { get => _state.Settings.AutoInstallUpdates; set { _state.Settings.AutoInstallUpdates = value; _state.Settings.Save(); OnPropertyChanged(); } }
+    public ICommand CheckUpdatesCommand { get; } = new AsyncRelayCommand(async () =>
+    {
+        var u = await Task.Run(() => AppUpdater.Instance.CheckAsync());
+        if (u is null) return;
+        if (Dialogs.Confirm($"Kovert Shield {u.VersionText} is available", (string.IsNullOrWhiteSpace(u.Notes) ? "" : u.Notes + "\n\n") + "Install it now? Kovert Shield restarts in a few seconds."))
+        {
+            var r = await Task.Run(() => AppUpdater.Instance.InstallAsync());
+            if (!r.Success) Dialogs.Info("Update", r.Message);
+        }
+    });
+
     public ToolsViewModel(SharedState state)
     {
         _state = state;

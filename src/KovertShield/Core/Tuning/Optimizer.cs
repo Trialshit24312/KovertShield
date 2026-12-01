@@ -487,6 +487,7 @@ public sealed class AppSettings
     public bool GuardStartup { get; set; } = true;
     public bool GuardAutoBlock { get; set; } = true;
     public bool KeepRunningInTray { get; set; } = true;
+    public bool AutoInstallUpdates { get; set; } = true;
 
     public static AppSettings Load()
     {

@@ -38,13 +38,29 @@ jobs:
         run: dotnet restore src/KovertShield/KovertShield.csproj
 
       - name: Build
-        run: dotnet build src/KovertShield/KovertShield.csproj -c Release --no-restore -warnaserror:false
+        run: dotnet build src/KovertShield/KovertShield.csproj -c Release --no-restore -warnaserror:false -p:Version=1.0.${{ github.run_number }}
 
       - name: Publish single-file exe
         run: >
           dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
-          -p:DebugType=none -o publish
+          -p:DebugType=none -p:Version=1.0.${{ github.run_number }} -o publish
+
+      - name: Write update manifest (version.json)
+        shell: pwsh
+        run: |
+          $exe = Get-Item publish\KovertShield.exe
+          $manifest = [ordered]@{
+            version   = "1.0.${{ github.run_number }}"
+            sha256    = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash
+            size      = $exe.Length
+            published = (Get-Date).ToUniversalTime().ToString("o")
+            commit    = "${{ github.sha }}"
+            notes     = ((git log -1 --format=%B) | Where-Object { $_ -notmatch '^(Co-Authored-By|Claude-Session):' } | Out-String).Trim()
+            url       = "https://github.com/${{ github.repository }}/releases/download/latest/KovertShield.exe"
+          }
+          $manifest | ConvertTo-Json | Set-Content -Encoding utf8NoBOM publish\version.json
+          Get-Content publish\version.json
 
       - name: Self-test on Windows (headless, non-destructive)
         shell: pwsh
@@ -108,8 +124,11 @@ jobs:
         with:
           tag_name: latest
           name: Kovert Shield — latest build
-          body: "Automatic build of the newest commit on main. Download KovertShield.exe and run it (it asks for administrator rights)."
-          files: publish/KovertShield.exe
+          body: "Automatic build of the newest commit on main (v1.0.${{ github.run_number }}). Download KovertShield.exe and run it (it asks for administrator rights). Installed copies update themselves from here."
+          files: |
+            publish/KovertShield.exe
+            publish/version.json
+          overwrite_files: true
           make_latest: true
 
       - name: Create release (tags only)
