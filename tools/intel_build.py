@@ -240,7 +240,12 @@ def build():
             {"path": "build/notes.json", "sha256": digest(os.path.join(BUILD, "notes.json"))},
         ] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds],
     }
-    json.dump(index, open(os.path.join(INTEL, "index.json"), "w"), indent=1)
+    index_path = os.path.join(INTEL, "index.json")
+    if os.path.exists(index_path):
+        prev = json.load(open(index_path))
+        if prev.get("files") == index["files"]:
+            index["version"], index["updated"] = prev.get("version"), prev.get("updated")  # nothing changed
+    json.dump(index, open(index_path, "w"), indent=1)
     print(f"Built {len(notes)} notes, {len(rules)} rules, {sum(f['hashes'] for f in feeds)} feed hashes.")
 
 
