@@ -176,6 +176,10 @@ public partial class App : Application
                 await Shot($"{i++:00}-{item.Title.Replace(' ', '-').ToLowerInvariant()}", wait);
             }
 
+            // a research note opened the way a finding's ATT&CK chip opens it
+            ResearchViewModel.Opener?.Invoke("S0013");
+            await Shot("12-research-plugx", 3000);
+
             // the dashboard again once live data has built up, top and scrolled to the bottom
             vm.Selected = vm.NavItems.First();
             await Shot("10-home-again", 4000);
