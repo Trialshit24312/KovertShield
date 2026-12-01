@@ -46,6 +46,7 @@ public sealed class SharedState : ObservableBase
     }
 
     public GameOptimizer GameOptimizer { get; }
+    public Core.SystemMonitor Monitor { get; } = new();
 
     public bool Advanced
     {

@@ -18,6 +18,7 @@
             <conv:HasValueVisConverter x:Key="HasValueVis" />
             <conv:NumberConverter x:Key="Number" />
             <conv:ApplyVisConverter x:Key="ApplyVis" />
+            <conv:ToneBrushConverter x:Key="ToneBrush" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

@@ -1,28 +1,57 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using KovertShield.Core;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Security;
+using KovertShield.Core.Util;
 
 namespace KovertShield.ViewModels;
+
+public sealed class ActionCard
+{
+    public string Title { get; init; } = "";
+    public string Description { get; init; } = "";
+    public string Glyph { get; init; } = "";
+    /// <summary>blue, teal, orange, purple, green</summary>
+    public string Tone { get; init; } = "blue";
+    public string Button { get; init; } = "Scan Now";
+    public ICommand? Command { get; init; }
+}
+
+public sealed class ActivityItem
+{
+    public string Glyph { get; init; } = "\uE73E";
+    public int Level { get; init; } = 1;
+    public string Title { get; init; } = "";
+    public string Subtitle { get; init; } = "";
+    public DateTime Time { get; init; }
+    public string TimeText => Time.Date == DateTime.Today ? $"Today, {Time:h:mm tt}"
+        : Time.Date == DateTime.Today.AddDays(-1) ? $"Yesterday, {Time:h:mm tt}" : Time.ToString("MMM d, h:mm tt");
+}
 
 public sealed class DashboardViewModel : ObservableBase, IPage
 {
     private readonly MainViewModel _main;
-    private string _statusTitle = "Checking your PC…";
-    private string _statusDetail = "";
-    private int _statusLevel;
-    private string _lastScan = "Never";
-    private string _hardware = "Detecting hardware…";
-    private string _vault = "";
-    private string _tuning = "";
-    private double _securityScore;
-    private double _performanceScore;
+    private string _heroTitle = "Checking your PC…";
+    private string _heroSubtitle = "";
+    private int _heroLevel = 1;
+    private string _realtimeText = "…";
+    private int _realtimeLevel;
+    private string _definitions = "…";
+    private string _lastUpdate = "…";
+    private double _health = -1, _security = -1, _performance = -1, _privacy = -1, _stability = -1;
+    private int _critical, _high, _medium, _low;
+    private int _appsChecked, _outdated, _outdatedRisky;
+    private int _cameraApps;
+    private string _netProtection = "…", _adTracking = "…", _telemetry = "…";
     private string _scheduledText = "";
+    private string _definitionsStatus = "…";
 
     public DashboardViewModel(MainViewModel main)
     {
         _main = main;
+        SmartScan = new SmartScanViewModel(main);
         QuickScanCommand = new RelayCommand(() => _main.StartScan(ScanMode.Quick));
         FullScanCommand = new RelayCommand(() => _main.StartScan(ScanMode.Full));
         OptimizeCommand = new RelayCommand(() => _main.Navigate(_main.Tuning));
@@ -30,15 +59,26 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         ProtectionCommand = new RelayCommand(() => _main.Navigate(_main.Protection));
         ToolsCommand = new RelayCommand(() => _main.Navigate(_main.Tools));
         VaultCommand = new RelayCommand(() => _main.Navigate(_main.Vault));
-        _main.State.GameOptimizer.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(Core.Tuning.GameOptimizer.Status)) OnPropertyChanged(nameof(GameStatus)); };
+        ActivityCommand = new RelayCommand(() => _main.Navigate(_main.Activity));
+        IssuesCommand = new RelayCommand(() => _main.Navigate(_main.Scan));
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
-        SmartScan = new SmartScanViewModel(main);
-        _main.State.PropertyChanged += (_, e) =>
+
+        QuickActions = new List<ActionCard>
         {
-            if (e.PropertyName == nameof(SharedState.Hardware)) Hardware = _main.State.Hardware?.Summary ?? "";
+            new() { Title = "Smart Scan", Description = "Threats, junk, bloat and speed in one go", Glyph = "\uE721", Tone = "blue", Button = "Scan Now", Command = SmartScan.RunCommand },
+            new() { Title = "Privacy Check", Description = "Camera, mic and tracking", Glyph = "\uE72E", Tone = "teal", Button = "Check Now", Command = ToolsCommand },
+            new() { Title = "Vulnerability Check", Description = "Outdated apps and weak settings", Glyph = "\uEA18", Tone = "orange", Button = "Check Now", Command = QuickScanCommand },
+            new() { Title = "Malware Removal", Description = "Full scan of every drive", Glyph = "\uE7BA", Tone = "purple", Button = "Scan Now", Command = FullScanCommand },
+            new() { Title = "Optimize PC", Description = "Settings tuned to your hardware", Glyph = "\uEC4A", Tone = "green", Button = "Tune Now", Command = OptimizeCommand },
         };
+        _main.State.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SharedState.Hardware)) OnPropertyChanged(nameof(Hardware)); };
         _ = RefreshAsync();
     }
+
+    public SmartScanViewModel SmartScan { get; }
+    public SystemMonitor Monitor => _main.State.Monitor;
+    public List<ActionCard> QuickActions { get; }
+    public ObservableCollection<ActivityItem> Recent { get; } = new();
 
     public ICommand QuickScanCommand { get; }
     public ICommand FullScanCommand { get; }
@@ -47,94 +87,182 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     public ICommand ProtectionCommand { get; }
     public ICommand ToolsCommand { get; }
     public ICommand VaultCommand { get; }
-    public string GameStatus => _main.State.GameOptimizer.Enabled ? _main.State.GameOptimizer.Status : "Off — boost FiveM & games";
+    public ICommand ActivityCommand { get; }
+    public ICommand IssuesCommand { get; }
     public ICommand RefreshCommand { get; }
 
-    public ObservableCollection<InfoRow> Shields { get; } = new();
-    public SmartScanViewModel SmartScan { get; }
+    public string Greeting => DateTime.Now.Hour switch { < 12 => "Good morning!", < 18 => "Good afternoon!", _ => "Good evening!" };
+    public string HeroTitle { get => _heroTitle; private set => Set(ref _heroTitle, value); }
+    public string HeroSubtitle { get => _heroSubtitle; private set => Set(ref _heroSubtitle, value); }
+    public int HeroLevel { get => _heroLevel; private set => Set(ref _heroLevel, value); }
+    public string RealtimeText { get => _realtimeText; private set => Set(ref _realtimeText, value); }
+    public int RealtimeLevel { get => _realtimeLevel; private set => Set(ref _realtimeLevel, value); }
+    public string Definitions { get => _definitions; private set => Set(ref _definitions, value); }
+    public string DefinitionsStatus { get => _definitionsStatus; private set => Set(ref _definitionsStatus, value); }
+    public string LastUpdate { get => _lastUpdate; private set => Set(ref _lastUpdate, value); }
+    public string ScheduledText { get => _scheduledText; private set => Set(ref _scheduledText, value); }
+    public string Hardware => _main.State.Hardware?.Summary ?? "Detecting hardware…";
 
-    /// <summary>0-100, from the last scan plus live protection status.</summary>
-    public double SecurityScore { get => _securityScore; set => Set(ref _securityScore, value); }
-    /// <summary>0-100, share of the recommended optimizations for this PC that are applied.</summary>
-    public double PerformanceScore { get => _performanceScore; set => Set(ref _performanceScore, value); }
-    public string ScheduledText { get => _scheduledText; set => Set(ref _scheduledText, value); }
+    public double HealthScore { get => _health; private set { if (Set(ref _health, value)) { OnPropertyChanged(nameof(HealthLabel)); OnPropertyChanged(nameof(HealthLevel)); OnPropertyChanged(nameof(HealthMessage)); } } }
+    public double SecurityScore { get => _security; private set { if (Set(ref _security, value)) OnPropertyChanged(nameof(SecurityText)); } }
+    public double PerformanceScore { get => _performance; private set { if (Set(ref _performance, value)) OnPropertyChanged(nameof(PerformanceText)); } }
+    public double PrivacyScore { get => _privacy; private set { if (Set(ref _privacy, value)) OnPropertyChanged(nameof(PrivacyText)); } }
+    public double StabilityScore { get => _stability; private set { if (Set(ref _stability, value)) OnPropertyChanged(nameof(StabilityText)); } }
+    public string SecurityText => Score(SecurityScore);
+    public string PerformanceText => PerformanceScore < 0 ? "Not analyzed" : Score(PerformanceScore);
+    public string PrivacyText => Score(PrivacyScore);
+    public string StabilityText => Score(StabilityScore);
+    private static string Score(double v) => v < 0 ? "…" : $"{v:0}/100";
+    public string HealthLabel => HealthScore switch { < 0 => "Checking", >= 85 => "Excellent", >= 70 => "Good", >= 50 => "Fair", _ => "At risk" };
+    public int HealthLevel => HealthScore switch { < 0 => 0, >= 70 => 1, >= 50 => 2, _ => 3 };
+    public string HealthMessage => HealthScore switch
+    {
+        < 0 => "Working out your score…",
+        >= 85 => "Keep it up! Your system is in great shape.",
+        >= 70 => "Looking good — a few things could be better.",
+        >= 50 => "Some issues need your attention.",
+        _ => "Your PC needs attention — run Smart Scan.",
+    };
 
-    public string StatusTitle { get => _statusTitle; set => Set(ref _statusTitle, value); }
-    public string StatusDetail { get => _statusDetail; set => Set(ref _statusDetail, value); }
-    /// <summary>1 = protected, 2 = attention, 3 = at risk</summary>
-    public int StatusLevel { get => _statusLevel; set => Set(ref _statusLevel, value); }
-    public string LastScan { get => _lastScan; set => Set(ref _lastScan, value); }
-    public string Hardware { get => _hardware; set => Set(ref _hardware, value); }
-    public string VaultText { get => _vault; set => Set(ref _vault, value); }
-    public string TuningText { get => _tuning; set => Set(ref _tuning, value); }
+    public int Critical { get => _critical; private set => Set(ref _critical, value); }
+    public int High { get => _high; private set => Set(ref _high, value); }
+    public int Medium { get => _medium; private set => Set(ref _medium, value); }
+    public int Low { get => _low; private set => Set(ref _low, value); }
+    public int TotalIssues => Critical + High + Medium + Low;
+
+    public int AppsChecked { get => _appsChecked; private set => Set(ref _appsChecked, value); }
+    public int Outdated { get => _outdated; private set => Set(ref _outdated, value); }
+    public int OutdatedRisky { get => _outdatedRisky; private set => Set(ref _outdatedRisky, value); }
+    public int OutdatedTotal => Outdated + OutdatedRisky;
+    public string VulnStatus => OutdatedTotal == 0 ? "Up to date" : "Needs attention";
+    public int VulnLevel => OutdatedRisky > 0 ? 3 : Outdated > 0 ? 2 : 1;
+
+    public int CameraApps { get => _cameraApps; private set => Set(ref _cameraApps, value); }
+    public string NetProtection { get => _netProtection; private set => Set(ref _netProtection, value); }
+    public string AdTracking { get => _adTracking; private set => Set(ref _adTracking, value); }
+    public string Telemetry { get => _telemetry; private set => Set(ref _telemetry, value); }
 
     public Task OnShownAsync() => RefreshAsync();
 
     public async Task RefreshAsync()
     {
         var last = ScanSummary.LoadLast();
-        LastScan = last is null ? "Never scanned" : $"{last.Mode} scan · {last.FinishedAt:MMM d, h:mm tt} · {last.FilesScanned:N0} files";
-
         var status = await Task.Run(() => Defender.GetStatusAsync());
         var prefs = await Task.Run(() => Defender.GetPrefsAsync());
-        var rows = new List<InfoRow>
-        {
-            new("Real-time protection", status.Available ? (status.RealTime ? "On" : "OFF") : "Third-party / unavailable", status.RealTime ? 1 : 3),
-            new("Malicious website blocking", prefs.NetworkProtection == 1 ? "On" : "Off", prefs.NetworkProtection == 1 ? 1 : 2),
-            new("Unwanted app (PUA) blocking", prefs.PuaProtection == 1 ? "On" : "Off", prefs.PuaProtection == 1 ? 1 : 2),
-            new("Tamper protection", status.TamperProtected ? "On" : "Off", status.TamperProtected ? 1 : 2),
-            new("Virus definitions", status.Available ? $"{status.SignatureAgeDays} day(s) old" : "-", status.SignatureAgeDays <= 2 ? 1 : 2),
-        };
-        Ui.Post(() =>
-        {
-            Shields.Clear();
-            foreach (var r in rows) Shields.Add(r);
-        });
 
-        var bad = rows.Count(r => r.Level == 3) + (last?.Threats ?? 0);
-        var warn = rows.Count(r => r.Level == 2) + (last?.Medium ?? 0);
-        if (last is null)
-        {
-            StatusLevel = 2; StatusTitle = "Run your first scan";
-            StatusDetail = "Kovert Shield hasn't checked this PC yet. A quick scan takes a few minutes.";
-        }
-        else if (bad > 0)
-        {
-            StatusLevel = 3; StatusTitle = "Your PC needs attention";
-            StatusDetail = $"{last.Threats} threat(s) found in the last scan" + (rows.Any(r => r.Level == 3) ? " and protection is turned off." : ".");
-        }
-        else if (warn > 0)
-        {
-            StatusLevel = 2; StatusTitle = "Protected, with recommendations";
-            StatusDetail = "No threats found. Some protection settings could be stronger.";
-        }
-        else
-        {
-            StatusLevel = 1; StatusTitle = "You're protected";
-            StatusDetail = "No threats found and all protections are on.";
-        }
+        // ---------- hero
+        var threats = last?.Threats ?? 0;
+        var protectionOff = status.Available && !status.RealTime;
+        HeroLevel = threats > 0 || protectionOff ? 3 : last is null ? 2 : 1;
+        HeroTitle = threats > 0 ? $"{threats} threat(s) need your attention."
+            : protectionOff ? "Real-time protection is turned off."
+            : last is null ? "Let's check your PC." : "Your PC is protected and performing well.";
+        HeroSubtitle = last is null ? "No scan yet — run Smart Scan to get started"
+            : $"Last scan: {Ago(last.FinishedAt)}  •  {(last.Critical > 0 ? $"{last.Critical} critical issue(s)" : "No critical issues found")}";
+        RealtimeText = status.Available ? (status.RealTime ? "ON" : "OFF") : "Other AV";
+        RealtimeLevel = status.RealTime ? 1 : 3;
+        Definitions = status.SignatureVersion ?? "—";
+        DefinitionsStatus = status.SignatureAgeDays <= 2 ? "Up to date" : $"{status.SignatureAgeDays} days old";
+        LastUpdate = KovertIntel.Updated is { Length: > 9 } u && DateTime.TryParse(u, out var lu) ? Ago(lu.ToLocalTime()) : "Built-in";
 
-        var score = 100.0;
-        if (last is null) score -= 15;
-        else score -= Math.Min(60, last.Critical * 30 + last.High * 12) + Math.Min(20, last.Medium * 3);
-        if (status.Available && !status.RealTime) score -= 30;
-        if (prefs.NetworkProtection != 1) score -= 8;
-        if (prefs.PuaProtection != 1) score -= 6;
-        if (!status.TamperProtected) score -= 6;
-        if (status.SignatureAgeDays > 3) score -= 5;
-        SecurityScore = Math.Clamp(score, 0, 100);
+        // ---------- severity + vulnerabilities
+        Critical = last?.Critical ?? 0; High = last?.High ?? 0; Medium = last?.Medium ?? 0; Low = last?.Low ?? 0;
+        OnPropertyChanged(nameof(TotalIssues));
+        Outdated = last?.Outdated ?? 0;
+        OutdatedRisky = last?.OutdatedRisky ?? 0;
+        AppsChecked = await Task.Run(() =>
+            new[] { @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall" }
+                .Sum(k => Reg.SubKeys(k).Count(s => Reg.GetString($@"{k}\{s}", "DisplayName") is not null && Reg.GetLong($@"{k}\{s}", "SystemComponent") != 1)));
+        OnPropertyChanged(nameof(OutdatedTotal)); OnPropertyChanged(nameof(VulnStatus)); OnPropertyChanged(nameof(VulnLevel));
+
+        // ---------- scores
+        var sec = 100.0;
+        if (last is null) sec -= 15;
+        else sec -= Math.Min(60, last.Critical * 30 + last.High * 12) + Math.Min(20, last.Medium * 3);
+        if (protectionOff) sec -= 30;
+        if (prefs.NetworkProtection != 1) sec -= 8;
+        if (prefs.PuaProtection != 1) sec -= 6;
+        if (!status.TamperProtected) sec -= 6;
+        if (status.SignatureAgeDays > 3) sec -= 5;
+        SecurityScore = Math.Clamp(sec, 0, 100);
+
+        var access = await Task.Run(PrivacyMonitor.Read);
+        CameraApps = access.Select(a => a.App).Distinct().Count();
+        var adId = Reg.GetLong(@"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled");
+        var tel = Reg.GetLong(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
+        NetProtection = prefs.NetworkProtection == 1 ? "ON" : "OFF";
+        AdTracking = adId == 0 ? "Blocked" : "Allowed";
+        Telemetry = tel is not null && tel <= 1 ? "Minimal" : "Default";
+        var priv = 100.0;
+        if (prefs.NetworkProtection != 1) priv -= 20;
+        if (adId != 0) priv -= 10;
+        if (tel is null || tel > 1) priv -= 10;
+        priv -= Math.Min(50, access.Count(a => a.Suspicious) * 25);
+        if (Reg.GetLong(@"HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager", "SilentInstalledAppsEnabled") != 0) priv -= 8;
+        PrivacyScore = Math.Clamp(priv, 0, 100);
+
+        StabilityScore = await Task.Run(ComputeStability);
         PerformanceScore = _main.Tuning.Analyzed ? _main.Tuning.Score : -1;
+        var parts = new List<double> { SecurityScore, PrivacyScore, StabilityScore };
+        if (PerformanceScore >= 0) parts.Add(PerformanceScore);
+        HealthScore = Math.Round(parts.Average() * 0.85 + parts.Min() * 0.15);
 
         var sched = ScheduledScan.LoadResult();
-        ScheduledText = sched is null ? "" : sched.Critical + sched.High > 0
-            ? $"Scheduled scan on {sched.FinishedAt:MMM d} found {sched.Critical + sched.High} threat(s). Run Smart Scan to review and fix them."
-            : "";
+        ScheduledText = sched is null || sched.Critical + sched.High == 0 ? ""
+            : $"Scheduled scan on {sched.FinishedAt:MMM d} found {sched.Critical + sched.High} threat(s). Run Smart Scan to review and fix them.";
 
-        var entries = RecoveryVault.List();
-        VaultText = $"{entries.Count} backup(s) · {Fmt.Bytes(RecoveryVault.TotalBytes())}";
-        var tweaks = _main.State.Tweaks.Where(t => t.IsRecommended && t.IsApplicable).ToList();
-        TuningText = tweaks.Count == 0 ? "Open Performance to analyze your PC" : $"{tweaks.Count(t => t.IsApplied)} of {tweaks.Count} recommended optimizations applied";
-        if (_main.State.Hardware is { } hw) Hardware = hw.Summary;
+        // ---------- recent activity
+        var items = new List<ActivityItem>();
+        if (last is not null)
+            items.Add(new ActivityItem
+            {
+                Glyph = "\uE721", Level = last.Threats > 0 ? 3 : 1, Time = last.FinishedAt,
+                Title = $"{last.Mode} scan completed",
+                Subtitle = last.Threats > 0 ? $"{last.Threats} threat(s) found" : "No threats found",
+            });
+        if (sched is not null)
+            items.Add(new ActivityItem { Glyph = "\uE787", Level = sched.Critical + sched.High > 0 ? 3 : 1, Time = sched.FinishedAt, Title = "Scheduled scan", Subtitle = $"{sched.Critical + sched.High} threat(s)" });
+        foreach (var e in RecoveryVault.List().Take(8))
+            items.Add(new ActivityItem
+            {
+                Glyph = e.Category switch { "Threat" => "\uE7BA", "Junk" => "\uE74D", "Bloatware" => "\uE71D", "Tweak" => "\uEC4A", "Update" => "\uE895", "Privacy" => "\uE72E", _ => "\uEA18" },
+                Level = e.Category == "Threat" ? 2 : 1, Time = e.CreatedAt, Title = e.Label, Subtitle = e.Summary,
+            });
+        if (KovertIntel.Updated is { Length: > 9 } iu && DateTime.TryParse(iu, out var intelTime))
+            items.Add(new ActivityItem { Glyph = "\uE895", Level = 1, Time = intelTime.ToLocalTime(), Title = "Kovert Intel updated", Subtitle = $"{KovertIntel.Rules.Count} rules · {KovertIntel.Notes.Count} notes" });
+        Ui.Post(() =>
+        {
+            Recent.Clear();
+            foreach (var i in items.OrderByDescending(i => i.Time).Take(5)) Recent.Add(i);
+        });
+        OnPropertyChanged(nameof(Greeting));
+    }
+
+    private static double ComputeStability()
+    {
+        var s = 100.0;
+        try
+        {
+            var dumps = Path.Combine(KnownLocations.WinDir, "Minidump");
+            if (Directory.Exists(dumps))
+                s -= Math.Min(40, Directory.EnumerateFiles(dumps, "*.dmp").Count(f => File.GetLastWriteTime(f) > DateTime.Now.AddDays(-30)) * 10);
+            if (Reg.KeyExists(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired")) s -= 10;
+            var sys = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory) ?? "C:\\");
+            var free = (double)sys.TotalFreeSpace / sys.TotalSize;
+            if (free < 0.10) s -= 20; else if (free < 0.15) s -= 10;
+            if (TimeSpan.FromMilliseconds(Environment.TickCount64).TotalDays > 14) s -= 5;
+        }
+        catch { }
+        return Math.Clamp(s, 0, 100);
+    }
+
+    private static string Ago(DateTime t)
+    {
+        var d = DateTime.Now - t;
+        return d.TotalMinutes < 1 ? "just now"
+            : d.TotalMinutes < 60 ? $"{(int)d.TotalMinutes} min ago"
+            : d.TotalHours < 24 ? $"{(int)d.TotalHours} hour(s) ago"
+            : $"{(int)d.TotalDays} day(s) ago";
     }
 }
 
@@ -142,11 +270,11 @@ public sealed class ActivityViewModel : ObservableBase
 {
     public ActivityViewModel()
     {
-        OpenLogsCommand = new RelayCommand(() => Dialogs.Open(Core.AppPaths.Logs));
-        ClearCommand = new RelayCommand(() => Core.Log.Entries.Clear());
+        OpenLogsCommand = new RelayCommand(() => Dialogs.Open(AppPaths.Logs));
+        ClearCommand = new RelayCommand(() => Log.Entries.Clear());
     }
 
-    public ObservableCollection<Core.LogEntry> Entries => Core.Log.Entries;
+    public ObservableCollection<LogEntry> Entries => Log.Entries;
     public ICommand OpenLogsCommand { get; }
     public ICommand ClearCommand { get; }
 }

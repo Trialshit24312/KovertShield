@@ -171,3 +171,25 @@ public sealed class ApplyVisConverter : IMultiValueConverter
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => Array.Empty<object>();
 }
+
+/// <summary>Quick-action tone name → brush. Parameter "soft" = translucent background, "glow" = border.</summary>
+public sealed class ToneBrushConverter : IValueConverter
+{
+    private static readonly Dictionary<string, Color> Tones = new()
+    {
+        ["blue"] = Color.FromRgb(0x3B, 0x82, 0xF6), ["teal"] = Color.FromRgb(0x14, 0xB8, 0xA6),
+        ["orange"] = Color.FromRgb(0xF5, 0x9E, 0x0B), ["purple"] = Color.FromRgb(0x8B, 0x5C, 0xF6),
+        ["green"] = Color.FromRgb(0x22, 0xC5, 0x5E),
+    };
+
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        var c = Tones.TryGetValue(value as string ?? "", out var t) ? t : Tones["blue"];
+        var a = (parameter as string) switch { "soft" => (byte)0x2E, "glow" => (byte)0x66, _ => (byte)0xFF };
+        var b = new SolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B));
+        b.Freeze();
+        return b;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}

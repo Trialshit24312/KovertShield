@@ -113,6 +113,12 @@ public sealed class MainViewModel : ObservableBase
     public string Version => AppInfo.VersionText;
     public string Credit => $"made by {AppInfo.Author}";
     public bool IsAdmin => AppInfo.IsAdmin;
+    public string AdminText => IsAdmin ? "Administrator" : "Limited mode (not admin)";
+    public int AdminLevel => IsAdmin ? 1 : 2;
+    public string IntelText => $"{Core.Security.KovertIntel.Rules.Count} detection rules · {Core.Security.KovertIntel.Notes.Count} research notes";
+    public System.Windows.Input.ICommand OpenResearchCommand => new RelayCommand(() => Navigate(Research));
+    public System.Windows.Input.ICommand SuggestCommand => new RelayCommand(() => Dialogs.Open($"https://github.com/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}/issues/new"));
+    public System.Windows.Input.ICommand HelpCommand => new RelayCommand(() => Dialogs.Open($"https://github.com/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}#readme"));
 
     public NavItem Selected
     {

@@ -102,6 +102,16 @@ jobs:
           name: KovertShield-win-x64
           path: publish/KovertShield.exe
 
+      - name: Publish the newest build as the "latest" release
+        if: success() && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Kovert Shield — latest build
+          body: "Automatic build of the newest commit on main. Download KovertShield.exe and run it (it asks for administrator rights)."
+          files: publish/KovertShield.exe
+          make_latest: true
+
       - name: Create release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

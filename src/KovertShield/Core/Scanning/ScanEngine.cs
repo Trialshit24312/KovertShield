@@ -17,6 +17,8 @@ public sealed class ScanSummary
     public int Low { get; set; }
     public int Info { get; set; }
     public bool Cancelled { get; set; }
+    public int Outdated { get; set; }
+    public int OutdatedRisky { get; set; }
     public int Threats => Critical + High;
 
     public static ScanSummary? LoadLast()
@@ -102,6 +104,8 @@ public sealed class ScanEngine
         summary.Medium = f.Count(x => x.Severity == Severity.Medium);
         summary.Low = f.Count(x => x.Severity == Severity.Low);
         summary.Info = f.Count(x => x.Severity == Severity.Info);
+        summary.Outdated = f.Count(x => x.Key.StartsWith("vuln:app:") && x.Severity < Severity.Medium);
+        summary.OutdatedRisky = f.Count(x => x.Key.StartsWith("vuln:app:") && x.Severity >= Severity.Medium);
         if (!summary.Cancelled) summary.Save();
         Log.Info($"Scan finished in {summary.Duration:mm\\:ss}: {summary.Critical} critical, {summary.High} high, {summary.Medium} medium, {summary.Low} low.");
         return summary;
