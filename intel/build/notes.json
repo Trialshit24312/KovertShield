@@ -359,8 +359,10 @@
    "severity": null,
    "status": "reviewed",
    "path": "notes/guides/sources-and-licenses.md",
-   "links": [],
-   "body": "# Sources and licenses\n\n| Source | What we use | Terms |\n|---|---|---|\n| abuse.ch ThreatFox | SHA-256 hashes + family names of recent malware | ThreatFox datasets are CC0 (free for commercial and non-commercial use). Requires a free Auth-Key. |\n| abuse.ch MalwareBazaar | Recent sample hashes + family names | Requires a free Auth-Key. Check abuse.ch's terms before commercial redistribution; Spamhaus offers commercial access. |\n| Our own notes | Everything written in this vault | \u00a9 Kovert Developments |\n\n**Not used on purpose:** rule sets licensed for non-commercial use only (e.g. CC BY-NC signature collections) and\nGPL-licensed data sets, because Kovert Shield is a commercial product. Facts (an API name, a registry path) aren't\ncopyrightable \u2014 write notes in your own words and you're fine.",
+   "links": [
+    "kovert-rule-format"
+   ],
+   "body": "# Sources and licenses\n\nKovert Shield is a free, personal-use project (no sales). That means data released for **non-commercial** use is fine\nto use here, as long as each source is credited and its license terms are followed.\n\n| Source | What we use | License / terms |\n|---|---|---|\n| abuse.ch ThreatFox | SHA-256 hashes + family names of recent malware | CC0. Needs a free Auth-Key (repo secret `ABUSECH_AUTH_KEY`). |\n| abuse.ch MalwareBazaar | Recent sample hashes + family names | Free for non-commercial use with an Auth-Key (see abuse.ch terms of use). |\n| LOLBAS Project | Windows binaries/scripts attackers abuse, with example commands and MITRE IDs (`tools/lolbas/`) | GPL-3.0 \u2014 notes keep the attribution; fine for this free, open project. |\n| Our own notes | Everything else in this vault | \u00a9 kovert7554 |\n\n**Good candidates to add later** (all allow non-commercial use with credit): Florian Roth's signature-base YARA rules\n(CC BY-NC 4.0), Elastic's protections-artifacts behaviour rules (Elastic License 2.0 \u2014 read before reusing),\nMITRE ATT&CK technique descriptions (free with attribution). YARA rules would need a converter into [[kovert-rule-format]]\nor a YARA engine in the app.\n\nIf the project ever becomes paid or commercial, re-check every row of this table first.",
    "backlinks": [
     "kovert-intel"
    ]
@@ -899,7 +901,8 @@
    "body": "# Kovert rule format\n\nRules live inside notes in a fenced block labelled `kovert-rule` (YAML):\n\n```\nid: discord-token-grabber          # unique\ntitle: Discord token grabber        # shown in scan results\nkind: Stealer                       # Keylogger, Stealer, Exfil, Injection, DefenderTamper, Ransom, AntiAnalysis,\n                                    # Downloader, Persistence, Rat, Miner, Loader, Generic\nweight: 45                          # 1-100, added to the file's threat score\nmin: 3                              # how many strings must match\nfiles: [pe, script]                 # pe = programs/DLLs, script = .ps1/.js/.vbs/.bat/...\nunsigned_only: true                 # skip validly signed files (default true)\nuser_writable_only: false           # only fire in AppData/Temp/Downloads/... (default false)\nstrings:\n  - \"discord.com/api/webhooks\"\n  - text: \"dQw4w9WgXcQ:\"\n  - text: \"local storage\\\\leveldb\"\n    nocase: true\n```\n\nStrings are matched as ASCII and UTF-16 (so .NET string tables match too). Keep `min` high enough that a single\ncommon API name can't trigger the rule \u2014 legit software uses the same Windows APIs. Score bands: 30 = low, 40 = medium,\n60 = high, 85 = critical.",
    "backlinks": [
     "how-to-add-research",
-    "kovert-intel"
+    "kovert-intel",
+    "sources-and-licenses"
    ]
   }
  ]

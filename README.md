@@ -1,6 +1,6 @@
 # Kovert Shield
 
-**Windows security scanner, cleaner and performance tuner — made by kovert7554 (Kovert Developments).**
+**Windows security scanner, cleaner and performance tuner — made by kovert7554. Free, for personal use.**
 
 Kovert Shield scans a PC for viruses, keyloggers, token stealers and tampering, hardens Windows'
 built-in protections, removes bloatware and junk, and tunes Windows, the mouse, the GPU driver and

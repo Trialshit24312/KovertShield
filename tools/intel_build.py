@@ -171,6 +171,51 @@ def fetch_abusech(key):
                     f"Related: [[malware-families]]\n")
 
 
+def fetch_lolbas():
+    """LOLBAS Project (GPL-3.0): one note per abused Windows binary/script, with attribution."""
+    try:
+        req = urllib.request.Request("https://lolbas-project.github.io/api/lolbas.json", headers={"User-Agent": "KovertIntel"})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            entries = json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print("LOLBAS fetch failed:", e)
+        return
+    out = os.path.join(NOTES, "tools", "lolbas")
+    os.makedirs(out, exist_ok=True)
+    count = 0
+    for e in entries:
+        name = e.get("Name") or ""
+        s = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        if not s:
+            continue
+        cats = sorted({(c.get("Category") or "").lower() for c in e.get("Commands") or [] if c.get("Category")})
+        lines = [
+            "---",
+            f"title: \"{name} (LOLBin)\"",
+            "type: tool",
+            "status: imported",
+            f"tags: [lolbas, {', '.join(['lolbin'] + [c.replace(' ', '-') for c in cats][:5])}]",
+            "---",
+            f"# {name}",
+            "",
+            (e.get("Description") or "").strip(),
+            "",
+            "## How attackers use it",
+        ]
+        for c in (e.get("Commands") or [])[:8]:
+            lines.append(f"- **{c.get('Category', '')}** ({c.get('MitreID', '')}): {(c.get('Description') or '').strip()}")
+            if c.get("Command"):
+                lines.append(f"  `{c['Command'].strip()}`")
+        paths = [p.get("Path") for p in e.get("Full_Path") or [] if p.get("Path")]
+        if paths:
+            lines += ["", "## Normal locations"] + [f"- `{p}`" for p in paths[:6]]
+        lines += ["", "Related: [[lolbins]]", "",
+                  "_Source: LOLBAS Project (https://lolbas-project.github.io), GPL-3.0. Imported automatically._", ""]
+        open(os.path.join(out, s + ".md"), "w", encoding="utf-8").write("\n".join(lines))
+        count += 1
+    print(f"LOLBAS: {count} notes")
+
+
 def build():
     os.makedirs(BUILD, exist_ok=True)
     errors, notes, rules = [], [], []
@@ -251,6 +296,7 @@ def build():
 
 if __name__ == "__main__":
     if "--fetch" in sys.argv:
+        fetch_lolbas()
         key = os.environ.get("ABUSECH_AUTH_KEY", "").strip()
         if key:
             fetch_abusech(key)

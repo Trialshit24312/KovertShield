@@ -45,27 +45,24 @@
                     <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE714;" Style="{StaticResource Icon}" Foreground="{StaticResource Bad}" />
-                                    <TextBlock Text="Webcam &amp; microphone monitor" Style="{StaticResource H2}" Margin="10,0,0,0" />
+                                    <TextBlock Text="Camera &amp; mic monitor" Style="{StaticResource H2}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshPrivacyCommand}" HorizontalAlignment="Right" />
+                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshPrivacyCommand}" />
                             </Grid>
                             <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,12" Text="Every app that has used your camera or microphone, from Windows' own records. Unsigned apps in user folders are flagged." />
-                            <Grid Margin="0,0,0,12">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,0,12">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding BlockCamera, Mode=OneWay}" Command="{Binding ToggleCameraCommand}" />
                                     <TextBlock Text="Block camera for desktop apps" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12.5" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal">
                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding BlockMic, Mode=OneWay}" Command="{Binding ToggleMicCommand}" />
                                     <TextBlock Text="Block microphone for desktop apps" Margin="10,0,0,0" VerticalAlignment="Center" FontSize="12.5" />
                                 </StackPanel>
-                            </Grid>
+                            </StackPanel>
                             <ItemsControl ItemsSource="{Binding DeviceAccess}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -134,6 +131,7 @@
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="&#xE8C8;" Style="{StaticResource Icon}" Foreground="{StaticResource Accent2}" />
@@ -141,9 +139,9 @@
                                     </StackPanel>
                                     <TextBlock Text="{Binding DuplicatesText}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                    <Button Style="{StaticResource GhostButton}" Content="Find duplicates" Command="{Binding FindDuplicatesCommand}" />
-                                    <Button Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12" Content="Remove selected" Command="{Binding RemoveDuplicatesCommand}" Margin="8,0,0,0" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                    <Button Style="{StaticResource GhostButton}" Content="Find" Command="{Binding FindDuplicatesCommand}" />
+                                    <Button Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12" Content="Remove" Command="{Binding RemoveDuplicatesCommand}" Margin="8,0,0,0" />
                                 </StackPanel>
                             </Grid>
                             <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,10" Text="The oldest copy of each file is kept; newer copies are pre-selected. Removed files go to the Recovery Vault." />
@@ -186,7 +184,8 @@
                                 </StackPanel>
                                 <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshAppsCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" />
                             </Grid>
-                            <TextBox Margin="0,12,0,10" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search apps" />
+                            <TextBlock Text="Search apps" Style="{StaticResource Caption}" Margin="2,12,0,4" />
+                            <TextBox Margin="0,0,0,10" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search apps" />
                             <ItemsControl ItemsSource="{Binding Apps}" MaxHeight="620">
                                 <ItemsControl.Template>
                                     <ControlTemplate TargetType="ItemsControl">

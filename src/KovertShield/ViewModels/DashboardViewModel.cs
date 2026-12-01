@@ -123,7 +123,7 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         if (!status.TamperProtected) score -= 6;
         if (status.SignatureAgeDays > 3) score -= 5;
         SecurityScore = Math.Clamp(score, 0, 100);
-        PerformanceScore = _main.Tuning.Score;
+        PerformanceScore = _main.Tuning.Analyzed ? _main.Tuning.Score : -1;
 
         var sched = ScheduledScan.LoadResult();
         ScheduledText = sched is null ? "" : sched.Critical + sched.High > 0

@@ -112,7 +112,7 @@ public sealed class TuningViewModel : ObservableBase, IPage
             var rows = new List<InfoRow>
             {
                 new("Processor", $"{hw.CpuName} ({hw.Cores} cores / {hw.Threads} threads)"),
-                new("Memory", $"{hw.RamGb:0} GB · {hw.RamSticks} stick(s) · {hw.RamSpeedConfigured} MT/s" + (hw.XmpLikelyOff ? $" (rated {hw.RamSpeedRated})" : ""), hw.XmpLikelyOff ? 2 : 0),
+                new("Memory", $"{hw.RamGb:0} GB · {hw.RamSticks} stick(s)" + (hw.RamSpeedConfigured > 0 ? $" · {hw.RamSpeedConfigured} MT/s" : "") + (hw.XmpLikelyOff ? $" (rated {hw.RamSpeedRated})" : ""), hw.XmpLikelyOff ? 2 : 0),
             };
             foreach (var g in hw.Gpus)
                 rows.Add(new InfoRow("Graphics", $"{g.Name}{(g.VramGb > 0 ? $" · {g.VramGb:0.#} GB" : "")} · driver {g.DriverVersion}{(g.DriverDate is { } d ? $" ({d:MMM yyyy})" : "")}", g.DriverAgeDays > 120 ? 2 : 0));
@@ -169,6 +169,8 @@ public sealed class TuningViewModel : ObservableBase, IPage
         OnPropertyChanged(nameof(Score));
         OnPropertyChanged(nameof(RulesText));
     }
+
+    public bool Analyzed => _analyzed;
 
     public int PendingCount => _state.Tweaks.Count(t => t.IsRecommended && t.IsApplicable && !t.IsApplied);
 

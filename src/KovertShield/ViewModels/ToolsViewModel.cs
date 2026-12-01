@@ -255,8 +255,22 @@ public sealed class ResearchViewModel : ObservableBase, IPage
     public bool HasSelection => Selected is not null;
 
     /// <summary>Light Markdown clean-up for reading inside the app.</summary>
-    public string DisplayBody => Selected is null ? "" : System.Text.RegularExpressions.Regex.Replace(
-        Selected.Body.Replace("**", "").Replace("`", ""), @"\[\[([^\]|#]+)(?:[#|]([^\]]*))?\]\]", m => m.Groups[2].Success ? m.Groups[2].Value : TitleOf(m.Groups[1].Value));
+    public string DisplayBody
+    {
+        get
+        {
+            if (Selected is null) return "";
+            var lines = Selected.Body.Replace("**", "").Replace("`", "").Split('\n').ToList();
+            if (lines.Count > 0 && lines[0].StartsWith("# ")) lines.RemoveAt(0); // title is shown above
+            var text = string.Join("\n", lines.Select(l =>
+                l.StartsWith("## ") ? "\n" + l[3..].ToUpperInvariant() :
+                l.StartsWith("# ") ? "\n" + l[2..].ToUpperInvariant() :
+                l.StartsWith("- ") ? "•  " + l[2..] :
+                l.StartsWith("> ") ? l[2..] : l)).Trim();
+            return System.Text.RegularExpressions.Regex.Replace(text, @"\[\[([^\]|#]+)(?:[#|]([^\]]*))?\]\]",
+                m => m.Groups[2].Success ? m.Groups[2].Value : TitleOf(m.Groups[1].Value));
+        }
+    }
 
     public Task OnShownAsync()
     {

@@ -5,11 +5,12 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="36,4,36,36">
             <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
                     <TextBlock Text="Performance" Style="{StaticResource H1}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" Text="Settings matched to your exact hardware. Every change can be reverted with one click." />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Style="{StaticResource GhostButton}" Content="Update rules" Command="{Binding UpdateRulesCommand}" ToolTip="Download the newest tuning research from the Kovert Shield repo" />
                     <Button Style="{StaticResource GhostButton}" Content="Re-analyze" Command="{Binding AnalyzeCommand}" Margin="8,0,0,0" />
                     <Button Style="{StaticResource SmallButton}" Content="Revert all" Command="{Binding RevertAllCommand}" Margin="8,0,0,0" />
@@ -31,14 +32,14 @@
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Work" IsChecked="{Binding IsWork, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Work" />
                     </StackPanel>
                 </Border>
-                <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="600" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
             </Grid>
+            <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="2,10,0,0" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}" />
 
             <Grid Margin="0,18,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="400" />
+                    <ColumnDefinition Width="0.85*" MinWidth="320" />
                     <ColumnDefinition Width="18" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.15*" />
                 </Grid.ColumnDefinitions>
 
                 <!-- ============================================ left column -->

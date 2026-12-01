@@ -5,11 +5,12 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="36,4,36,36">
             <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
                     <TextBlock Text="Recovery Vault" Style="{StaticResource H1}" />
                     <TextBlock Text="{Binding TotalText}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Style="{StaticResource GhostButton}" Content="Open vault folder" Command="{Binding OpenFolderCommand}" />
                     <Button Style="{StaticResource SmallButton}" Content="Purge old backups" Command="{Binding PurgeCommand}" Margin="8,0,0,0" />
                 </StackPanel>

@@ -51,7 +51,8 @@ public sealed class ScoreRing : FrameworkElement
         var track = new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0x9A, 0xA4, 0xB8)), StrokeWidth);
         dc.DrawEllipse(null, track, center, radius, radius);
 
-        var value = Math.Clamp((double)GetValue(AnimatedProperty), 0, 100);
+        var unknown = Value < 0;
+        var value = unknown ? 0 : Math.Clamp((double)GetValue(AnimatedProperty), 0, 100);
         var color = ColorFor(Value);
         if (value > 0.1)
         {
@@ -73,7 +74,7 @@ public sealed class ScoreRing : FrameworkElement
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var face = new Typeface(new FontFamily("Segoe UI Variable Display, Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
-        var number = new FormattedText(((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
+        var number = new FormattedText(unknown ? "–" : ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, face, size * 0.26, Brushes.White, dpi);
         var label = new FormattedText(Label ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             new Typeface("Segoe UI"), Math.Max(10, size * 0.085), new SolidColorBrush(Color.FromRgb(0x9A, 0xA4, 0xB8)), dpi);

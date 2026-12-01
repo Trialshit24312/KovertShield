@@ -109,9 +109,15 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <Button Style="{StaticResource ChromeButton}" Content="&#xE921;" Click="Minimize_Click" ToolTip="Minimize" />
-                    <Button Style="{StaticResource ChromeButton}" Content="&#xE922;" Click="Maximize_Click" ToolTip="Maximize" />
-                    <Button x:Name="CloseButton" Style="{StaticResource ChromeButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Close" />
+                    <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click" ToolTip="Minimize">
+                        <TextBlock Text="&#xE921;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
+                    </Button>
+                    <Button Style="{StaticResource ChromeButton}" Click="Maximize_Click" ToolTip="Maximize">
+                        <TextBlock Text="&#xE922;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
+                    </Button>
+                    <Button x:Name="CloseButton" Style="{StaticResource ChromeButton}" Click="Close_Click" ToolTip="Close">
+                        <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
+                    </Button>
                 </StackPanel>
 
                 <c:FadeContentControl Grid.Row="1" Content="{Binding CurrentPage}" Focusable="False" />

@@ -174,7 +174,7 @@
                             <Button Style="{StaticResource Tile}" Command="{Binding ToolsCommand}">
                                 <StackPanel>
                                     <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="20" Foreground="{StaticResource Warn}" HorizontalAlignment="Left" />
-                                    <TextBlock Text="Game Optimizer" FontWeight="SemiBold" Margin="0,10,0,0" />
+                                    <TextBlock Text="Game boost" FontWeight="SemiBold" Margin="0,10,0,0" />
                                     <TextBlock Text="{Binding GameStatus}" Style="{StaticResource Caption}" FontWeight="Normal" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>

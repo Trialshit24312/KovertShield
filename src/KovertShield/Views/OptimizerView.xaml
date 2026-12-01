@@ -4,12 +4,13 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="36,4,36,36">
             <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
                     <TextBlock Text="Optimizer" Style="{StaticResource H1}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
                                Text="Remove bloatware, clear junk and control what starts with Windows. Everything removed is zipped to the Recovery Vault first." />
                 </StackPanel>
-                <Button Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OneClickCommand}">
+                <Button Style="{StaticResource PrimaryButton}" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OneClickCommand}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="White" FontSize="13" />
                         <TextBlock Text="One-click clean-up" Foreground="White" FontWeight="SemiBold" Margin="8,0,0,0" />
@@ -33,11 +34,12 @@
                     <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <StackPanel>
                                     <TextBlock Text="Junk files" Style="{StaticResource H2}" />
                                     <TextBlock Text="{Binding JunkTotal}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,4,0,0" />
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                                     <Button Style="{StaticResource GhostButton}" Content="Analyze" Command="{Binding AnalyzeJunkCommand}" />
                                     <Button Style="{StaticResource SmallPrimary}" Content="Clean selected" Command="{Binding CleanJunkCommand}" Margin="8,0,0,0" />
                                 </StackPanel>
@@ -109,11 +111,12 @@
                 <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
                     <StackPanel>
                         <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="Bloatware" Style="{StaticResource H2}" />
                                 <TextBlock Text="{Binding BloatTotal}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
                                 <Button Style="{StaticResource GhostButton}" Content="Rescan" Command="{Binding ScanBloatCommand}" />
                                 <Button Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12" Content="Remove selected" Command="{Binding RemoveBloatCommand}" Margin="8,0,0,0" />
                             </StackPanel>

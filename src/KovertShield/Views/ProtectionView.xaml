@@ -4,11 +4,12 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="36,4,36,36">
             <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>
                     <TextBlock Text="Protection" Style="{StaticResource H1}" />
                     <TextBlock Text="{Binding DefenderText}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Style="{StaticResource GhostButton}" Content="Open Windows Security" Command="{Binding OpenSecurityCommand}" />
                     <Button Style="{StaticResource SmallButton}" Content="Update definitions" Command="{Binding UpdateCommand}" Margin="8,0,0,0" />
                     <Button Style="{StaticResource SmallButton}" Content="Refresh" Command="{Binding RefreshCommand}" Margin="8,0,0,0" />

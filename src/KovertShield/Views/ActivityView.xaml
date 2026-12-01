@@ -7,11 +7,12 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <Grid Margin="0,0,0,18">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="Activity" Style="{StaticResource H1}" />
                 <TextBlock Text="Everything Kovert Shield has done this session. Full logs are kept on disk." Style="{StaticResource Muted}" Margin="0,4,0,0" />
             </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Style="{StaticResource GhostButton}" Content="Clear view" Command="{Binding ClearCommand}" />
                 <Button Style="{StaticResource SmallButton}" Content="Open log folder" Command="{Binding OpenLogsCommand}" Margin="8,0,0,0" />
             </StackPanel>

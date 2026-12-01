@@ -15,9 +15,8 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <Version>1.0.0</Version>
     <Product>Kovert Shield</Product>
-    <Company>Kovert Developments</Company>
     <Authors>kovert7554</Authors>
-    <Copyright>© Kovert Developments</Copyright>
+    <Copyright>© kovert7554</Copyright>
     <Description>Kovert Shield — Windows security scanner, optimizer and performance tuner.</Description>
     <NoWarn>$(NoWarn);CA1416;SYSLIB1054;CA2101</NoWarn>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
