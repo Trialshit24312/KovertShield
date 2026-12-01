@@ -13,7 +13,18 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        _single = new Mutex(true, "KovertShield.SingleInstance", out var first);
+        if (e.Args.Length >= 1 && e.Args[0] == "--selftest")
+        {
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            var output = e.Args.Length >= 2 ? e.Args[1] : Path.Combine(AppContext.BaseDirectory, "selftest.json");
+            int code;
+            try { code = Task.Run(() => SelfTest.RunToFileAsync(output)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { File.WriteAllText(output, ex.ToString()); code = 2; }
+            Shutdown(code);
+            return;
+        }
+
+        _single =new Mutex(true, "KovertShield.SingleInstance", out var first);
         if (!first)
         {
             MessageBox.Show("Kovert Shield is already running.", "Kovert Shield", MessageBoxButton.OK, MessageBoxImage.Information);

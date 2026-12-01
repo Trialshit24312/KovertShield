@@ -1,0 +1,180 @@
+using System.Diagnostics;
+using System.Text.Json;
+using KovertShield.Core.Native;
+using KovertShield.Core.Scanning;
+using KovertShield.Core.Security;
+using KovertShield.Core.Tuning;
+using KovertShield.Core.Tuning.Tweaks;
+using KovertShield.Core.Util;
+using Microsoft.Win32;
+
+namespace KovertShield.Core;
+
+/// <summary>
+/// Headless, non-destructive self test (KovertShield.exe --selftest out.json).
+/// Used by CI on a real Windows machine to exercise the native code, scan engine, vault and tweaks.
+/// </summary>
+public static class SelfTest
+{
+    public sealed record Check(string Name, bool Pass, string Detail, double Seconds);
+
+    public static async Task<List<Check>> RunAsync()
+    {
+        var results = new List<Check>();
+
+        async Task Run(string name, Func<Task<(bool, string)>> test)
+        {
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                var (ok, detail) = await test();
+                results.Add(new Check(name, ok, detail, sw.Elapsed.TotalSeconds));
+            }
+            catch (Exception ex)
+            {
+                results.Add(new Check(name, false, ex.ToString(), sw.Elapsed.TotalSeconds));
+            }
+        }
+
+        AppPaths.Ensure();
+
+        await Run("Signature: embedded/catalog (notepad, kernel32)", () =>
+        {
+            var a = FileTrust.Check(Path.Combine(KnownLocations.System32, "notepad.exe"));
+            var b = FileTrust.Check(Path.Combine(KnownLocations.System32, "kernel32.dll"));
+            return Task.FromResult((a.IsTrusted && b.IsTrusted, $"notepad: {a}; kernel32: {b}"));
+        });
+
+        await Run("Signature: unsigned file detected", () =>
+        {
+            var f = Path.Combine(AppPaths.Temp, "unsigned-test.exe");
+            File.WriteAllBytes(f, File.ReadAllBytes(Environment.ProcessPath!).Take(4096).ToArray());
+            var s = FileTrust.Check(f);
+            File.Delete(f);
+            return Task.FromResult((s.State is TrustState.Unsigned or TrustState.Invalid, s.ToString()));
+        });
+
+        await Run("Defender status", async () =>
+        {
+            var s = await Defender.GetStatusAsync();
+            var p = await Defender.GetPrefsAsync();
+            return (true, $"available={s.Available} rt={s.RealTime} mode={s.RunningMode} sigAge={s.SignatureAgeDays} exclusions={p.ExclusionPath.Count} mpcmdrun={Defender.FindMpCmdRun()}");
+        });
+
+        HardwareProfile? hw = null;
+        await Run("Hardware fingerprint", async () =>
+        {
+            hw = await HardwareProfile.DetectAsync();
+            return (!string.IsNullOrEmpty(hw.CpuName) && hw.RamGb > 0, hw.Summary + $" | displays={hw.Displays.Count} gpus={hw.Gpus.Count}");
+        });
+
+        await Run("Vault: file remove + restore", async () =>
+        {
+            var f = Path.Combine(KnownLocations.Temp, "kovert-selftest.bin");
+            var data = new byte[300_000];
+            Random.Shared.NextBytes(data);
+            await File.WriteAllBytesAsync(f, data);
+            string id;
+            await using (var tx = RecoveryVault.Begin("Self-test file", "Test", "self test"))
+            {
+                var r = await SafeOps.RemoveFileAsync(tx, f);
+                if (!r.Success) return (false, r.Message);
+                id = await tx.CommitAsync();
+            }
+            if (File.Exists(f)) return (false, "file still present after removal");
+            var rr = await RecoveryVault.RestoreAsync(id);
+            var same = File.Exists(f) && (await File.ReadAllBytesAsync(f)).SequenceEqual(data);
+            File.Delete(f);
+            RecoveryVault.Delete(id);
+            return (rr.Success && same, rr.Message);
+        });
+
+        await Run("Vault: registry key remove + restore", async () =>
+        {
+            const string key = @"HKCU\Software\KovertShieldSelfTest";
+            Reg.Set(key, "Value", "hello", RegistryValueKind.String);
+            Reg.Set(key + @"\Sub", "Number", 42, RegistryValueKind.DWord);
+            var r = await SafeOps.WithVaultAsync("Self-test registry", "Test", "self test", tx => SafeOps.DeleteRegistryKeyAsync(tx, key));
+            var gone = !Reg.KeyExists(key);
+            var id = RecoveryVault.List().First(e => e.Label == "Self-test registry").Id;
+            var rr = await RecoveryVault.RestoreAsync(id);
+            var back = Reg.GetString(key, "Value") == "hello" && Reg.GetLong(key + @"\Sub", "Number") == 42;
+            Reg.DeleteKey(key);
+            RecoveryVault.Delete(id);
+            return (r.Success && gone && rr.Success && back, $"delete={r.Message} gone={gone} restore={rr.Message} back={back}");
+        });
+
+        await Run("Tweak: apply + revert (advertising ID)", async () =>
+        {
+            hw ??= await HardwareProfile.DetectAsync();
+            var t = TweakCatalog.CreateAll().First(x => x.Id == "ads-id");
+            const string key = @"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo";
+            var before = Reg.Get(key, "Enabled");
+            var a = await t.ApplyAsync(hw);
+            var applied = t.State == TweakState.Applied;
+            var rv = await t.RevertAsync(hw);
+            var after = Reg.Get(key, "Enabled");
+            var restored = Equals(before?.ToString(), after?.ToString());
+            return (a.Success && applied && rv.Success && restored, $"before={before ?? "absent"} after={after ?? "absent"} applied={applied}");
+        });
+
+        await Run("Tweaks: detect state", async () =>
+        {
+            hw ??= await HardwareProfile.DetectAsync();
+            var list = TweakCatalog.CreateAll();
+            foreach (var t in list) await t.RefreshAsync(hw);
+            var unknown = list.Where(t => t.State == TweakState.Unknown).Select(t => t.Id).ToList();
+            var kb = Advisor.Load();
+            var advice = Advisor.Evaluate(kb, hw, TuningGoal.Gaming, list);
+            return (kb.Rules.Count > 0, string.Join(", ", list.Select(t => $"{t.Id}={t.State}")) + $" | rules={kb.Rules.Count} advice={advice.Count} unknown=[{string.Join(",", unknown)}]");
+        });
+
+        await Run("Optimizer: bloat scan, junk analyze, startup apps", async () =>
+        {
+            var bloat = await BloatCatalog.ScanAsync();
+            var junk = JunkCleaner.Categories();
+            await JunkCleaner.AnalyzeAsync(junk);
+            var startup = StartupApps.List();
+            return (true, $"bloat={bloat.Count} [{string.Join(", ", bloat.Take(8).Select(b => b.Name))}] junk={Fmt.Bytes(junk.Sum(j => j.Bytes))} startup={startup.Count}");
+        });
+
+        await Run("Quick scan (read-only) + planted fake keylogger", async () =>
+        {
+            var plant = Path.Combine(KnownLocations.Downloads, "invoice.pdf.exe");
+            Directory.CreateDirectory(KnownLocations.Downloads);
+            await File.WriteAllTextAsync(plant, "MZ\0\0 This is a harmless Kovert Shield test file. SetWindowsHookExA GetAsyncKeyState https://discord.com/api/webhooks/0/test");
+            try
+            {
+                var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Quick, UpdateDefinitions = false, VerifyWithDefender = true }, null, CancellationToken.None);
+                var engine = new ScanEngine();
+                var failed = new List<string>();
+                var modules = ScanEngine.CreateModules();
+                engine.PhaseChanged += (i, s, d) => { if (s == PhaseStatus.Failed) failed.Add($"{modules[i].Name}: {d}"); };
+                var summary = await engine.RunAsync(ctx, modules);
+                var caught = ctx.Findings.FirstOrDefault(f => f.Location?.Equals(plant, StringComparison.OrdinalIgnoreCase) == true);
+                var detail = $"files={summary.FilesScanned} time={summary.Duration:mm\\:ss} C/H/M/L/I={summary.Critical}/{summary.High}/{summary.Medium}/{summary.Low}/{summary.Info} " +
+                             $"failedPhases=[{string.Join("; ", failed)}] planted={(caught is null ? "MISSED" : $"{caught.Severity} score {caught.Score}: {caught.Title}")}\n" +
+                             string.Join("\n", ctx.Findings.OrderByDescending(f => f.Severity).Take(40).Select(f => $"  [{f.Severity}] {f.Area}: {f.Title} — {f.Location}"));
+                return (failed.Count == 0 && caught is not null && caught.Severity >= Severity.High, detail);
+            }
+            finally { try { File.Delete(plant); } catch { } }
+        });
+
+        return results;
+    }
+
+    public static async Task<int> RunToFileAsync(string path)
+    {
+        var results = await RunAsync();
+        var json = JsonSerializer.Serialize(new
+        {
+            version = AppInfo.VersionText,
+            admin = AppInfo.IsAdmin,
+            passed = results.Count(r => r.Pass),
+            failed = results.Count(r => !r.Pass),
+            results,
+        }, new JsonSerializerOptions { WriteIndented = true });
+        await File.WriteAllTextAsync(path, json);
+        return results.All(r => r.Pass) ? 0 : 1;
+    }
+}

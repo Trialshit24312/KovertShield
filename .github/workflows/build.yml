@@ -40,6 +40,20 @@ jobs:
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
           -p:DebugType=none -o publish
 
+      - name: Self-test on Windows (headless, non-destructive)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--selftest', "$PWD\selftest.json" -Wait -PassThru
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { Write-Error "Self-test failed (exit $($p.ExitCode))"; exit 1 }
+
+      - name: Upload self-test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest-report
+          path: selftest.json
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
