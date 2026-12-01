@@ -1,6 +1,6 @@
 {
- "version": 2026120115,
- "updated": "2026-12-01T15:35:46Z",
+ "version": 2026120121,
+ "updated": "2026-12-01T21:20:18Z",
  "notes": 286,
  "rules": 14,
  "files": [
@@ -11,6 +11,11 @@
   {
    "path": "build/notes.json",
    "sha256": "9f53678cec4a48f89fc43531ce02fe7d3e6da5cc81b22af0a900b4aa8df6cc4a"
+  },
+  {
+   "path": "web/blocklist.txt",
+   "sha256": "12cedebb5ce3c6525f557ec374dcb9d9a5d8d41186ce720be92687d98f6cea87",
+   "domains": 17419
   }
  ]
 }
