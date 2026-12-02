@@ -133,7 +133,7 @@
                         <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Updater.Headline}" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Updater.Status}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
-                            <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding Updater.Progress}" Visibility="{Binding Updater.Busy, Converter={StaticResource BoolVis}}" />
+                            <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding Updater.Progress, Mode=OneWay}" Visibility="{Binding Updater.Busy, Converter={StaticResource BoolVis}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Style="{StaticResource GhostButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />

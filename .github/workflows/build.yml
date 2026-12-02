@@ -92,6 +92,9 @@ jobs:
           $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--screenshots', "$PWD\screenshots" -PassThru
           if (-not $p.WaitForExit(5 * 60 * 1000)) { $p.Kill($true) }
           Get-ChildItem screenshots
+          # The UI must open: a crash here means users would crash on launch — never publish that build.
+          if (Test-Path screenshots\error.txt) { Get-Content screenshots\error.txt | Select-Object -First 25; Write-Error "The UI crashed while rendering"; exit 1 }
+          if (-not (Test-Path screenshots\01-home.png)) { Write-Error "The main window never rendered"; exit 1 }
 
       - name: Upload screenshots
         if: always()
