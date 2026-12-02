@@ -43,6 +43,8 @@ public sealed class NetworkViewModel : ObservableBase
     public string Message { get => _message; set => Set(ref _message, value); }
 
     private static bool IsLocal(string ip) =>
+        ip is "::" or "::1" || ip.StartsWith("fe80:", StringComparison.OrdinalIgnoreCase)
+        || ip.StartsWith("fc", StringComparison.OrdinalIgnoreCase) || ip.StartsWith("fd", StringComparison.OrdinalIgnoreCase) ||
         ip is "0.0.0.0" or "127.0.0.1" || ip.StartsWith("127.") || ip.StartsWith("10.") || ip.StartsWith("192.168.") || ip.StartsWith("169.254.")
         || (ip.StartsWith("172.") && int.TryParse(ip.Split('.')[1], out var b) && b is >= 16 and <= 31);
 

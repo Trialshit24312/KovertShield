@@ -1,6 +1,6 @@
 # Known issues
 
-- **Open security findings:** F-10 (privilege separation, milestone 2), F-13 (IPv6) and F-14 (empty catches). See `AUDIT_REPORT.md`.
+- **Open security findings:** F-10 (privilege separation, milestone 2) and F-14 (empty catches). See `AUDIT_REPORT.md`.
 - **New releases need the `UPDATE_SIGNING_KEY` secret.** Without it CI refuses to publish, and the app ignores unsigned updates and unsigned intel.
 - **Vault commit timing:** a quarantined file is deleted once its encrypted copy is written into the backup zip. The zip itself is finalised when the action finishes, so a crash in between could lose that backup. Writing each item as a standalone verified file is planned (milestone 3).
 - **Program Files copy stays after turning "Start with Windows" off.** It's harmless, and it updates itself while it runs.

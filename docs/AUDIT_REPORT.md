@@ -65,7 +65,7 @@ security event log; threat history and reports pages; IPv6 connection checks; st
 | F-10 | Medium | Open | whole app | No privilege separation: untrusted-file parsing and UI run elevated |
 | F-11 | Medium | Fixed | `Core/Guard/KovertGuard.cs` `StatusText`, watchers | "Kovert Guard is watching" even if a watcher has failed |
 | F-12 | Low | Fixed | `RecoveryVault.AddRegistryKeyAsync` | `"` in a registry key name could inject reg.exe arguments |
-| F-13 | Low | Open | `Core/Security/DataIntel.cs` `TcpTable` | Connection checks are IPv4 only |
+| F-13 | Low | Fixed | `Core/Security/DataIntel.cs` `TcpTable` | Connection checks are IPv4 only |
 | F-14 | Low | Open | 79 `catch { }` blocks across the code | Silent failures |
 | F-15 | Info | — | `KovertIntel` rule matcher | Byte-pattern rules, no regex → no ReDoS. Hosts entries are regex-validated and `0.0.0.0`-only. External tools are launched by full System32 path. |
 

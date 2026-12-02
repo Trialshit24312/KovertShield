@@ -108,34 +108,67 @@ public static class TcpTable
     [StructLayout(LayoutKind.Sequential)]
     private struct Row { public uint State, LocalAddr, LocalPort, RemoteAddr, RemotePort, Pid; }
 
+    // MIB_TCP6ROW_OWNER_PID
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct Row6
+    {
+        public fixed byte LocalAddr[16];
+        public uint LocalScope, LocalPort;
+        public fixed byte RemoteAddr[16];
+        public uint RemoteScope, RemotePort, State, Pid;
+    }
+
     [DllImport("iphlpapi.dll", SetLastError = true)]
     private static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool sort, int af, int tableClass, uint reserved);
 
-    private const int AfInet = 2, OwnerPidAll = 5;
+    private const int AfInet = 2, AfInet6 = 23, OwnerPidAll = 5;
 
     private static int Port(uint raw) => (int)(((raw & 0xFF) << 8) | ((raw >> 8) & 0xFF));
 
+    /// <summary>IPv4 and IPv6 connections.</summary>
     public static List<Connection> Get()
+    {
+        var list = Read(AfInet);
+        list.AddRange(Read(AfInet6));
+        return list;
+    }
+
+    private static unsafe List<Connection> Read(int af)
     {
         var list = new List<Connection>();
         int size = 0;
-        GetExtendedTcpTable(IntPtr.Zero, ref size, false, AfInet, OwnerPidAll, 0);
+        GetExtendedTcpTable(IntPtr.Zero, ref size, false, af, OwnerPidAll, 0);
         for (int attempt = 0; attempt < 3 && size > 0; attempt++)
         {
             size += 4096;
             var buf = Marshal.AllocHGlobal(size);
             try
             {
-                var rc = GetExtendedTcpTable(buf, ref size, false, AfInet, OwnerPidAll, 0);
+                var rc = GetExtendedTcpTable(buf, ref size, false, af, OwnerPidAll, 0);
                 if (rc == 122) continue; // ERROR_INSUFFICIENT_BUFFER: the table grew, try again
                 if (rc != 0) return list;
                 var count = Marshal.ReadInt32(buf);
-                var rowSize = Marshal.SizeOf<Row>();
-                for (int i = 0; i < count; i++)
+                if (af == AfInet)
                 {
-                    var r = Marshal.PtrToStructure<Row>(buf + 4 + i * rowSize);
-                    list.Add(new Connection(new IPAddress(r.LocalAddr).ToString(), Port(r.LocalPort),
-                        new IPAddress(r.RemoteAddr).ToString(), Port(r.RemotePort), (int)r.Pid, (int)r.State));
+                    var rowSize = Marshal.SizeOf<Row>();
+                    for (int i = 0; i < count; i++)
+                    {
+                        var r = Marshal.PtrToStructure<Row>(buf + 4 + i * rowSize);
+                        list.Add(new Connection(new IPAddress(r.LocalAddr).ToString(), Port(r.LocalPort),
+                            new IPAddress(r.RemoteAddr).ToString(), Port(r.RemotePort), (int)r.Pid, (int)r.State));
+                    }
+                }
+                else
+                {
+                    var rowSize = sizeof(Row6);
+                    for (int i = 0; i < count; i++)
+                    {
+                        var r = (Row6*)(buf + 4 + i * rowSize);
+                        var local = new IPAddress(new ReadOnlySpan<byte>(r->LocalAddr, 16), r->LocalScope);
+                        var remote = new IPAddress(new ReadOnlySpan<byte>(r->RemoteAddr, 16), r->RemoteScope);
+                        // IPv4 addresses mapped into IPv6 (::ffff:1.2.3.4) are reported as plain IPv4 so the C2 list matches.
+                        list.Add(new Connection(Text(local), Port(r->LocalPort), Text(remote), Port(r->RemotePort), (int)r->Pid, (int)r->State));
+                    }
                 }
                 return list;
             }
@@ -143,6 +176,8 @@ public static class TcpTable
         }
         return list;
     }
+
+    private static string Text(IPAddress a) => a.IsIPv4MappedToIPv6 ? a.MapToIPv4().ToString() : new IPAddress(a.GetAddressBytes()).ToString();
 
     /// <summary>Active connections to known command-and-control servers.</summary>
     public static List<(Connection Conn, C2Server Server)> FindC2()

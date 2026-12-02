@@ -501,6 +501,24 @@ public static class SelfTest
             finally { try { Directory.Delete(local, true); } catch { } }
         });
 
+        await Run("Live TCP table sees IPv6 connections", () =>
+        {
+            if (!System.Net.Sockets.Socket.OSSupportsIPv6) return Task.FromResult((true, "IPv6 not available on this machine"));
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.IPv6Loopback, 0);
+            listener.Start();
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            using var client = new System.Net.Sockets.TcpClient(System.Net.Sockets.AddressFamily.InterNetworkV6);
+            client.Connect(System.Net.IPAddress.IPv6Loopback, port);
+            using var server = listener.AcceptTcpClient();
+            try
+            {
+                var mine = TcpTable.Get().FirstOrDefault(c => c.RemotePort == port && c.RemoteIp == "::1");
+                var ok = mine is not null && mine.Pid == Environment.ProcessId && mine.State == 5;
+                return Task.FromResult((ok, $"ours: {mine}"));
+            }
+            finally { listener.Stop(); }
+        });
+
         await Run("Live TCP table + C2 server matching", () =>
         {
             var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
