@@ -26,6 +26,8 @@
 - Kovert Service: requests no longer leave impersonation tokens on worker threads, which broke later scans and logging.
 - Log lines from the service and the app could be lost when both wrote at once. The service now logs to `kovert-service-*.log`, and errors include the exception type and stack.
 ### Added
+- **Choose where Kovert Shield is installed.** Pick any local NTFS drive (or another admin-only folder) on the first-run screen or the Protection page. You can move it later. The Kovert Service, sign-in task and shortcuts follow it, and the old copy is removed. Folders that a normal program could change (Downloads, Desktop, folders made by your user account, USB, network or FAT drives) are refused, because the Kovert Service runs this exe as SYSTEM.
+- Start menu shortcut (and an optional desktop shortcut) on install.
 - xUnit test project (30 tests) in CI.
 - **Network activity panel:** live connections per program, C2 matching, Block internet / Unblock (Windows Firewall).
 - **New threat data:**

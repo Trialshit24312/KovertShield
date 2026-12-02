@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-02 — Install location
+- **Choosing a location.** The first-run screen and Protection page let you pick the drive (or browse for a folder) for the install. It goes into `<choice>\Kovert Shield`, remembered in `HKLM\SOFTWARE\Kovert Shield\InstallDir`. The default is still `C:\Program Files\Kovert Shield`.
+- **Safety rules.** The location must be:
+  - on a local fixed NTFS/ReFS drive with room;
+  - outside Windows, user profiles and the data folder;
+  - under folders that are each owned by SYSTEM/Administrators/TrustedInstaller and that no other account can rename, delete or re-permission.
+
+  The install folder is locked (SYSTEM/Administrators full control, Users read and run) and verified after creation.
+- **Moving.** Moving re-points the service and sign-in task, adds shortcuts and deletes the old copy (at restart if it's in use).
+- **CI.** The self-test refuses a user-changeable folder, Downloads, Windows and a network path. It installs to `C:\Kovert Shield`, checks the lock and shortcut, then moves back. 41/41 self-tests and 30/30 unit tests pass.
+
 ## 2026-12-02 — Milestone 2, stage 2.3: scans, fixes and the vault run in the service
 - **Scans.** When the Kovert Service is installed, scans run inside it for the signed-in user who asked (`scan.start` / `scan.poll` / `scan.cancel`). "Current user" folders and HKCU paths point at that user's profile and hive (`UserContext`).
 - **Fixes.** The app asks for fixes by finding number only (`scan.fix`). The service creates the restore point once per session.
