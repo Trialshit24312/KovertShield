@@ -179,6 +179,55 @@ def fetch_web_lists():
     return domains
 
 
+def fetch_abusech_exports():
+    """No-key fallback: abuse.ch's public bulk exports (recent MalwareBazaar hashes, ThreatFox IOCs)."""
+    added = []
+    try:
+        for line in _get("https://bazaar.abuse.ch/export/txt/sha256/recent/").decode("utf-8", "replace").splitlines():
+            h = line.strip().upper()
+            if HASH_RX.match(h):
+                added.append(h)
+        print(f"MalwareBazaar export: {len(added)} hashes")
+    except Exception as e:
+        print("MalwareBazaar export failed:", e)
+    try:
+        data = json.loads(_get("https://threatfox.abuse.ch/export/json/recent/"))
+        n = 0
+        for items in (data.values() if isinstance(data, dict) else []):
+            for ioc in items:
+                n += 1
+                t, v = ioc.get("ioc_type"), ioc.get("ioc_value") or ""
+                fam = ioc.get("malware_printable") or "malware"
+                if t == "ip:port":
+                    ip, _, port = v.rpartition(":")
+                    if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", ip) and port.isdigit():
+                        NET_SEEN.append((ip, int(port), fam, "threatfox"))
+                elif t == "domain":
+                    WEB_SEEN.append(v)
+                elif t == "sha256_hash" and HASH_RX.match(v.upper()):
+                    added.append(v.upper())
+        print(f"ThreatFox export: {n} IOCs")
+    except Exception as e:
+        print("ThreatFox export failed:", e)
+    if added:
+        merge_hash_feed(added)
+
+
+def merge_hash_feed(added):
+    feed = os.path.join(FEEDS, "abusech-sha256.txt")
+    os.makedirs(FEEDS, exist_ok=True)
+    old = [l.strip().upper() for l in open(feed)] if os.path.exists(feed) else []
+    seen, merged = set(), []
+    for h in added + old:
+        if HASH_RX.match(h) and h not in seen:
+            seen.add(h)
+            merged.append(h)
+    merged = merged[:MAX_FEED_HASHES]
+    with open(feed, "w") as f:
+        f.write("\n".join(merged) + "\n")
+    print(f"Hash feed: {len(merged)} hashes ({len(set(added))} new this run)")
+
+
 def fetch_abusech(key):
     """Pull recent malware hashes + family names from MalwareBazaar and ThreatFox (CC0 data)."""
     added, families = [], {}
@@ -511,7 +560,8 @@ if __name__ == "__main__":
         if key:
             fetch_abusech(key)
         else:
-            print("ABUSECH_AUTH_KEY not set — skipping hash feeds (add it as a repo secret).")
+            print("ABUSECH_AUTH_KEY not set — using abuse.ch's public exports instead (add the key for the full API).")
+            fetch_abusech_exports()
         fetch_loldrivers()
         fetch_bad_extensions()
         fetch_feodo()
