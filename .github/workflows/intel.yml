@@ -1,10 +1,10 @@
 name: Kovert Intel
 
-# Daily: pull fresh malware hashes + family sightings from abuse.ch (if ABUSECH_AUTH_KEY is set),
+# Every 6 hours: pull fresh malware hashes + family sightings from abuse.ch (if ABUSECH_AUTH_KEY is set),
 # create stub notes for trending families, validate every note, compile rules, and commit the vault.
 on:
   schedule:
-    - cron: '17 6 * * *'
+    - cron: '17 */6 * * *'
   push:
     paths: [ 'intel/notes/**', 'tools/intel_build.py' ]
   workflow_dispatch:

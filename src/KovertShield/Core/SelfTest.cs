@@ -483,6 +483,24 @@ public static class SelfTest
             finally { NetworkIntel.Reset(); listener.Stop(); }
         });
 
+        await Run("Firewall: block a program's internet, then unblock it", async () =>
+        {
+            var exe = Path.Combine(AppPaths.Temp, "kovert-fwtest", "fwtest.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+            File.WriteAllBytes(exe, new byte[] { 0x4D, 0x5A });
+            try
+            {
+                var block = await AppFirewall.BlockAsync(exe);
+                var listed = AppFirewall.BlockedApps().Contains(exe);
+                var unblock = await AppFirewall.UnblockAsync(exe);
+                var gone = !AppFirewall.BlockedApps().Contains(exe);
+                var refusesSystem = !AppFirewall.CanBlock(Path.Combine(KnownLocations.System32, "svchost.exe"));
+                var ok = block.Success && listed && unblock.Success && gone && refusesSystem;
+                return (ok, $"block: {block.Message} | listed: {listed} | unblock: {unblock.Message} | removed: {gone} | refuses svchost: {refusesSystem}");
+            }
+            finally { try { Directory.Delete(Path.GetDirectoryName(exe)!, true); } catch { } }
+        });
+
         await Run("Web Shield: hosts block list add + remove", async () =>
         {
             var list = Guard.WebShield.BlocklistPath;

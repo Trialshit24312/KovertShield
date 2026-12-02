@@ -180,6 +180,12 @@ public partial class App : Application
         var timer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
         async Task CheckAsync()
         {
+            // Fresh malware hashes, C2 servers and block lists (the intel workflow rebuilds them every 6 hours).
+            _ = Task.Run(async () =>
+            {
+                var (ok, msg) = await KovertShield.Core.Security.KovertIntel.UpdateAsync();
+                (ok ? (Action<string>)Log.Info : Log.Warn)("Background intel refresh: " + msg);
+            });
             var info = await AppUpdater.Instance.CheckAsync();
             if (info is null) return;
             var hidden = MainWindow is { IsVisible: false };

@@ -68,6 +68,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
     }
 
     public GuardViewModel Guard { get; }
+    public NetworkViewModel Network { get; } = new();
     public ObservableCollection<ProtectionToggle> Toggles { get; } = new();
     public ObservableCollection<ExclusionItem> Exclusions { get; } = new();
     public ObservableCollection<InfoRow> Status { get; } = new();
@@ -87,6 +88,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
     {
         Loading = true;
         _loaded = true;
+        _ = Network.RefreshAsync();
         try
         {
             var status = await Task.Run(() => Defender.GetStatusAsync());
