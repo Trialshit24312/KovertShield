@@ -50,7 +50,17 @@ public sealed class AppUpdater : ObservableBase
         try
         {
             using var http = NewClient(TimeSpan.FromSeconds(20));
-            var json = await http.GetStringAsync(ManifestUrl + "?t=" + DateTime.UtcNow.Ticks, ct);
+            var stamp = "?t=" + DateTime.UtcNow.Ticks;
+            var json = await http.GetByteArrayAsync(ManifestUrl + stamp, ct);
+            string? sig = null;
+            try { sig = await http.GetStringAsync(ManifestUrl + ".sig" + stamp, ct); } catch (HttpRequestException) { }
+            // Only a manifest signed with Kovert Shield's release key is trusted: it carries the SHA-256 of the exe.
+            if (!ReleaseSignature.Verify(json, sig))
+            {
+                Log.Warn("Update check: version.json isn't signed with Kovert Shield's release key — ignored.");
+                Ui.Post(() => { Available = null; Status = "The published update isn't signed, so it was ignored."; });
+                return null;
+            }
             using var doc = JsonDocument.Parse(json);
             var r = doc.RootElement;
             if (!Version.TryParse(r.GetProperty("version").GetString(), out var v)) return null;

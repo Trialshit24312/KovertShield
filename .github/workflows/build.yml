@@ -134,6 +134,29 @@ jobs:
           name: KovertShield-win-x64
           path: publish/KovertShield.exe
 
+      - name: Sign the update manifest (version.json.sig)
+        if: success() && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UPDATE_SIGNING_KEY:-}" ]; then
+            echo "::error::The UPDATE_SIGNING_KEY secret is missing. Refusing to publish an update the app would reject."
+            exit 1
+          fi
+          umask 077
+          printf '%s\n' "$UPDATE_SIGNING_KEY" | tr -d '\r' > key.pem
+          # The secret must match the public key compiled into the app.
+          want=$(grep -o 'PublicKey = "[^"]*"' src/KovertShield/Core/Security/ReleaseSignature.cs | cut -d'"' -f2)
+          have=$(openssl pkey -in key.pem -pubout -outform DER | base64 -w0)
+          if [ "$want" != "$have" ]; then rm -f key.pem; echo "::error::UPDATE_SIGNING_KEY doesn't match ReleaseSignature.PublicKey"; exit 1; fi
+          openssl dgst -sha256 -sign key.pem -out sig.der publish/version.json
+          base64 -w0 sig.der > publish/version.json.sig
+          openssl pkey -in key.pem -pubout -out pub.pem
+          openssl dgst -sha256 -verify pub.pem -signature sig.der publish/version.json
+          rm -f key.pem sig.der pub.pem
+
       - name: Publish the newest build as the "latest" release
         if: success() && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
@@ -144,6 +167,7 @@ jobs:
           files: |
             publish/KovertShield.exe
             publish/version.json
+            publish/version.json.sig
           overwrite_files: true
           make_latest: true
 

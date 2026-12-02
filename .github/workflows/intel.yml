@@ -38,6 +38,34 @@ jobs:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
         run: python tools/intel_build.py --fetch
 
+      - name: Sign the intel index (index.json.sig)
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UPDATE_SIGNING_KEY:-}" ]; then
+            echo "::warning::UPDATE_SIGNING_KEY is missing — the app will not accept this intel until it's signed."
+            exit 0
+          fi
+          umask 077
+          want=$(grep -o 'PublicKey = "[^"]*"' src/KovertShield/Core/Security/ReleaseSignature.cs | cut -d'"' -f2)
+          # ECDSA signatures differ every time; keep the old one while it still matches, so unchanged intel isn't re-committed.
+          if [ -f intel/index.json.sig ]; then
+            echo "$want" | base64 -d > /tmp/pub.der
+            openssl pkey -pubin -inform DER -in /tmp/pub.der -out /tmp/pub.pem
+            base64 -d intel/index.json.sig > /tmp/old.der
+            if openssl dgst -sha256 -verify /tmp/pub.pem -signature /tmp/old.der intel/index.json >/dev/null 2>&1; then
+              echo "Existing signature still valid."; exit 0
+            fi
+          fi
+          printf '%s\n' "$UPDATE_SIGNING_KEY" | tr -d '\r' > /tmp/key.pem
+          want=$(grep -o 'PublicKey = "[^"]*"' src/KovertShield/Core/Security/ReleaseSignature.cs | cut -d'"' -f2)
+          have=$(openssl pkey -in /tmp/key.pem -pubout -outform DER | base64 -w0)
+          if [ "$want" != "$have" ]; then rm -f /tmp/key.pem; echo "::error::UPDATE_SIGNING_KEY doesn't match the app's public key"; exit 1; fi
+          openssl dgst -sha256 -sign /tmp/key.pem -out /tmp/idx.der intel/index.json
+          base64 -w0 /tmp/idx.der > intel/index.json.sig
+          rm -f /tmp/key.pem /tmp/idx.der
+
       - name: Commit changes
         run: |
           git config user.name "Kovert Intel Bot"

@@ -222,7 +222,16 @@ public static class KovertIntel
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd($"KovertShield/{AppInfo.VersionText}");
             var baseUrl = AppInfo.RawBase + "intel/";
-            var indexJson = await http.GetStringAsync(baseUrl + "index.json", ct);
+            var indexBytes = await http.GetByteArrayAsync(baseUrl + "index.json", ct);
+            string? indexSig = null;
+            try { indexSig = await http.GetStringAsync(baseUrl + "index.json.sig", ct); } catch (HttpRequestException) { }
+            // index.json lists every file with its SHA-256, so its signature covers the whole download.
+            if (!ReleaseSignature.Verify(indexBytes, indexSig))
+            {
+                Load();
+                return (false, "The published threat data isn't signed with Kovert Shield's release key, so the current data was kept.");
+            }
+            var indexJson = System.Text.Encoding.UTF8.GetString(indexBytes);
             using var doc = JsonDocument.Parse(indexJson);
             var root = doc.RootElement;
             int downloaded = 0;
