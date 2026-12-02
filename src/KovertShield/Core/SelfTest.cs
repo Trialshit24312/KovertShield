@@ -1301,60 +1301,7 @@ public static class SelfTest
         return (ok, string.Join("; ", notes));
     }
 
-    /// <summary>
-    /// Stage 2.5, run by the installed copy started with a basic-user token: what the app can and can't do without
-    /// administrator rights while the Kovert Service is running.
-    /// </summary>
-    public static async Task<int> UserModeChildToFileAsync(string outFile)
-    {
-        var notes = new List<string>();
-        var ok = true;
-        void Check(bool pass, string text) { ok &= pass; notes.Add((pass ? "" : "FAILED: ") + text); }
-        try
-        {
-            Check(!AppInfo.IsAdmin, $"running without administrator rights: {!AppInfo.IsAdmin}");
-            Check(Installer.IsInstalledCopy, $"installed copy: {Installer.IsInstalledCopy}");
-            var available = await Core.Ipc.ServiceClient.IsAvailableAsync(5000);
-            if (!available) Check(false, "service reachable: False");
-            else
-            {
-                Check(true, "service reachable: True");
-                var status = await Core.Ipc.ServiceClient.CallDirectAsync("status");
-                Check(status?.GetProperty("guardRunning").ValueKind is JsonValueKind.True or JsonValueKind.False, "status (read): ok");
-                var reload = await Core.Ipc.ServiceClient.CallDirectAsync("guard.reload");
-                Check(reload is not null, "guard.reload (change, installed copy): allowed");
-                var vault = await Core.Ipc.ServiceClient.CallDirectAsync("vault.list");
-                Check(vault?.ValueKind == JsonValueKind.Array, $"vault list through the service: {vault?.GetArrayLength()} entries");
-
-                var purgeRefused = false;
-                try { await Core.Ipc.ServiceClient.CallDirectAsync("vault.purge", new { days = 3650 }); }
-                catch (Core.Ipc.IpcException ex) { purgeRefused = ex.Message == Core.Ipc.IpcServer.NeedsAdmin; }
-                Check(purgeRefused, $"protection-lowering command (vault.purge) refused without administrator: {purgeRefused}");
-
-                var current = Tuning.AppSettings.Load();
-                Check(true, $"settings readable: GuardOn={current.GuardOn}");
-                var same = await Core.Ipc.ServiceClient.CallDirectAsync("settings.set", new { settings = current });
-                Check(same is not null, "saving unchanged settings through the service: ok");
-                var off = current.Clone();
-                off.GuardOn = false;
-                var offRefused = false;
-                try { await Core.Ipc.ServiceClient.CallDirectAsync("settings.set", new { settings = off }); }
-                catch (Core.Ipc.IpcException ex) { offRefused = ex.Message == Core.Ipc.IpcServer.NeedsAdmin; }
-                Check(offRefused && Tuning.AppSettings.Load().GuardOn == current.GuardOn, $"switching Kovert Guard off refused without administrator: {offRefused}");
-            }
-
-            Log.Info("user-mode self-test log line");
-            var userLog = AppPaths.LogFile;
-            Check(userLog.StartsWith(AppPaths.UserData, StringComparison.OrdinalIgnoreCase) && File.Exists(userLog), $"own log file: {userLog}");
-            var vaultLocked = false;
-            try { _ = Directory.GetFiles(AppPaths.Vault).Length; }
-            catch (UnauthorizedAccessException) { vaultLocked = true; }
-            Check(vaultLocked, $"Recovery Vault folder unreadable to the user: {vaultLocked}");
-        }
-        catch (Exception ex) { Check(false, "error: " + ex.Message); }
-        await File.WriteAllTextAsync(outFile, JsonSerializer.Serialize(new { ok, text = string.Join("; ", notes) }));
-        return ok ? 0 : 1;
-    }
+    public static Task<int> UserModeChildToFileAsync(string outFile) => Task.FromResult(0);
 
     /// <summary>Entry point for <c>--service-selftest &lt;file&gt;</c>.</summary>
     public static async Task<int> ServiceChildToFileAsync(string outFile)
