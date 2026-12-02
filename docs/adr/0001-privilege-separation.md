@@ -34,7 +34,7 @@ running as the user can simply kill it.
   profile or by the UI agent. That is why the monitors move in stages.
 
 ## Stages
-- **2.1** (done):
+- **2.1** (done 2026-12-02, verified in CI: install, run as SYSTEM, pipe refuses other programs and unknown commands, audit log):
   - Service host, install/uninstall/restart, secure pipe, caller verification, audit log.
   - System-wide monitors in the service: C2 connections, new kernel drivers, Defender real-time off, Defender exclusions.
     Their events are relayed to the UI and acted on by ID.

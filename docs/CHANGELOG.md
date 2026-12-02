@@ -2,6 +2,10 @@
 
 ## Unreleased (main, 2026-12-02)
 ### Security
+- **Kovert Service (optional, Protection page).**
+  - Runs Kovert Guard's system-wide checks as a Windows service, so they keep working when the app is closed and can't be killed by programs running as the user.
+  - The app talks to it over an authenticated, allow-listed pipe.
+  - Every request is audit-logged.
 - **Signed releases and intel.** Updates and threat-data downloads must carry an ECDSA signature made with Kovert Shield's release key.
 - **Recovery Vault**
   - Backups are encrypted with AES-256-GCM.

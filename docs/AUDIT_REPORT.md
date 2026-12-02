@@ -62,7 +62,7 @@ security event log; threat history and reports pages; IPv6 connection checks; st
 | F-07 | Medium | Fixed | `Core/Util/Shell.cs` `PowerShell.Q` | Typographic quotes could break out of PowerShell literals |
 | F-08 | Medium | Fixed (live once the UPDATE_SIGNING_KEY secret is added) | `Core/AppUpdater.cs`, `Core/Security/KovertIntel.UpdateAsync` | Updates and intel are checksummed but not signed |
 | F-09 | Medium | Fixed | `Core/Security/RecoveryVault.cs` | Vault uses XOR scrambling and never verifies the stored SHA-256 on restore |
-| F-10 | Medium | Open | whole app | No privilege separation: untrusted-file parsing and UI run elevated |
+| F-10 | Medium | In progress (stage 2.1 of 5 done — ADR 0001) | whole app | No privilege separation: untrusted-file parsing and UI run elevated |
 | F-11 | Medium | Fixed | `Core/Guard/KovertGuard.cs` `StatusText`, watchers | "Kovert Guard is watching" even if a watcher has failed |
 | F-12 | Low | Fixed | `RecoveryVault.AddRegistryKeyAsync` | `"` in a registry key name could inject reg.exe arguments |
 | F-13 | Low | Fixed | `Core/Security/DataIntel.cs` `TcpTable` | Connection checks are IPv4 only |

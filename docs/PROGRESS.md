@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-02 — Milestone 2, stage 2.1: Kovert Service
+- **Service.** `KovertShield.exe --service` runs as the LocalSystem service "KovertShield" (automatic start, restarts on failure).
+- **Pipe.** It answers on a named pipe that refuses network access, refuses any program that isn't byte-identical Kovert Shield, and refuses non-allow-listed commands.
+- **System checks.** The system half of Kovert Guard runs in the service: process starts, services, tasks, drivers, Defender, DNS and C2 connections.
+- **Relay.** Alerts are relayed to the app, and fixes are requested by event id only.
+- **Audit log.** Everything is recorded in `Logs/audit-*.jsonl`.
+- **Lifecycle.** Install, repair and remove live on the Protection page. Updates restart the service on the new version.
+- **CI.** The self-test installs the real service, talks to it, checks the refusals and the audit entry, then removes it. All 40 self-tests and 30 unit tests pass.
+
 ## 2026-12-02 — Milestone 1 "Trustworthy foundation"
 Done:
 - F-04: protected native-library extraction.

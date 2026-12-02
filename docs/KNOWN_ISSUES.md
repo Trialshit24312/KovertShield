@@ -1,6 +1,10 @@
 # Known issues
 
-- **Open security findings:** F-10 (privilege separation, milestone 2) and F-14 (empty catches). See `AUDIT_REPORT.md`.
+- **Kovert Service, stages 2.2–2.5 still to do.**
+  - Per-user folder watching and the paste/Run-box agent still run in the app.
+  - Scans, fixes, vault, updates and tuning still run in the elevated app.
+  - The app still asks for administrator rights.
+- **Open security findings:** F-10 (privilege separation, in progress) and F-14 (empty catches). See `AUDIT_REPORT.md`.
 - **New releases need the `UPDATE_SIGNING_KEY` secret.** Without it CI refuses to publish, and the app ignores unsigned updates and unsigned intel.
 - **Vault commit timing:** a quarantined file is deleted once its encrypted copy is written into the backup zip. The zip itself is finalised when the action finishes, so a crash in between could lose that backup. Writing each item as a standalone verified file is planned (milestone 3).
 - **Program Files copy stays after turning "Start with Windows" off.** It's harmless, and it updates itself while it runs.
