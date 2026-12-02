@@ -51,6 +51,13 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: strix -n -t ./ --scan-mode "${{ inputs.mode }}" --instruction "$(cat .github/strix/instructions.md)"
 
+      - name: Did Strix actually run?
+        run: |
+          if [ ! -d strix_runs ] && [ ! -d agent_runs ]; then
+            echo "::error::Strix produced no report — usually the model couldn't be reached (check the API key and that the account has credits)."
+            exit 1
+          fi
+
       - name: Upload report
         if: always()
         uses: actions/upload-artifact@v4
