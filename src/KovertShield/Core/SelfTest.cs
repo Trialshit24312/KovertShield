@@ -681,7 +681,17 @@ public static class SelfTest
             notes.Add("install: " + inst.Message);
             try
             {
-                if (!inst.Success) return (false, string.Join("; ", notes));
+                if (!inst.Success)
+                {
+                    var ev = await PowerShell.RunAsync(
+                        "$since = (Get-Date).AddMinutes(-5); " +
+                        "Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Service Control Manager'; StartTime=$since} -MaxEvents 6 -ErrorAction SilentlyContinue | ForEach-Object { 'SCM ' + $_.Id + ': ' + $_.Message }; " +
+                        "Get-WinEvent -FilterHashtable @{LogName='Application'; StartTime=$since} -MaxEvents 40 -ErrorAction SilentlyContinue | Where-Object { $_.ProviderName -in '.NET Runtime','Application Error','KovertShield' } | Select-Object -First 4 | ForEach-Object { 'APP ' + $_.ProviderName + ' ' + $_.Id + ': ' + ($_.Message -replace '\s+', ' ').Substring(0, [Math]::Min(1500, $_.Message.Length)) }; " +
+                        "sc.exe qc KovertShield; reg query HKLM\\SYSTEM\\CurrentControlSet\\Services\\KovertShield /v Environment",
+                        TimeSpan.FromSeconds(60));
+                    notes.Add("diagnostics: " + ev.Combined.Replace("\r", "").Replace("\n", " | "));
+                    return (false, string.Join("; ", notes));
+                }
                 var ping = await Core.Ipc.ServiceClient.CallAsync("ping", null, 15000);
                 var version = ping?.GetProperty("version").GetString();
                 JsonElement? status = null;
