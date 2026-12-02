@@ -27,14 +27,20 @@ public static class Elevation
     {
         if (!HelperCommands.Contains(cmd)) throw new IpcException(IpcServer.NeedsAdmin);
         var token = Guid.NewGuid().ToString("N");
-        var argText = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(args, IpcProtocol.Json));
-        var psi = new ProcessStartInfo(Installer.InstalledExe, $"--elevated-call {cmd} {token} {argText}")
+        Directory.CreateDirectory(ResultDir);
+        var argsFile = Path.Combine(ResultDir, token + ".args.json");
+        await File.WriteAllBytesAsync(argsFile, JsonSerializer.SerializeToUtf8Bytes(args, IpcProtocol.Json));
+        var psi = new ProcessStartInfo(Installer.InstalledExe, $"--elevated-call {cmd} {token}")
         {
             UseShellExecute = true, Verb = "runas", WorkingDirectory = Installer.InstallDir,
         };
         Process? p;
         try { p = Process.Start(psi); }
-        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) { throw new IpcException("Administrator access wasn't allowed, so nothing was changed."); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            try { File.Delete(argsFile); } catch { }
+            throw new IpcException("Administrator access wasn't allowed, so nothing was changed.");
+        }
         if (p is null) throw new IpcException("Couldn't start the administrator helper.");
         using (p)
         using (var cts = new CancellationTokenSource(timeoutMs + 120_000))
@@ -52,20 +58,29 @@ public static class Elevation
             if (!root.GetProperty("ok").GetBoolean()) throw new IpcException(root.GetProperty("error").GetString() ?? "The service refused the request.");
             return root.TryGetProperty("data", out var d) && d.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined) ? d.Clone() : null;
         }
-        finally { try { File.Delete(file); } catch { } }
+        finally
+        {
+            try { File.Delete(file); } catch { }
+            try { File.Delete(argsFile); } catch { }
+        }
     }
 
     private static readonly Regex TokenRx = new("^[0-9a-f]{32}$", RegexOptions.Compiled);
 
-    /// <summary>Helper side (elevated): <c>--elevated-call &lt;command&gt; &lt;token&gt; &lt;base64 JSON args&gt;</c>.</summary>
+    /// <summary>
+    /// Helper side (elevated): <c>--elevated-call &lt;command&gt; &lt;token&gt;</c>. The arguments are in the app's own
+    /// folder (<c>&lt;token&gt;.args.json</c>), read only through a link-free path.
+    /// </summary>
     public static async Task<int> RunHelperAsync(string[] args)
     {
-        if (args.Length < 4 || !HelperCommands.Contains(args[1]) || !TokenRx.IsMatch(args[2]) || !AppInfo.IsAdmin) return 2;
+        if (args.Length < 3 || !HelperCommands.Contains(args[1]) || !TokenRx.IsMatch(args[2]) || !AppInfo.IsAdmin) return 2;
         JsonElement? request;
         try
         {
-            var bytes = Convert.FromBase64String(args[3]);
-            if (bytes.Length > 64 * 1024) return 2;
+            if (!SecureFile.IsDirectFolder(ResultDir, out _)) return 2;
+            var argsFile = new FileInfo(Path.Combine(ResultDir, args[2] + ".args.json"));
+            if (!argsFile.Exists || argsFile.Attributes.HasFlag(FileAttributes.ReparsePoint) || argsFile.Length > 64 * 1024) return 2;
+            var bytes = await File.ReadAllBytesAsync(argsFile.FullName);
             using var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 16 });
             request = doc.RootElement.ValueKind == JsonValueKind.Null ? null : doc.RootElement.Clone();
         }

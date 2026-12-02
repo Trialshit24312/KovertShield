@@ -88,11 +88,38 @@ jobs:
       - name: Self-test on Windows (headless, non-destructive)
         shell: pwsh
         timeout-minutes: 25
+        env:
+          KOVERT_CI_KEEP_SERVICE: "1"   # the Kovert Service stays installed for the user-mode step below
         run: |
           $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--selftest', "$PWD\selftest.json" -PassThru
           if (-not $p.WaitForExit(22 * 60 * 1000)) { Write-Warning "Self-test still running after 22 min; killing it"; $p.Kill($true) }
           Get-Content selftest.json -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { Write-Error "Self-test failed (exit $($p.ExitCode))"; exit 1 }
+
+      - name: Runs without administrator rights (installed copy, basic-user token)
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          # Stage 2.5: start the installed copy with a stripped token (Administrators deny-only, no privileges) and let it
+          # report what it can and can't do against the Kovert Service the self-test left running.
+          $exe = 'C:\Program Files\Kovert Shield\KovertShield.exe'
+          $dir = 'C:\KovertUserModeTest'; New-Item -ItemType Directory -Force $dir | Out-Null
+          $out = Join-Path $dir 'result.json'; Remove-Item $out -ErrorAction SilentlyContinue
+          runas.exe /trustlevel:0x20000 "`"$exe`" --usermode-selftest $out"
+          for ($i = 0; $i -lt 240 -and -not (Test-Path $out); $i++) { Start-Sleep -Milliseconds 500 }
+          if (-not (Test-Path $out)) { whoami /groups; Write-Error "The user-mode copy wrote no result"; exit 1 }
+          Start-Sleep -Milliseconds 500
+          $r = Get-Content $out -Raw | ConvertFrom-Json
+          Write-Host $r.text
+          if (-not $r.ok) { whoami /groups; Write-Error "User-mode checks failed"; exit 1 }
+
+      - name: Remove the Kovert Service
+        if: always()
+        shell: pwsh
+        run: |
+          sc.exe stop KovertShield | Out-Null
+          Start-Sleep -Seconds 3
+          sc.exe delete KovertShield
 
       - name: Render UI screenshots
         if: always()
