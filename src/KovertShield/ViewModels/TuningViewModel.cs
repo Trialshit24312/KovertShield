@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using KovertShield.Core;
+using KovertShield.Core.Ipc;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Security;
 using KovertShield.Core.Tuning;
@@ -192,7 +193,7 @@ public sealed class TuningViewModel : ObservableBase, IPage
             foreach (var t in todo)
             {
                 Message = $"Applying: {t.Name}";
-                var r = await t.ApplyAsync(hw);
+                var r = await ChangeAsync(t, hw, apply: true);
                 if (r.Success) { ok++; restart |= t.RequiresRestart; } else fail++;
             }
             Message = $"Applied {ok} optimization(s){(fail > 0 ? $", {fail} couldn't be applied (see Activity)" : "")}.{(restart ? " Restart your PC to finish." : "")}";
@@ -204,10 +205,27 @@ public sealed class TuningViewModel : ObservableBase, IPage
         }
     }
 
+    /// <summary>
+    /// Machine-wide tweaks go through the Kovert Service when it's in use; per-user ones (mouse, display, NVIDIA, HKCU)
+    /// are the user's own settings and stay here.
+    /// </summary>
+    private static async Task<FixResult> ChangeAsync(Tweak t, HardwareProfile hw, bool apply)
+    {
+        if (!ServiceActions.InUse || !t.SystemWide) return apply ? await t.ApplyAsync(hw) : await t.RevertAsync(hw);
+        t.Busy = true;
+        try
+        {
+            var r = await ServiceActions.ActAsync(apply ? "tweak.apply" : "tweak.revert", new { id = t.Id }, 300_000);
+            await t.RefreshAsync(hw); // read back what the service set
+            return r;
+        }
+        finally { t.Busy = false; }
+    }
+
     private async Task ApplyAsync(Tweak t)
     {
         var hw = await _state.GetHardwareAsync();
-        var r = await t.ApplyAsync(hw);
+        var r = await ChangeAsync(t, hw, apply: true);
         Message = $"{t.Name}: {r.Message}";
         ScoreChanged();
     }
@@ -215,7 +233,7 @@ public sealed class TuningViewModel : ObservableBase, IPage
     private async Task RevertAsync(Tweak t)
     {
         var hw = await _state.GetHardwareAsync();
-        var r = await t.RevertAsync(hw);
+        var r = await ChangeAsync(t, hw, apply: false);
         Message = $"{t.Name}: {r.Message}";
         ScoreChanged();
     }
@@ -229,7 +247,7 @@ public sealed class TuningViewModel : ObservableBase, IPage
         try
         {
             var hw = await _state.GetHardwareAsync();
-            foreach (var t in changed) await t.RevertAsync(hw);
+            foreach (var t in changed) await ChangeAsync(t, hw, apply: false);
             Message = $"Reverted {changed.Count} setting(s).";
         }
         finally

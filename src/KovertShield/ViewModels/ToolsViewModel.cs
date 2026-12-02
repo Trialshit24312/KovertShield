@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using KovertShield.Core;
+using KovertShield.Core.Ipc;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Security;
 using KovertShield.Core.Tuning;
@@ -31,7 +32,7 @@ public sealed class ToolsViewModel : ObservableBase, IPage
         if (u is null) return;
         if (Dialogs.Confirm($"Kovert Shield {u.VersionText} is available", (string.IsNullOrWhiteSpace(u.Notes) ? "" : u.Notes + "\n\n") + "Install it now? Kovert Shield restarts in a few seconds."))
         {
-            var r = await Task.Run(() => AppUpdater.Instance.InstallAsync());
+            var r = ServiceActions.InUse ? await ServiceActions.UpdateAsync() : await Task.Run(() => AppUpdater.Instance.InstallAsync());
             if (!r.Success) Dialogs.Info("Update", r.Message);
         }
     });

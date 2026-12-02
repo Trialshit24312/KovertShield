@@ -121,6 +121,7 @@ public sealed class PowerPlanTweak : Tweak
     private static readonly Regex GuidRx = new(@"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", RegexOptions.IgnoreCase);
 
     public override string Id => "power-plan";
+    public override bool SystemWide => true;
     public override string Name => "High-performance power plan";
     public override string Description => "Keeps the CPU at full speed instead of constantly ramping up and down (fewer stutters). Desktops get Ultimate Performance; laptops get High Performance.";
     public override TweakCategory Category => TweakCategory.Windows;

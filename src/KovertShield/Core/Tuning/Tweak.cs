@@ -24,6 +24,11 @@ public abstract class Tweak : ObservableBase
     public abstract TweakCategory Category { get; }
     public virtual string Impact => "Medium";
     public virtual bool RequiresRestart => false;
+    /// <summary>
+    /// Changes only machine-wide settings (HKLM, power plan), so the Kovert Service can apply it. Per-user and per-session
+    /// tweaks (mouse, display, NVIDIA, HKCU, FiveM files) stay in the app, which runs as the user.
+    /// </summary>
+    public virtual bool SystemWide => false;
     public abstract TuningGoal[] Goals { get; }
 
     public TweakState State
@@ -178,6 +183,7 @@ public class RegistryTweak : Tweak
     public override TuningGoal[] Goals => _goals;
     public override bool RequiresRestart => _restart;
     public override bool AppliesTo(HardwareProfile hw) => _applies?.Invoke(hw) ?? true;
+    public override bool SystemWide => Settings.Length > 0 && Settings.All(x => x.Key.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase));
 
     private static string K(RegSetting s) => $"{s.Key}|{s.Name}";
 

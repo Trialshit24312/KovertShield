@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using KovertShield.Core.Ipc;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Security;
 
@@ -107,7 +108,9 @@ public sealed class NetworkViewModel : ObservableBase
         app.Busy = true;
         try
         {
-            var r = app.Blocked ? await AppFirewall.UnblockAsync(app.Path) : await AppFirewall.BlockAsync(app.Path);
+            var r = ServiceActions.InUse
+                ? await ServiceActions.ActAsync(app.Blocked ? "firewall.unblock" : "firewall.block", new { path = app.Path })
+                : app.Blocked ? await AppFirewall.UnblockAsync(app.Path) : await AppFirewall.BlockAsync(app.Path);
             if (r.Success) app.Blocked = !app.Blocked;
             Message = r.Message;
         }

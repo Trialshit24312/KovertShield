@@ -349,3 +349,25 @@ public class ServicePipeHardeningTests
     public void InstallerRollbackFolderIsRecognised(string path, bool expected) =>
         Assert.Equal(expected, Core.Native.SecureFile.IsInstallerRollbackFolder(path));
 }
+
+public class Stage24Tests
+{
+    [Fact]
+    public void OnlyMachineWideTweaksGoToTheService()
+    {
+        var all = Core.Tuning.Tweaks.TweakCatalog.CreateAll();
+        var system = all.Where(t => t.SystemWide).Select(t => t.Id).ToList();
+        Assert.Contains("power-plan", system);
+        Assert.True(system.Count >= 2, "expected HKLM tweaks to be machine-wide: " + string.Join(", ", system));
+        Assert.DoesNotContain(all, t => t.SystemWide && t is Core.Tuning.Tweaks.MouseAccelTweak);
+    }
+
+    [Fact]
+    public void AntiCheatRequirementsLoadFromTheVaultPack()
+    {
+        var vanguard = PostureIntel.Data.Anticheats.Single(a => a.Id == "vanguard");
+        Assert.Equal("required", vanguard.SecureBoot);
+        Assert.Equal("required", vanguard.Tpm2);
+        Assert.Equal(26200, PostureIntel.Data.Anticheats.Single(a => a.Id == "vanguard-on-demand").MinBuild);
+    }
+}

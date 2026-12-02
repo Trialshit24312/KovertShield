@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using System.Collections.ObjectModel;
 using KovertShield.Core;
+using KovertShield.Core.Ipc;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Security;
 using KovertShield.Core.Scanning;
@@ -146,7 +147,7 @@ public sealed class MainViewModel : ObservableBase
 
     public ICommand InstallUpdateCommand { get; } = new AsyncRelayCommand(async () =>
     {
-        var r = await Task.Run(() => AppUpdater.Instance.InstallAsync());
+        var r = ServiceActions.InUse ? await ServiceActions.UpdateAsync() : await Task.Run(() => AppUpdater.Instance.InstallAsync());
         if (!r.Success) Dialogs.Info("Update", r.Message);
     });
 

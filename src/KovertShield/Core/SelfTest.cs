@@ -879,12 +879,14 @@ public static class SelfTest
                 {
                     try { await Core.Ipc.ServiceClient.CallAsync("scan.start", new Core.Service.ScanStartDto("Quick", null, false, false, false), 15000); copyRefused = false; copyText = "NOT refused"; }
                     catch (Core.Ipc.IpcException ex) { copyRefused = ex.Message.Contains("installed copy"); copyText = ex.Message; }
+                    try { await Core.Ipc.ServiceClient.CallAsync("webshield.off", null, 15000); copyRefused = false; copyText += "; webshield.off NOT refused"; }
+                    catch (Core.Ipc.IpcException ex) { copyRefused &= ex.Message.Contains("installed copy"); }
                 }
                 notes.Add($"copy outside the install folder: {(copyRefused ? "refused" : "ALLOWED")} ({copyText})");
 
                 // Stage 2.3: a scan run inside the service (for this user), a fix by finding number, a restore through the
                 // service — done by the installed copy, the only one allowed to.
-                var (roundTripOk, roundTrip) = Installer.IsInstalledCopy ? await ServiceRoundTripAsync() : await InstalledChildAsync();
+                var (roundTripOk, roundTrip) = Installer.IsInstalledCopy ? await InstalledInlineAsync() : await InstalledChildAsync();
                 notes.Add(roundTrip);
 
                 var ok = version == AppInfo.VersionText && scope == "SystemOnly" && events?.ValueKind == JsonValueKind.Array
@@ -1173,6 +1175,13 @@ public static class SelfTest
             $"service scan: {scanText}; fix by id: {(fixedOk ? "removed" : "FAILED")} ({fixText}); restore through service (as the caller): {(restoredOk ? "file back" : "FAILED")} ({restoreText})");
     }
 
+    private static async Task<(bool Ok, string Text)> InstalledInlineAsync()
+    {
+        var scan = await ServiceRoundTripAsync();
+        var acts = await ServiceActionsRoundTripAsync();
+        return (scan.Ok && acts.Ok, scan.Text + "; " + acts.Text);
+    }
+
     /// <summary>Runs <see cref="ServiceRoundTripAsync"/> in the installed copy and returns its result.</summary>
     private static async Task<(bool Ok, string Text)> InstalledChildAsync()
     {
@@ -1191,11 +1200,111 @@ public static class SelfTest
         finally { try { File.Delete(outFile); } catch { } }
     }
 
+    /// <summary>
+    /// Stage 2.4: Web Shield, firewall blocks, junk cleanup, a machine-wide tweak and the update command, all done by the
+    /// Kovert Service at the installed copy's request.
+    /// </summary>
+    public static async Task<(bool Ok, string Text)> ServiceActionsRoundTripAsync()
+    {
+        var notes = new List<string>();
+        var ok = true;
+        static async Task<Core.Service.ActionResultDto?> Act(string cmd, object? args = null) =>
+            await Core.Ipc.ServiceClient.CallAsync<Core.Service.ActionResultDto>(cmd, args, 300_000);
+
+        // Web Shield on → off through the service, with a small test list (the real one is restored afterwards).
+        var list = Guard.WebShield.BlocklistPath;
+        Directory.CreateDirectory(Path.GetDirectoryName(list)!);
+        var hadList = File.Exists(list) ? await File.ReadAllBytesAsync(list) : null;
+        var wasOn = Guard.WebShield.IsEnabled;
+        try
+        {
+            await File.WriteAllTextAsync(list, "kovert-service-selftest.com  # last-seen 2026-01-01\n");
+            var on = await Act("webshield.on");
+            var onOk = on?.Ok == true && Guard.WebShield.IsEnabled && (await File.ReadAllTextAsync(Guard.WebShield.HostsPath)).Contains("kovert-service-selftest.com");
+            var off = await Act("webshield.off");
+            var offOk = off?.Ok == true && !Guard.WebShield.IsEnabled;
+            ok &= onOk && offOk;
+            notes.Add($"Web Shield via service: on {(onOk ? "ok" : "FAILED " + on?.Message)}, off {(offOk ? "ok" : "FAILED " + off?.Message)}");
+        }
+        finally
+        {
+            if (hadList is not null) await File.WriteAllBytesAsync(list, hadList); else try { File.Delete(list); } catch { }
+            if (wasOn) await Act("webshield.on");
+        }
+
+        // Firewall: block a program, unblock it; never Kovert Shield itself.
+        var fwDir = Path.Combine(KnownLocations.Downloads, "KovertFirewallTest");
+        Directory.CreateDirectory(fwDir);
+        var prog = Path.Combine(fwDir, "kovertfw.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), prog, true);
+        try
+        {
+            var block = await Act("firewall.block", new { path = prog });
+            var blocked = block?.Ok == true && AppFirewall.BlockedApps().Contains(prog);
+            var unblock = await Act("firewall.unblock", new { path = prog });
+            var unblocked = unblock?.Ok == true && !AppFirewall.BlockedApps().Contains(prog);
+            var selfRefused = false;
+            try { await Act("firewall.block", new { path = Installer.InstalledExe }); }
+            catch (Core.Ipc.IpcException) { selfRefused = true; }
+            ok &= blocked && unblocked && selfRefused;
+            notes.Add($"firewall via service: block {(blocked ? "ok" : "FAILED " + block?.Message)}, unblock {(unblocked ? "ok" : "FAILED " + unblock?.Message)}, blocking Kovert Shield refused: {selfRefused}");
+        }
+        finally { try { Directory.Delete(fwDir, true); } catch { } }
+
+        // Junk: the service measures, then cleans an old temp file of this user.
+        var junk = Path.Combine(KnownLocations.Temp, "kovert-junk-selftest.tmp");
+        await File.WriteAllTextAsync(junk, "old junk");
+        File.SetLastWriteTime(junk, DateTime.Now.AddDays(-3));
+        File.SetCreationTime(junk, DateTime.Now.AddDays(-3));
+        File.SetLastAccessTime(junk, DateTime.Now.AddDays(-3));
+        var sizes = await Core.Ipc.ServiceClient.CallAsync<List<Core.Service.JunkDto>>("junk.analyze", null, 300_000) ?? new();
+        var tempCat = sizes.FirstOrDefault(c => c.Name == "Temporary files (you)");
+        var clean = await Core.Ipc.ServiceClient.CallAsync("junk.clean", new { names = new[] { "Temporary files (you)" } }, 30 * 60_000);
+        var cleaned = !File.Exists(junk);
+        ok &= sizes.Count >= 5 && tempCat is { Files: > 0 } && cleaned;
+        notes.Add($"junk via service: {sizes.Count} categories measured, your temp files {tempCat?.Files} file(s); old test file cleaned: {cleaned} ({clean})");
+        try { File.Delete(junk); } catch { }
+
+        // A machine-wide tweak applied and reverted by the service.
+        var hw = await Tuning.HardwareProfile.DetectAsync();
+        var tweak = Tuning.Tweaks.TweakCatalog.CreateAll().FirstOrDefault(t => t.SystemWide && t is Tuning.RegistryTweak && t.AppliesTo(hw) && !Tuning.TweakStore.Has(t.Id));
+        if (tweak is not null)
+        {
+            await tweak.RefreshAsync(hw);
+            var before = tweak.Current;
+            var ap = await Act("tweak.apply", new { id = tweak.Id });
+            await tweak.RefreshAsync(hw);
+            var applied = ap?.Ok == true && tweak.State == Tuning.TweakState.Applied;
+            var rv = await Act("tweak.revert", new { id = tweak.Id });
+            await tweak.RefreshAsync(hw);
+            var reverted = rv?.Ok == true && tweak.Current == before;
+            var userRefused = false;
+            try { await Act("tweak.apply", new { id = "mouse-accel" }); }
+            catch (Core.Ipc.IpcException) { userRefused = true; }
+            ok &= applied && reverted && userRefused;
+            notes.Add($"tweak \"{tweak.Name}\" via service: applied {applied}, reverted to \"{before}\" {reverted}; per-user tweak refused by the service: {userRefused}");
+        }
+        else notes.Add("tweak via service: no machine-wide tweak available on this PC (skipped)");
+
+        // Updates: the command answers (this build is newer than the live release, so nothing to install).
+        var up = await Core.Ipc.ServiceClient.CallAsync("update.install", null, 300_000);
+        var upMsg = up?.GetProperty("message").GetString() ?? "";
+        var upOk = up?.GetProperty("ok").GetBoolean() == true && up?.TryGetProperty("restarting", out _) != true;
+        ok &= upOk;
+        notes.Add($"update via service: {upMsg}");
+        return (ok, string.Join("; ", notes));
+    }
+
     /// <summary>Entry point for <c>--service-selftest &lt;file&gt;</c>.</summary>
     public static async Task<int> ServiceChildToFileAsync(string outFile)
     {
         (bool Ok, string Text) r;
-        try { r = await ServiceRoundTripAsync(); }
+        try
+        {
+            var scan = await ServiceRoundTripAsync();
+            var acts = await ServiceActionsRoundTripAsync();
+            r = (scan.Ok && acts.Ok, scan.Text + "; " + acts.Text);
+        }
         catch (Exception ex) { r = (false, "error: " + ex.Message); }
         await File.WriteAllTextAsync(outFile, JsonSerializer.Serialize(new { ok = r.Ok, text = r.Text }));
         return r.Ok ? 0 : 1;

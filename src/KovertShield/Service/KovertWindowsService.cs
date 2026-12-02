@@ -22,6 +22,9 @@ public sealed class KovertWindowsService : ServiceBase
         try
         {
             _core = new ServiceCore();
+            // After an update: stop with an error code so the service manager restarts us on the new exe
+            // (failure actions apply to non-crash failures because ServiceSetup sets "sc failureflag 1").
+            ServiceCore.RestartRequested = () => { ExitCode = 1067; Stop(); };
             _core.Start();
         }
         catch (Exception ex)

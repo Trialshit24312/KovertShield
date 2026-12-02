@@ -255,11 +255,11 @@ public static class PostureIntel
         public string Name { get; set; } = "";
         public List<string> Games { get; set; } = new();
         public string? Tpm2 { get; set; }
-        public string? SecureBoot { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("secure_boot")] public string? SecureBoot { get; set; }
         public string? Vbs { get; set; }
         public string? Hvci { get; set; }
         public string? Iommu { get; set; }
-        public int? MinBuild { get; set; }
+        [System.Text.Json.Serialization.JsonPropertyName("min_build")] public int? MinBuild { get; set; }
         public string Notes { get; set; } = "";
     }
 

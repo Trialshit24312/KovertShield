@@ -144,6 +144,13 @@ public sealed class AppUpdater : ObservableBase
                 throw;
             }
 
+            if (InService)
+            {
+                // Inside the Kovert Service: the caller restarts the service on the new exe once it has answered.
+                Log.Success($"Kovert Service updated Kovert Shield {AppInfo.VersionText} → {info.VersionText}.");
+                return FixResult.Ok($"Updated to {info.VersionText}.");
+            }
+
             // The Kovert Service only talks to a byte-identical copy of the app, so bring it to the same version.
             if (Service.ServiceSetup.IsInstalled)
             {
@@ -178,6 +185,17 @@ public sealed class AppUpdater : ObservableBase
 
     /// <summary>Raised with the start info for the new exe; the app shuts down cleanly, then starts it.</summary>
     public event Action<ProcessStartInfo>? Restarting;
+
+    /// <summary>True in the Kovert Service process (no window to restart; the service manager restarts the service).</summary>
+    public static bool InService { get; set; }
+
+    /// <summary>After the Kovert Service installed an update: close this window and open the new installed copy.</summary>
+    public void RestartIntoInstalled(bool background = false) =>
+        Restarting?.Invoke(new ProcessStartInfo(Installer.InstalledExe, background ? "--after-update --background" : "--after-update")
+        {
+            UseShellExecute = true,
+            WorkingDirectory = Installer.InstallDir,
+        });
 
     /// <summary>Called on start: removes the previous exe left behind by an update.</summary>
     public static void CleanupOldVersion()

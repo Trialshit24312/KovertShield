@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using KovertShield.Core;
+using KovertShield.Core.Ipc;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Security;
 using KovertShield.Core.Tuning;
@@ -111,7 +112,8 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
         try
         {
             Message = "Measuring junk files…";
-            await JunkCleaner.AnalyzeAsync(Junk);
+            if (ServiceActions.InUse) await AnalyzeInServiceAsync();
+            else await JunkCleaner.AnalyzeAsync(Junk);
             foreach (var j in Junk)
             {
                 j.PropertyChanged -= JunkChanged;
@@ -124,6 +126,30 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
     }
 
     private void JunkChanged(object? s, System.ComponentModel.PropertyChangedEventArgs e) => OnPropertyChanged(nameof(JunkTotal));
+
+    /// <summary>The service measures (it can read the Windows folders); the app shows the numbers.</summary>
+    private async Task AnalyzeInServiceAsync()
+    {
+        try
+        {
+            var sizes = await ServiceClient.CallAsync<List<Core.Service.JunkDto>>("junk.analyze", null, 300_000) ?? new();
+            foreach (var j in Junk)
+                if (sizes.FirstOrDefault(s => s.Name == j.Name) is { } s) { j.Bytes = s.Bytes; j.Files = s.Files; }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Message = "The Kovert Service couldn't measure junk files: " + ex.Message; }
+    }
+
+    private static async Task<FixResult> CleanInServiceAsync(string name)
+    {
+        try
+        {
+            var r = await ServiceClient.CallAsync("junk.clean", new { names = new[] { name } }, 30 * 60_000);
+            var first = r is { ValueKind: System.Text.Json.JsonValueKind.Array } a && a.GetArrayLength() > 0 ? a[0] : (System.Text.Json.JsonElement?)null;
+            return first is { } f ? new FixResult(f.GetProperty("ok").GetBoolean(), f.GetProperty("message").GetString() ?? "") : FixResult.Fail("The Kovert Service didn't answer.");
+        }
+        catch (IpcException ex) { return FixResult.Fail(ex.Message); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { return FixResult.Fail("The Kovert Service didn't answer: " + ex.Message); }
+    }
 
     public async Task CleanJunkAsync(bool confirm)
     {
@@ -140,7 +166,7 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
             {
                 c.Status = "Cleaning…";
                 Message = $"Cleaning {c.Name}…";
-                var r = await Task.Run(() => JunkCleaner.CleanAsync(c));
+                var r = ServiceActions.InUse ? await CleanInServiceAsync(c.Name) : await Task.Run(() => JunkCleaner.CleanAsync(c));
                 c.Status = r.Success ? "Cleaned" : r.Message;
                 (r.Success ? (Action<string>)Log.Success : Log.Warn)(r.Message);
             }

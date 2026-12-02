@@ -62,6 +62,7 @@ public static class ServiceSetup
         if (!r.Success) return r;
         await Sc($"description {Name} \"Kovert Shield real-time protection (Kovert Guard) and privileged actions for the Kovert Shield app.\"");
         await Sc($"failure {Name} reset= 86400 actions= restart/5000/restart/15000/restart/60000");
+        await Sc($"failureflag {Name} 1"); // also restart after a deliberate stop with an error code (used after updates)
         try
         {
             using var k = Registry.LocalMachine.OpenSubKey(Key, writable: true);

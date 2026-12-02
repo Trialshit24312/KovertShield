@@ -21,9 +21,13 @@ public sealed class ServiceCore : IDisposable
     private IpcServer? _ipc;
     private DateTime _started;
 
+    /// <summary>Set by the Windows service wrapper: stop with an error code so the service manager restarts the service.</summary>
+    public static Action? RestartRequested { get; set; }
+
     public void Start()
     {
         AppPaths.Ensure();
+        AppUpdater.InService = true;
         _started = DateTime.Now;
         Log.Info($"Kovert Service {AppInfo.VersionText} starting (data folder: {AppPaths.HardenReport}).");
         AuditLog.Write("service.start", "service", "info", $"Kovert Service {AppInfo.VersionText} started");
@@ -40,6 +44,7 @@ public sealed class ServiceCore : IDisposable
         _ipc.Handle("events.act", ActAsync);
         _ipc.Handle("guard.reload", (_, _) => { ApplySettings(); return Task.FromResult<object?>(Status()); });
         new ScanHost().Register(_ipc);
+        new ActionHost().Register(_ipc);
         _ipc.Start();
     }
 

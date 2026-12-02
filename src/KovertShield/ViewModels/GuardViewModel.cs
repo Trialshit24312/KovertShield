@@ -179,7 +179,7 @@ public sealed class GuardViewModel : ObservableBase
     public bool ServiceMode
     {
         get => _serviceMode;
-        private set { if (Set(ref _serviceMode, value)) { OnPropertyChanged(nameof(ServiceButton)); } }
+        private set { ServiceActions.InUse = value; if (Set(ref _serviceMode, value)) { OnPropertyChanged(nameof(ServiceButton)); } }
     }
     public string ServiceText { get => _serviceText; private set => Set(ref _serviceText, value); }
     public bool ServiceBusy { get => _serviceBusy; private set => Set(ref _serviceBusy, value); }
@@ -343,7 +343,9 @@ public sealed class GuardViewModel : ObservableBase
         WebBusy = true;
         try
         {
-            var r = await Task.Run(() => turningOff ? WebShield.DisableAsync() : WebShield.EnableAsync());
+            var r = ServiceMode
+                ? await ServiceActions.ActAsync(turningOff ? "webshield.off" : "webshield.on", null, 300_000)
+                : await Task.Run(() => turningOff ? WebShield.DisableAsync() : WebShield.EnableAsync());
             Message = r.Message;
             (r.Success ? (Action<string>)Log.Success : Log.Warn)(r.Message);
         }
