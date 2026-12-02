@@ -154,11 +154,18 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
         if (options.Files) StartFileWatchers();
         if (options.Processes) StartProcessWatcher();
-        if (options.Startup) { _quickBaseline = Snapshot(false); _deepBaseline = Snapshot(true); }
 
         var token = _cts.Token;
         _ = Task.Run(() => FileLoopAsync(token));
-        if (options.Startup) _ = Task.Run(() => StartupLoopAsync(token));
+        if (options.Startup)
+            _ = Task.Run(() =>
+            {
+                // Baselines (registry, Startup folders, scheduled tasks, services) are taken off the UI thread:
+                // the deep one can take a few seconds on a busy PC and used to delay the window opening.
+                _quickBaseline = Snapshot(false);
+                _deepBaseline = Snapshot(true);
+                return StartupLoopAsync(token);
+            });
         if (options.Processes || options.WatchDefender) _ = Task.Run(() => WatchLoopAsync(token));
         Running = true;
         Log.Success($"Kovert Guard started (files: {options.Files}, processes: {options.Processes} {ProcessMode}, startup: {options.Startup}, auto-block: {options.AutoBlock}).");

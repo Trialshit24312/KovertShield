@@ -147,6 +147,11 @@ public partial class App : Application
             ExitApp();
         };
 
+        void UpdateMonitor() => vm.State.Monitor.Paused = !window.IsVisible || window.WindowState == WindowState.Minimized;
+        window.IsVisibleChanged += (_, _) => UpdateMonitor();
+        window.StateChanged += (_, _) => UpdateMonitor();
+        UpdateMonitor();
+
         _showSignal = new EventWaitHandle(false, EventResetMode.AutoReset, ShowSignalName);
         var signalThread = new Thread(() =>
         {

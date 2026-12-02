@@ -53,8 +53,12 @@ public sealed class SystemMonitor : ObservableBase, IDisposable
         return q.ToArray();
     }
 
+    /// <summary>Set while the window is hidden or minimized — no point sampling what nobody can see.</summary>
+    public bool Paused { get; set; }
+
     private void Sample()
     {
+        if (Paused) return;
         try
         {
             if (GetSystemTimes(out var idle, out var kernel, out var user))

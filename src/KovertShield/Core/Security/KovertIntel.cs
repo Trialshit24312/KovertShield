@@ -66,12 +66,19 @@ public static class KovertIntel
 {
     private static readonly JsonSerializerOptions Opts = new() { PropertyNameCaseInsensitive = true };
     private static List<IntelRule> _rules = new();
-    private static List<IntelNote> _notes = new();
+    private static Lazy<(List<IntelNote> List, Dictionary<string, IntelNote> ById)> _notes = new(LoadNotes);
 
     public static IReadOnlyList<IntelRule> Rules => _rules;
-    public static IReadOnlyList<IntelNote> Notes => _notes;
-    private static Dictionary<string, IntelNote> _byId = new(StringComparer.OrdinalIgnoreCase);
-    public static IntelNote? FindNote(string id) => _byId.GetValueOrDefault(id.Trim());
+    /// <summary>Notes are only parsed the first time something reads them (Research page, "What is …?" box) — faster startup.</summary>
+    public static IReadOnlyList<IntelNote> Notes => _notes.Value.List;
+    public static IntelNote? FindNote(string id) => _notes.Value.ById.GetValueOrDefault(id.Trim());
+
+    private static (List<IntelNote>, Dictionary<string, IntelNote>) LoadNotes()
+    {
+        var list = LoadJson<NotesFile>("notes.json")?.Notes ?? new();
+        var byId = list.GroupBy(n => n.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        return (list, byId);
+    }
     public static int Version { get; private set; }
     public static string Updated { get; private set; } = "built-in";
 
@@ -82,8 +89,7 @@ public static class KovertIntel
         _rules = LoadJson<RulesFile>("rules.json")?.Rules ?? new();
         IndicatorCatalog.Reload();
         foreach (var r in _rules) Compile(r);
-        _notes = LoadJson<NotesFile>("notes.json")?.Notes ?? new();
-        _byId = _notes.GroupBy(n => n.Id, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        _notes = new(LoadNotes);
         try
         {
             var idx = Path.Combine(LocalDir, "index.json");
@@ -237,7 +243,7 @@ public static class KovertIntel
             Load();
             ThreatIntel.Load();
             _ = Guard.WebShield.RefreshIfEnabledAsync();
-            return (true, $"Kovert Intel updated: {_rules.Count} rules, {_notes.Count} notes, {ThreatIntel.Count:N0} malware hashes ({downloaded} file(s) downloaded).");
+            return (true, $"Kovert Intel updated: {_rules.Count} rules, {Notes.Count} notes, {ThreatIntel.Count:N0} malware hashes ({downloaded} file(s) downloaded).");
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

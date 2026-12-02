@@ -43,7 +43,7 @@ jobs:
       - name: Publish single-file exe
         run: >
           dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true
-          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
           -p:DebugType=none -p:Version=1.0.${{ github.run_number }} -o publish
 
       - name: Make sure Microsoft Defender doesn't flag Kovert Shield itself
@@ -153,7 +153,7 @@ jobs:
         timeout-minutes: 10
         run: |
           dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true `
-            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+            -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
             -p:DebugType=none -p:Version=1.0.1 -o oldbuild | Out-Null
           $before = (Get-Item oldbuild\KovertShield.exe).VersionInfo.FileVersion
           $p = Start-Process -FilePath oldbuild\KovertShield.exe -ArgumentList '--update-test', "$PWD\update-test.txt" -PassThru

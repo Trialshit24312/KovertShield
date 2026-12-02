@@ -1,6 +1,7 @@
 <UserControl x:Class="KovertShield.Views.ScanView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:KovertShield.Controls"
              xmlns:vm="clr-namespace:KovertShield.ViewModels"
              x:Name="Page">
     <Grid Margin="36,4,36,28">
@@ -172,7 +173,7 @@
                             <TextBlock Text="Start a scan to check this PC." Style="{StaticResource Caption}" HorizontalAlignment="Center" />
                         </StackPanel>
 
-                        <ItemsControl ItemsSource="{Binding Visible}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
+                        <ItemsControl ItemsSource="{Binding Visible}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" c:Motion.RevealItems="True">
                             <ItemsControl.Template>
                                 <ControlTemplate TargetType="ItemsControl">
                                     <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" Padding="16,12">

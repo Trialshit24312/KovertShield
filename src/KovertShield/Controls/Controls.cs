@@ -97,7 +97,7 @@ public sealed class Spinner : FrameworkElement
         {
             if (IsVisible)
                 _rotate.BeginAnimation(RotateTransform.AngleProperty,
-                    new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = RepeatBehavior.Forever });
+                    Motion.Ambient(new DoubleAnimation(0, 360, TimeSpan.FromSeconds(0.9)) { RepeatBehavior = RepeatBehavior.Forever }));
             else _rotate.BeginAnimation(RotateTransform.AngleProperty, null);
         };
     }
@@ -121,39 +121,51 @@ public sealed class Spinner : FrameworkElement
     }
 }
 
-/// <summary>ContentControl that fades and slides new pages in.</summary>
+/// <summary>ContentControl that cross-fades, slides and gently scales new pages in.</summary>
 public sealed class FadeContentControl : ContentControl
 {
     protected override void OnContentChanged(object oldContent, object newContent)
     {
         base.OnContentChanged(oldContent, newContent);
-        var t = new TranslateTransform(0, 14);
-        RenderTransform = t;
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220)));
-        t.BeginAnimation(TranslateTransform.YProperty,
-            new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        if (Motion.Reduced) return;
+        var move = new TranslateTransform(0, 18);
+        var scale = new ScaleTransform(0.985, 0.985);
+        RenderTransformOrigin = new Point(0.5, 0);
+        RenderTransform = new TransformGroup { Children = { scale, move } };
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
+        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(320)) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.985, 1, TimeSpan.FromMilliseconds(320)) { EasingFunction = ease });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.985, 1, TimeSpan.FromMilliseconds(320)) { EasingFunction = ease });
     }
 }
 
-/// <summary>Soft pulsing glow behind the main call-to-action.</summary>
+/// <summary>Soft pulsing glow behind the main call-to-action. Drawn once; the pulse is a GPU opacity/scale animation.</summary>
 public sealed class PulseGlow : FrameworkElement
 {
-    private static readonly DependencyProperty PhaseProperty = DependencyProperty.Register(
-        "Phase", typeof(double), typeof(PulseGlow), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    private readonly ScaleTransform _scale = new(1, 1);
 
     public PulseGlow()
     {
         IsHitTestVisible = false;
-        Loaded += (_, _) => BeginAnimation(PhaseProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromSeconds(1.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
+        RenderTransform = _scale;
+        RenderTransformOrigin = new Point(0.5, 0.5);
+        Loaded += (_, _) =>
+        {
+            if (Motion.Reduced) return;
+            var opts = new DoubleAnimation(0.45, 1, TimeSpan.FromSeconds(1.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() };
+            BeginAnimation(OpacityProperty, Motion.Ambient(opts));
+            var grow = new DoubleAnimation(1, 1.06, TimeSpan.FromSeconds(1.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() };
+            _scale.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.Ambient(grow));
+            _scale.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.Ambient(grow.Clone()));
+        };
+        Unloaded += (_, _) => { BeginAnimation(OpacityProperty, null); _scale.BeginAnimation(ScaleTransform.ScaleXProperty, null); _scale.BeginAnimation(ScaleTransform.ScaleYProperty, null); };
     }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var p = (double)GetValue(PhaseProperty);
-        var brush = new RadialGradientBrush(Color.FromArgb((byte)(70 + 60 * p), 0x8B, 0x5C, 0xF6), Color.FromArgb(0, 0x22, 0xD3, 0xEE));
-        var grow = 6 + 10 * p;
-        dc.DrawRoundedRectangle(brush, null, new Rect(-grow, -grow, ActualWidth + grow * 2, ActualHeight + grow * 2), 24, 24);
+        var brush = new RadialGradientBrush(Color.FromArgb(150, 0x3B, 0x82, 0xF6), Color.FromArgb(0, 0x38, 0xBD, 0xF8));
+        dc.DrawRoundedRectangle(brush, null, new Rect(-12, -12, ActualWidth + 24, ActualHeight + 24), 24, 24);
     }
 }
 
@@ -241,6 +253,219 @@ public sealed class HealthGauge : FrameworkElement
         dc.DrawText(num, new Point(c.X - num.Width / 2, top));
         dc.DrawText(of, new Point(c.X - of.Width / 2, top + num.Height * 0.9));
         dc.DrawText(cap, new Point(c.X - cap.Width / 2, c.Y + r * 0.62));
+    }
+}
+
+/// <summary>
+/// Glowing shield on a holographic platform. Layers are drawn once and animated by the GPU (opacity, scale, rotation),
+/// so the idle animation costs almost nothing. While <see cref="Scanning"/> is true a light beam sweeps over the shield
+/// and an orbit ring spins.
+/// </summary>
+public sealed class HeroShield : Grid
+{
+    public static readonly DependencyProperty LevelProperty = DependencyProperty.Register(
+        nameof(Level), typeof(int), typeof(HeroShield), new FrameworkPropertyMetadata(1, (d, _) => ((HeroShield)d).Redraw()));
+    public static readonly DependencyProperty ScanningProperty = DependencyProperty.Register(
+        nameof(Scanning), typeof(bool), typeof(HeroShield), new FrameworkPropertyMetadata(false, (d, _) => ((HeroShield)d).UpdateScanning()));
+
+    /// <summary>1 = protected (blue check), 2 = attention (amber !), 3 = at risk (red !)</summary>
+    public int Level { get => (int)GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
+    public bool Scanning { get => (bool)GetValue(ScanningProperty); set => SetValue(ScanningProperty, value); }
+
+    private readonly Layer _glow, _platform, _shield, _beam, _orbit;
+    private readonly Grid _beamHost = new() { IsHitTestVisible = false };
+    private readonly ScaleTransform _glowScale = new(1, 1), _platformScale = new(1, 1);
+    private readonly TranslateTransform _float = new(), _beamMove = new();
+    private readonly RotateTransform _orbitSpin = new();
+
+    public HeroShield()
+    {
+        IsHitTestVisible = false;
+        _glow = new Layer(DrawGlow) { RenderTransform = _glowScale, RenderTransformOrigin = new Point(0.5, 0.44) };
+        _platform = new Layer(DrawPlatform) { RenderTransform = _platformScale, RenderTransformOrigin = new Point(0.5, 0.8) };
+        _shield = new Layer(DrawShield) { RenderTransform = _float };
+        _orbit = new Layer(DrawOrbit) { RenderTransform = _orbitSpin, RenderTransformOrigin = new Point(0.5, 0.44), Opacity = 0 };
+        _beam = new Layer(DrawBeam) { RenderTransform = _beamMove, Opacity = 0 };
+        Children.Add(_glow);
+        Children.Add(_platform);
+        Children.Add(_orbit);
+        Children.Add(_shield);
+        _beamHost.Children.Add(_beam);
+        Children.Add(_beamHost);
+        Loaded += (_, _) => Start();
+        Unloaded += (_, _) => Stop();
+        SizeChanged += (_, _) => { _beamHost.Clip = ShieldGeometry(1.0); Redraw(); UpdateScanning(); };
+    }
+
+    private void Redraw()
+    {
+        foreach (var l in new[] { _glow, _platform, _shield, _beam, _orbit }) l.InvalidateVisual();
+    }
+
+    private void Start()
+    {
+        if (Motion.Reduced) return;
+        DoubleAnimation Breath(double from, double to, double secs) =>
+            Motion.Ambient(new DoubleAnimation(from, to, TimeSpan.FromSeconds(secs)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
+        _glow.BeginAnimation(OpacityProperty, Breath(0.55, 1, 2.4));
+        _glowScale.BeginAnimation(ScaleTransform.ScaleXProperty, Breath(0.96, 1.04, 2.4));
+        _glowScale.BeginAnimation(ScaleTransform.ScaleYProperty, Breath(0.96, 1.04, 2.4));
+        _platformScale.BeginAnimation(ScaleTransform.ScaleXProperty, Breath(1, 1.04, 2.4));
+        _float.BeginAnimation(TranslateTransform.YProperty, Breath(-3, 3, 3.2));
+        UpdateScanning();
+    }
+
+    private void Stop()
+    {
+        _glow.BeginAnimation(OpacityProperty, null);
+        _glowScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        _glowScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        _platformScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        _float.BeginAnimation(TranslateTransform.YProperty, null);
+        _orbitSpin.BeginAnimation(RotateTransform.AngleProperty, null);
+        _beamMove.BeginAnimation(TranslateTransform.YProperty, null);
+    }
+
+    private void UpdateScanning()
+    {
+        if (!IsLoaded || Motion.Reduced) return;
+        var on = Scanning;
+        _beam.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(300)));
+        _orbit.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(400)));
+        if (on)
+        {
+            var (_, top, _, sh) = ShieldBox();
+            _beamMove.BeginAnimation(TranslateTransform.YProperty, Motion.Ambient(new DoubleAnimation(top, top + sh, TimeSpan.FromSeconds(1.6))
+                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }));
+            _orbitSpin.BeginAnimation(RotateTransform.AngleProperty, Motion.Ambient(new DoubleAnimation(0, 360, TimeSpan.FromSeconds(6)) { RepeatBehavior = RepeatBehavior.Forever }));
+        }
+        else
+        {
+            _beamMove.BeginAnimation(TranslateTransform.YProperty, null);
+            _orbitSpin.BeginAnimation(RotateTransform.AngleProperty, null);
+        }
+    }
+
+    private (Color Main, Color Light) Colors2 => Level switch
+    {
+        3 => (Color.FromRgb(0xEF, 0x44, 0x44), Color.FromRgb(0xFC, 0xA5, 0xA5)),
+        2 => (Color.FromRgb(0xF5, 0x9E, 0x0B), Color.FromRgb(0xFD, 0xE6, 0x8A)),
+        _ => (Color.FromRgb(0x25, 0x63, 0xEB), Color.FromRgb(0x7D, 0xD3, 0xFC)),
+    };
+
+    private double S => Math.Min(ActualWidth, ActualHeight * 1.1);
+    private Point Center => new(ActualWidth / 2, ActualHeight * 0.44);
+
+    /// <summary>cx, top, half-width, height of the shield.</summary>
+    private (double Cx, double Top, double Hw, double Sh) ShieldBox()
+    {
+        double sw = S * 0.36, sh = S * 0.44;
+        return (ActualWidth / 2, Center.Y - sh * 0.52, sw / 2, sh);
+    }
+
+    private Geometry ShieldGeometry(double scale)
+    {
+        var (cx, _, hw0, sh0) = ShieldBox();
+        double hw = hw0 * scale, hh = sh0 * scale, t = Center.Y - sh0 * 0.52 * scale;
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
+        {
+            ctx.BeginFigure(new Point(cx, t), true, true);
+            ctx.BezierTo(new Point(cx + hw * 0.55, t + hh * 0.12), new Point(cx + hw * 0.85, t + hh * 0.08), new Point(cx + hw, t + hh * 0.1), true, true);
+            ctx.BezierTo(new Point(cx + hw, t + hh * 0.55), new Point(cx + hw * 0.6, t + hh * 0.85), new Point(cx, t + hh), true, true);
+            ctx.BezierTo(new Point(cx - hw * 0.6, t + hh * 0.85), new Point(cx - hw, t + hh * 0.55), new Point(cx - hw, t + hh * 0.1), true, true);
+            ctx.BezierTo(new Point(cx - hw * 0.85, t + hh * 0.08), new Point(cx - hw * 0.55, t + hh * 0.12), new Point(cx, t), true, true);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    private void DrawGlow(DrawingContext dc)
+    {
+        if (S <= 0) return;
+        var (main, _) = Colors2;
+        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(120, main.R, main.G, main.B), System.Windows.Media.Colors.Transparent), null, Center, S * 0.44, S * 0.44);
+    }
+
+    private void DrawPlatform(DrawingContext dc)
+    {
+        if (S <= 0) return;
+        var (main, light) = Colors2;
+        var cx = ActualWidth / 2;
+        var baseY = ActualHeight * 0.80;
+        for (int i = 3; i >= 1; i--)
+        {
+            var rx = S * (0.18 + 0.11 * i);
+            dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)(40 + 25 * (4 - i)), light.R, light.G, light.B)), 1.4), new Point(cx, baseY), rx, rx * 0.22);
+        }
+        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(130, main.R, main.G, main.B), System.Windows.Media.Colors.Transparent), null, new Point(cx, baseY), S * 0.32, S * 0.08);
+    }
+
+    private void DrawShield(DrawingContext dc)
+    {
+        if (S <= 0) return;
+        var (main, light) = Colors2;
+        var (cx, top, hw, sh) = ShieldBox();
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(255, light.R, light.G, light.B), main, 70), null, ShieldGeometry(1.0));
+        dc.PushTransform(new TranslateTransform(0, sh * 0.06));
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x0B, 0x1B, 0x3A), Color.FromArgb(255, (byte)(main.R / 3), (byte)(main.G / 3), (byte)(main.B / 2)), 90),
+            new Pen(new SolidColorBrush(Color.FromArgb(120, light.R, light.G, light.B)), 1.2), ShieldGeometry(0.84));
+        dc.Pop();
+        var markPen = new Pen(new LinearGradientBrush(light, main, 45), S * 0.05) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        var sw = hw * 2;
+        var mc = new Point(cx, top + sh * 0.5);
+        if (Level <= 1)
+        {
+            var g = new StreamGeometry();
+            using (var ctx = g.Open())
+            {
+                ctx.BeginFigure(new Point(mc.X - sw * 0.2, mc.Y), false, false);
+                ctx.LineTo(new Point(mc.X - sw * 0.04, mc.Y + sh * 0.13), true, true);
+                ctx.LineTo(new Point(mc.X + sw * 0.24, mc.Y - sh * 0.14), true, true);
+            }
+            dc.DrawGeometry(null, markPen, g);
+        }
+        else
+        {
+            dc.DrawLine(markPen, new Point(mc.X, mc.Y - sh * 0.16), new Point(mc.X, mc.Y + sh * 0.05));
+            dc.DrawEllipse(new SolidColorBrush(light), null, new Point(mc.X, mc.Y + sh * 0.16), S * 0.03, S * 0.03);
+        }
+    }
+
+    /// <summary>A soft horizontal light band centred on y=0; its host clips it to the shield and a transform sweeps it down.</summary>
+    private void DrawBeam(DrawingContext dc)
+    {
+        if (S <= 0) return;
+        var (_, light) = Colors2;
+        var (cx, _, hw, _) = ShieldBox();
+        var band = new LinearGradientBrush
+        {
+            StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(0, light.R, light.G, light.B), 0),
+                new GradientStop(Color.FromArgb(170, 255, 255, 255), 0.5),
+                new GradientStop(Color.FromArgb(0, light.R, light.G, light.B), 1),
+            },
+        };
+        dc.DrawRectangle(band, null, new Rect(cx - hw - 4, -S * 0.05, hw * 2 + 8, S * 0.1));
+    }
+
+    private void DrawOrbit(DrawingContext dc)
+    {
+        if (S <= 0) return;
+        var (_, light) = Colors2;
+        var r = S * 0.40;
+        var pen = new Pen(new SolidColorBrush(Color.FromArgb(150, light.R, light.G, light.B)), 1.6) { DashStyle = new DashStyle(new double[] { 2, 6 }, 0), DashCap = PenLineCap.Round };
+        dc.DrawEllipse(null, pen, Center, r, r);
+        dc.DrawEllipse(new SolidColorBrush(light), null, new Point(Center.X, Center.Y - r), 3.2, 3.2);
+    }
+
+    private sealed class Layer : FrameworkElement
+    {
+        private readonly Action<DrawingContext> _draw;
+        public Layer(Action<DrawingContext> draw) { _draw = draw; IsHitTestVisible = false; }
+        protected override void OnRender(DrawingContext dc) => _draw(dc);
     }
 }
 
@@ -341,92 +566,121 @@ public sealed class Sparkline : FrameworkElement
     }
 }
 
-/// <summary>Glowing shield with a check mark standing on light rings (dashboard hero art).</summary>
-public sealed class HeroShield : FrameworkElement
+
+/// <summary>
+/// Shared motion helpers: entrance reveals for page content, capped frame rates for ambient loops, and a global
+/// "reduce motion" switch that follows Windows' own animation setting (Settings → Accessibility → Visual effects).
+/// </summary>
+public static class Motion
 {
-    public static readonly DependencyProperty LevelProperty = DependencyProperty.Register(
-        nameof(Level), typeof(int), typeof(HeroShield), new FrameworkPropertyMetadata(1, FrameworkPropertyMetadataOptions.AffectsRender));
-    private static readonly DependencyProperty PulseProperty = DependencyProperty.Register(
-        "Pulse", typeof(double), typeof(HeroShield), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>True when Windows' "Animation effects" are off — we skip decorative motion then.</summary>
+    public static bool Reduced { get; set; } = !SystemParameters.ClientAreaAnimation;
 
-    /// <summary>1 = protected (blue check), 2 = attention (amber !), 3 = at risk (red !)</summary>
-    public int Level { get => (int)GetValue(LevelProperty); set => SetValue(LevelProperty, value); }
-
-    public HeroShield()
+    /// <summary>Ambient (looping, decorative) animations run at 30 fps: smooth enough, half the work.</summary>
+    public static T Ambient<T>(T timeline) where T : Timeline
     {
-        IsHitTestVisible = false;
-        Loaded += (_, _) => BeginAnimation(PulseProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromSeconds(2.4)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
+        Timeline.SetDesiredFrameRate(timeline, 30);
+        return timeline;
     }
 
-    protected override void OnRender(DrawingContext dc)
+    // ---- Reveal: fade + rise when an element first appears. Use on panels with RevealChildren to stagger.
+
+    public static readonly DependencyProperty RevealProperty = DependencyProperty.RegisterAttached(
+        "Reveal", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnReveal));
+    public static void SetReveal(DependencyObject d, bool v) => d.SetValue(RevealProperty, v);
+    public static bool GetReveal(DependencyObject d) => (bool)d.GetValue(RevealProperty);
+
+    public static readonly DependencyProperty DelayProperty = DependencyProperty.RegisterAttached(
+        "Delay", typeof(int), typeof(Motion), new PropertyMetadata(0));
+    public static void SetDelay(DependencyObject d, int v) => d.SetValue(DelayProperty, v);
+    public static int GetDelay(DependencyObject d) => (int)d.GetValue(DelayProperty);
+
+    public static readonly DependencyProperty RevealChildrenProperty = DependencyProperty.RegisterAttached(
+        "RevealChildren", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnRevealChildren));
+    public static void SetRevealChildren(DependencyObject d, bool v) => d.SetValue(RevealChildrenProperty, v);
+    public static bool GetRevealChildren(DependencyObject d) => (bool)d.GetValue(RevealChildrenProperty);
+
+    /// <summary>On an ItemsControl: items fade/rise in one after another (first 24 only).</summary>
+    public static readonly DependencyProperty RevealItemsProperty = DependencyProperty.RegisterAttached(
+        "RevealItems", typeof(bool), typeof(Motion), new PropertyMetadata(false, OnRevealItems));
+    public static void SetRevealItems(DependencyObject d, bool v) => d.SetValue(RevealItemsProperty, v);
+    public static bool GetRevealItems(DependencyObject d) => (bool)d.GetValue(RevealItemsProperty);
+
+    private static readonly DependencyProperty RevealedProperty = DependencyProperty.RegisterAttached(
+        "Revealed", typeof(bool), typeof(Motion), new PropertyMetadata(false));
+
+    private static void OnReveal(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        double w = ActualWidth, h = ActualHeight;
-        if (w <= 0 || h <= 0) return;
-        var p = (double)GetValue(PulseProperty);
-        var (main, light) = Level switch
+        if (d is not FrameworkElement fe || e.NewValue is not true) return;
+        if (fe.IsLoaded) Play(fe, GetDelay(fe));
+        else fe.Loaded += Loaded;
+        static void Loaded(object s, RoutedEventArgs _) { var f = (FrameworkElement)s; f.Loaded -= Loaded; Play(f, GetDelay(f)); }
+    }
+
+    private static void OnRevealChildren(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not Panel p || e.NewValue is not true) return;
+        p.Loaded += (_, _) =>
         {
-            3 => (Color.FromRgb(0xEF, 0x44, 0x44), Color.FromRgb(0xFC, 0xA5, 0xA5)),
-            2 => (Color.FromRgb(0xF5, 0x9E, 0x0B), Color.FromRgb(0xFD, 0xE6, 0x8A)),
-            _ => (Color.FromRgb(0x25, 0x63, 0xEB), Color.FromRgb(0x7D, 0xD3, 0xFC)),
+            int i = 0;
+            foreach (UIElement c in p.Children)
+                if (c is FrameworkElement fe && fe.Visibility == Visibility.Visible) Play(fe, 40 + 55 * i++);
         };
-        var cx = w / 2;
-        var s = Math.Min(w, h * 1.1);
-
-        // platform rings
-        var baseY = h * 0.80;
-        for (int i = 3; i >= 1; i--)
-        {
-            var rx = s * (0.18 + 0.11 * i) * (1 + 0.03 * p);
-            var ry = rx * 0.22;
-            dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)(40 + 25 * (4 - i)), light.R, light.G, light.B)), 1.4), new Point(cx, baseY), rx, ry);
-        }
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb((byte)(90 + 60 * p), main.R, main.G, main.B), Colors.Transparent), null, new Point(cx, baseY), s * 0.32, s * 0.08);
-
-        // glow
-        var shieldCenter = new Point(cx, h * 0.44);
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb((byte)(70 + 50 * p), main.R, main.G, main.B), Colors.Transparent), null, shieldCenter, s * 0.42, s * 0.42);
-
-        // shield outline
-        double sw = s * 0.36, sh = s * 0.44, top = shieldCenter.Y - sh * 0.52;
-        Geometry Shield(double scale)
-        {
-            double hw = sw / 2 * scale, hh = sh * scale, t = shieldCenter.Y - sh * 0.52 * scale;
-            var g = new StreamGeometry();
-            using var ctx = g.Open();
-            ctx.BeginFigure(new Point(cx, t), true, true);
-            ctx.BezierTo(new Point(cx + hw * 0.55, t + hh * 0.12), new Point(cx + hw * 0.85, t + hh * 0.08), new Point(cx + hw, t + hh * 0.1), true, true);
-            ctx.BezierTo(new Point(cx + hw, t + hh * 0.55), new Point(cx + hw * 0.6, t + hh * 0.85), new Point(cx, t + hh), true, true);
-            ctx.BezierTo(new Point(cx - hw * 0.6, t + hh * 0.85), new Point(cx - hw, t + hh * 0.55), new Point(cx - hw, t + hh * 0.1), true, true);
-            ctx.BezierTo(new Point(cx - hw * 0.85, t + hh * 0.08), new Point(cx - hw * 0.55, t + hh * 0.12), new Point(cx, t), true, true);
-            return g;
-        }
-        var outer = Shield(1.0);
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(255, light.R, light.G, light.B), main, 70), null, outer);
-        var inner = Shield(0.84);
-        dc.PushTransform(new TranslateTransform(0, sh * 0.06));
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x0B, 0x1B, 0x3A), Color.FromArgb(255, (byte)(main.R / 3), (byte)(main.G / 3), (byte)(main.B / 2)), 90),
-            new Pen(new SolidColorBrush(Color.FromArgb(120, light.R, light.G, light.B)), 1.2), inner);
-        dc.Pop();
-
-        // check mark or exclamation
-        var markPen = new Pen(new LinearGradientBrush(light, main, 45), s * 0.05) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
-        var mc = new Point(cx, top + sh * 0.5);
-        if (Level <= 1)
-        {
-            var g = new StreamGeometry();
-            using (var ctx = g.Open())
-            {
-                ctx.BeginFigure(new Point(mc.X - sw * 0.2, mc.Y), false, false);
-                ctx.LineTo(new Point(mc.X - sw * 0.04, mc.Y + sh * 0.13), true, true);
-                ctx.LineTo(new Point(mc.X + sw * 0.24, mc.Y - sh * 0.14), true, true);
-            }
-            dc.DrawGeometry(null, markPen, g);
-        }
-        else
-        {
-            dc.DrawLine(markPen, new Point(mc.X, mc.Y - sh * 0.16), new Point(mc.X, mc.Y + sh * 0.05));
-            dc.DrawEllipse(new SolidColorBrush(light), null, new Point(mc.X, mc.Y + sh * 0.16), s * 0.03, s * 0.03);
-        }
     }
+
+    private static void OnRevealItems(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not ItemsControl ic || e.NewValue is not true) return;
+        void Run()
+        {
+            if (ic.ItemContainerGenerator.Status != System.Windows.Controls.Primitives.GeneratorStatus.ContainersGenerated) return;
+            for (int i = 0; i < Math.Min(ic.Items.Count, 24); i++)
+                if (ic.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement fe && !(bool)fe.GetValue(RevealedProperty))
+                {
+                    fe.SetValue(RevealedProperty, true);
+                    Play(fe, 30 + 40 * i);
+                }
+        }
+        ic.ItemContainerGenerator.StatusChanged += (_, _) => Run();
+        ic.Loaded += (_, _) => Run();
+    }
+
+    public static void Play(FrameworkElement fe, int delayMs = 0, double rise = 16)
+    {
+        if (Reduced) return;
+        var t = new TranslateTransform(0, rise);
+        fe.RenderTransform = t;
+        fe.Opacity = 0;
+        var begin = TimeSpan.FromMilliseconds(delayMs);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(280)) { BeginTime = begin, EasingFunction = ease, FillBehavior = FillBehavior.Stop };
+        fade.Completed += (_, _) => fe.Opacity = 1;
+        fe.BeginAnimation(UIElement.OpacityProperty, fade);
+        t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(rise, 0, TimeSpan.FromMilliseconds(380)) { BeginTime = begin, EasingFunction = ease });
+    }
+}
+
+/// <summary>A number that counts up to its new value (e.g. 0 → 128 threats checked).</summary>
+public sealed class CountText : TextBlock
+{
+    public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
+        nameof(Value), typeof(double), typeof(CountText), new PropertyMetadata(0.0, (d, e) => ((CountText)d).Animate((double)e.OldValue, (double)e.NewValue)));
+    private static readonly DependencyProperty ShownProperty = DependencyProperty.Register(
+        "Shown", typeof(double), typeof(CountText), new PropertyMetadata(0.0, (d, e) => ((CountText)d).Render((double)e.NewValue)));
+    public static readonly DependencyProperty FormatProperty = DependencyProperty.Register(
+        nameof(Format), typeof(string), typeof(CountText), new PropertyMetadata("N0", (d, _) => ((CountText)d).Render((double)d.GetValue(ShownProperty))));
+
+    public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
+    public string Format { get => (string)GetValue(FormatProperty); set => SetValue(FormatProperty, value); }
+
+    public CountText() { Text = 0.ToString(Format, CultureInfo.CurrentCulture); }
+
+    private void Animate(double from, double to)
+    {
+        if (Motion.Reduced || Math.Abs(to - from) < 0.5) { BeginAnimation(ShownProperty, null); SetValue(ShownProperty, to); return; }
+        var ms = Math.Clamp(300 + Math.Log10(Math.Abs(to - from) + 1) * 300, 300, 1200);
+        BeginAnimation(ShownProperty, new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(ms)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+    }
+
+    private void Render(double v) => Text = Math.Round(v).ToString(Format, CultureInfo.CurrentCulture);
 }

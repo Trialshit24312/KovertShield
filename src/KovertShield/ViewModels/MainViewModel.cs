@@ -55,7 +55,8 @@ public sealed class MainViewModel : ObservableBase
         var purged = RecoveryVault.PurgeOlderThan(State.Settings.VaultRetentionDays);
         if (purged > 0) Log.Info($"Recovery Vault: removed {purged} backup(s) older than {State.Settings.VaultRetentionDays} days.");
         _ = State.GetHardwareAsync();
-        State.Guard.Apply();
+        // Start Kovert Guard just after the window has painted, so opening the app feels instant.
+        _ = Task.Delay(350).ContinueWith(_ => Ui.Post(State.Guard.Apply), TaskScheduler.Default);
         ResearchViewModel.Opener = id => { Research.Open(id); Navigate(Research); };
     }
 
