@@ -552,6 +552,52 @@ public static class SelfTest
             }
         });
 
+        await Run("Native libraries load from the locked runtime folder", () =>
+        {
+            if (!KovertShield.Program.IsSingleFile)
+                return Task.FromResult((true, "not a single-file build (development run) — nothing is extracted"));
+            var dir = KovertShield.Program.ProtectedRuntimeDir;
+            var natives = Process.GetCurrentProcess().Modules.Cast<ProcessModule>()
+                .Where(m => m.ModuleName.EndsWith("_cor3.dll", StringComparison.OrdinalIgnoreCase)).Select(m => m.FileName).ToList();
+            var outside = natives.Where(f => !f.StartsWith(dir, StringComparison.OrdinalIgnoreCase)).ToList();
+            var ok = KovertShield.Program.RuntimeIsProtected && Directory.Exists(dir) && outside.Count == 0;
+            return Task.FromResult((ok, $"extract dir: {Environment.GetEnvironmentVariable(KovertShield.Program.ExtractVar) ?? "(default %TEMP%)"}; " +
+                                        $"loaded: {(natives.Count == 0 ? "none yet" : string.Join(", ", natives.Select(Path.GetFileName)))}; outside: {outside.Count}"));
+        });
+
+        await Run("Kovert Guard reports a failed part instead of saying it's watching", async () =>
+        {
+            var guard = Guard.KovertGuard.Instance;
+            guard.Start(new Guard.GuardOptions { Files = true, Processes = false, Startup = false, AutoBlock = false, WatchDefender = false });
+            try
+            {
+                await Task.Delay(1500);
+                guard.CheckHealthNow();
+                var before = guard.StatusText;
+                var healthyBefore = guard.Healthy;
+                guard.SimulateWatcherFailureForTest(@"C:\KovertTestFolder");
+                var after = guard.StatusText;
+                var ok = healthyBefore && before == "Kovert Guard is watching" && !guard.Healthy && after.Contains("partly") && guard.HealthText.Contains("KovertTestFolder");
+                return (ok, $"before: \"{before}\"; after a simulated failure: \"{after}\" — {guard.HealthText}");
+            }
+            finally { guard.Stop(); }
+        });
+
+        await Run("Start with Windows installs to Program Files", () =>
+        {
+            var dir = Installer.InstallDir;
+            var ok = dir.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), StringComparison.OrdinalIgnoreCase)
+                     && !KnownLocations.IsUserWritable(Installer.InstalledExe);
+            string detail = $"install dir: {dir}";
+            if (Environment.ProcessPath?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true && Program.IsSingleFile)
+            {
+                var (installed, exe, msg) = Installer.EnsureInstalled();
+                ok &= installed && File.Exists(Installer.InstalledExe);
+                detail += $"; {msg} → {exe}";
+            }
+            return Task.FromResult((ok, detail));
+        });
+
         await Run("winget is only ever run from the protected package folder", () =>
         {
             var w = Scanning.Modules.VulnerabilityModule.WingetPath();

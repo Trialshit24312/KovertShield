@@ -69,8 +69,15 @@ public sealed class GuardViewModel : ObservableBase
         _ = Task.Run(RefreshWebState);
         _ = Task.Run(async () =>
         {
-            var on = (await Proc.RunAsync(Proc.Sys("schtasks.exe"), $"/Query /TN \"{LogonTaskName}\"", TimeSpan.FromSeconds(20))).Ok;
+            var q = await Proc.RunAsync(Proc.Sys("schtasks.exe"), $"/Query /TN \"{LogonTaskName}\" /XML ONE", TimeSpan.FromSeconds(20));
+            var on = q.Ok;
             Ui.Post(() => { _startWithWindows = on; OnPropertyChanged(nameof(StartWithWindows)); });
+            // Older versions pointed the task at wherever the exe was saved. Move existing users to the Program Files copy.
+            if (on && !q.Output.Contains(Installer.InstalledExe, StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Info("Sign-in task points outside Program Files; moving it to the protected copy.");
+                await SetStartWithWindowsAsync(true);
+            }
         });
     }
 
@@ -120,6 +127,19 @@ public sealed class GuardViewModel : ObservableBase
     {
         var exe = Environment.ProcessPath;
         if (exe is null) return;
+        var installNote = "";
+        if (on)
+        {
+            // The task runs as administrator, so it must run a copy only administrators can change.
+            var (ok, installed, msg) = await Task.Run(Installer.EnsureInstalled);
+            if (!ok)
+            {
+                Ui.Post(() => { Message = msg + " Start with Windows wasn't turned on."; OnPropertyChanged(nameof(StartWithWindows)); });
+                return;
+            }
+            exe = installed;
+            if (!Installer.IsInstalledCopy) installNote = $" (It runs the copy in {Installer.InstallDir}, which only administrators can change.)";
+        }
         var r = on
             ? await Proc.RunAsync(Proc.Sys("schtasks.exe"),
                 $"/Create /TN \"{LogonTaskName}\" /TR \"\\\"{exe}\\\" --background\" /SC ONLOGON /RU \"{Environment.UserDomainName}\\{Environment.UserName}\" /IT /RL HIGHEST /DELAY 0000:20 /F",
@@ -129,7 +149,7 @@ public sealed class GuardViewModel : ObservableBase
         {
             if (r.Ok) _startWithWindows = on;
             Message = r.Ok
-                ? on ? "Kovert Guard will start quietly in the tray when you sign in." : "Kovert Guard won't start with Windows any more."
+                ? on ? "Kovert Guard will start quietly in the tray when you sign in." + installNote : "Kovert Guard won't start with Windows any more."
                 : "Couldn't change the sign-in task: " + r.Combined.Trim();
             OnPropertyChanged(nameof(StartWithWindows));
         });

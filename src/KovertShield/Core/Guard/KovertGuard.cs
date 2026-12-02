@@ -133,7 +133,73 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     public long ProcessesChecked => Interlocked.Read(ref _procs);
     public long ThreatsBlocked => Interlocked.Read(ref _blocked);
     public string ProcessMode { get => _processMode; private set => Set(ref _processMode, value); }
-    public string StatusText => Running ? "Kovert Guard is watching" : "Kovert Guard is off";
+    /// <summary>Never says "watching" while a part that's switched on has failed.</summary>
+    public string StatusText => !Running ? "Kovert Guard is off" : _problems.Count == 0 ? "Kovert Guard is watching" : "Kovert Guard is only partly working";
+    public bool Healthy => Running && _problems.Count == 0;
+    public string HealthText => string.Join("\n", _problems);
+    public bool HasProblems => Running && _problems.Count > 0;
+
+    // ------------------------------------------------------------------ health
+
+    private readonly ConcurrentDictionary<string, DateTime> _beats = new();
+    private readonly ConcurrentDictionary<string, string> _failedDirs = new(StringComparer.OrdinalIgnoreCase);
+    private List<string> _problems = new();
+    private System.Threading.Timer? _healthTimer;
+    private DateTime _lastSelfRestart = DateTime.MinValue;
+    private int _procRestarts;
+
+    private void Beat(string loop) => _beats[loop] = DateTime.UtcNow;
+
+    /// <summary>Every 30 s: is each switched-on part actually working? Restarts what it can, reports what it can't.</summary>
+    /// <summary>For the self-test: pretend a watched folder failed and run the health check now.</summary>
+    internal void SimulateWatcherFailureForTest(string dir)
+    {
+        _failedDirs[dir] = "simulated failure";
+        CheckHealth();
+    }
+
+    internal void CheckHealthNow() => CheckHealth();
+
+    private void CheckHealth()
+    {
+        if (!Running) return;
+        var now = DateTime.UtcNow;
+        var problems = new List<string>();
+        if (Options.Files)
+        {
+            foreach (var (dir, why) in _failedDirs) problems.Add($"Not watching {dir} ({why})");
+            if (_watchers.Count == 0) problems.Add("File watching couldn't start");
+        }
+        if (Options.Processes && ProcessMode == "(unavailable)") problems.Add("New programs aren't being checked (Windows Management Instrumentation unavailable)");
+        var limits = new List<(string Loop, TimeSpan Max, bool On, string Name)>
+        {
+            ("files", TimeSpan.FromSeconds(30), true, "Download checks"),
+            ("startup", TimeSpan.FromMinutes(3), Options.Startup, "Startup-change checks"),
+            ("watch", TimeSpan.FromMinutes(3), Options.Processes || Options.WatchDefender, "Defender, network and paste checks"),
+        };
+        var stalled = false;
+        foreach (var (loop, max, on, name) in limits)
+            if (on && _beats.TryGetValue(loop, out var last) && now - last > max)
+            {
+                problems.Add($"{name} stopped responding");
+                stalled = true;
+            }
+        var changed = !problems.SequenceEqual(_problems);
+        _problems = problems;
+        if (changed)
+        {
+            if (problems.Count > 0) Log.Warn("Kovert Guard health: " + string.Join("; ", problems));
+            else Log.Info("Kovert Guard health: all parts working.");
+            Ui.Post(() => { OnPropertyChanged(nameof(StatusText)); OnPropertyChanged(nameof(Healthy)); OnPropertyChanged(nameof(HealthText)); OnPropertyChanged(nameof(HasProblems)); });
+        }
+        // A stalled loop means something hung: restart Guard, at most every 10 minutes.
+        if (stalled && now - _lastSelfRestart > TimeSpan.FromMinutes(10))
+        {
+            _lastSelfRestart = now;
+            Log.Warn("Kovert Guard: restarting after a stalled check.");
+            Ui.Post(() => Start(Options));
+        }
+    }
 
     public event Action<GuardEvent>? Detected;
 
@@ -152,6 +218,10 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         _mpcmdrun = Defender.FindMpCmdRun();
         _ = Task.Run(async () => { try { _prefs = await Defender.GetPrefsAsync(); } catch { } });
 
+        _beats.Clear();
+        _failedDirs.Clear();
+        _problems = new();
+        foreach (var loop in new[] { "files", "startup", "watch" }) _beats[loop] = DateTime.UtcNow;
         if (options.Files) StartFileWatchers();
         if (options.Processes) StartProcessWatcher();
 
@@ -168,20 +238,27 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             });
         if (options.Processes || options.WatchDefender) _ = Task.Run(() => WatchLoopAsync(token));
         Running = true;
+        _healthTimer = new System.Threading.Timer(_ => { try { CheckHealth(); } catch (Exception ex) { Log.Warn("Guard health check failed: " + ex.Message); } },
+            null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
         Log.Success($"Kovert Guard started (files: {options.Files}, processes: {options.Processes} {ProcessMode}, startup: {options.Startup}, auto-block: {options.AutoBlock}).");
     }
 
     public void Stop()
     {
         if (_cts is null) return;
+        _healthTimer?.Dispose();
+        _healthTimer = null;
         _cts.Cancel();
         _cts.Dispose();
         _cts = null;
-        foreach (var w in _watchers)
+        lock (_watchers)
         {
-            try { w.EnableRaisingEvents = false; w.Dispose(); } catch { }
+            foreach (var w in _watchers)
+            {
+                try { w.EnableRaisingEvents = false; w.Dispose(); } catch { }
+            }
+            _watchers.Clear();
         }
-        _watchers.Clear();
         try { _procWatcher?.Stop(); _procWatcher?.Dispose(); } catch { }
         _procWatcher = null;
         _pending.Clear();
@@ -236,12 +313,57 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 w.Created += (_, e) => Queue(e.FullPath);
                 w.Changed += (_, e) => Queue(e.FullPath);
                 w.Renamed += (_, e) => Queue(e.FullPath);
-                w.Error += (_, e) => Log.Warn($"Kovert Guard file watcher overflowed in {dir}: {e.GetException().Message}");
+                var d = dir;
+                var rec = recursive;
+                w.Error += (_, e) => OnWatcherError(w, d, rec, e.GetException());
                 w.EnableRaisingEvents = true;
                 _watchers.Add(w);
             }
             catch (Exception ex) { Log.Warn($"Kovert Guard can't watch {dir}: {ex.Message}"); }
         }
+    }
+
+    /// <summary>
+    /// A buffer overflow only means some events were missed (the watcher keeps working). Any other error stops the
+    /// watcher, so it is replaced after a short pause and reported in Guard's health until it's back.
+    /// </summary>
+    private void OnWatcherError(FileSystemWatcher w, string dir, bool recursive, Exception ex)
+    {
+        if (ex is InternalBufferOverflowException)
+        {
+            Log.Warn($"Kovert Guard missed some file events in {dir} (very heavy disk activity).");
+            return;
+        }
+        Log.Warn($"Kovert Guard file watcher failed in {dir}: {ex.Message} — restarting it.");
+        _failedDirs[dir] = ex.Message;
+        var token = _cts?.Token ?? CancellationToken.None;
+        _ = Task.Run(async () =>
+        {
+            for (var attempt = 1; attempt <= 5 && !token.IsCancellationRequested; attempt++)
+            {
+                try { await Task.Delay(TimeSpan.FromSeconds(5 * attempt), token); } catch { return; }
+                try
+                {
+                    lock (_watchers)
+                    {
+                        _watchers.Remove(w);
+                        try { w.Dispose(); } catch { }
+                    }
+                    if (!Directory.Exists(dir)) continue;
+                    var nw = new FileSystemWatcher(dir) { IncludeSubdirectories = recursive, NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size, InternalBufferSize = 64 * 1024 };
+                    nw.Created += (_, e) => Queue(e.FullPath);
+                    nw.Changed += (_, e) => Queue(e.FullPath);
+                    nw.Renamed += (_, e) => Queue(e.FullPath);
+                    nw.Error += (_, e) => OnWatcherError(nw, dir, recursive, e.GetException());
+                    nw.EnableRaisingEvents = true;
+                    lock (_watchers) _watchers.Add(nw);
+                    _failedDirs.TryRemove(dir, out _);
+                    Log.Info($"Kovert Guard is watching {dir} again.");
+                    return;
+                }
+                catch (Exception rex) { _failedDirs[dir] = rex.Message; }
+            }
+        });
     }
 
     private static readonly string[] NoisyDirs =
@@ -278,6 +400,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(700, ct); } catch { return; }
+            Beat("files");
             var now = DateTime.UtcNow;
             foreach (var (path, p) in _pending.ToArray())
             {
@@ -362,6 +485,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             var w = new ManagementEventWatcher(new WqlEventQuery("SELECT * FROM Win32_ProcessStartTrace"));
             w.EventArrived += (_, e) => OnProcessStarted(
                 Convert.ToInt32(e.NewEvent["ProcessID"]), Convert.ToInt32(e.NewEvent["ParentProcessID"]), null, null);
+            w.Stopped += (_, _) => OnProcessWatcherStopped(w);
             w.Start();
             _procWatcher = w;
             ProcessMode = "(live trace)";
@@ -376,6 +500,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 var ti = (ManagementBaseObject)e.NewEvent["TargetInstance"];
                 OnProcessStarted(Convert.ToInt32(ti["ProcessId"]), Convert.ToInt32(ti["ParentProcessId"]), ti["ExecutablePath"] as string, ti["CommandLine"] as string);
             };
+            w.Stopped += (_, _) => OnProcessWatcherStopped(w);
             w.Start();
             _procWatcher = w;
             ProcessMode = "(polling)";
@@ -385,6 +510,22 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             ProcessMode = "(unavailable)";
             Log.Warn("Kovert Guard can't watch processes: " + ex.Message);
         }
+    }
+
+    /// <summary>WMI can drop a subscription (service restart, provider crash). Start a new one unless we stopped it.</summary>
+    private void OnProcessWatcherStopped(ManagementEventWatcher w)
+    {
+        if (!Running || !ReferenceEquals(w, _procWatcher) || _cts is null || _procRestarts > 20) return;
+        _procRestarts++;
+        Log.Warn("Kovert Guard: Windows stopped the process watcher — reconnecting.");
+        ProcessMode = "(reconnecting)";
+        var token = _cts.Token;
+        _ = Task.Run(async () =>
+        {
+            try { await Task.Delay(TimeSpan.FromSeconds(5), token); } catch { return; }
+            try { w.Dispose(); } catch { }
+            if (!token.IsCancellationRequested) StartProcessWatcher();
+        });
     }
 
     private void OnProcessStarted(int pid, int parent, string? image, string? cmd)
@@ -552,6 +693,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(8), ct); } catch { return; }
+            Beat("startup");
             try
             {
                 var quick = Snapshot(deep: false);
@@ -661,6 +803,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(6), ct); } catch { return; }
+            Beat("watch");
             try
             {
                 if (Options.Processes)
