@@ -1,1 +1,1 @@
-{"source":"abuse.ch Feodo Tracker and ThreatFox (CC0)","servers":[]}
+{"source":"abuse.ch Feodo Tracker and ThreatFox (CC0)","servers":[{"ip":"162.243.103.246","port":8080,"f":"Emotet","src":"feodo","seen":"2026-12-02"},{"ip":"178.62.3.223","port":443,"f":"QakBot","src":"feodo","seen":"2026-12-02"},{"ip":"27.133.154.218","port":443,"f":"QakBot","src":"feodo","seen":"2026-12-02"},{"ip":"34.204.119.63","port":443,"f":"QakBot","src":"feodo","seen":"2026-12-02"},{"ip":"50.16.16.211","port":443,"f":"QakBot","src":"feodo","seen":"2026-12-02"}]}

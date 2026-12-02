@@ -1,6 +1,6 @@
 {
  "version": 2026120213,
- "updated": "2026-12-02T13:07:54Z",
+ "updated": "2026-12-02T13:08:17Z",
  "notes": 1110,
  "rules": 15,
  "files": [
@@ -28,13 +28,13 @@
   },
   {
    "path": "build/network.json",
-   "sha256": "f3b2e80fcbb82298b266f975957fabaefbf10785ec4f4f4d65176beb3066e865",
-   "items": 0
+   "sha256": "0cd61a0fa443d1420fe528483a83d9964f10dc4ff8a5f379e09bec7798855b81",
+   "items": 5
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "6ca2ad959b9980b7567927ee10ab976d0594fa96b0498a18be5fd8281efdf2bb",
-   "domains": 17595
+   "sha256": "02905d45016d3a81071460ad2e79940c3dba9c6aec03ba87d108d16541105326",
+   "domains": 17704
   }
  ]
 }
