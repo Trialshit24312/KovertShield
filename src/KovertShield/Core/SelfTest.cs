@@ -705,6 +705,26 @@ public static class SelfTest
                 var guardStatus = status?.GetProperty("guardStatus").GetString();
                 var events = await Core.Ipc.ServiceClient.CallAsync("events.list", new { since = 0 });
 
+                // Stage 2.2: the service (SYSTEM) watches the signed-in user's Downloads and catches a dangerous file there.
+                var profiles = status?.GetProperty("profiles").GetArrayLength() ?? 0;
+                var dropDir = Path.Combine(KnownLocations.Downloads, "KovertServiceTest");
+                Directory.CreateDirectory(dropDir);
+                var plant = Path.Combine(dropDir, "invoice.pdf.exe");
+                await Task.Delay(1500);
+                await File.WriteAllTextAsync(plant, Enc("TVoAACBUaGlzIGlzIGEgaGFybWxlc3MgS292ZXJ0IFNoaWVsZCB0ZXN0IGZpbGUuIFNldFdpbmRvd3NIb29rRXhBIEdldEFzeW5jS2V5U3RhdGUgaHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMC90ZXN0"));
+                JsonElement? caught = null;
+                for (int i = 0; i < 60 && caught is null; i++)
+                {
+                    await Task.Delay(1500);
+                    var evs = await Core.Ipc.ServiceClient.CallAsync("events.list", new { since = 0 });
+                    if (evs is { ValueKind: JsonValueKind.Array } arr)
+                        foreach (var ev in arr.EnumerateArray())
+                            if (string.Equals(ev.GetProperty("path").GetString(), plant, StringComparison.OrdinalIgnoreCase)) { caught = ev; break; }
+                }
+                var caughtText = caught is { } c ? $"{c.GetProperty("severity").GetString()} {c.GetProperty("title").GetString()} — {c.GetProperty("action").GetString()}" : "NOT caught";
+                if (caught?.GetProperty("vaultId").GetString() is { } vid) RecoveryVault.Delete(vid);
+                try { Directory.Delete(dropDir, true); } catch { }
+
                 // Another program (PowerShell) connecting to the pipe must be turned away.
                 var ps = await PowerShell.RunAsync(
                     "$p = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'KovertShield', [System.IO.Pipes.PipeDirection]::InOut); " +
@@ -725,7 +745,8 @@ public static class SelfTest
                     await Task.Delay(300);
                 }
                 var ok = version == AppInfo.VersionText && scope == "SystemOnly" && events?.ValueKind == JsonValueKind.Array
-                         && refused && unknownRefused && audit.Contains("ipc.rejected");
+                         && refused && unknownRefused && audit.Contains("ipc.rejected") && profiles >= 1 && caught is not null;
+                notes.Add($"user profiles watched: {profiles}; file dropped in Downloads: {caughtText}");
                 notes.Add($"service {version}, guard: {guardStatus} ({scope}); other program: {(refused ? "refused" : "NOT refused: " + ps.Combined.Trim())}; " +
                           $"unknown command refused: {unknownRefused}; rejection audited: {audit.Contains("ipc.rejected")}");
                 return (ok, string.Join("; ", notes));

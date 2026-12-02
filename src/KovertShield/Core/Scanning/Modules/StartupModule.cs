@@ -27,26 +27,39 @@ public sealed class StartupModule : IScanModule
         @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run",
     };
 
-    public static List<StartupEntry> CollectRunKeys()
+    /// <summary>
+    /// Run keys of the machine and the current user — or, when <paramref name="profiles"/> is given (Kovert Service,
+    /// running as SYSTEM), of the machine and every signed-in user's own registry hive (HKU\&lt;SID&gt;).
+    /// </summary>
+    public static List<StartupEntry> CollectRunKeys(IReadOnlyList<UserProfile>? profiles = null)
     {
+        var keys = profiles is null
+            ? RunKeys.Select(k => (Key: k, User: (string?)null)).ToList()
+            : RunKeys.Where(k => k.StartsWith("HKLM")).Select(k => (Key: k, User: (string?)null))
+                .Concat(profiles.Where(p => p.HiveLoaded).SelectMany(p => RunKeys.Where(k => k.StartsWith("HKCU"))
+                    .Select(k => (Key: $@"HKU\{p.Sid}" + k[4..], User: (string?)p.UserName))))
+                .ToList();
         var list = new List<StartupEntry>();
-        foreach (var key in RunKeys)
+        foreach (var (key, user) in keys)
             foreach (var (name, value) in Reg.Values(key))
             {
                 var cmd = value?.ToString() ?? "";
                 if (string.IsNullOrWhiteSpace(cmd)) continue;
                 var (exe, payload) = CommandLine.Parse(cmd);
                 var k = key; var n = name;
-                list.Add(new StartupEntry(key.StartsWith("HKCU") ? "Run key (user)" : "Run key (machine)", name, cmd, exe, payload,
+                list.Add(new StartupEntry(user is not null ? $"Run key (user {user})" : key.StartsWith("HKCU") ? "Run key (user)" : "Run key (machine)", name, cmd, exe, payload,
                     $"{key}\\{name}", (tx, ct) => SafeOps.DeleteRegistryValueAsync(tx, k, n, ct)));
             }
         return list;
     }
 
-    public static List<StartupEntry> CollectStartupFolders()
+    public static List<StartupEntry> CollectStartupFolders(IReadOnlyList<UserProfile>? profiles = null)
     {
         var list = new List<StartupEntry>();
-        foreach (var dir in new[] { KnownLocations.UserStartup, KnownLocations.CommonStartup })
+        var dirs = profiles is null
+            ? new[] { KnownLocations.UserStartup, KnownLocations.CommonStartup }
+            : profiles.Select(p => p.Startup).Append(KnownLocations.CommonStartup).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var dir in dirs)
         {
             if (!Directory.Exists(dir)) continue;
             foreach (var f in Directory.EnumerateFiles(dir, "*", new EnumerationOptions { AttributesToSkip = 0, IgnoreInaccessible = true }))

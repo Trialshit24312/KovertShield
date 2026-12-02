@@ -161,7 +161,7 @@ public sealed class GuardViewModel : ObservableBase
     public GuardOptions Options => new()
     {
         Files = _s.GuardFiles, Processes = _s.GuardProcesses, Startup = _s.GuardStartup, AutoBlock = _s.GuardAutoBlock,
-        // With the Kovert Service running, the system-wide checks live there; this app only watches the user's side.
+        // With the Kovert Service running, it does all the watching; this app only checks what the user pastes (Run box, terminal).
         Scope = ServiceMode ? GuardScope.UserOnly : GuardScope.All,
     };
 
@@ -198,7 +198,7 @@ public sealed class GuardViewModel : ObservableBase
     private void UpdateServiceText(bool available)
     {
         ServiceText = available
-            ? "Kovert Service is running as SYSTEM: process, startup, driver, Defender and network checks keep working even when this window is closed."
+            ? "Kovert Service is running as SYSTEM and watches every user's downloads, desktop, startup entries and browser extensions, plus new programs, drivers, Defender and network connections — even when this window is closed."
             : ServiceSetup.IsInstalled
                 ? "Kovert Service is installed but this copy of the app can't use it (different version or stopped). Guard runs inside the app."
                 : "Not installed. Kovert Guard runs inside the app, so closing or killing the app stops it.";

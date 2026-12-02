@@ -102,9 +102,10 @@ public sealed class GuardOptions
 }
 
 /// <summary>
-/// All: everything in one process (no Kovert Service). SystemOnly: what the SYSTEM service watches (process starts,
-/// services, scheduled tasks, drivers, Defender, DNS, C2 connections). UserOnly: what needs the user's session
-/// (their folders, Run keys and Startup folder, paste/Run box, browser extensions).
+/// All: everything in one process for the current user (no Kovert Service). SystemOnly: the Kovert Service, as SYSTEM —
+/// every user profile's folders, Run keys and Startup folders, browser extensions, plus process starts, services,
+/// scheduled tasks, drivers, Defender, DNS and C2 connections. UserOnly: the app next to the service — only what needs
+/// the user's own session (what they paste into the Run box/terminal).
 /// </summary>
 public enum GuardScope { All, UserOnly, SystemOnly }
 
@@ -136,6 +137,15 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
     public GuardOptions Options { get; private set; } = new();
     public List<string> ExtraWatchDirs { get; } = new();
+
+    private List<UserProfile> _profiles = new();
+    private List<string> _dropZones = new();
+    private readonly HashSet<string> _watchedDirs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object _baselineLock = new();
+    private string _profileFingerprint = "";
+
+    /// <summary>User profiles the service is watching (empty when running inside the app for one user).</summary>
+    public IReadOnlyList<UserProfile> Profiles => _profiles;
 
     public bool Running { get => _running; private set { if (Set(ref _running, value)) OnPropertyChanged(nameof(StatusText)); } }
     public long FilesChecked => Interlocked.Read(ref _files);
@@ -174,7 +184,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         if (!Running) return;
         var now = DateTime.UtcNow;
         var problems = new List<string>();
-        if (Options.Files)
+        if (Options.Files && Options.Scope != GuardScope.UserOnly)
         {
             foreach (var (dir, why) in _failedDirs) problems.Add($"Not watching {dir} ({why})");
             if (_watchers.Count == 0) problems.Add("File watching couldn't start");
@@ -183,7 +193,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         var limits = new List<(string Loop, TimeSpan Max, bool On, string Name)>
         {
             ("files", TimeSpan.FromSeconds(30), true, "Download checks"),
-            ("startup", TimeSpan.FromMinutes(3), Options.Startup, "Startup-change checks"),
+            ("startup", TimeSpan.FromMinutes(3), Options.Startup && Options.Scope != GuardScope.UserOnly, "Startup-change checks"),
             ("watch", TimeSpan.FromMinutes(3), Options.Processes || Options.WatchDefender, "Defender, network and paste checks"),
         };
         var stalled = false;
@@ -231,18 +241,22 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         _failedDirs.Clear();
         _problems = new();
         foreach (var loop in new[] { "files", "startup", "watch" }) _beats[loop] = DateTime.UtcNow;
-        if (options.Files && options.Scope != GuardScope.SystemOnly) StartFileWatchers();
+        _profiles = options.Scope == GuardScope.SystemOnly ? UserProfiles.All() : new();
+        _profileFingerprint = UserProfiles.Fingerprint(_profiles);
+        _dropZones = DropZones().ToList();
+        if (options.Files && options.Scope != GuardScope.UserOnly) StartFileWatchers();
         if (options.Processes && options.Scope != GuardScope.UserOnly) StartProcessWatcher();
 
         var token = _cts.Token;
         _ = Task.Run(() => FileLoopAsync(token));
-        if (options.Startup)
+        if (options.Scope == GuardScope.SystemOnly) _ = Task.Run(() => ProfilesLoopAsync(token));
+        if (options.Startup && options.Scope != GuardScope.UserOnly)
             _ = Task.Run(() =>
             {
                 // Baselines (registry, Startup folders, scheduled tasks, services) are taken off the UI thread:
                 // the deep one can take a few seconds on a busy PC and used to delay the window opening.
-                _quickBaseline = Options.Scope != GuardScope.SystemOnly ? Snapshot(false) : new();
-                _deepBaseline = Options.Scope != GuardScope.UserOnly ? Snapshot(true) : new();
+                lock (_baselineLock) _quickBaseline = Snapshot(false);
+                _deepBaseline = Snapshot(true);
                 return StartupLoopAsync(token);
             });
         if (options.Processes || options.WatchDefender) _ = Task.Run(() => WatchLoopAsync(token));
@@ -267,6 +281,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 try { w.EnableRaisingEvents = false; w.Dispose(); } catch { }
             }
             _watchers.Clear();
+            _watchedDirs.Clear();
         }
         try { _procWatcher?.Stop(); _procWatcher?.Dispose(); } catch { }
         _procWatcher = null;
@@ -294,6 +309,22 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
     private IEnumerable<(string Dir, bool Recursive)> WatchDirs()
     {
+        if (Options.Scope == GuardScope.SystemOnly)
+        {
+            foreach (var p in _profiles)
+            {
+                yield return (p.Downloads, true);
+                yield return (p.Desktop, false);
+                yield return (p.Documents, false);
+                yield return (p.AppData, true);
+                yield return (p.LocalAppData, true); // includes the user's %TEMP%
+                yield return (p.Startup, false);
+            }
+            yield return (KnownLocations.PublicDir, true);
+            yield return (KnownLocations.CommonStartup, false);
+            foreach (var d in ExtraWatchDirs) yield return (d, true);
+            yield break;
+        }
         yield return (KnownLocations.Downloads, true);
         yield return (KnownLocations.Desktop, false);
         yield return (KnownLocations.Documents, false);
@@ -309,8 +340,14 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     private void StartFileWatchers()
     {
         foreach (var (dir, recursive) in WatchDirs().DistinctBy(d => d.Dir, StringComparer.OrdinalIgnoreCase))
+            AddWatcher(dir, recursive);
+    }
+
+    private void AddWatcher(string dir, bool recursive)
+    {
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+        lock (_watchers) if (!_watchedDirs.Add(dir)) return;
         {
-            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) continue;
             try
             {
                 var w = new FileSystemWatcher(dir)
@@ -326,10 +363,52 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 var rec = recursive;
                 w.Error += (_, e) => OnWatcherError(w, d, rec, e.GetException());
                 w.EnableRaisingEvents = true;
-                _watchers.Add(w);
+                lock (_watchers) _watchers.Add(w);
             }
-            catch (Exception ex) { Log.Warn($"Kovert Guard can't watch {dir}: {ex.Message}"); }
+            catch (Exception ex)
+            {
+                lock (_watchers) _watchedDirs.Remove(dir);
+                Log.Warn($"Kovert Guard can't watch {dir}: {ex.Message}");
+            }
         }
+    }
+
+    /// <summary>
+    /// Service only: every 2 minutes, pick up users who signed in (their registry hive loads) or new accounts — watch
+    /// their folders and take their existing startup entries as the baseline, so nothing old is reported as new.
+    /// </summary>
+    private async Task ProfilesLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            try { await Task.Delay(TimeSpan.FromMinutes(2), ct); } catch { return; }
+            try
+            {
+                var now = UserProfiles.All();
+                var fp = UserProfiles.Fingerprint(now);
+                if (fp == _profileFingerprint) continue;
+                _profiles = now;
+                _profileFingerprint = fp;
+                _dropZones = DropZones().ToList();
+                if (Options.Files) StartFileWatchers();
+                if (Options.Startup) lock (_baselineLock) _quickBaseline = Snapshot(false);
+                Log.Info($"Kovert Guard: now watching {now.Count} user profile(s): {string.Join(", ", now.Select(p => p.UserName + (p.HiveLoaded ? " (signed in)" : "")))}.");
+            }
+            catch (Exception ex) { Log.Warn("Kovert Guard profile refresh failed: " + ex.Message); }
+        }
+    }
+
+    private IEnumerable<string> DropZones()
+    {
+        if (Options.Scope == GuardScope.SystemOnly)
+            foreach (var p in _profiles) { yield return p.Downloads; yield return p.Desktop; yield return p.Documents; yield return p.Startup; }
+        else
+        {
+            yield return KnownLocations.Downloads; yield return KnownLocations.Desktop;
+            yield return KnownLocations.Documents; yield return KnownLocations.UserStartup;
+        }
+        yield return KnownLocations.CommonStartup;
+        yield return KnownLocations.PublicDir;
     }
 
     /// <summary>
@@ -383,10 +462,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     };
 
     /// <summary>Where a disguised program (fake .pdf/.jpg) is worth checking, not just real executables.</summary>
-    private static bool IsDropZone(string path) =>
-        KnownLocations.IsUnder(path, KnownLocations.Downloads) || KnownLocations.IsUnder(path, KnownLocations.Desktop) ||
-        KnownLocations.IsUnder(path, KnownLocations.Documents) || KnownLocations.IsUnder(path, KnownLocations.UserStartup) ||
-        KnownLocations.IsUnder(path, KnownLocations.CommonStartup) || KnownLocations.IsUnder(path, KnownLocations.PublicDir);
+    private bool IsDropZone(string path) => _dropZones.Any(d => KnownLocations.IsUnder(path, d));
 
     private void Queue(string path, int? pid = null)
     {
@@ -686,11 +762,12 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
     private static string IdOf(StartupEntry e) => $"{e.Source}|{e.Location}";
 
-    private static Dictionary<string, StartupEntry> Snapshot(bool deep)
+    private Dictionary<string, StartupEntry> Snapshot(bool deep)
     {
+        var profiles = Options.Scope == GuardScope.SystemOnly ? _profiles : null;
         var list = deep
             ? StartupModule.CollectTasks().Concat(StartupModule.CollectServices())
-            : StartupModule.CollectRunKeys().Concat(StartupModule.CollectStartupFolders());
+            : StartupModule.CollectRunKeys(profiles).Concat(StartupModule.CollectStartupFolders(profiles));
         var map = new Dictionary<string, StartupEntry>(StringComparer.OrdinalIgnoreCase);
         foreach (var e in list) map[IdOf(e)] = e;
         return map;
@@ -705,15 +782,16 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             Beat("startup");
             try
             {
-                if (Options.Scope != GuardScope.SystemOnly)
+                var quick = Snapshot(deep: false);
+                List<StartupEntry> fresh;
+                lock (_baselineLock)
                 {
-                    var quick = Snapshot(deep: false);
-                    foreach (var (id, e) in quick)
-                        if (!_quickBaseline.TryGetValue(id, out var old) || old.Command != e.Command) await OnStartupEntryAsync(e, ct);
+                    fresh = quick.Where(x => !_quickBaseline.TryGetValue(x.Key, out var old) || old.Command != x.Value.Command).Select(x => x.Value).ToList();
                     _quickBaseline = quick;
                 }
+                foreach (var e in fresh) await OnStartupEntryAsync(e, ct);
 
-                if (++tick % 4 == 0 && Options.Scope != GuardScope.UserOnly) // tasks and services: every ~30 s
+                if (++tick % 4 == 0) // tasks and services: every ~30 s
                 {
                     var deep = Snapshot(deep: true);
                     foreach (var (id, e) in deep)
@@ -845,10 +923,12 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                             await OnC2ConnectionAsync(conn, server);
                 }
 
-                if (user && (DateTime.UtcNow - lastExt).TotalMinutes >= 10)
+                if (system && (DateTime.UtcNow - lastExt).TotalMinutes >= 10)
                 {
                     lastExt = DateTime.UtcNow;
-                    var bad = Scanning.Modules.AppTamperModule.CheckKnownBadExtensions();
+                    var bad = Options.Scope == GuardScope.SystemOnly
+                        ? _profiles.SelectMany(p => Scanning.Modules.AppTamperModule.CheckKnownBadExtensions(p.LocalAppData)).ToList()
+                        : Scanning.Modules.AppTamperModule.CheckKnownBadExtensions();
                     if (extSeen is not null)
                         foreach (var f in bad.Where(f => !extSeen.Contains(f.Key))) OnFindingAsEvent(f, GuardKind.Web);
                     extSeen = bad.Select(f => f.Key).ToHashSet();

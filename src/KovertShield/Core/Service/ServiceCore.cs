@@ -58,7 +58,7 @@ public sealed class ServiceCore : IDisposable
         KovertGuard.Instance.Start(new GuardOptions
         {
             Scope = GuardScope.SystemOnly,
-            Files = false,
+            Files = s.GuardFiles,
             Processes = s.GuardProcesses,
             Startup = s.GuardStartup,
             AutoBlock = s.GuardAutoBlock,
@@ -92,6 +92,8 @@ public sealed class ServiceCore : IDisposable
             guardProblems = g.HealthText,
             processMode = g.ProcessMode,
             scope = g.Options.Scope.ToString(),
+            profiles = g.Profiles.Select(p => new { p.UserName, p.HiveLoaded }).ToList(),
+            filesChecked = g.FilesChecked,
             events = _events.Count,
         };
     }
