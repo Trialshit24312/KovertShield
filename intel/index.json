@@ -1,6 +1,6 @@
 {
  "version": 2026120223,
- "updated": "2026-12-02T23:24:45Z",
+ "updated": "2026-12-02T23:45:21Z",
  "notes": 1163,
  "rules": 15,
  "files": [
@@ -10,7 +10,7 @@
   },
   {
    "path": "build/notes.json",
-   "sha256": "3e6c9792dd9259bffc940f8ca97a455d035401d65d7e4d375c94bbf761199d2e"
+   "sha256": "5d792597a855f97177a2e3c2bf5d197affb267f1e6c1e4299359baa966d5c3c1"
   },
   {
    "path": "build/indicators.json",
@@ -52,14 +52,19 @@
    "items": 16
   },
   {
+   "path": "build/kev.json",
+   "sha256": "5180df42be02d9becaa1191257c55fc0ba953ad13d0388d9428206209f59d16b",
+   "items": 1810
+  },
+  {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "06a0a107b6c765030a3a09922e3463874514511d7d4a78405362c4bbdf5a3a97",
-   "hashes": 1764
+   "sha256": "3c535090d24f60cc9d0157d7ab32a598e5de4311766a0378d1e2cb24025ded22",
+   "hashes": 1771
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "e39bd1ec84843c98f44b4fa870d1519e8520593a98e486acb92e56568d5ee372",
-   "domains": 40068
+   "sha256": "5da27b3aa553618f61c205247b78c0d96933a28f58b87cea50434eb4a612d83d",
+   "domains": 36649
   }
  ]
 }
