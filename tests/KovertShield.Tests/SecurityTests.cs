@@ -121,7 +121,7 @@ public class DriverPathTests
     [Fact] public void SystemRootPrefix() => Assert.Equal(Path.Combine(Win, @"System32\drivers\a.sys"), DriverModule.ResolveImagePath(@"\SystemRoot\System32\drivers\a.sys"), ignoreCase: true);
     [Fact] public void RelativeSystem32() => Assert.Equal(Path.Combine(Win, @"System32\drivers\a.sys"), DriverModule.ResolveImagePath(@"System32\drivers\a.sys"), ignoreCase: true);
     [Fact] public void NtObjectPrefix() => Assert.Equal(@"C:\Temp\a.sys", DriverModule.ResolveImagePath(@"\??\C:\Temp\a.sys"));
-    [Fact] public void QuotedPath() => Assert.Equal(@"C:\Temp\a.sys", DriverModule.ResolveImagePath("\"C:\Temp\a.sys\""));
+    [Fact] public void QuotedPath() => Assert.Equal(@"C:\Temp\a.sys", DriverModule.ResolveImagePath("\"C:\\Temp\\a.sys\""));
 }
 
 public class ScoringTests
