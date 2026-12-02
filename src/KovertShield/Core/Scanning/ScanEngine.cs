@@ -64,6 +64,9 @@ public sealed class ScanEngine
 
     public event Action<int, PhaseStatus, string?>? PhaseChanged;
 
+    /// <summary>Full description (type, message, stack) of each failed phase, for the service and the self-test.</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<int, string> Errors { get; } = new();
+
     public async Task<ScanSummary> RunAsync(ScanContext ctx, IReadOnlyList<IScanModule> modules)
     {
         var started = DateTime.Now;
@@ -88,7 +91,8 @@ public sealed class ScanEngine
                 catch (Exception ex)
                 {
                     Log.Error($"{m.Name} failed", ex);
-                    PhaseChanged?.Invoke(i, PhaseStatus.Failed, ex.Message);
+                    Errors[i] = Log.Describe(ex);
+                    PhaseChanged?.Invoke(i, PhaseStatus.Failed, string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message);
                 }
             }
         }

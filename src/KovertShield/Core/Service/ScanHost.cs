@@ -9,7 +9,7 @@ namespace KovertShield.Core.Service;
 public sealed record ScanStartDto(string Mode, string? CustomPath, bool UpdateDefinitions, bool VerifyWithDefender, bool IncludeCleanup);
 public sealed record FindingDto(int Id, string Key, string Area, string Severity, int Score, string Title, string Detail,
     string? Location, IReadOnlyList<string> Reasons, string? FixLabel);
-public sealed record PhaseDto(int Index, string Status, string? Detail);
+public sealed record PhaseDto(int Index, string Status, string? Detail, string? Error = null);
 public sealed record ScanPollDto(string Id, string Phase, string Item, double Percent, int FilesScanned,
     List<PhaseDto> Phases, List<FindingDto> Findings, bool Done, ScanSummary? Summary, string? Error);
 public sealed record FixOutcomeDto(int Id, bool Ok, string Message);
@@ -110,7 +110,7 @@ public sealed class ScanHost
                 engine.PhaseChanged += (i, status, detail) =>
                 {
                     phaseIndex = i;
-                    lock (session.Phases) session.Phases[i] = new PhaseDto(i, status.ToString(), detail);
+                    lock (session.Phases) session.Phases[i] = new PhaseDto(i, status.ToString(), detail, engine.Errors.TryGetValue(i, out var err) ? err : null);
                     if (status == PhaseStatus.Done) session.Percent = (i + 1) * 100.0 / modules.Count;
                 };
                 session.Summary = await engine.RunAsync(ctx, modules);

@@ -184,6 +184,10 @@ public static class Log
 {
     private static readonly object FileLock = new();
     public static ObservableCollection<LogEntry> Entries { get; } = new();
+    /// <summary>Last errors logged by this process (the service reports these over the pipe).</summary>
+    public static System.Collections.Concurrent.ConcurrentQueue<string> RecentErrors { get; } = new();
+    /// <summary>Why the last write to the log file failed, if it did.</summary>
+    public static string? LastWriteError { get; private set; }
 
     public static void Info(string message) => Write(LogLevel.Info, message);
     public static void Success(string message) => Write(LogLevel.Success, message);
@@ -208,11 +212,23 @@ public static class Log
     private static void Write(LogLevel level, string message)
     {
         var entry = new LogEntry(DateTime.Now, level, message);
-        Ui.Post(() =>
+        if (level == LogLevel.Error)
         {
-            Entries.Add(entry);
-            while (Entries.Count > 3000) Entries.RemoveAt(0);
-        });
+            RecentErrors.Enqueue($"{entry.Time:HH:mm:ss} {message}");
+            while (RecentErrors.Count > 30) RecentErrors.TryDequeue(out _);
+        }
+        try
+        {
+            Ui.Post(() =>
+            {
+                lock (Entries) // without a UI thread (the service) this runs on whichever thread logged
+                {
+                    Entries.Add(entry);
+                    while (Entries.Count > 3000) Entries.RemoveAt(0);
+                }
+            });
+        }
+        catch { /* the on-screen log must never stop the file log */ }
         try
         {
             lock (FileLock)
@@ -232,6 +248,6 @@ public static class Log
                 }
             }
         }
-        catch { /* logging must never crash the app */ }
+        catch (Exception ex) { LastWriteError = $"{ex.GetType().Name}: {ex.Message}"; /* logging must never crash the app */ }
     }
 }

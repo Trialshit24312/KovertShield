@@ -96,6 +96,9 @@ public sealed class ServiceCore : IDisposable
             profiles = g.Profiles.Select(p => new { p.UserName, p.HiveLoaded }).ToList(),
             filesChecked = g.FilesChecked,
             events = _events.Count,
+            logFile = AppPaths.LogFile,
+            logWriteError = Log.LastWriteError,
+            recentErrors = Log.RecentErrors.Reverse().Take(10).ToList(),
         };
     }
 

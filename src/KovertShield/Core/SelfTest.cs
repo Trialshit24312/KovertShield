@@ -763,7 +763,7 @@ public static class SelfTest
                     if (poll.Done) break;
                     await Task.Delay(500);
                 }
-                var phaseText = poll is null ? "" : string.Join(" | ", poll.Phases.Select(p => $"{p.Index}:{p.Status}:{p.Detail}"));
+                var phaseText = poll is null ? "" : string.Join(" | ", poll.Phases.Select(p => p.Error is null ? $"{p.Index}:{p.Status}:{p.Detail}" : $"{p.Index}:{p.Status}:{p.Error}"));
                 var logTail = "";
                 try
                 {
@@ -774,6 +774,13 @@ public static class SelfTest
                             logTail = string.Join(" || ", sr.ReadToEnd().Split('\n').Where(l => l.Contains("[ERROR]") || l.Contains("File system:") || l.Contains("scan started")).TakeLast(12).Select(l => l.Trim()));
                 }
                 catch (Exception lex) { logTail = "log unreadable: " + lex.Message; }
+                if (hit is null)
+                    try
+                    {
+                        var st = await Core.Ipc.ServiceClient.CallAsync("status");
+                        logTail += $" [service log {st?.GetProperty("logFile").GetString()}, write error: {st?.GetProperty("logWriteError")}, recent errors: {st?.GetProperty("recentErrors")}]";
+                    }
+                    catch (Exception sex) { logTail += " [status failed: " + sex.Message + "]"; }
                 var scanText = hit is null ? $"NOT found (done={poll?.Done}, error={poll?.Error}, files={poll?.FilesScanned}, target exists={File.Exists(target)}, findings: {string.Join(" | ", seenFindings)}; phases: {phaseText}; log: {logTail})" : $"{hit.Severity} {hit.Title} [{hit.FixLabel}]";
                 var fixedOk = false; var restoredOk = false; string fixText = "", restoreText = "";
                 if (hit?.FixLabel is not null)
