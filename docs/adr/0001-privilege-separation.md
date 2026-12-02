@@ -43,6 +43,8 @@ running as the user can simply kill it.
   - The service watches every profile's Downloads, Desktop, Startup and AppData, plus HKLM and each loaded HKU hive's Run keys.
   - Process-start monitoring moves to the service.
   - The UI keeps only the paste/Run-box agent and forwards events.
-- **2.3:** scans run in the service; the UI requests scans and fixes by finding ID. Vault restore and delete go through the service.
+- **2.3** (done 2026-12-02, verified in CI: a scan in the service found the planted file, fixed it by finding ID and restored it through the service):
+  - Scans run in the service for the calling user. The UI requests scans and fixes by finding ID. Vault restore, delete and purge go through the service.
+  - Callers are identified from the client process's token, not by impersonation (impersonation tokens leaked onto thread-pool threads).
 - **2.4:** updates, tuning, optimizer, firewall and Web Shield become service commands.
 - **2.5:** UI manifest switches to `asInvoker`. Elevation is only needed for first install and uninstall.

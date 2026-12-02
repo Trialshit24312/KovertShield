@@ -1,9 +1,11 @@
 # Known issues
 
-- **Kovert Service, stages 2.2–2.5 still to do.**
+- **Kovert Service, stages 2.4–2.5 still to do.**
   - The paste/Run-box check stays in the app by design (it needs the user's session).
-  - Scans, fixes, vault, updates and tuning still run in the elevated app.
+  - Updates, tuning, optimizer, firewall and Web Shield still run in the elevated app.
   - The app still asks for administrator rights.
+  - The Dashboard and vault list still read the vault folder directly. That works only while the app is elevated, so it moves to the service in 2.5.
+  - Without the service installed, scans and fixes run in the app as before.
 - **Open security findings:** F-10 (privilege separation, in progress) and F-14 (empty catches). See `AUDIT_REPORT.md`.
 - **New releases need the `UPDATE_SIGNING_KEY` secret.** Without it CI refuses to publish, and the app ignores unsigned updates and unsigned intel.
 - **Vault commit timing:** a quarantined file is deleted once its encrypted copy is written into the backup zip. The zip itself is finalised when the action finishes, so a crash in between could lose that backup. Writing each item as a standalone verified file is planned (milestone 3).

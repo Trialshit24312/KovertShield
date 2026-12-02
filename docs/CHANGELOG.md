@@ -2,6 +2,7 @@
 
 ## Unreleased (main, 2026-12-02)
 ### Security
+- **Scans, fixes and the Recovery Vault run in the Kovert Service** when it's installed. The app asks for fixes by finding number only, and the service runs them for the signed-in user.
 - **Kovert Service watches every user** on the PC: their downloads, desktop, startup entries and browser extensions, even before anyone opens the app.
 - **Kovert Service (optional, Protection page).**
   - Runs Kovert Guard's system-wide checks as a Windows service, so they keep working when the app is closed and can't be killed by programs running as the user.
@@ -20,6 +21,10 @@
 - **winget:** only run from the protected `Program Files\WindowsApps` package, and only if it's Microsoft-signed.
 - **ZIP inspection:** extracts into the locked folder instead of `%TEMP%`.
 - **PowerShell literals:** escape typographic quotes. Registry keys containing `"` are refused for reg.exe export.
+### Fixed
+- Kovert Guard's check for lookups of known-bad domains never worked: its data was JSON-encoded twice ("Kovert Guard watch failed").
+- Kovert Service: requests no longer leave impersonation tokens on worker threads, which broke later scans and logging.
+- Log lines from the service and the app could be lost when both wrote at once. The service now logs to `kovert-service-*.log`, and errors include the exception type and stack.
 ### Added
 - xUnit test project (30 tests) in CI.
 - **Network activity panel:** live connections per program, C2 matching, Block internet / Unblock (Windows Firewall).

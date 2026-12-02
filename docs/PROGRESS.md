@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-02 — Milestone 2, stage 2.3: scans, fixes and the vault run in the service
+- **Scans.** When the Kovert Service is installed, scans run inside it for the signed-in user who asked (`scan.start` / `scan.poll` / `scan.cancel`). "Current user" folders and HKCU paths point at that user's profile and hive (`UserContext`).
+- **Fixes.** The app asks for fixes by finding number only (`scan.fix`). The service creates the restore point once per session.
+- **Vault.** Restore, delete and purge go through the service (`vault.*`). The vault folder and key are admin-only.
+- **Bugs found on the way:**
+  - The pipe identified callers by impersonating them. That left client tokens on thread-pool threads, so later file opens, DLL loads and log writes there failed. Callers are now identified from the verified client process's own token, and work never runs impersonated.
+  - The DNS bad-domain check had never worked: its output was JSON-encoded twice.
+  - Service and app log lines could silently drop when both wrote one file. The service now has its own `kovert-service-*.log`, and errors record type and stack.
+- **CI.** The service self-test runs a Custom scan in the service, fixes the planted file by finding number and restores it through the service. All 40 self-tests and 30 unit tests pass (v1.0.70).
+
 ## 2026-12-02 — Milestone 2, stage 2.2: the service watches every user
 - **What the service covers.**
   - Every user profile's Downloads, Desktop, Documents, AppData (including Temp) and Startup folder, following each user's own folder settings, e.g. a OneDrive Desktop.
