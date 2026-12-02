@@ -24,8 +24,9 @@ public static class ServiceSetup
     {
         if (!IsInstalled) return "NOT_INSTALLED";
         var r = await Proc.RunAsync(Proc.Sys("sc.exe"), $"query {Name}", TimeSpan.FromSeconds(15));
-        var line = r.Output.Split('\n').FirstOrDefault(l => l.TrimStart().StartsWith("STATE", StringComparison.OrdinalIgnoreCase));
-        return line?.Split(' ', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim() ?? "UNKNOWN";
+        // "        STATE              : 4  RUNNING "
+        var m = System.Text.RegularExpressions.Regex.Match(r.Output, @"STATE\s*:\s*\d+\s+([A-Z_]+)");
+        return m.Success ? m.Groups[1].Value : "UNKNOWN";
     }
 
     private static async Task<FixResult> Sc(string args)
