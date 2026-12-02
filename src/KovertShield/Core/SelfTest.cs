@@ -673,6 +673,61 @@ public static class SelfTest
             return (ok, $"output: {string.Join(" | ", lines)}");
         });
 
+        await Run("Kovert Service: install, authenticated pipe, system-side Guard, refuses other programs, remove", async () =>
+        {
+            if (!KovertShield.Program.IsSingleFile) return (true, "development build — skipped (the service runs the published exe)");
+            var notes = new List<string>();
+            var inst = await Core.Service.ServiceSetup.InstallAsync();
+            notes.Add("install: " + inst.Message);
+            try
+            {
+                if (!inst.Success) return (false, string.Join("; ", notes));
+                var ping = await Core.Ipc.ServiceClient.CallAsync("ping", null, 15000);
+                var version = ping?.GetProperty("version").GetString();
+                JsonElement? status = null;
+                for (int i = 0; i < 30; i++)
+                {
+                    status = await Core.Ipc.ServiceClient.CallAsync("status");
+                    if (status?.GetProperty("guardRunning").GetBoolean() == true) break;
+                    await Task.Delay(500);
+                }
+                var scope = status?.GetProperty("scope").GetString();
+                var guardStatus = status?.GetProperty("guardStatus").GetString();
+                var events = await Core.Ipc.ServiceClient.CallAsync("events.list", new { since = 0 });
+
+                // Another program (PowerShell) connecting to the pipe must be turned away.
+                var ps = await PowerShell.RunAsync(
+                    "$p = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'KovertShield', [System.IO.Pipes.PipeDirection]::InOut); " +
+                    "$p.Connect(5000); $w = New-Object System.IO.StreamWriter($p); $w.AutoFlush = $true; " +
+                    "$w.WriteLine('{\"id\":1,\"cmd\":\"events.act\",\"args\":{\"id\":1}}'); " +
+                    "$r = New-Object System.IO.StreamReader($p); $r.ReadLine()", TimeSpan.FromSeconds(30));
+                var refused = ps.Output.Contains("unauthorized");
+
+                // Commands outside the allow-list are refused even for Kovert Shield itself.
+                var unknownRefused = false;
+                try { await Core.Ipc.ServiceClient.CallAsync("shell.run", new { cmd = "calc.exe" }); }
+                catch (Core.Ipc.IpcException ex) { unknownRefused = ex.Message.Contains("Unknown command"); }
+
+                var audit = "";
+                for (int i = 0; i < 10 && !audit.Contains("ipc.rejected"); i++)
+                {
+                    try { audit = File.ReadAllText(AuditLog.FilePath); } catch (IOException) { }
+                    await Task.Delay(300);
+                }
+                var ok = version == AppInfo.VersionText && scope == "SystemOnly" && events?.ValueKind == JsonValueKind.Array
+                         && refused && unknownRefused && audit.Contains("ipc.rejected");
+                notes.Add($"service {version}, guard: {guardStatus} ({scope}); other program: {(refused ? "refused" : "NOT refused: " + ps.Combined.Trim())}; " +
+                          $"unknown command refused: {unknownRefused}; rejection audited: {audit.Contains("ipc.rejected")}");
+                return (ok, string.Join("; ", notes));
+            }
+            catch (Exception ex) { notes.Add("error: " + ex.Message); return (false, string.Join("; ", notes)); }
+            finally
+            {
+                var un = await Core.Service.ServiceSetup.UninstallAsync();
+                notes.Add("remove: " + un.Message);
+            }
+        });
+
         await Run("Web Shield: hosts block list add + remove", async () =>
         {
             var list = Guard.WebShield.BlocklistPath;

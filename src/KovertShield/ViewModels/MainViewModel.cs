@@ -67,7 +67,7 @@ public sealed class MainViewModel : ObservableBase
             Ui.Post(() => OnPropertyChanged(nameof(IntelText)));
         });
         // Start Kovert Guard just after the window has painted, so opening the app feels instant.
-        _ = Task.Delay(350).ContinueWith(_ => Ui.Post(State.Guard.Apply), TaskScheduler.Default);
+        _ = Task.Delay(350).ContinueWith(_ => State.Guard.StartAsync(), TaskScheduler.Default);
         ResearchViewModel.Opener = id => { Research.Open(id); Navigate(Research); };
     }
 

@@ -97,7 +97,16 @@ public sealed class GuardOptions
     public bool VerifyWithDefender { get; set; } = true;
     /// <summary>Alert when Defender is switched off or an exclusion appears (fake cheats ask for both).</summary>
     public bool WatchDefender { get; set; } = true;
+    /// <summary>Which half of Kovert Guard this instance runs (see ADR 0001).</summary>
+    public GuardScope Scope { get; set; } = GuardScope.All;
 }
+
+/// <summary>
+/// All: everything in one process (no Kovert Service). SystemOnly: what the SYSTEM service watches (process starts,
+/// services, scheduled tasks, drivers, Defender, DNS, C2 connections). UserOnly: what needs the user's session
+/// (their folders, Run keys and Startup folder, paste/Run box, browser extensions).
+/// </summary>
+public enum GuardScope { All, UserOnly, SystemOnly }
 
 /// <summary>
 /// Kovert Guard: real-time protection that runs on top of Microsoft Defender.
@@ -222,8 +231,8 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         _failedDirs.Clear();
         _problems = new();
         foreach (var loop in new[] { "files", "startup", "watch" }) _beats[loop] = DateTime.UtcNow;
-        if (options.Files) StartFileWatchers();
-        if (options.Processes) StartProcessWatcher();
+        if (options.Files && options.Scope != GuardScope.SystemOnly) StartFileWatchers();
+        if (options.Processes && options.Scope != GuardScope.UserOnly) StartProcessWatcher();
 
         var token = _cts.Token;
         _ = Task.Run(() => FileLoopAsync(token));
@@ -232,8 +241,8 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             {
                 // Baselines (registry, Startup folders, scheduled tasks, services) are taken off the UI thread:
                 // the deep one can take a few seconds on a busy PC and used to delay the window opening.
-                _quickBaseline = Snapshot(false);
-                _deepBaseline = Snapshot(true);
+                _quickBaseline = Options.Scope != GuardScope.SystemOnly ? Snapshot(false) : new();
+                _deepBaseline = Options.Scope != GuardScope.UserOnly ? Snapshot(true) : new();
                 return StartupLoopAsync(token);
             });
         if (options.Processes || options.WatchDefender) _ = Task.Run(() => WatchLoopAsync(token));
@@ -696,12 +705,15 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             Beat("startup");
             try
             {
-                var quick = Snapshot(deep: false);
-                foreach (var (id, e) in quick)
-                    if (!_quickBaseline.TryGetValue(id, out var old) || old.Command != e.Command) await OnStartupEntryAsync(e, ct);
-                _quickBaseline = quick;
+                if (Options.Scope != GuardScope.SystemOnly)
+                {
+                    var quick = Snapshot(deep: false);
+                    foreach (var (id, e) in quick)
+                        if (!_quickBaseline.TryGetValue(id, out var old) || old.Command != e.Command) await OnStartupEntryAsync(e, ct);
+                    _quickBaseline = quick;
+                }
 
-                if (++tick % 4 == 0) // tasks and services: every ~30 s
+                if (++tick % 4 == 0 && Options.Scope != GuardScope.UserOnly) // tasks and services: every ~30 s
                 {
                     var deep = Snapshot(deep: true);
                     foreach (var (id, e) in deep)
@@ -806,7 +818,9 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             Beat("watch");
             try
             {
-                if (Options.Processes)
+                var user = Options.Scope != GuardScope.SystemOnly;
+                var system = Options.Scope != GuardScope.UserOnly;
+                if (Options.Processes && user)
                 {
                     var now = SnapshotPaste();
                     foreach (var (id, value) in now)
@@ -814,7 +828,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                     paste = now;
                 }
 
-                if (Options.Processes && (DateTime.UtcNow - lastDns).TotalSeconds >= 120)
+                if (Options.Processes && system && (DateTime.UtcNow - lastDns).TotalSeconds >= 120)
                 {
                     lastDns = DateTime.UtcNow;
                     var bad = await DnsHistory.FindAsync(ct);
@@ -823,7 +837,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                         OnBadLookup(b);
                 }
 
-                if (Options.Processes && (DateTime.UtcNow - lastNet).TotalSeconds >= 30)
+                if (Options.Processes && system && (DateTime.UtcNow - lastNet).TotalSeconds >= 30)
                 {
                     lastNet = DateTime.UtcNow;
                     foreach (var (conn, server) in TcpTable.FindC2())
@@ -831,7 +845,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                             await OnC2ConnectionAsync(conn, server);
                 }
 
-                if ((DateTime.UtcNow - lastExt).TotalMinutes >= 10)
+                if (user && (DateTime.UtcNow - lastExt).TotalMinutes >= 10)
                 {
                     lastExt = DateTime.UtcNow;
                     var bad = Scanning.Modules.AppTamperModule.CheckKnownBadExtensions();
@@ -840,7 +854,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                     extSeen = bad.Select(f => f.Key).ToHashSet();
                 }
 
-                if (Options.Startup && (DateTime.UtcNow - lastDrivers).TotalSeconds >= 60)
+                if (Options.Startup && system && (DateTime.UtcNow - lastDrivers).TotalSeconds >= 60)
                 {
                     lastDrivers = DateTime.UtcNow;
                     var drivers = Scanning.Modules.DriverModule.Enumerate();
@@ -852,7 +866,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                     driversSeen = now;
                 }
 
-                if (Options.WatchDefender && (DateTime.UtcNow - lastDefender).TotalSeconds >= 60)
+                if (Options.WatchDefender && system && (DateTime.UtcNow - lastDefender).TotalSeconds >= 60)
                 {
                     lastDefender = DateTime.UtcNow;
                     var status = await Defender.GetStatusAsync(ct);

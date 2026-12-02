@@ -28,6 +28,7 @@
   <ItemGroup>
     <PackageReference Include="NvAPIWrapper.Net" Version="0.8.1.101" />
     <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
   </ItemGroup>
 
   <!-- WinForms is only used for the tray icon; keep its namespaces out of the global usings so WPF types stay unambiguous -->

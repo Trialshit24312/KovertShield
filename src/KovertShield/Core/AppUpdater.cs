@@ -144,6 +144,15 @@ public sealed class AppUpdater : ObservableBase
                 throw;
             }
 
+            // The Kovert Service only talks to a byte-identical copy of the app, so bring it to the same version.
+            if (Service.ServiceSetup.IsInstalled)
+            {
+                Ui.Post(() => Status = "Updating the Kovert Service…");
+                if (!Installer.IsInstalledCopy) Installer.EnsureInstalled();
+                var sr = await Service.ServiceSetup.RestartAsync();
+                if (!sr.Success) Log.Warn("Kovert Service restart after update: " + sr.Message);
+            }
+
             Log.Success($"Updated Kovert Shield {AppInfo.VersionText} → {info.VersionText}; restarting.");
             Ui.Post(() => Status = "Restarting…");
             Restarting?.Invoke(new ProcessStartInfo(exe, startInBackground ? "--after-update --background" : "--after-update")

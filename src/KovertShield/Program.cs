@@ -19,6 +19,13 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Contains("--service", StringComparer.OrdinalIgnoreCase))
+        {
+            // Started by the Service Control Manager. Its native-library folder comes from the service's
+            // Environment registry value (set by ServiceSetup), so no relaunch here.
+            System.ServiceProcess.ServiceBase.Run(new Service.KovertWindowsService());
+            return 0;
+        }
         if (TryRelaunchProtected(args, out var code)) return code;
         var app = new App();
         app.InitializeComponent();

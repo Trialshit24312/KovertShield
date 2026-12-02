@@ -147,6 +147,35 @@
                 </StackPanel>
             </Border>
 
+            <!-- ================================================= Kovert Service -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="34" Height="34" VerticalAlignment="Top">
+                        <Ellipse x:Name="SvcRing" Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
+                        <TextBlock Text="&#xE912;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="12,0,14,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Kovert Service" Style="{StaticResource H3}" />
+                            <Border Style="{StaticResource Pill}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="#1F22C55E"
+                                    Visibility="{Binding ServiceMode, Converter={StaticResource BoolVis}}">
+                                <TextBlock Text="RUNNING AS SYSTEM" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Good}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Text="{Binding ServiceText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <c:Spinner Width="16" Height="16" Margin="0,0,10,0" Visibility="{Binding ServiceBusy, Converter={StaticResource BoolVis}}" />
+                        <Button Style="{StaticResource SmallButton}" Content="{Binding ServiceButton}" Command="{Binding ServiceCommand}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
             <!-- ================================================= Guard alerts -->
             <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
                 <StackPanel>

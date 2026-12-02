@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Windows.Input;
 using KovertShield.Core;
 using KovertShield.Core.Guard;
+using KovertShield.Core.Ipc;
+using KovertShield.Core.Service;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Security;
@@ -64,6 +66,7 @@ public sealed class GuardViewModel : ObservableBase
             Changed();
         });
         ToggleWebCommand = new AsyncRelayCommand(ToggleWebAsync);
+        ServiceCommand = new AsyncRelayCommand(ServiceActionAsync);
 
         Load();
         _ = Task.Run(RefreshWebState);
@@ -158,7 +161,136 @@ public sealed class GuardViewModel : ObservableBase
     public GuardOptions Options => new()
     {
         Files = _s.GuardFiles, Processes = _s.GuardProcesses, Startup = _s.GuardStartup, AutoBlock = _s.GuardAutoBlock,
+        // With the Kovert Service running, the system-wide checks live there; this app only watches the user's side.
+        Scope = ServiceMode ? GuardScope.UserOnly : GuardScope.All,
     };
+
+    // ------------------------------------------------------------------ Kovert Service (ADR 0001)
+
+    private bool _serviceMode;
+    private string _serviceText = "Checking the Kovert Service…";
+    private bool _serviceBusy;
+    private CancellationTokenSource? _relayCts;
+
+    /// <summary>True while the genuine Kovert Service answers: Guard's system checks run there, as SYSTEM.</summary>
+    public bool ServiceMode
+    {
+        get => _serviceMode;
+        private set { if (Set(ref _serviceMode, value)) { OnPropertyChanged(nameof(ServiceButton)); } }
+    }
+    public string ServiceText { get => _serviceText; private set => Set(ref _serviceText, value); }
+    public bool ServiceBusy { get => _serviceBusy; private set => Set(ref _serviceBusy, value); }
+    public string ServiceButton => ServiceSetup.IsInstalled ? (ServiceMode ? "Remove service" : "Repair service") : "Install service";
+    public ICommand ServiceCommand { get; private set; } = null!;
+
+    /// <summary>Called once after the window shows: decide where Guard's system checks run, then start Guard.</summary>
+    public async Task StartAsync()
+    {
+        var available = ServiceSetup.IsInstalled && await ServiceClient.IsAvailableAsync();
+        Ui.Post(() =>
+        {
+            ServiceMode = available;
+            UpdateServiceText(available);
+            Apply();
+        });
+    }
+
+    private void UpdateServiceText(bool available)
+    {
+        ServiceText = available
+            ? "Kovert Service is running as SYSTEM: process, startup, driver, Defender and network checks keep working even when this window is closed."
+            : ServiceSetup.IsInstalled
+                ? "Kovert Service is installed but this copy of the app can't use it (different version or stopped). Guard runs inside the app."
+                : "Not installed. Kovert Guard runs inside the app, so closing or killing the app stops it.";
+        OnPropertyChanged(nameof(ServiceButton));
+    }
+
+    private async Task ServiceActionAsync()
+    {
+        if (ServiceBusy) return;
+        var remove = ServiceSetup.IsInstalled && ServiceMode;
+        if (remove && !Dialogs.Confirm("Remove the Kovert Service?",
+                "Kovert Guard will run inside the app again, so it stops whenever the app is closed. Continue?"))
+            return;
+        ServiceBusy = true;
+        try
+        {
+            var r = await Task.Run(() => remove ? ServiceSetup.UninstallAsync() : ServiceSetup.InstallAsync());
+            Message = r.Message;
+            var available = !remove && r.Success && await ServiceClient.IsAvailableAsync(5000);
+            ServiceMode = available;
+            UpdateServiceText(available);
+            Apply();
+        }
+        finally { ServiceBusy = false; }
+    }
+
+    private sealed record ActResult(bool Ok, string Message, ServiceEventDto? Ev);
+    private sealed record RelayState(DateTime ServiceStarted, long LastId);
+    private static string RelayFile => Path.Combine(AppPaths.State, "service-relay.json");
+
+    /// <summary>Brings the service's Kovert Guard alerts into this window. Acting on one sends only its id back.</summary>
+    private void StartRelay()
+    {
+        _relayCts?.Cancel();
+        if (!ServiceMode) return;
+        var cts = _relayCts = new CancellationTokenSource();
+        _ = Task.Run(async () =>
+        {
+            RelayState state;
+            try { state = JsonSerializer.Deserialize<RelayState>(File.ReadAllText(RelayFile)) ?? new(DateTime.MinValue, 0); }
+            catch { state = new(DateTime.MinValue, 0); }
+            while (!cts.IsCancellationRequested)
+            {
+                try
+                {
+                    var ping = await ServiceClient.CallAsync("ping", null, 3000, cts.Token);
+                    var started = ping?.GetProperty("started").GetDateTime() ?? DateTime.MinValue;
+                    if (started != state.ServiceStarted) state = new(started, 0); // service restarted: its ids start over
+                    var list = await ServiceClient.CallAsync<List<ServiceEventDto>>("events.list", new { since = state.LastId }, 5000, cts.Token) ?? new();
+                    foreach (var dto in list)
+                    {
+                        var ev = FromService(dto);
+                        Ui.Post(() => Add(ev, persist: true));
+                        state = state with { LastId = Math.Max(state.LastId, dto.Id) };
+                    }
+                    if (list.Count > 0) File.WriteAllText(RelayFile, JsonSerializer.Serialize(state));
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("Kovert Service relay: " + ex.Message); }
+                try { await Task.Delay(TimeSpan.FromSeconds(5), cts.Token); } catch { return; }
+            }
+        });
+    }
+
+    private static GuardEvent FromService(ServiceEventDto d)
+    {
+        var id = d.Id;
+        var e = new GuardEvent
+        {
+            Time = d.Time,
+            Kind = Enum.TryParse<GuardKind>(d.Kind, out var k) ? k : GuardKind.Process,
+            Severity = Enum.TryParse<Severity>(d.Severity, out var sev) ? sev : Severity.Medium,
+            Score = d.Score,
+            Title = d.Title,
+            Detail = d.Detail,
+            Path = d.Path,
+            Reasons = d.Reasons,
+            UndoLabel = d.CanAct ? d.ActionLabel : null,
+            UndoAction = d.CanAct ? async () =>
+            {
+                try
+                {
+                    var r = await ServiceClient.CallAsync<ActResult>("events.act", new { id }, 120_000);
+                    return r is null ? FixResult.Fail("No answer from the Kovert Service.") : r.Ok ? FixResult.Ok(r.Message) : FixResult.Fail(r.Message);
+                }
+                catch (Exception ex) { return FixResult.Fail("Kovert Service: " + ex.Message); }
+            } : null,
+        };
+        e.Action = d.Action;
+        e.VaultId = d.VaultId;
+        e.Resolved = d.Resolved;
+        return e;
+    }
 
     /// <summary>Starts or restarts the engine to match the settings.</summary>
     public void Apply()
@@ -166,6 +298,13 @@ public sealed class GuardViewModel : ObservableBase
         _s.Save();
         if (_s.GuardOn) Engine.Start(Options);
         else Engine.Stop();
+        if (ServiceMode)
+            _ = Task.Run(async () =>
+            {
+                try { await ServiceClient.CallAsync("guard.reload"); }
+                catch (Exception ex) { Log.Warn("Couldn't update the Kovert Service's Guard settings: " + ex.Message); }
+            });
+        StartRelay();
         OnPropertyChanged(nameof(On));
         OnPropertyChanged(nameof(Files));
         OnPropertyChanged(nameof(Processes));
