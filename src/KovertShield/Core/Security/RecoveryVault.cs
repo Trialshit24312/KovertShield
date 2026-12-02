@@ -26,6 +26,8 @@ public sealed class VaultRecord
     public Dictionary<string, string> Data { get; set; } = new();
     public long Bytes { get; set; }
     public string? Sha256 { get; set; }
+    /// <summary>"aesgcm-1" for encrypted items; null for items saved by versions before December 2026 (XOR-scrambled).</summary>
+    public string? Format { get; set; }
     /// <summary>True when the original couldn't be removed (it was only copied).</summary>
     public bool StillPresent { get; set; }
 }
@@ -53,8 +55,9 @@ public sealed class VaultEntry
 /// <summary>
 /// The Recovery Vault. Every change Kovert Shield makes (removing malware, bloatware, junk,
 /// registry keys, tasks, exclusions, settings) is first written into a per-action zip.
-/// File payloads are XOR-scrambled and renamed to *.kvault so nothing inside the zip can run,
-/// open, or import itself — it stays inert until the user presses Restore in the app.
+/// File payloads are encrypted with AES-256-GCM (<see cref="VaultCrypto"/>) and stored as *.kvault, so nothing inside
+/// the zip can run, open or import itself, and any change to a backup is detected before it's restored. The index is
+/// protected with an HMAC so edits made outside Kovert Shield are noticed.
 /// </summary>
 public static class RecoveryVault
 {
@@ -63,6 +66,22 @@ public static class RecoveryVault
     private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     private static string IndexPath => Path.Combine(AppPaths.Vault, "index.json");
+    private static string MacPath => IndexPath + ".mac";
+
+    /// <summary>True if an index that failed its integrity check was set aside during this session.</summary>
+    public static bool IndexTampered { get; private set; }
+
+    /// <summary>No MAC yet (index from an older version) is accepted; it gets one on the next save.</summary>
+    private static bool IndexMacMatches(byte[] bytes)
+    {
+        if (!File.Exists(MacPath)) return true;
+        try { return File.ReadAllText(MacPath).Trim().Equals(VaultCrypto.IndexMac(bytes), StringComparison.OrdinalIgnoreCase); }
+        catch (System.Security.Cryptography.CryptographicException ex)
+        {
+            Log.Warn("Couldn't check the vault index signature: " + ex.Message);
+            return true;
+        }
+    }
 
     public static event Action? Changed;
 
@@ -76,7 +95,17 @@ public static class RecoveryVault
             try
             {
                 if (!File.Exists(IndexPath)) return new();
-                return JsonSerializer.Deserialize<List<VaultEntry>>(File.ReadAllText(IndexPath), JsonOpts) ?? new();
+                var bytes = File.ReadAllBytes(IndexPath);
+                if (!IndexMacMatches(bytes))
+                {
+                    var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+                    File.Move(IndexPath, Path.Combine(AppPaths.Vault, $"index.tampered-{stamp}.json"));
+                    try { File.Move(MacPath, Path.Combine(AppPaths.Vault, $"index.tampered-{stamp}.mac")); } catch { }
+                    IndexTampered = true;
+                    Log.Error($"Recovery Vault index was changed outside Kovert Shield; set it aside as index.tampered-{stamp}.json and started a new one.");
+                    return new();
+                }
+                return JsonSerializer.Deserialize<List<VaultEntry>>(bytes, JsonOpts) ?? new();
             }
             catch (Exception ex)
             {
@@ -93,8 +122,13 @@ public static class RecoveryVault
             var list = mutate(List());
             Directory.CreateDirectory(AppPaths.Vault);
             var tmp = IndexPath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(list, JsonOpts));
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(list, JsonOpts);
+            File.WriteAllBytes(tmp, bytes);
+            string? mac = null;
+            try { mac = VaultCrypto.IndexMac(bytes); }
+            catch (System.Security.Cryptography.CryptographicException ex) { Log.Warn("Couldn't sign the vault index: " + ex.Message); }
             File.Move(tmp, IndexPath, true);
+            if (mac is not null) File.WriteAllText(MacPath, mac);
         }
         Changed?.Invoke();
     }
@@ -159,9 +193,9 @@ public static class RecoveryVault
                 {
                     var ok = rec.Kind switch
                     {
-                        VaultItemKind.File => await RestoreFileAsync(zip, rec, ct),
-                        VaultItemKind.RegistryKey => await RestoreRegistryAsync(zip, rec, work, ct),
-                        VaultItemKind.ScheduledTask => await RestoreTaskAsync(zip, rec, work, ct),
+                        VaultItemKind.File => await RestoreFileAsync(zip, rec, entry.Id, ct),
+                        VaultItemKind.RegistryKey => await RestoreRegistryAsync(zip, rec, entry.Id, work, ct),
+                        VaultItemKind.ScheduledTask => await RestoreTaskAsync(zip, rec, entry.Id, work, ct),
                         VaultItemKind.AppxPackage => await RestoreAppxAsync(rec, ct),
                         VaultItemKind.RestoreScript => await RestoreScriptAsync(rec, ct),
                         _ => true,
@@ -192,18 +226,62 @@ public static class RecoveryVault
         return FixResult.Fail($"Restored {restored} item(s); {problems.Count} need attention: {string.Join("; ", problems.Take(5))}");
     }
 
-    private static async Task<bool> ExtractAsync(ZipArchive zip, VaultRecord rec, string target, CancellationToken ct)
+    /// <summary>
+    /// Decrypts a backup into Kovert Shield's locked temp folder, checks it against the SHA-256 recorded when it was
+    /// backed up, and only then copies it to <paramref name="target"/>. A damaged or altered backup is never restored.
+    /// </summary>
+    private static async Task<bool> ExtractAsync(ZipArchive zip, VaultRecord rec, string entryId, string target, CancellationToken ct)
     {
         var e = rec.ZipEntry is null ? null : zip.GetEntry(rec.ZipEntry);
         if (e is null) return false;
-        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        await using var src = e.Open();
-        await using var dst = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
-        await ScrambleCopyAsync(src, dst, ct); // XOR is symmetric
-        return true;
+        Directory.CreateDirectory(AppPaths.Temp);
+        var tmp = Path.Combine(AppPaths.Temp, "restore-" + Guid.NewGuid().ToString("N") + ".part");
+        try
+        {
+            string sha;
+            await using (var src = e.Open())
+            await using (var dst = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                sha = rec.Format == VaultCrypto.Format
+                    ? await VaultCrypto.DecryptAsync(src, dst, entryId + "/" + rec.ZipEntry, ct)
+                    : await LegacyDescrambleAsync(src, dst, ct);
+            if (rec.Sha256 is not null && !sha.Equals(rec.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                Log.Warn($"Vault backup of {rec.Original} doesn't match its recorded SHA-256 — not restored.");
+                return false;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(tmp, target, overwrite: true); // a copy (not a move) takes the destination folder's permissions
+            return true;
+        }
+        catch (System.Security.Cryptography.CryptographicException ex)
+        {
+            Log.Warn($"Vault backup of {rec.Original} failed its integrity check ({ex.Message}) — not restored.");
+            return false;
+        }
+        finally
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
+        }
     }
 
-    private static async Task<bool> RestoreFileAsync(ZipArchive zip, VaultRecord rec, CancellationToken ct)
+    /// <summary>Backups made before AES-GCM: XOR-scrambled; integrity comes from the recorded SHA-256.</summary>
+    private static async Task<string> LegacyDescrambleAsync(Stream src, Stream dst, CancellationToken ct)
+    {
+        using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        var buf = new byte[1 << 16];
+        long pos = 0;
+        int n;
+        while ((n = await src.ReadAsync(buf, ct)) > 0)
+        {
+            for (int i = 0; i < n; i++) buf[i] ^= Key[(pos + i) % Key.Length];
+            pos += n;
+            sha.AppendData(buf, 0, n);
+            await dst.WriteAsync(buf.AsMemory(0, n), ct);
+        }
+        return Convert.ToHexString(sha.GetHashAndReset());
+    }
+
+    private static async Task<bool> RestoreFileAsync(ZipArchive zip, VaultRecord rec, string entryId, CancellationToken ct)
     {
         var target = rec.Original;
         // Never write through a folder link someone swapped in after the file was quarantined.
@@ -219,7 +297,7 @@ public static class RecoveryVault
             if (rec.StillPresent || new FileInfo(target).Length == rec.Bytes) return true; // already there
             File.Move(target, target + ".kovert-conflict-" + DateTime.Now.ToString("yyyyMMddHHmmss"));
         }
-        if (!await ExtractAsync(zip, rec, target, ct)) return false;
+        if (!await ExtractAsync(zip, rec, entryId, target, ct)) return false;
         if (rec.Data.TryGetValue("attributes", out var a) && int.TryParse(a, out var attrs))
             try { File.SetAttributes(target, (FileAttributes)attrs); } catch { }
         if (rec.Data.TryGetValue("modified", out var m) && DateTime.TryParse(m, out var mt))
@@ -227,18 +305,18 @@ public static class RecoveryVault
         return true;
     }
 
-    private static async Task<bool> RestoreRegistryAsync(ZipArchive zip, VaultRecord rec, string work, CancellationToken ct)
+    private static async Task<bool> RestoreRegistryAsync(ZipArchive zip, VaultRecord rec, string entryId, string work, CancellationToken ct)
     {
         var tmp = Path.Combine(work, Guid.NewGuid().ToString("N") + ".reg");
-        if (!await ExtractAsync(zip, rec, tmp, ct)) return false;
+        if (!await ExtractAsync(zip, rec, entryId, tmp, ct)) return false;
         var r = await Proc.RunAsync(Proc.Sys("reg.exe"), $"import \"{tmp}\"", TimeSpan.FromSeconds(60), ct);
         return r.Ok;
     }
 
-    private static async Task<bool> RestoreTaskAsync(ZipArchive zip, VaultRecord rec, string work, CancellationToken ct)
+    private static async Task<bool> RestoreTaskAsync(ZipArchive zip, VaultRecord rec, string entryId, string work, CancellationToken ct)
     {
         var tmp = Path.Combine(work, Guid.NewGuid().ToString("N") + ".xml");
-        if (!await ExtractAsync(zip, rec, tmp, ct)) return false;
+        if (!await ExtractAsync(zip, rec, entryId, tmp, ct)) return false;
         var r = await Proc.RunAsync(Proc.Sys("schtasks.exe"), $"/Create /TN \"{rec.Original}\" /XML \"{tmp}\" /F", TimeSpan.FromSeconds(60), ct);
         return r.Ok;
     }
@@ -312,26 +390,14 @@ public sealed class VaultTransaction : IAsyncDisposable
 
     private string NextEntryName(string folder) => $"{folder}/{Interlocked.Increment(ref _counter):D5}.kvault";
 
+    /// <summary>Encrypts one payload into the zip (AES-256-GCM, bound to this backup and entry name).</summary>
     private async Task<(string name, long bytes, string sha)> WriteScrambledAsync(string folder, Stream source, CancellationToken ct)
     {
         var name = NextEntryName(folder);
-        var ze = _zip.CreateEntry(name, CompressionLevel.Fastest);
-        using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        long total = 0;
-        await using (var dst = ze.Open())
-        {
-            var buf = new byte[1 << 16];
-            int n;
-            var key = "KOVERT-SHIELD::RECOVERY-VAULT::INERT"u8.ToArray();
-            while ((n = await source.ReadAsync(buf, ct)) > 0)
-            {
-                sha.AppendData(buf, 0, n);
-                for (int i = 0; i < n; i++) buf[i] ^= key[(total + i) % key.Length];
-                total += n;
-                await dst.WriteAsync(buf.AsMemory(0, n), ct);
-            }
-        }
-        return (name, total, Convert.ToHexString(sha.GetHashAndReset()));
+        var ze = _zip.CreateEntry(name, CompressionLevel.NoCompression); // ciphertext doesn't compress
+        await using var dst = ze.Open();
+        var (bytes, sha) = await VaultCrypto.EncryptAsync(source, dst, _entry.Id + "/" + name, ct);
+        return (name, bytes, sha);
     }
 
     /// <summary>Copies a file into the vault (scrambled). Returns the record, or null if unreadable.</summary>
@@ -355,6 +421,7 @@ public sealed class VaultTransaction : IAsyncDisposable
                 Kind = VaultItemKind.File,
                 Original = fi.FullName,
                 ZipEntry = name,
+                Format = VaultCrypto.Format,
                 Bytes = bytes,
                 Sha256 = sha,
                 Data =
@@ -383,7 +450,7 @@ public sealed class VaultTransaction : IAsyncDisposable
             if (!r.Ok || !File.Exists(tmp)) return false;
             await using var src = File.OpenRead(tmp);
             var (name, bytes, sha) = await WriteScrambledAsync("registry", src, ct);
-            _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.RegistryKey, Original = fullKey, ZipEntry = name, Bytes = bytes, Sha256 = sha });
+            _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.RegistryKey, Original = fullKey, ZipEntry = name, Format = VaultCrypto.Format, Bytes = bytes, Sha256 = sha });
             return true;
         }
         finally
@@ -398,7 +465,7 @@ public sealed class VaultTransaction : IAsyncDisposable
         {
             await using var src = File.OpenRead(xmlFile);
             var (name, bytes, sha) = await WriteScrambledAsync("tasks", src, ct);
-            _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.ScheduledTask, Original = taskName, ZipEntry = name, Bytes = bytes, Sha256 = sha });
+            _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.ScheduledTask, Original = taskName, ZipEntry = name, Format = VaultCrypto.Format, Bytes = bytes, Sha256 = sha });
             return true;
         }
         catch { return false; }
@@ -433,7 +500,7 @@ public sealed class VaultTransaction : IAsyncDisposable
             await w.WriteAsync(JsonSerializer.Serialize(_entry, new JsonSerializerOptions { WriteIndented = true }));
         var readme = _zip.CreateEntry("README.txt");
         await using (var w = new StreamWriter(readme.Open()))
-            await w.WriteAsync("Kovert Shield Recovery Vault backup.\r\nFiles in this archive are scrambled (*.kvault) and cannot run.\r\nOpen Kovert Shield > Recovery Vault > Restore to put them back.\r\n");
+            await w.WriteAsync("Kovert Shield Recovery Vault backup.\r\nFiles in this archive are encrypted (*.kvault) and cannot run.\r\nOpen Kovert Shield > Recovery Vault > Restore to put them back.\r\n");
         _zip.Dispose();
         await _stream.DisposeAsync();
         File.Move(_tmpPath, _entry.ZipPath, true);

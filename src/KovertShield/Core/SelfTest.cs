@@ -92,6 +92,46 @@ public static class SelfTest
             return (rr.Success && same, rr.Message);
         });
 
+        await Run("Vault: AES-GCM backups, altered backups are refused, index is signed", async () =>
+        {
+            var dir = Path.Combine(KnownLocations.Temp, "kovert-vault-tamper");
+            Directory.CreateDirectory(dir);
+            var f = Path.Combine(dir, "evidence.txt");
+            var text = "KOVERT-PLAINTEXT-MARKER " + Guid.NewGuid();
+            await File.WriteAllTextAsync(f, text);
+            string id;
+            await using (var tx = RecoveryVault.Begin("Self-test tamper", "Test", "self test"))
+            {
+                var r = await SafeOps.RemoveFileAsync(tx, f);
+                if (!r.Success) return (false, r.Message);
+                id = await tx.CommitAsync();
+            }
+            var entry = RecoveryVault.List().First(e => e.Id == id);
+            var rec = entry.Records.First();
+            string rawCheck;
+            using (var zip = System.IO.Compression.ZipFile.Open(entry.ZipPath, System.IO.Compression.ZipArchiveMode.Update))
+            {
+                var ze = zip.GetEntry(rec.ZipEntry!)!;
+                using var st = ze.Open();
+                var raw = new MemoryStream();
+                st.CopyTo(raw);
+                rawCheck = System.Text.Encoding.UTF8.GetString(raw.ToArray()).Contains("KOVERT-PLAINTEXT-MARKER") ? "plaintext visible" : "ciphertext only";
+                var bytes = raw.ToArray();
+                bytes[30] ^= 0x01; // flip one bit of the encrypted data
+                st.SetLength(0);
+                st.Write(bytes);
+            }
+            var tampered = await RecoveryVault.RestoreAsync(id);
+            var leaked = File.Exists(f);
+            RecoveryVault.Delete(id);
+            var macFile = Path.Combine(AppPaths.Vault, "index.json.mac");
+            var ok = rec.Format == VaultCrypto.Format && rawCheck == "ciphertext only" && !tampered.Success && !leaked && File.Exists(macFile)
+                     && File.Exists(VaultCrypto.KeyPath) && !RecoveryVault.IndexTampered;
+            try { Directory.Delete(dir, true); } catch { }
+            return (ok, $"format {rec.Format}; stored as {rawCheck}; restore of altered backup: {(tampered.Success ? "ACCEPTED" : "refused")} ({tampered.Message}); " +
+                        $"file written anyway: {leaked}; index MAC present: {File.Exists(macFile)}");
+        });
+
         await Run("Vault: registry key remove + restore", async () =>
         {
             const string key = @"HKCU\Software\KovertShieldSelfTest";
