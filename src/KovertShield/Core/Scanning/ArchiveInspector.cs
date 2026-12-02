@@ -25,6 +25,8 @@ public static class ArchiveInspector
         SignalKind.Masquerade, SignalKind.ArchiveTemp,
     };
 
+    public static string ScanFolder => Path.Combine(KnownLocations.Temp, "KovertShield-archive-scan");
+
     public static void Analyze(ScanContext ctx, FileEvidence zipEv, FileInfo fi)
     {
         if (fi.Length > MaxArchive || fi.Length < 22) return;
@@ -87,7 +89,8 @@ public static class ArchiveInspector
 
     private static (int Score, List<string> Reasons) ScoreEntry(ScanContext ctx, ZipArchiveEntry entry)
     {
-        var dir = Path.Combine(AppPaths.Temp, "archive-scan", Guid.NewGuid().ToString("N"));
+        // In the user's own %TEMP% so the file is judged exactly as it would be once extracted (Kovert Guard skips this folder).
+        var dir = Path.Combine(ScanFolder, Guid.NewGuid().ToString("N"));
         var path = Path.Combine(dir, Path.GetFileName(entry.Name));
         try
         {

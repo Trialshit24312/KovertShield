@@ -252,7 +252,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     {
         try
         {
-            if (KnownLocations.IsUnder(path, AppPaths.Root) || KnownLocations.IsSelf(path)) return;
+            if (KnownLocations.IsUnder(path, AppPaths.Root) || KnownLocations.IsSelf(path) || KnownLocations.IsUnder(path, Scanning.ArchiveInspector.ScanFolder)) return;
             if (NoisyDirs.Any(n => path.Contains(n, StringComparison.OrdinalIgnoreCase))) return;
             var ext = System.IO.Path.GetExtension(path);
             var exe = FileAnalyzer.PeExts.Contains(ext) || FileAnalyzer.ScriptExts.Contains(ext)
