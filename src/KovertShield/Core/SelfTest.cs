@@ -552,6 +552,14 @@ public static class SelfTest
             }
         });
 
+        await Run("winget is only ever run from the protected package folder", () =>
+        {
+            var w = Scanning.Modules.VulnerabilityModule.WingetPath();
+            var ok = w is null || (w.StartsWith(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps"), StringComparison.OrdinalIgnoreCase)
+                                   && !w.Contains(@"\AppData\", StringComparison.OrdinalIgnoreCase));
+            return Task.FromResult((ok, w ?? "winget not installed on this machine (outdated-app checks are skipped)"));
+        });
+
         await Run("PowerShell quoting resists typographic-quote injection", async () =>
         {
             var evil = "a\u2019; Write-Output INJECTED; \u2018b' ; Write-Output ALSO";
