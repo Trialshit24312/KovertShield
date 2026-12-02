@@ -28,6 +28,18 @@ public partial class App : Application
             return;
         }
 
+        if (mode == "--service-selftest")
+        {
+            // CI: the installed copy runs the Kovert Service scan/fix/restore round trip for the main self-test.
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            var outFile = e.Args.Length >= 2 ? e.Args[1] : "service-selftest.json";
+            int code;
+            try { code = Task.Run(() => SelfTest.ServiceChildToFileAsync(outFile)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { File.WriteAllText(outFile, System.Text.Json.JsonSerializer.Serialize(new { ok = false, text = ex.ToString() })); code = 2; }
+            Shutdown(code);
+            return;
+        }
+
         if (mode == "--update-test")
         {
             // CI: an old build updates itself from the live release, without restarting into the new one.

@@ -34,9 +34,9 @@ public sealed class ServiceCore : IDisposable
         ApplySettings();
 
         _ipc = new IpcServer(Environment.ProcessPath ?? Installer.InstalledExe);
-        _ipc.Handle("ping", (_, _) => Task.FromResult<object?>(new { version = AppInfo.VersionText, pid = Environment.ProcessId, started = _started }));
-        _ipc.Handle("status", (_, _) => Task.FromResult<object?>(Status()));
-        _ipc.Handle("events.list", (args, _) => Task.FromResult<object?>(List(args)));
+        _ipc.Handle("ping", (_, _) => Task.FromResult<object?>(new { version = AppInfo.VersionText, pid = Environment.ProcessId, started = _started }), CommandTier.Read);
+        _ipc.Handle("status", (_, _) => Task.FromResult<object?>(Status()), CommandTier.Read);
+        _ipc.Handle("events.list", (args, _) => Task.FromResult<object?>(List(args)), CommandTier.Read);
         _ipc.Handle("events.act", ActAsync);
         _ipc.Handle("guard.reload", (_, _) => { ApplySettings(); return Task.FromResult<object?>(Status()); });
         new ScanHost().Register(_ipc);

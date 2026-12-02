@@ -195,10 +195,18 @@
     {
       "id": "win10-eol",
       "category": "Security", "priority": 3,
-      "title": "Windows 10 no longer gets free security updates",
-      "advice": "Windows 10 support ended on October 14, 2025. Upgrade to Windows 11 (free on supported PCs) or enroll in Extended Security Updates to keep receiving security patches.",
+      "title": "Windows 10 only gets security fixes through Extended Security Updates",
+      "advice": "Windows 10 support ended on October 14, 2025. If this PC is enrolled in Extended Security Updates (free for home users) it gets security fixes until October 12, 2027; if not, it gets none. Check Windows Update for the enrollment option, or upgrade to Windows 11 (free on supported PCs).",
       "when": { "win11": false },
       "link": "https://www.microsoft.com/en-us/windows/end-of-support"
+    },
+    {
+      "id": "win11-version-eos",
+      "category": "Security", "priority": 3,
+      "title": "This Windows 11 version no longer gets security updates",
+      "advice": "Home and Pro editions of Windows 11 24H2 (and older versions) stopped getting security updates; 24H2's last one was in October 2026. Install the free 25H2 or newer feature update from Windows Update.",
+      "when": { "win11": true, "maxBuild": 26100, "homeOrPro": true },
+      "link": "https://learn.microsoft.com/windows/release-health/windows11-release-information"
     },
     {
       "id": "win11-windowed",

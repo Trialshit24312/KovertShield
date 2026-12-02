@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
@@ -14,7 +15,10 @@ public static class IpcProtocol
     public const string PipeName = "KovertShield";
     public const int MaxMessage = 4 * 1024 * 1024;
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(15);
-    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 16 };
+    /// <summary>A connection may send at most this many requests in <see cref="RateWindow"/> before it's dropped.</summary>
+    public const int RateLimit = 40;
+    public static readonly TimeSpan RateWindow = TimeSpan.FromSeconds(2);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint pid);
@@ -42,24 +46,93 @@ public static class IpcProtocol
     /// impersonating them over the pipe: an impersonation token left on a thread-pool thread makes every later file
     /// open, DLL load and assembly load on that thread fail ("required impersonation level was not provided").
     /// </summary>
-    internal static (string? Sid, string? Name) UserOf(uint pid)
+    internal static (string? Sid, string? Name, bool Elevated) UserOf(uint pid)
     {
         const uint QueryLimited = 0x1000, TokenQuery = 0x0008;
         var proc = OpenProcess(QueryLimited, false, pid);
-        if (proc == IntPtr.Zero) return (null, null);
+        if (proc == IntPtr.Zero) return (null, null, false);
         try
         {
-            if (!OpenProcessToken(proc, TokenQuery, out var token)) return (null, null);
+            if (!OpenProcessToken(proc, TokenQuery, out var token)) return (null, null, false);
             try
             {
                 using var id = new System.Security.Principal.WindowsIdentity(token);
                 string? name = null;
                 try { name = id.Name; } catch { }
-                return (id.User?.Value, name);
+                var elevated = GetTokenInformation(token, 20 /* TokenElevation */, out var e, 4, out _) && e != 0;
+                return (id.User?.Value, name, elevated);
             }
             finally { CloseHandle(token); }
         }
         finally { CloseHandle(proc); }
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool GetTokenInformation(IntPtr token, int infoClass, out int info, int length, out int returned);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern bool GetNamedPipeClientSessionId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint session);
+
+    /// <summary>
+    /// A duplicate of the client process's own token for impersonation, so a SYSTEM write on the caller's behalf (vault
+    /// restore) can only go where the caller could write anyway. Null if it can't be had.
+    /// </summary>
+    internal static SafeAccessTokenHandle? ImpersonationTokenOf(int pid)
+    {
+        const uint QueryLimited = 0x1000, TokenDuplicate = 0x0002, TokenQuery = 0x0008, TokenImpersonate = 0x0004;
+        var proc = OpenProcess(QueryLimited, false, (uint)pid);
+        if (proc == IntPtr.Zero) return null;
+        try
+        {
+            if (!OpenProcessToken(proc, TokenDuplicate | TokenQuery, out var primary)) return null;
+            try
+            {
+                const uint MaximumAllowed = 0x02000000;
+                return DuplicateTokenEx(primary, MaximumAllowed | TokenQuery | TokenImpersonate, IntPtr.Zero, 2 /* SecurityImpersonation */, 2 /* TokenImpersonation */, out var dup)
+                    ? dup : null;
+            }
+            finally { CloseHandle(primary); }
+        }
+        finally { CloseHandle(proc); }
+    }
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool DuplicateTokenEx(IntPtr existing, uint access, IntPtr attributes, int level, int type, out SafeAccessTokenHandle token);
+
+    // ------------------------------------------------------------------ pipe creation
+
+    private const uint PipeAccessDuplex = 0x3, FileFlagOverlapped = 0x40000000, FileFlagFirstPipeInstance = 0x00080000;
+    private const uint PipeRejectRemoteClients = 0x8;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SecurityAttributes { public int Length; public IntPtr Descriptor; public int Inherit; }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern Microsoft.Win32.SafeHandles.SafePipeHandle CreateNamedPipeW(string name, uint openMode, uint pipeMode, uint maxInstances,
+        uint outBuffer, uint inBuffer, uint timeout, ref SecurityAttributes sa);
+
+    /// <summary>
+    /// Creates one instance of the service pipe with <c>PIPE_REJECT_REMOTE_CLIENTS</c> (which .NET's own constructor never
+    /// sets), the given DACL, and — for the first instance — <c>FILE_FLAG_FIRST_PIPE_INSTANCE</c> against name squatting.
+    /// </summary>
+    internal static NamedPipeServerStream CreateServerPipe(PipeSecurity security, bool first, int maxInstances)
+    {
+        var sd = security.GetSecurityDescriptorBinaryForm();
+        var pin = GCHandle.Alloc(sd, GCHandleType.Pinned);
+        try
+        {
+            var sa = new SecurityAttributes { Length = Marshal.SizeOf<SecurityAttributes>(), Descriptor = pin.AddrOfPinnedObject(), Inherit = 0 };
+            var handle = CreateNamedPipeW(@"\\.\pipe\" + PipeName, PipeAccessDuplex | FileFlagOverlapped | (first ? FileFlagFirstPipeInstance : 0),
+                PipeRejectRemoteClients /* byte mode, wait */, (uint)maxInstances, 64 * 1024, 64 * 1024, 0, ref sa);
+            if (handle.IsInvalid)
+            {
+                var err = Marshal.GetLastWin32Error();
+                handle.Dispose();
+                throw new IOException($"CreateNamedPipe failed ({err}).");
+            }
+            return new NamedPipeServerStream(PipeDirection.InOut, isAsync: true, isConnected: false, handle);
+        }
+        finally { pin.Free(); }
     }
 
     /// <summary>Reads newline-terminated messages from one connection, refusing anything longer than <see cref="MaxMessage"/>.</summary>
@@ -119,6 +192,7 @@ public static class IpcProtocol
     }
 }
 
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public sealed class IpcRequest
 {
     public int Id { get; set; }
@@ -134,7 +208,24 @@ public sealed class IpcResponse
     public string? Error { get; set; }
 }
 
-public sealed record IpcCaller(int Pid, string? Image, string? UserSid, string? UserName);
+/// <param name="FromInstallDir">The client runs from the admin-only install folder (not a copy in Downloads or Temp).</param>
+/// <param name="Elevated">The client process runs as administrator (its token is elevated).</param>
+public sealed record IpcCaller(int Pid, string? Image, string? UserSid, string? UserName, bool FromInstallDir = false, bool Elevated = false, uint Session = 0);
+
+/// <summary>
+/// How much a command could hurt if malware sent it through a hijacked or copied Kovert Shield (vault note
+/// "Kovert Service IPC Hardening"): the hash check alone can't stop injection into the real app or a copied exe.
+/// </summary>
+public enum CommandTier
+{
+    /// <summary>Status and lists. Any verified Kovert Shield.</summary>
+    Read,
+    /// <summary>Acts on the system but only in the protective direction (scan, quarantine, block). Installed copy only.</summary>
+    Change,
+    /// <summary>Lowers protection or recoverability (restore from the vault, delete backups, unblock, turn a shield off).
+    /// Installed copy running as administrator only — like Microsoft Defender, which needs admin to restore a threat.</summary>
+    Reduce,
+}
 
 public sealed class IpcException(string message) : Exception(message);
 
@@ -151,7 +242,23 @@ public sealed class IpcServer : IDisposable
 
     public IpcServer(string ownExe) => _ownExe = ownExe;
 
-    public void Handle(string cmd, Func<JsonElement?, IpcCaller, Task<object?>> handler) => _handlers[cmd] = handler;
+    private readonly Dictionary<string, CommandTier> _tiers = new(StringComparer.Ordinal);
+
+    /// <summary>Registers an allow-listed command. Anything not registered is refused. The tier defaults to <see cref="CommandTier.Change"/>.</summary>
+    public void Handle(string cmd, Func<JsonElement?, IpcCaller, Task<object?>> handler, CommandTier tier = CommandTier.Change)
+    {
+        _handlers[cmd] = handler;
+        _tiers[cmd] = tier;
+    }
+
+    /// <summary>Null when <paramref name="caller"/> may run a command of <paramref name="tier"/>, otherwise why not.</summary>
+    public static string? Authorize(CommandTier tier, IpcCaller caller) => tier switch
+    {
+        CommandTier.Read => null,
+        _ when !caller.FromInstallDir => $"Only the installed copy of Kovert Shield ({Installer.InstalledExe}) can do that.",
+        CommandTier.Reduce when !caller.Elevated => "That needs Kovert Shield running as administrator.",
+        _ => null,
+    };
 
     private readonly TaskCompletionSource _firstCreated = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -183,8 +290,7 @@ public sealed class IpcServer : IDisposable
             {
                 // The very first instance claims the name: if another program already created a pipe with our name
                 // (squatting, to impersonate the service), this fails instead of silently sharing it.
-                var options = PipeOptions.Asynchronous | (Interlocked.Exchange(ref _first, 0) == 1 ? PipeOptions.FirstPipeInstance : 0);
-                pipe = NamedPipeServerStreamAcl.Create(IpcProtocol.PipeName, PipeDirection.InOut, 8, PipeTransmissionMode.Byte, options, 0, 0, Security());
+                pipe = IpcProtocol.CreateServerPipe(Security(), first: Interlocked.Exchange(ref _first, 0) == 1, maxInstances: 8);
                 _firstCreated.TrySetResult();
             }
             catch (Exception ex)
@@ -221,8 +327,11 @@ public sealed class IpcServer : IDisposable
 
         // Identity of the user on the other end, from the (verified) client process's own token.
         IpcProtocol.RevertToSelf(); // belt and braces: never handle a request with someone else's token
-        var (sid, name) = IpcProtocol.UserOf(pid);
-        var caller = new IpcCaller((int)pid, image, sid, name);
+        var (sid, name, elevated) = IpcProtocol.UserOf(pid);
+        IpcProtocol.GetNamedPipeClientSessionId(pipe.SafePipeHandle, out var session);
+        var fromInstall = image is not null && string.Equals(image, Installer.InstalledExe, StringComparison.OrdinalIgnoreCase);
+        var caller = new IpcCaller((int)pid, image, sid, name, fromInstall, elevated, session);
+        var recent = new Queue<DateTime>();
 
         if (!trusted)
         {
@@ -239,8 +348,23 @@ public sealed class IpcServer : IDisposable
             IpcRequest? req = null;
             try
             {
+                var now = DateTime.UtcNow;
+                recent.Enqueue(now);
+                while (recent.Count > 0 && now - recent.Peek() > IpcProtocol.RateWindow) recent.Dequeue();
+                if (recent.Count > IpcProtocol.RateLimit)
+                {
+                    AuditLog.Write("ipc.flood", "service", "high", "Dropped a connection sending too many requests",
+                        new Dictionary<string, string?> { ["pid"] = pid.ToString(), ["user"] = name });
+                    return;
+                }
                 req = JsonSerializer.Deserialize<IpcRequest>(line, IpcProtocol.Json) ?? throw new InvalidDataException("Empty request.");
                 if (!_handlers.TryGetValue(req.Cmd, out var handler)) throw new IpcException($"Unknown command \"{req.Cmd}\".");
+                if (Authorize(_tiers[req.Cmd], caller) is { } denied)
+                {
+                    AuditLog.Write("ipc.denied", "service", "medium", $"{req.Cmd}: {denied}",
+                        new Dictionary<string, string?> { ["pid"] = pid.ToString(), ["image"] = image, ["user"] = name, ["elevated"] = elevated.ToString(), ["session"] = session.ToString() });
+                    throw new IpcException(denied);
+                }
                 var data = await handler(req.Args, caller);
                 resp = new IpcResponse { Id = req.Id, Ok = true, Data = data is null ? null : JsonSerializer.SerializeToElement(data, IpcProtocol.Json) };
             }
@@ -250,7 +374,7 @@ public sealed class IpcServer : IDisposable
             }
             if (req is not null && req.Cmd is not ("ping" or "status" or "events.list"))
                 AuditLog.Write("ipc.command", "service", "info", req.Cmd,
-                    new Dictionary<string, string?> { ["user"] = name, ["ok"] = resp.Ok.ToString(), ["error"] = resp.Error });
+                    new Dictionary<string, string?> { ["user"] = name, ["ok"] = resp.Ok.ToString(), ["error"] = resp.Error, ["session"] = session.ToString(), ["elevated"] = elevated.ToString() });
             await IpcProtocol.WriteLineAsync(pipe, resp, ct);
 
             idle.CancelAfter(IpcProtocol.IdleTimeout);

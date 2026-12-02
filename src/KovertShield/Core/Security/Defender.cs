@@ -31,7 +31,15 @@ public sealed class DefenderPrefs
     public bool ExclusionsReadable { get; set; } = true;
 }
 
-public sealed record AvProduct(string Name, bool Enabled);
+/// <summary>An antivirus registered with Windows Security Center. <paramref name="ProductExe"/> is the signed program it claims to be.</summary>
+public sealed record AvProduct(string Name, bool Enabled, string? ProductExe = null, string? InstanceGuid = null)
+{
+    /// <summary>Microsoft Defender's own registration.</summary>
+    public bool IsDefender =>
+        string.Equals(InstanceGuid, PostureIntel.Data.WscDefenderGuid, StringComparison.OrdinalIgnoreCase)
+        || (ProductExe?.StartsWith("windowsdefender:", StringComparison.OrdinalIgnoreCase) ?? false)
+        || (ProductExe is null && Name.Contains("Defender", StringComparison.OrdinalIgnoreCase));
+}
 
 public static class Defender
 {
@@ -81,10 +89,11 @@ public static class Defender
     public static async Task<List<AvProduct>> GetAvProductsAsync(CancellationToken ct = default)
     {
         var j = await PowerShell.JsonAsync(
-            "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct | Select-Object displayName,productState",
+            "Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct | Select-Object displayName,productState,pathToSignedProductExe,instanceGuid",
             TimeSpan.FromSeconds(45), ct);
         return j.Items()
-            .Select(e => new AvProduct(e.Str("displayName") ?? "Unknown", (((e.Long("productState") ?? 0) >> 12) & 0xF) == 1))
+            .Select(e => new AvProduct(e.Str("displayName") ?? "Unknown", (((e.Long("productState") ?? 0) >> 12) & 0xF) == 1,
+                                       e.Str("pathToSignedProductExe"), e.Str("instanceGuid")))
             .ToList();
     }
 

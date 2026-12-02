@@ -705,6 +705,85 @@ public static class SelfTest
             return (ok, string.Join("; ", notes));
         });
 
+        await Run("Vault checks: fake antivirus, AMSI, Secure Boot/TPM, sideloading, remote access, fake game downloads", async () =>
+        {
+            var notes = new List<string>();
+            var ok = true;
+
+            // 1) This clean machine: no false alarms from the real registrations.
+            var defender = await Defender.GetStatusAsync();
+            var products = await Defender.GetAvProductsAsync();
+            var (avFindings, _) = SecurityProviders.CheckAntivirus(products, defender);
+            var amsi = SecurityProviders.CheckAmsi(SecurityProviders.DefenderActive(defender));
+            var falseAlarms = avFindings.Concat(amsi).Where(f => f.Severity >= Severity.Medium).Select(f => f.Title).ToList();
+            ok &= falseAlarms.Count == 0;
+            notes.Add($"antivirus registrations: {string.Join(", ", products.Select(p => $"{p.Name} ({(p.IsDefender ? "Defender" : p.ProductExe)})"))}; " +
+                      $"AMSI providers: {SecurityProviders.AmsiProviders().Count}; false alarms: {(falseAlarms.Count == 0 ? "none" : string.Join(" | ", falseAlarms))}");
+            var platform = PlatformSecurity.Read();
+            notes.Add($"platform: {platform.Describe()}; anti-cheats installed: {PlatformSecurity.InstalledAntiCheats().Count}");
+
+            var dir = Path.Combine(KnownLocations.Downloads, "KovertVaultChecks");
+            Directory.CreateDirectory(dir);
+            System.Diagnostics.Process? rmm = null;
+            try
+            {
+                // 2) A fake antivirus: an unsigned program registered while Defender is off → Critical, removable.
+                var fakeExe = Path.Combine(dir, "TotallySafeAV.exe");
+                await File.WriteAllTextAsync(fakeExe, "not an antivirus");
+                var off = new DefenderStatus { Available = true, Antivirus = false, RealTime = false, RunningMode = "Passive Mode" };
+                var (fake, trustedFake) = SecurityProviders.CheckAntivirus(new[] { new AvProduct("Totally Safe AV", true, fakeExe, "{11111111-2222-3333-4444-555555555555}") }, off);
+                var fakeOk = fake.Count == 1 && fake[0].Severity == Severity.Critical && fake[0].Fix is not null && trustedFake.Count == 0;
+                ok &= fakeOk;
+                notes.Add($"fake antivirus: {(fakeOk ? fake[0].Title : "NOT flagged")}");
+
+                // 3) A rogue AMSI provider DLL → High.
+                var amsiDll = Path.Combine(dir, "rogue-amsi.dll");
+                await File.WriteAllTextAsync(amsiDll, "not a dll");
+                var rogue = SecurityProviders.CheckAmsi(false, new[] { new SecurityProviders.AmsiProvider("{AAAAAAAA-0000-0000-0000-000000000001}", amsiDll, "Rogue") });
+                var amsiOk = rogue.Any(f => f.Severity == Severity.High && f.Location == amsiDll);
+                ok &= amsiOk;
+                notes.Add($"rogue AMSI provider: {(amsiOk ? "High" : "NOT flagged")}");
+
+                // 4) Sideloading: a real Windows program copied next to an unsigned DLL it loads (the fake GTA 6 installer's trick).
+                var host = Path.Combine(Environment.SystemDirectory, "unlodctr.exe");
+                if (File.Exists(host))
+                {
+                    File.Copy(host, Path.Combine(dir, "unlodctr.exe"), true);
+                    await File.WriteAllTextAsync(Path.Combine(dir, "loadperf.dll"), "not a dll");
+                }
+                await File.WriteAllTextAsync(Path.Combine(dir, "GTA6Cloud.exe"), "harmless Kovert Shield test file");
+                var hunt = Scanning.Modules.HandsOnChecks.CheckSideloadingAndLures(new[] { dir });
+                var sideOk = !File.Exists(host) || hunt.Any(f => f.Key.StartsWith("hunt:sideload:") && f.Severity == Severity.Critical);
+                var lureOk = hunt.Any(f => f.Key.StartsWith("hunt:lure:") && f.Severity == Severity.High);
+                ok &= sideOk && lureOk;
+                notes.Add($"sideloading: {(File.Exists(host) ? (sideOk ? "Critical" : "NOT flagged") : "skipped (no unlodctr.exe)")}; fake GTA 6 download: {(lureOk ? "High" : "NOT flagged")}");
+
+                // 5) A portable remote-access tool running from Downloads (a renamed copy of ping.exe) → Medium.
+                var tool = Path.Combine(dir, "kovertdesk.exe");
+                File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), tool, true);
+                RmmIntel.AddForTest(new RmmTool("KovertDesk", "RMM", new[] { "kovertdesk.exe" }, Array.Empty<string>()));
+                rmm = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(tool, "-n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false });
+                await Task.Delay(1500);
+                var remote = Scanning.Modules.HandsOnChecks.CheckRemoteAccessTools().FirstOrDefault(f => f.Title.Contains("KovertDesk"));
+                var rmmOk = remote is { Severity: Severity.Medium };
+                ok &= rmmOk;
+                notes.Add($"portable remote-access tool: {(rmmOk ? remote!.Title + " (Medium)" : "NOT flagged")}; LOLRMM tools known: {RmmIntel.Count}, sideloadable DLLs known: {SideloadIntel.Count}");
+
+                // 6) The optimizer never offers to switch off the protections anti-cheats need.
+                var never = PostureIntel.Data.OptimizerNeverOffer;
+                var risky = Tuning.Tweaks.TweakCatalog.CreateAll().Where(t => never.Any(n => t.Id.Contains(n, StringComparison.OrdinalIgnoreCase))).Select(t => t.Id).ToList();
+                ok &= risky.Count == 0 && never.Count > 0;
+                notes.Add($"tweaks that weaken VBS/HVCI/Secure Boot/TPM: {(risky.Count == 0 ? "none" : string.Join(", ", risky))}");
+            }
+            finally
+            {
+                try { rmm?.Kill(); rmm?.WaitForExit(5000); } catch { }
+                RmmIntel.ClearForTest();
+                try { Directory.Delete(dir, true); } catch { }
+            }
+            return (ok, string.Join("; ", notes));
+        });
+
         await Run("winget is only ever run from the protected package folder", () =>
         {
             var w = Scanning.Modules.VulnerabilityModule.WingetPath();
@@ -793,66 +872,24 @@ public static class SelfTest
                     try { audit = File.ReadAllText(AuditLog.FilePath); } catch (IOException) { }
                     await Task.Delay(300);
                 }
-                // Stage 2.3: a scan run inside the service (for this user), a fix by finding number, a restore through the service.
-                var scanDir = Path.Combine(KnownLocations.Documents, "KovertServiceScan"); // Guard only watches Documents itself, not sub-folders
-                Directory.CreateDirectory(scanDir);
-                var target = Path.Combine(scanDir, "invoice.pdf.exe");
-                await File.WriteAllTextAsync(target, Enc("TVoAACBUaGlzIGlzIGEgaGFybWxlc3MgS292ZXJ0IFNoaWVsZCB0ZXN0IGZpbGUuIFNldFdpbmRvd3NIb29rRXhBIEdldEFzeW5jS2V5U3RhdGUgaHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMC90ZXN0"));
-                var start = await Core.Ipc.ServiceClient.CallAsync("scan.start", new Core.Service.ScanStartDto("Custom", scanDir, false, false, false), 15000);
-                var scanId = start?.GetProperty("id").GetString();
-                Core.Service.FindingDto? hit = null;
-                var seenFindings = new List<string>();
-                var next = 0;
-                Core.Service.ScanPollDto? poll = null;
-                for (int i = 0; i < 300; i++)
+                // Hardening (vault "Kovert Service IPC Hardening"): a copy of Kovert Shield outside the install folder (this build
+                // folder, or a copy dropped in Downloads/Temp to sideload into) may read status but not act.
+                var copyRefused = true; var copyText = "this is the installed copy";
+                if (!Installer.IsInstalledCopy)
                 {
-                    poll = await Core.Ipc.ServiceClient.CallAsync<Core.Service.ScanPollDto>("scan.poll", new { id = scanId, from = next }, 15000);
-                    if (poll is null) break;
-                    foreach (var d in poll.Findings) { next = d.Id + 1; seenFindings.Add($"{d.Severity} {d.Title} @ {d.Location}"); if (string.Equals(d.Location, target, StringComparison.OrdinalIgnoreCase)) hit = d; }
-                    if (poll.Done) break;
-                    await Task.Delay(500);
+                    try { await Core.Ipc.ServiceClient.CallAsync("scan.start", new Core.Service.ScanStartDto("Quick", null, false, false, false), 15000); copyRefused = false; copyText = "NOT refused"; }
+                    catch (Core.Ipc.IpcException ex) { copyRefused = ex.Message.Contains("installed copy"); copyText = ex.Message; }
                 }
-                var phaseText = poll is null ? "" : string.Join(" | ", poll.Phases.Select(p => p.Error is null ? $"{p.Index}:{p.Status}:{p.Detail}" : $"{p.Index}:{p.Status}:{p.Error}"));
-                var logTail = "";
-                try
-                {
-                    var log = Directory.GetFiles(AppPaths.Logs, "kovert-service-*.log").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-                    if (log is not null)
-                        using (var fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                        using (var sr = new StreamReader(fs))
-                            logTail = string.Join(" || ", sr.ReadToEnd().Split('\n').Where(l => l.Contains("[ERROR]") || l.Contains("File system:") || l.Contains("scan started")).TakeLast(12).Select(l => l.Trim()));
-                }
-                catch (Exception lex) { logTail = "log unreadable: " + lex.Message; }
-                if (hit is null)
-                    try
-                    {
-                        var st = await Core.Ipc.ServiceClient.CallAsync("status");
-                        logTail += $" [service log {st?.GetProperty("logFile").GetString()}, write error: {st?.GetProperty("logWriteError")}, recent errors: {st?.GetProperty("recentErrors")}]";
-                    }
-                    catch (Exception sex) { logTail += " [status failed: " + sex.Message + "]"; }
-                var scanText = hit is null ? $"NOT found (done={poll?.Done}, error={poll?.Error}, files={poll?.FilesScanned}, target exists={File.Exists(target)}, findings: {string.Join(" | ", seenFindings)}; phases: {phaseText}; log: {logTail})" : $"{hit.Severity} {hit.Title} [{hit.FixLabel}]";
-                var fixedOk = false; var restoredOk = false; string fixText = "", restoreText = "";
-                if (hit?.FixLabel is not null)
-                {
-                    var fixes = await Core.Ipc.ServiceClient.CallAsync<List<Core.Service.FixOutcomeDto>>("scan.fix", new { id = scanId, findings = new[] { hit.Id } }, 300_000);
-                    fixText = fixes?.FirstOrDefault()?.Message ?? "no answer";
-                    fixedOk = fixes?.FirstOrDefault()?.Ok == true && !File.Exists(target);
-                    var entry = RecoveryVault.List().OrderByDescending(e => e.CreatedAt).FirstOrDefault(e => e.Records.Any(r => string.Equals(r.Original, target, StringComparison.OrdinalIgnoreCase)));
-                    if (entry is not null)
-                    {
-                        var rr = await Core.Ipc.ServiceClient.CallAsync("vault.restore", new { id = entry.Id }, 300_000);
-                        restoreText = rr?.GetProperty("message").GetString() ?? "";
-                        restoredOk = rr?.GetProperty("ok").GetBoolean() == true && File.Exists(target);
-                        await Core.Ipc.ServiceClient.CallAsync("vault.delete", new { id = entry.Id });
-                    }
-                    else restoreText = "no vault entry";
-                }
-                try { Directory.Delete(scanDir, true); } catch { }
-                notes.Add($"service scan: {scanText}; fix by id: {(fixedOk ? "removed" : "FAILED")} ({fixText}); restore through service: {(restoredOk ? "file back" : "FAILED")} ({restoreText})");
+                notes.Add($"copy outside the install folder: {(copyRefused ? "refused" : "ALLOWED")} ({copyText})");
+
+                // Stage 2.3: a scan run inside the service (for this user), a fix by finding number, a restore through the
+                // service — done by the installed copy, the only one allowed to.
+                var (roundTripOk, roundTrip) = Installer.IsInstalledCopy ? await ServiceRoundTripAsync() : await InstalledChildAsync();
+                notes.Add(roundTrip);
 
                 var ok = version == AppInfo.VersionText && scope == "SystemOnly" && events?.ValueKind == JsonValueKind.Array
                          && refused && unknownRefused && audit.Contains("ipc.rejected") && profiles >= 1 && caught is not null
-                         && hit is not null && fixedOk && restoredOk;
+                         && copyRefused && roundTripOk;
                 notes.Add($"user profiles watched: {profiles}; file dropped in Downloads: {caughtText}");
                 notes.Add($"service {version}, guard: {guardStatus} ({scope}); other program: {(refused ? "refused" : "NOT refused: " + ps.Combined.Trim())}; " +
                           $"unknown command refused: {unknownRefused}; rejection audited: {audit.Contains("ipc.rejected")}");
@@ -1069,5 +1106,98 @@ public static class SelfTest
         var final = await RunAsync(r => Write(r, false));
         Write(final, true);
         return final.All(r => r.Pass) ? 0 : 1;
+    }
+
+    /// <summary>
+    /// Scan → fix by finding number → restore, all through the Kovert Service. Run by the installed copy (CI starts it as a
+    /// child with --service-selftest, because only the installed copy may ask the service to act).
+    /// </summary>
+    public static async Task<(bool Ok, string Text)> ServiceRoundTripAsync()
+    {
+
+        var scanDir = Path.Combine(KnownLocations.Documents, "KovertServiceScan"); // Guard only watches Documents itself, not sub-folders
+        Directory.CreateDirectory(scanDir);
+        var target = Path.Combine(scanDir, "invoice.pdf.exe");
+        await File.WriteAllTextAsync(target, Enc("TVoAACBUaGlzIGlzIGEgaGFybWxlc3MgS292ZXJ0IFNoaWVsZCB0ZXN0IGZpbGUuIFNldFdpbmRvd3NIb29rRXhBIEdldEFzeW5jS2V5U3RhdGUgaHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMC90ZXN0"));
+        var start = await Core.Ipc.ServiceClient.CallAsync("scan.start", new Core.Service.ScanStartDto("Custom", scanDir, false, false, false), 15000);
+        var scanId = start?.GetProperty("id").GetString();
+        Core.Service.FindingDto? hit = null;
+        var seenFindings = new List<string>();
+        var next = 0;
+        Core.Service.ScanPollDto? poll = null;
+        for (int i = 0; i < 300; i++)
+        {
+            poll = await Core.Ipc.ServiceClient.CallAsync<Core.Service.ScanPollDto>("scan.poll", new { id = scanId, from = next }, 15000);
+            if (poll is null) break;
+            foreach (var d in poll.Findings) { next = d.Id + 1; seenFindings.Add($"{d.Severity} {d.Title} @ {d.Location}"); if (string.Equals(d.Location, target, StringComparison.OrdinalIgnoreCase)) hit = d; }
+            if (poll.Done) break;
+            await Task.Delay(500);
+        }
+        var phaseText = poll is null ? "" : string.Join(" | ", poll.Phases.Select(p => p.Error is null ? $"{p.Index}:{p.Status}:{p.Detail}" : $"{p.Index}:{p.Status}:{p.Error}"));
+        var logTail = "";
+        try
+        {
+            var log = Directory.GetFiles(AppPaths.Logs, "kovert-service-*.log").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+            if (log is not null)
+                using (var fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var sr = new StreamReader(fs))
+                    logTail = string.Join(" || ", sr.ReadToEnd().Split('\n').Where(l => l.Contains("[ERROR]") || l.Contains("File system:") || l.Contains("scan started")).TakeLast(12).Select(l => l.Trim()));
+        }
+        catch (Exception lex) { logTail = "log unreadable: " + lex.Message; }
+        if (hit is null)
+            try
+            {
+                var st = await Core.Ipc.ServiceClient.CallAsync("status");
+                logTail += $" [service log {st?.GetProperty("logFile").GetString()}, write error: {st?.GetProperty("logWriteError")}, recent errors: {st?.GetProperty("recentErrors")}]";
+            }
+            catch (Exception sex) { logTail += " [status failed: " + sex.Message + "]"; }
+        var scanText = hit is null ? $"NOT found (done={poll?.Done}, error={poll?.Error}, files={poll?.FilesScanned}, target exists={File.Exists(target)}, findings: {string.Join(" | ", seenFindings)}; phases: {phaseText}; log: {logTail})" : $"{hit.Severity} {hit.Title} [{hit.FixLabel}]";
+        var fixedOk = false; var restoredOk = false; string fixText = "", restoreText = "";
+        if (hit?.FixLabel is not null)
+        {
+            var fixes = await Core.Ipc.ServiceClient.CallAsync<List<Core.Service.FixOutcomeDto>>("scan.fix", new { id = scanId, findings = new[] { hit.Id } }, 300_000);
+            fixText = fixes?.FirstOrDefault()?.Message ?? "no answer";
+            fixedOk = fixes?.FirstOrDefault()?.Ok == true && !File.Exists(target);
+            var entry = RecoveryVault.List().OrderByDescending(e => e.CreatedAt).FirstOrDefault(e => e.Records.Any(r => string.Equals(r.Original, target, StringComparison.OrdinalIgnoreCase)));
+            if (entry is not null)
+            {
+                var rr = await Core.Ipc.ServiceClient.CallAsync("vault.restore", new { id = entry.Id }, 300_000);
+                restoreText = rr?.GetProperty("message").GetString() ?? "";
+                restoredOk = rr?.GetProperty("ok").GetBoolean() == true && File.Exists(target);
+                await Core.Ipc.ServiceClient.CallAsync("vault.delete", new { id = entry.Id });
+            }
+            else restoreText = "no vault entry";
+        }
+        try { Directory.Delete(scanDir, true); } catch { }
+        return (hit is not null && fixedOk && restoredOk,
+            $"service scan: {scanText}; fix by id: {(fixedOk ? "removed" : "FAILED")} ({fixText}); restore through service (as the caller): {(restoredOk ? "file back" : "FAILED")} ({restoreText})");
+    }
+
+    /// <summary>Runs <see cref="ServiceRoundTripAsync"/> in the installed copy and returns its result.</summary>
+    private static async Task<(bool Ok, string Text)> InstalledChildAsync()
+    {
+        var outFile = Path.Combine(Path.GetTempPath(), $"kovert-service-selftest-{Guid.NewGuid():N}.json");
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo(Installer.InstalledExe, $"--service-selftest \"{outFile}\"") { UseShellExecute = false, CreateNoWindow = true })!;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(15));
+            try { await p.WaitForExitAsync(timeout.Token); }
+            catch (OperationCanceledException) { try { p.Kill(true); } catch { } return (false, "installed copy: timed out"); }
+            if (!File.Exists(outFile)) return (false, $"installed copy wrote no result (exit {p.ExitCode})");
+            using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(outFile));
+            return (doc.RootElement.GetProperty("ok").GetBoolean(), "installed copy → " + doc.RootElement.GetProperty("text").GetString());
+        }
+        catch (Exception ex) { return (false, "installed copy: " + ex.Message); }
+        finally { try { File.Delete(outFile); } catch { } }
+    }
+
+    /// <summary>Entry point for <c>--service-selftest &lt;file&gt;</c>.</summary>
+    public static async Task<int> ServiceChildToFileAsync(string outFile)
+    {
+        (bool Ok, string Text) r;
+        try { r = await ServiceRoundTripAsync(); }
+        catch (Exception ex) { r = (false, "error: " + ex.Message); }
+        await File.WriteAllTextAsync(outFile, JsonSerializer.Serialize(new { ok = r.Ok, text = r.Text }));
+        return r.Ok ? 0 : 1;
     }
 }

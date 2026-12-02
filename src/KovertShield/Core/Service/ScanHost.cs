@@ -44,19 +44,19 @@ public sealed class ScanHost
     public void Register(IpcServer ipc)
     {
         ipc.Handle("scan.start", StartAsync);
-        ipc.Handle("scan.poll", (a, c) => Task.FromResult<object?>(Poll(a, c)));
+        ipc.Handle("scan.poll", (a, c) => Task.FromResult<object?>(Poll(a, c)), CommandTier.Read);
         ipc.Handle("scan.cancel", (a, c) => { Get(a, c).Cts.Cancel(); return Task.FromResult<object?>(true); });
         ipc.Handle("scan.fix", FixAsync);
-        ipc.Handle("vault.list", (_, _) => Task.FromResult<object?>(RecoveryVault.List()));
-        ipc.Handle("vault.restore", (a, c) => VaultAsync(a, c, restore: true));
-        ipc.Handle("vault.delete", (a, c) => VaultAsync(a, c, restore: false));
+        ipc.Handle("vault.list", (_, _) => Task.FromResult<object?>(RecoveryVault.List()), CommandTier.Read);
+        ipc.Handle("vault.restore", (a, c) => VaultAsync(a, c, restore: true), CommandTier.Reduce);
+        ipc.Handle("vault.delete", (a, c) => VaultAsync(a, c, restore: false), CommandTier.Reduce);
         ipc.Handle("vault.purge", (a, c) =>
         {
             var days = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("days", out var d) && d.TryGetInt32(out var n) ? Math.Clamp(n, 1, 3650) : 30;
             var removed = RecoveryVault.PurgeOlderThan(days);
             AuditLog.Write("vault.purge", "service", "info", $"Removed {removed} backup(s) older than {days} days", new Dictionary<string, string?> { ["by"] = c.UserName });
             return Task.FromResult<object?>(new { removed });
-        });
+        }, CommandTier.Reduce);
     }
 
     /// <summary>The caller's own profile; the service acts for them and only them.</summary>
@@ -193,7 +193,11 @@ public sealed class ScanHost
         if (restore)
         {
             using var ctx = UserContext.Use(ProfileOf(caller));
-            r = await RecoveryVault.RestoreAsync(id);
+            // Write with the caller's own permissions (AVGater lesson): a folder swapped for a link into System32 then
+            // just fails with "access denied" instead of letting SYSTEM drop a file there.
+            using var token = IpcProtocol.ImpersonationTokenOf(caller.Pid)
+                              ?? throw new IpcException("Couldn't take on your account's permissions, so nothing was restored.");
+            r = await System.Security.Principal.WindowsIdentity.RunImpersonatedAsync(token, () => RecoveryVault.RestoreAsync(id));
         }
         else r = RecoveryVault.Delete(id);
         AuditLog.Write(restore ? "vault.restore" : "vault.delete", "service", "info", r.Message,

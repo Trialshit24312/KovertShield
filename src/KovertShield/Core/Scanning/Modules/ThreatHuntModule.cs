@@ -13,7 +13,7 @@ namespace KovertShield.Core.Scanning.Modules;
 public sealed class ThreatHuntModule : IScanModule
 {
     public string Name => "Paste-and-run attacks";
-    public string Description => "Commands pasted into Run, Explorer or PowerShell by ClickFix-style pages";
+    public string Description => "ClickFix-style pasted commands, remote-access tools, DLL sideloading, fake game downloads";
 
     public const string RunMruKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU";
     public const string TypedPathsKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths";
@@ -43,6 +43,14 @@ public sealed class ThreatHuntModule : IScanModule
         foreach (var f in CheckRegistryList(TypedPathsKey, "File Explorer's address bar", "FileFix")) ctx.Add(f);
         ctx.Report("PowerShell history");
         foreach (var f in CheckPowerShellHistory()) ctx.Add(f);
+
+        ctx.Report("Remote-access tools");
+        try { foreach (var f in HandsOnChecks.CheckRemoteAccessTools()) ctx.Add(f); }
+        catch (Exception ex) { Log.Info("Remote-access check skipped: " + ex.Message); }
+
+        ctx.Report("DLL sideloading and fake game downloads");
+        try { foreach (var f in HandsOnChecks.CheckSideloadingAndLures(ct: ctx.Token)) ctx.Add(f); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("Sideloading check skipped: " + ex.Message); }
     }
 
     public static Finding C2Finding(TcpTable.Connection conn, C2Server server)

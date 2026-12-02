@@ -160,3 +160,192 @@ public class NetworkIntelTests
         finally { NetworkIntel.Reset(); }
     }
 }
+
+/// <summary>Fake antivirus registrations (defendnot) and AMSI provider audit — research vault, December 2026.</summary>
+public class SecurityProviderTests : IDisposable
+{
+    private static readonly string Notepad = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "KovertProviderTest-" + Guid.NewGuid().ToString("N"));
+    private readonly Func<string, Core.Native.SignatureInfo> _realTrust = SecurityProviders.Trust;
+
+    public SecurityProviderTests() => Directory.CreateDirectory(_dir);
+
+    public void Dispose()
+    {
+        SecurityProviders.Trust = _realTrust;
+        try { Directory.Delete(_dir, true); } catch { }
+    }
+
+    private static Core.Native.SignatureInfo Signed(string signer) => new(Core.Native.TrustState.Signed, signer, signer.StartsWith("Microsoft"), false);
+    private static readonly Core.Native.SignatureInfo Unsigned = new(Core.Native.TrustState.Unsigned, null, false, false);
+    private static DefenderStatus DefenderOff => new() { Available = true, Antivirus = false, RealTime = false, RunningMode = "Passive Mode" };
+    private static DefenderStatus DefenderOn => new() { Available = true, Antivirus = true, RealTime = true, RunningMode = "Normal" };
+
+    [Fact]
+    public void UnsignedRegistrationWithDefenderOffIsCriticalAndRemovable()
+    {
+        var exe = Path.Combine(_dir, "FakeAV.exe");
+        File.WriteAllText(exe, "x");
+        SecurityProviders.Trust = _ => Unsigned;
+        var (findings, trusted) = SecurityProviders.CheckAntivirus(new[] { new AvProduct("Totally Safe AV", true, exe, "{11111111-2222-3333-4444-555555555555}") }, DefenderOff);
+        var f = Assert.Single(findings);
+        Assert.Equal(Severity.Critical, f.Severity);
+        Assert.NotNull(f.Fix);
+        Assert.Empty(trusted);
+    }
+
+    [Fact]
+    public void SignedKnownVendorOutsideUserFoldersIsTrusted()
+    {
+        SecurityProviders.Trust = _ => Signed("Bitdefender SRL");
+        var (findings, trusted) = SecurityProviders.CheckAntivirus(new[] { new AvProduct("Bitdefender", true, Notepad, "{11111111-2222-3333-4444-555555555556}") }, DefenderOff);
+        Assert.Empty(findings);
+        Assert.Single(trusted);
+    }
+
+    [Fact]
+    public void UnknownSignerIsQuestionedNotTrusted()
+    {
+        SecurityProviders.Trust = _ => Signed("Totally Real AV LLC");
+        var (findings, trusted) = SecurityProviders.CheckAntivirus(new[] { new AvProduct("Real AV", true, Notepad, null) }, DefenderOn);
+        Assert.Equal(Severity.Medium, Assert.Single(findings).Severity);
+        Assert.Empty(trusted);
+    }
+
+    [Fact]
+    public void MissingProgramWhileDefenderRunsIsJustALeftover()
+    {
+        var (findings, _) = SecurityProviders.CheckAntivirus(new[] { new AvProduct("Old AV", false, Path.Combine(_dir, "gone.exe"), null) }, DefenderOn);
+        Assert.Equal(Severity.Low, Assert.Single(findings).Severity);
+    }
+
+    [Fact]
+    public void DefendersOwnRegistrationIsIgnored()
+    {
+        var (findings, trusted) = SecurityProviders.CheckAntivirus(new[] { new AvProduct("Windows Defender", true, "windowsdefender://", "{D68DDC3A-831F-4fae-9E44-DA132C1ACF46}") }, DefenderOn);
+        Assert.Empty(findings);
+        Assert.Empty(trusted);
+    }
+
+    [Fact]
+    public void UnsignedAmsiProviderAndMissingDefenderProviderAreHigh()
+    {
+        var dll = Path.Combine(_dir, "evil-amsi.dll");
+        File.WriteAllText(dll, "x");
+        SecurityProviders.Trust = _ => Unsigned;
+        var findings = SecurityProviders.CheckAmsi(true, new[] { new SecurityProviders.AmsiProvider("{AAAAAAAA-0000-0000-0000-000000000001}", dll, "Evil") });
+        Assert.Contains(findings, f => f.Severity == Severity.High && f.Location == dll && f.Fix is not null);
+        Assert.Contains(findings, f => f.Key == "set:amsi:defender-missing");
+    }
+
+    [Fact]
+    public void DefenderAmsiProviderIsNeverOfferedForRemoval()
+    {
+        var findings = SecurityProviders.CheckAmsi(true, new[] { new SecurityProviders.AmsiProvider("{2781761E-28E0-4109-99FE-B9D127C57AFE}", null, "Defender") });
+        Assert.DoesNotContain(findings, f => f.Fix is not null && f.Key.Contains("2781761e"));
+    }
+}
+
+public class PlatformAndHandsOnTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "KovertHandsOn-" + Guid.NewGuid().ToString("N"));
+    private readonly Func<string, Core.Native.SignatureInfo> _realTrust = HandsOnChecks.Trust;
+    public PlatformAndHandsOnTests() => Directory.CreateDirectory(_dir);
+    public void Dispose()
+    {
+        HandsOnChecks.Trust = _realTrust;
+        RmmIntel.ClearForTest();
+        try { Directory.Delete(_dir, true); } catch { }
+    }
+
+    [Fact]
+    public void SecureBootAndTpmFindingsNameTheBlockedGames()
+    {
+        var vanguard = PostureIntel.Data.Anticheats.Single(a => a.Id == "vanguard");
+        var findings = PlatformSecurity.Check(new PlatformState(true, false, false, true, false, false, null, 26200), new[] { vanguard });
+        Assert.Contains(findings, f => f.Key == "set:platform:secureboot" && f.Severity == Severity.Medium && f.Detail.Contains("VALORANT"));
+        Assert.Contains(findings, f => f.Key == "set:platform:tpm" && f.Severity == Severity.Medium);
+        Assert.Contains(findings, f => f.Key == "set:platform:hvci");
+    }
+
+    [Fact]
+    public void FullyProtectedPlatformHasNoFindings() =>
+        Assert.Empty(PlatformSecurity.Check(new PlatformState(true, true, true, true, true, true, true, 26200), PostureIntel.Data.Anticheats));
+
+    [Fact]
+    public void WindowsProgramNextToUnsignedDllIsCriticalSideloading()
+    {
+        var exe = Path.Combine(_dir, "unlodctr.exe");
+        var dll = Path.Combine(_dir, "loadperf.dll");
+        File.WriteAllText(exe, "x");
+        File.WriteAllText(dll, "x");
+        HandsOnChecks.Trust = p => p.EndsWith(".exe") ? new(Core.Native.TrustState.Signed, "Microsoft Windows", true, true) : new(Core.Native.TrustState.Unsigned, null, false, false);
+        var s = SideloadIntel.Lookup("loadperf.dll");
+        Assert.NotNull(s);
+        var f = HandsOnChecks.SideloadFinding(dll, s!);
+        Assert.NotNull(f);
+        Assert.Equal(Severity.Critical, f!.Severity);
+    }
+
+    [Fact]
+    public void SignedDllShippedWithItsProgramIsFine()
+    {
+        File.WriteAllText(Path.Combine(_dir, "unlodctr.exe"), "x");
+        var dll = Path.Combine(_dir, "loadperf.dll");
+        File.WriteAllText(dll, "x");
+        HandsOnChecks.Trust = _ => new(Core.Native.TrustState.Signed, "Microsoft Windows", true, true);
+        Assert.Null(HandsOnChecks.SideloadFinding(dll, SideloadIntel.Lookup("loadperf.dll")!));
+    }
+
+    [Fact]
+    public void KnownLureNamesAreRecognised()
+    {
+        Assert.True(GamingIntel.IsLureFile("GTA6Cloud.exe"));
+        Assert.True(GamingIntel.IsLureFile("YimMenuV2_Enhanced.rar"));
+        Assert.False(GamingIntel.IsLureFile("GTA5.exe"));
+    }
+
+    [Fact]
+    public void PortableRemoteAccessToolIsMediumInstalledIsLow()
+    {
+        RmmIntel.AddForTest(new RmmTool("TestDesk", "RMM", new[] { "testdesk.exe" }, Array.Empty<string>()));
+        var downloads = Path.Combine(KnownLocations.LocalAppData, "TestDesk", "testdesk.exe");
+        var portable = HandsOnChecks.CheckRemoteAccessTools(new[] { new HandsOnChecks.RunningProgram("testdesk.exe", downloads) });
+        Assert.Equal(Severity.Medium, Assert.Single(portable).Severity);
+        var installed = HandsOnChecks.CheckRemoteAccessTools(new[] { new HandsOnChecks.RunningProgram("TestDesk.exe", @"C:\Program Files\TestDesk\testdesk.exe") });
+        Assert.Equal(Severity.Low, Assert.Single(installed).Severity);
+    }
+}
+
+public class ServicePipeHardeningTests
+{
+    private static Core.Ipc.IpcCaller Caller(bool installed, bool elevated) => new(1234, @"C:\x\KovertShield.exe", "S-1-5-21-1", "user", installed, elevated, 1);
+
+    [Fact]
+    public void ReadCommandsAreOpenToAnyVerifiedCopy() =>
+        Assert.Null(Core.Ipc.IpcServer.Authorize(Core.Ipc.CommandTier.Read, Caller(false, false)));
+
+    [Fact]
+    public void ACopyOutsideTheInstallFolderCannotAct()
+    {
+        Assert.NotNull(Core.Ipc.IpcServer.Authorize(Core.Ipc.CommandTier.Change, Caller(false, true)));
+        Assert.NotNull(Core.Ipc.IpcServer.Authorize(Core.Ipc.CommandTier.Reduce, Caller(false, true)));
+    }
+
+    [Fact]
+    public void LoweringProtectionNeedsAnElevatedInstalledCopy()
+    {
+        Assert.Null(Core.Ipc.IpcServer.Authorize(Core.Ipc.CommandTier.Change, Caller(true, false)));
+        Assert.NotNull(Core.Ipc.IpcServer.Authorize(Core.Ipc.CommandTier.Reduce, Caller(true, false)));
+        Assert.Null(Core.Ipc.IpcServer.Authorize(Core.Ipc.CommandTier.Reduce, Caller(true, true)));
+    }
+
+    [Theory]
+    [InlineData(@"C:\Config.msi", true)]
+    [InlineData(@"D:\Config.msi\abc.rbs", true)]
+    [InlineData(@"\\?\C:\Config.Msi\x", true)]
+    [InlineData(@"C:\Users\me\Downloads\Config.msi", false)]
+    [InlineData(@"C:\Temp\file.txt", false)]
+    public void InstallerRollbackFolderIsRecognised(string path, bool expected) =>
+        Assert.Equal(expected, Core.Native.SecureFile.IsInstallerRollbackFolder(path));
+}

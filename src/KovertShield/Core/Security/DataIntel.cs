@@ -189,3 +189,116 @@ public static class TcpTable
         return hits;
     }
 }
+
+public sealed record RmmTool(string Name, string Category, IReadOnlyList<string> Files, IReadOnlyList<string> Domains);
+
+/// <summary>Remote monitoring & management tools (LOLRMM, Apache-2.0): AnyDesk, ScreenConnect, Quick Assist and ~350 more.</summary>
+public static class RmmIntel
+{
+    private sealed class DataFile { public List<Row> Tools { get; set; } = new(); }
+    private sealed class Row { public string N { get; set; } = ""; public string C { get; set; } = ""; public List<string> F { get; set; } = new(); public List<string> D { get; set; } = new(); }
+
+    private static Lazy<Dictionary<string, RmmTool>> _byFile = new(Load);
+    public static void Reset() => _byFile = new(Load);
+    public static int Count => _byFile.Value.Values.Distinct().Count();
+    /// <summary>Tool whose program file is <paramref name="fileName"/> ("anydesk.exe"), if any.</summary>
+    public static RmmTool? ByFile(string fileName) => _byFile.Value.GetValueOrDefault(fileName.ToLowerInvariant());
+    private static readonly List<RmmTool> Extra = new();
+    internal static void AddForTest(RmmTool t) { lock (Extra) Extra.Add(t); Reset(); }
+    internal static void ClearForTest() { lock (Extra) Extra.Clear(); Reset(); }
+
+    private static Dictionary<string, RmmTool> Load()
+    {
+        var map = new Dictionary<string, RmmTool>(StringComparer.OrdinalIgnoreCase);
+        var rows = KovertIntel.LoadJson<DataFile>("rmm.json")?.Tools ?? new();
+        IEnumerable<RmmTool> tools = rows.Select(r => new RmmTool(r.N, r.C, r.F, r.D));
+        lock (Extra) tools = tools.Concat(Extra.ToList()).ToList();
+        foreach (var t in tools)
+            foreach (var f in t.Files)
+                map.TryAdd(f.ToLowerInvariant(), t);
+        return map;
+    }
+}
+
+public sealed record SideloadDll(string Dll, IReadOnlyList<string> Hosts, string Vendor);
+
+/// <summary>DLLs that legitimate (often signed) programs load from their own folder — HijackLibs, GPL-3.0.</summary>
+public static class SideloadIntel
+{
+    private sealed class DataFile { public List<Row> Sideloads { get; set; } = new(); }
+    private sealed class Row { public string D { get; set; } = ""; public List<string> X { get; set; } = new(); public string V { get; set; } = ""; }
+
+    private static Lazy<Dictionary<string, SideloadDll>> _map = new(Load);
+    public static void Reset() => _map = new(Load);
+    public static int Count => _map.Value.Count;
+    public static SideloadDll? Lookup(string dllName) => _map.Value.GetValueOrDefault(dllName.ToLowerInvariant());
+
+    private static Dictionary<string, SideloadDll> Load()
+    {
+        var map = new Dictionary<string, SideloadDll>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in KovertIntel.LoadJson<DataFile>("sideload.json")?.Sideloads ?? new())
+            if (r.D.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) && r.X.Count > 0)
+                map[r.D] = new SideloadDll(r.D.ToLowerInvariant(), r.X.Select(x => x.ToLowerInvariant()).ToList(), r.V);
+        // The vault's Q4 2026 fake GTA 6 installer pair is known even before the first intel download.
+        foreach (var p in GamingIntel.Data.SideloadPairs)
+            if (!map.ContainsKey(p.Dll)) map[p.Dll] = new SideloadDll(p.Dll.ToLowerInvariant(), new[] { p.Exe.ToLowerInvariant() }, "Microsoft");
+        return map;
+    }
+}
+
+/// <summary>Anti-cheat platform requirements and known security-provider registrations (Kovert Shield research vault).</summary>
+public static class PostureIntel
+{
+    public sealed class AntiCheat
+    {
+        public string Id { get; set; } = "";
+        public string Name { get; set; } = "";
+        public List<string> Games { get; set; } = new();
+        public string? Tpm2 { get; set; }
+        public string? SecureBoot { get; set; }
+        public string? Vbs { get; set; }
+        public string? Hvci { get; set; }
+        public string? Iommu { get; set; }
+        public int? MinBuild { get; set; }
+        public string Notes { get; set; } = "";
+    }
+
+    public sealed class DataFile
+    {
+        public List<AntiCheat> Anticheats { get; set; } = new();
+        public List<string> OptimizerNeverOffer { get; set; } = new();
+        public string WscDefenderGuid { get; set; } = "{D68DDC3A-831F-4fae-9E44-DA132C1ACF46}";
+        public string AmsiDefenderClsid { get; set; } = "{2781761E-28E0-4109-99FE-B9D127C57AFE}";
+        public List<string> AvVendorSigners { get; set; } = new();
+    }
+
+    private static Lazy<DataFile> _data = new(() => KovertIntel.LoadJson<DataFile>("posture.json") ?? new DataFile());
+    public static void Reset() => _data = new(() => KovertIntel.LoadJson<DataFile>("posture.json") ?? new DataFile());
+    public static DataFile Data => _data.Value;
+
+    /// <summary>True when <paramref name="signer"/> is Microsoft or a known antivirus vendor.</summary>
+    public static bool IsKnownSecurityVendor(string? signer) =>
+        !string.IsNullOrWhiteSpace(signer) && (signer.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase)
+            || Data.AvVendorSigners.Any(v => string.Equals(v.Trim(), signer.Trim(), StringComparison.OrdinalIgnoreCase)));
+}
+
+/// <summary>Gamer-targeted lures from the research vault (fake GTA 6 installers, RevStealer mod-menu archives).</summary>
+public static class GamingIntel
+{
+    public sealed record Pair(string Exe, string Dll, string Home);
+    public sealed class DataFile
+    {
+        public List<string> LureFiles { get; set; } = new();
+        public List<string> LureArchives { get; set; } = new();
+        public List<string> LureDomains { get; set; } = new();
+        public List<string> ModMenuKeywords { get; set; } = new();
+        public List<Pair> SideloadPairs { get; set; } = new();
+    }
+
+    private static Lazy<DataFile> _data = new(() => KovertIntel.LoadJson<DataFile>("gaming.json") ?? new DataFile());
+    public static void Reset() => _data = new(() => KovertIntel.LoadJson<DataFile>("gaming.json") ?? new DataFile());
+    public static DataFile Data => _data.Value;
+
+    public static bool IsLureFile(string fileName) =>
+        Data.LureFiles.Contains(fileName, StringComparer.OrdinalIgnoreCase) || Data.LureArchives.Contains(fileName, StringComparer.OrdinalIgnoreCase);
+}

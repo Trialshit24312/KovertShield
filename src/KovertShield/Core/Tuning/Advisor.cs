@@ -18,6 +18,10 @@ public sealed class RuleCondition
     public bool? Laptop { get; set; }
     public bool? HybridGraphics { get; set; }
     public bool? Win11 { get; set; }
+    public int? MinBuild { get; set; }
+    public int? MaxBuild { get; set; }
+    /// <summary>Home or Pro edition (their feature updates go out of support sooner than Enterprise/Education).</summary>
+    public bool? HomeOrPro { get; set; }
     public int? MinRefresh { get; set; }
     public int? MaxRefresh { get; set; }
     public bool? RefreshBelowMax { get; set; }
@@ -131,6 +135,9 @@ public static class Advisor
         if (c.Laptop is not null && hw.IsLaptop != c.Laptop) return false;
         if (c.HybridGraphics is not null && hw.HybridGraphics != c.HybridGraphics) return false;
         if (c.Win11 is not null && hw.IsWin11 != c.Win11) return false;
+        if (c.MinBuild is not null && hw.OsBuild < c.MinBuild) return false;
+        if (c.MaxBuild is not null && hw.OsBuild > c.MaxBuild) return false;
+        if (c.HomeOrPro is not null && hw.IsHomeOrPro != c.HomeOrPro) return false;
         if (c.MinRefresh is not null && (disp?.MaxHz ?? 60) < c.MinRefresh) return false;
         if (c.MaxRefresh is not null && (disp?.MaxHz ?? 60) > c.MaxRefresh) return false;
         if (c.RefreshBelowMax is not null && (hw.Displays.Any(d => d.CurrentHz < d.MaxHz)) != c.RefreshBelowMax) return false;

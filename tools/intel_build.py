@@ -13,6 +13,7 @@ import datetime as dt
 import glob
 import hashlib
 import json
+import shutil
 import os
 import re
 import sys
@@ -141,7 +142,8 @@ def update_web_blocklist(new_domains):
             seen[d] = today
     ordered = sorted(seen.items(), key=lambda kv: (kv[1], kv[0]), reverse=True)[:MAX_WEB_DOMAINS]
     with open(path, "w") as f:
-        f.write("# Kovert Shield Web Shield block list — malware, C2 and phishing domains (abuse.ch URLhaus/ThreatFox via curbengh malware-filter, CC0/MIT).\n")
+        f.write("# Kovert Shield Web Shield block list — malware, C2 and phishing domains (abuse.ch URLhaus/ThreatFox via curbengh malware-filter, CC0/MIT; "
+                "Discord/Steam phishing from nikolaischunk/discord-phishing-links, MIT).\n")
         for d, date in sorted(ordered):
             f.write(f"{d}  # last-seen {date}\n")
     print(f"Web block list: {len(ordered)} domains ({len(set(new_domains))} seen this run)")
@@ -395,9 +397,144 @@ def fetch_bad_extensions():
         out.append({"id": i, "n": "" if name.upper() == "UNKNOWN" else name[:80],
                     "t": (row.get("THREAT-TYPE") or "").strip().lower()[:40],
                     "c": (row.get("CONFIRM-MAL") or "").strip() == "1"})
-    json.dump({"source": "chrome-mal-ids by Mallory Bowes (https://github.com/mallorybowes/chrome-mal-ids), CC BY 4.0", "extensions": out},
+    by_id = {x["id"]: x for x in out}
+    sentry = fetch_malext_sentry()
+    for x in sentry:
+        cur = by_id.get(x["id"])
+        if cur is None:
+            out.append(x)
+            by_id[x["id"]] = x
+        else:  # keep the existing entry, but take a confirmed verdict and a name if we lacked them
+            cur["c"] = cur["c"] or x["c"]
+            cur["n"] = cur["n"] or x["n"]
+            cur["t"] = cur["t"] or x["t"]
+    out.sort(key=lambda x: x["id"])
+    json.dump({"source": "chrome-mal-ids by Mallory Bowes (https://github.com/mallorybowes/chrome-mal-ids) and MalExt Sentry by toborrm9 "
+                         "(https://github.com/toborrm9/malicious_extension_sentry), both CC BY 4.0", "extensions": out},
               open(os.path.join(BUILD, "extensions.json"), "w"), separators=(",", ":"))
-    print(f"Malicious extensions: {len(out)} IDs")
+    print(f"Malicious extensions: {len(out)} IDs ({len(sentry)} from MalExt Sentry)")
+
+
+# MalExt Sentry removal reasons → (threat text, confirmed). Store-policy removals and unknown reasons are left out:
+# they include extensions that were pulled for paperwork, and calling those "malicious" would be a false alarm.
+SENTRY_REASONS = {
+    "malware": ("malware", True), "spyware": ("spyware,data-theft", True), "search hijacking": ("search-hijacking", True),
+    "adware": ("adware", False), "bundling unwanted software": ("unwanted-software", False),
+    "potentially unwanted software": ("unwanted-software", False),
+}
+
+
+def fetch_malext_sentry():
+    """MalExt Sentry (data CC BY 4.0): extensions removed from the Chrome/Edge stores, with the removal reason."""
+    import csv, io
+    try:
+        raw = _get("https://raw.githubusercontent.com/toborrm9/malicious_extension_sentry/main/malicious_extensions_detailed.csv", 180).decode("utf-8-sig", "replace")
+    except Exception as e:
+        print("MalExt Sentry fetch failed:", e)
+        return []
+    out, seen = [], set()
+    for row in csv.DictReader(io.StringIO(raw)):
+        i = (row.get("extension_id") or "").strip().lower()
+        reason = SENTRY_REASONS.get((row.get("reason") or "").strip().lower())
+        if not reason or not re.fullmatch(r"[a-p]{32}", i) or i in seen:
+            continue
+        seen.add(i)
+        out.append({"id": i, "n": (row.get("name") or "").strip()[:80], "t": reason[0], "c": reason[1]})
+    return out
+
+
+def fetch_gamer_phishing():
+    """Discord / Steam / NFT phishing domains (nikolaischunk/discord-phishing-links, MIT) plus the vault's Q4 2026 lure sites."""
+    domains = []
+    try:
+        data = json.loads(_get("https://raw.githubusercontent.com/nikolaischunk/discord-phishing-links/main/domain-list.json", 180))
+        domains = [d for d in data.get("domains", []) if isinstance(d, str)]
+        print(f"Discord/Steam phishing: {len(domains)} domains")
+    except Exception as e:
+        print("Discord phishing list fetch failed:", e)
+    gaming = json.load(open(os.path.join(INTEL, "static", "gaming.json")))
+    return domains + gaming.get("lureDomains", [])
+
+
+# Remote-access tools whose generic file names would match unrelated programs.
+RMM_GENERIC = {"setup.exe", "install.exe", "installer.exe", "client.exe", "agent.exe", "update.exe", "updater.exe", "service.exe",
+               "launcher.exe", "app.exe", "run.exe", "start.exe", "main.exe", "server.exe", "host.exe", "remote.exe", "support.exe",
+               "svchost.exe", "rundll32.exe", "explorer.exe", "powershell.exe", "cmd.exe", "msiexec.exe", "java.exe", "javaw.exe",
+               "node.exe", "python.exe", "pythonw.exe", "chrome.exe", "msedge.exe", "firefox.exe", "conhost.exe", "dllhost.exe"}
+
+
+def fetch_lolrmm():
+    """LOLRMM (Apache-2.0): remote monitoring & management tools that scammers and intruders use for hands-on access."""
+    try:
+        data = json.loads(_get("https://lolrmm.io/api/rmm_tools.json", 240))
+    except Exception as e:
+        print("LOLRMM fetch failed:", e)
+        return
+    out = []
+    for t in data:
+        name = (t.get("Name") or "").strip()
+        det = t.get("Details") or {}
+        files = set()
+        for p in det.get("InstallationPaths") or []:
+            if isinstance(p, str):
+                base = re.split(r"[\\/]", p.strip())[-1].lower()
+                if base.endswith(".exe") and "*" not in base and "%" not in base:
+                    files.add(base)
+        pe = det.get("PEMetadata") or {}
+        for m in (pe if isinstance(pe, list) else [pe]):
+            if isinstance(m, dict):
+                for k in ("Filename", "OriginalFileName"):
+                    v = (m.get(k) or "").strip().lower()
+                    if v.endswith(".exe") and "*" not in v:
+                        files.add(v)
+        files = sorted(f for f in files if f not in RMM_GENERIC and len(f) > 6)
+        domains = set()
+        for n in (t.get("Artifacts") or {}).get("Network") or []:
+            if isinstance(n, dict):
+                for d in n.get("Domains") or []:
+                    if isinstance(d, str) and d.strip():
+                        domains.add(d.strip().lower())
+        if name and files:
+            out.append({"n": name[:60], "c": (t.get("Category") or "")[:24], "f": files[:16], "d": sorted(domains)[:16]})
+    out.sort(key=lambda x: x["n"].lower())
+    json.dump({"source": "LOLRMM (https://lolrmm.io), Apache-2.0", "tools": out},
+              open(os.path.join(BUILD, "rmm.json"), "w"), separators=(",", ":"))
+    print(f"LOLRMM: {len(out)} remote-access tools")
+
+
+def fetch_hijacklibs():
+    """HijackLibs by Wietze Beukema (GPL-3.0): DLLs that legitimate programs can be tricked into loading (sideloading)."""
+    try:
+        data = json.loads(_get("https://hijacklibs.net/api/hijacklibs.json", 240))
+    except Exception as e:
+        print("HijackLibs fetch failed:", e)
+        return
+    out = []
+    for e in data:
+        dll = (e.get("Name") or "").strip().lower()
+        if not dll.endswith(".dll"):
+            continue
+        exes = set()
+        for v in e.get("VulnerableExecutables") or []:
+            if not isinstance(v, dict) or (v.get("Type") or "").lower() != "sideloading":
+                continue  # only the "exe and dll copied side by side" pattern can be checked from the files alone
+            base = re.split(r"[\\/]", (v.get("Path") or "").strip())[-1].lower()
+            if base.endswith(".exe") and "%" not in base and "*" not in base:
+                exes.add(base)
+        if exes:
+            out.append({"d": dll, "x": sorted(exes)[:24], "v": (e.get("Vendor") or "")[:30]})
+    # the vault's Q4 2026 fake GTA 6 installer pair
+    gaming = json.load(open(os.path.join(INTEL, "static", "gaming.json")))
+    for pair in gaming.get("sideloadPairs", []):
+        hit = next((o for o in out if o["d"] == pair["dll"]), None)
+        if hit:
+            hit["x"] = sorted(set(hit["x"]) | {pair["exe"]})
+        else:
+            out.append({"d": pair["dll"], "x": [pair["exe"]], "v": "Microsoft"})
+    out.sort(key=lambda x: x["d"])
+    json.dump({"source": "HijackLibs by Wietze Beukema (https://hijacklibs.net), GPL-3.0", "sideloads": out},
+              open(os.path.join(BUILD, "sideload.json"), "w"), separators=(",", ":"))
+    print(f"HijackLibs: {len(out)} sideloadable DLLs")
 
 
 NET_SEEN = []  # (ip, port, family, source) from this run
@@ -517,7 +654,10 @@ def build():
 
     # gzip copies are what the app embeds
     import gzip
-    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json") if os.path.exists(os.path.join(BUILD, n))]
+    for name in ("posture.json", "gaming.json"):  # vault-authored packs, kept in intel/static
+        shutil.copyfile(os.path.join(INTEL, "static", name), os.path.join(BUILD, name))
+    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json")
+                 if os.path.exists(os.path.join(BUILD, n))]
     for name in ["rules.json", "notes.json", "indicators.json"] + data_sets:
         raw = open(os.path.join(BUILD, name), "rb").read()
         with gzip.GzipFile(os.path.join(BUILD, name + ".gz"), "wb", mtime=0) as gz:
@@ -569,7 +709,10 @@ if __name__ == "__main__":
         fetch_feodo()
         fetch_c2intel()
         update_network_list()
+        fetch_lolrmm()
+        fetch_hijacklibs()
         WEB_SEEN.extend(fetch_web_lists())
+        WEB_SEEN.extend(fetch_gamer_phishing())
         if WEB_SEEN:
             update_web_blocklist(WEB_SEEN)
     build()

@@ -1,0 +1,157 @@
+{
+ "source": "Kovert Shield research vault (posture/anticheat_requirements.json, posture/known_security_providers.json, 2026-12-02); requirement pages from Riot, Activision, EA, FACEIT and Easy Anti-Cheat; defendnot indicators from Huntress",
+ "anticheats": [
+  {
+   "id": "vanguard",
+   "name": "Riot Vanguard",
+   "games": [
+    "VALORANT",
+    "League of Legends"
+   ],
+   "tpm2": "required",
+   "secure_boot": "required",
+   "vbs": "conditional",
+   "hvci": "conditional",
+   "iommu": "conditional",
+   "min_build": null,
+   "notes": "Windows 11. VAN:Restriction can demand VBS/HVCI/IOMMU; IOMMU checked in BIOS, not Kernel DMA Protection."
+  },
+  {
+   "id": "vanguard-on-demand",
+   "name": "Riot Vanguard On-Demand",
+   "games": [
+    "VALORANT",
+    "League of Legends"
+   ],
+   "tpm2": "required",
+   "secure_boot": "required",
+   "vbs": "required",
+   "hvci": "required",
+   "iommu": "required",
+   "min_build": 26200,
+   "notes": "Optional mode since 2026-06-24; Windows 11 25H2+."
+  },
+  {
+   "id": "ricochet",
+   "name": "RICOCHET",
+   "games": [
+    "Call of Duty: Black Ops 7"
+   ],
+   "tpm2": "required",
+   "secure_boot": "required",
+   "vbs": null,
+   "hvci": null,
+   "iommu": null,
+   "min_build": null,
+   "notes": "Required since BO7 beta (2025); BO7 launched 2025-11-14."
+  },
+  {
+   "id": "javelin",
+   "name": "EA Javelin",
+   "games": [
+    "Battlefield 6",
+    "Apex Legends"
+   ],
+   "tpm2": "required",
+   "secure_boot": "required",
+   "vbs": "listed",
+   "hvci": "listed",
+   "iommu": null,
+   "min_build": null,
+   "notes": "BF6 page lists HVCI/VBS as 'capable'. Apex move to Javelin (2026-09-29) is single-source."
+  },
+  {
+   "id": "faceit",
+   "name": "FACEIT Anti-Cheat",
+   "games": [
+    "Counter-Strike 2 (FACEIT)"
+   ],
+   "tpm2": "required",
+   "secure_boot": "required",
+   "vbs": "conditional",
+   "hvci": null,
+   "iommu": "conditional",
+   "min_build": null,
+   "notes": "IOMMU/virtualization enforced in waves; UEFI+GPT required."
+  },
+  {
+   "id": "eac",
+   "name": "Easy Anti-Cheat",
+   "games": [
+    "per game"
+   ],
+   "tpm2": "conditional",
+   "secure_boot": "conditional",
+   "vbs": null,
+   "hvci": null,
+   "iommu": null,
+   "min_build": null,
+   "notes": "Per-title 'Additional Security Requirements' (Secure Boot, TPM PCR validation)."
+  },
+  {
+   "id": "ace",
+   "name": "ACE (Tencent)",
+   "games": [
+    "Delta Force"
+   ],
+   "tpm2": "conditional",
+   "secure_boot": "conditional",
+   "vbs": null,
+   "hvci": null,
+   "iommu": null,
+   "min_build": null,
+   "notes": "In-game prompts since Dec 2025."
+  },
+  {
+   "id": "fivem",
+   "name": "FiveM (adhesive)",
+   "games": [
+    "FiveM"
+   ],
+   "tpm2": null,
+   "secure_boot": null,
+   "vbs": null,
+   "hvci": null,
+   "iommu": null,
+   "min_build": null,
+   "notes": "No public platform requirement found (2026-12-02)."
+  }
+ ],
+ "optimizerNeverOffer": [
+  "vbs",
+  "hvci",
+  "secureboot",
+  "tpm",
+  "virtualization",
+  "hypervisorlaunchtype"
+ ],
+ "wscDefenderGuid": "{D68DDC3A-831F-4fae-9E44-DA132C1ACF46}",
+ "amsiDefenderClsid": "{2781761E-28E0-4109-99FE-B9D127C57AFE}",
+ "avVendorSigners": [
+  "Microsoft Corporation",
+  "Microsoft Windows",
+  "Bitdefender SRL",
+  "Gen Digital Inc.",
+  "NortonLifeLock Inc.",
+  "Avast Software s.r.o.",
+  "AVG Technologies USA, LLC",
+  "Kaspersky Lab JSC",
+  "AO Kaspersky Lab",
+  "ESET, spol. s r.o.",
+  "Malwarebytes Inc",
+  "Malwarebytes Corporation",
+  "Sophos Ltd",
+  "Trend Micro, Inc.",
+  "McAfee, LLC",
+  "F-Secure Corporation",
+  "WithSecure Oyj",
+  "Emsisoft Ltd",
+  "G DATA CyberDefense AG",
+  "Avira Operations GmbH",
+  "Webroot Inc.",
+  "Panda Security S.L.",
+  "Check Point Software Technologies Ltd.",
+  "Quick Heal Technologies Limited",
+  "K7 Computing Pvt Ltd"
+ ]
+}

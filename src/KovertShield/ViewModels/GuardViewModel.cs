@@ -189,7 +189,8 @@ public sealed class GuardViewModel : ObservableBase
     /// <summary>Called once after the window shows: decide where Guard's system checks run, then start Guard.</summary>
     public async Task StartAsync()
     {
-        var available = ServiceSetup.IsInstalled && await ServiceClient.IsAvailableAsync();
+        // Only the installed copy may ask the service to act; any other copy keeps Guard inside the app.
+        var available = ServiceSetup.IsInstalled && Installer.IsInstalledCopy && await ServiceClient.IsAvailableAsync();
         Ui.Post(() =>
         {
             ServiceMode = available;
@@ -203,7 +204,9 @@ public sealed class GuardViewModel : ObservableBase
         ServiceText = available
             ? "Kovert Service is running as SYSTEM and watches every user's downloads, desktop, startup entries and browser extensions, plus new programs, drivers, Defender and network connections — even when this window is closed."
             : ServiceSetup.IsInstalled
-                ? "Kovert Service is installed but this copy of the app can't use it (different version or stopped). Guard runs inside the app."
+                ? Installer.IsInstalledCopy
+                    ? "Kovert Service is installed but this copy of the app can't use it (different version or stopped). Guard runs inside the app."
+                    : $"Kovert Service is installed, but only the installed copy ({Installer.InstalledExe}) may use it. Open Kovert Shield from the Start menu. Guard runs inside this copy for now."
                 : "Not installed. Kovert Guard runs inside the app, so closing or killing the app stops it.";
         OnPropertyChanged(nameof(ServiceButton));
     }
@@ -220,7 +223,7 @@ public sealed class GuardViewModel : ObservableBase
         {
             var r = await Task.Run(() => remove ? ServiceSetup.UninstallAsync() : ServiceSetup.InstallAsync());
             Message = r.Message;
-            var available = !remove && r.Success && await ServiceClient.IsAvailableAsync(5000);
+            var available = !remove && r.Success && Installer.IsInstalledCopy && await ServiceClient.IsAvailableAsync(5000);
             ServiceMode = available;
             UpdateServiceText(available);
             Apply();

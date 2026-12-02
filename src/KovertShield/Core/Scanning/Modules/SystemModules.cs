@@ -191,15 +191,16 @@ public sealed class ExclusionModule : IScanModule
 public sealed class SettingsModule : IScanModule
 {
     public string Name => "Windows security settings";
-    public string Description => "Defender, firewall, UAC, SmartScreen, updates, hosts file";
+    public string Description => "Defender, fake antivirus registrations, AMSI, Secure Boot/TPM, firewall, UAC, SmartScreen, updates, hosts file";
 
     public async Task RunAsync(ScanContext ctx)
     {
         var d = ctx.Defender;
         var p = ctx.DefenderPrefs;
-        var otherAv = ctx.AvProducts.Where(a => a.Enabled && !a.Name.Contains("Defender", StringComparison.OrdinalIgnoreCase)).ToList();
-
         ctx.Report("Antivirus protection");
+        // Only a verified antivirus may stand in for Defender: a fake registration (defendnot) would otherwise silence these checks too.
+        var (avFindings, otherAv) = SecurityProviders.CheckAntivirus(ctx.AvProducts, d);
+        foreach (var avf in avFindings) ctx.Add(avf);
         if (otherAv.Count > 0)
             Log.Info($"Third-party antivirus active: {string.Join(", ", otherAv.Select(a => a.Name))}. Defender runs in passive mode.");
         else if (d.Available)
@@ -251,6 +252,14 @@ public sealed class SettingsModule : IScanModule
                 Fix = new FixAction("Open Windows Security", _ => OpenUri("windowsdefender:")),
             });
         }
+
+        ctx.Report("Script scanning (AMSI) providers");
+        try { foreach (var af in SecurityProviders.CheckAmsi(SecurityProviders.DefenderActive(d))) ctx.Add(af); }
+        catch (Exception ex) { Log.Info("AMSI provider check skipped: " + ex.Message); }
+
+        ctx.Report("Secure Boot, TPM, Memory Integrity");
+        try { foreach (var pf in PlatformSecurity.Check(PlatformSecurity.Read(), PlatformSecurity.InstalledAntiCheats())) ctx.Add(pf); }
+        catch (Exception ex) { Log.Info("Platform security check skipped: " + ex.Message); }
 
         ctx.Report("Firewall, SMBv1, update history");
         var facts = await PowerShell.JsonAsync(@"

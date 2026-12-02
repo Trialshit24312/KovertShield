@@ -93,6 +93,10 @@ public static class KovertIntel
         DriverIntel.Reset();
         ExtensionIntel.Reset();
         NetworkIntel.Reset();
+        RmmIntel.Reset();
+        SideloadIntel.Reset();
+        PostureIntel.Reset();
+        GamingIntel.Reset();
         try
         {
             var idx = Path.Combine(LocalDir, "index.json");

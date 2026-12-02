@@ -1,0 +1,33 @@
+{
+ "source": "Kovert Shield research vault (iocs/gaming_q4_2026.json, 2026-12-02): RevStealer (GBHackers) and fake GTA 6 PC installers (MakeUseOf). Score boosts, never sole verdicts.",
+ "lureFiles": [
+  "gta6cloud.exe",
+  "gta6 keygen.exe",
+  "photocache.exe"
+ ],
+ "lureArchives": [
+  "yimmenuv2_enhanced.rar",
+  "yimmenuv1_legacy.rar",
+  "cheraxmenu.rar"
+ ],
+ "lureDomains": [
+  "elitecheatsx.live",
+  "elitemods.shop",
+  "satano.xyz",
+  "cheatseller.com",
+  "resight-cheats.net"
+ ],
+ "modMenuKeywords": [
+  "yimmenu",
+  "cherax",
+  "kiddion",
+  "2take1"
+ ],
+ "sideloadPairs": [
+  {
+   "exe": "unlodctr.exe",
+   "dll": "loadperf.dll",
+   "home": "C:\\Windows\\System32"
+  }
+ ]
+}

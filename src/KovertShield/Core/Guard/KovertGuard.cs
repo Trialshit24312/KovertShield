@@ -890,6 +890,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         HashSet<string>? extSeen = null;
         var lastDrivers = DateTime.MinValue;
         HashSet<string>? driversSeen = null;
+        HashSet<string>? providersSeen = null;
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(6), ct); } catch { return; }
@@ -955,6 +956,20 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                         if (realtime == true && !status.RealTime) OnDefenderOff();
                         realtime = status.RealTime;
                     }
+
+                    // A new antivirus or AMSI registration: run the same checks as a scan right away (defendnot registers a fake
+                    // antivirus so Windows switches Defender off; rogue AMSI providers load into every PowerShell).
+                    var providers = SecurityProviders.Snapshot();
+                    if (providersSeen is not null && providers.Except(providersSeen).Any())
+                    {
+                        var added = string.Join(", ", providers.Except(providersSeen));
+                        Log.Warn("Kovert Guard: new security provider registration: " + added);
+                        var (avFindings, _) = SecurityProviders.CheckAntivirus(await Defender.GetAvProductsAsync(ct), status);
+                        foreach (var f in avFindings.Where(f => f.Severity >= Severity.Medium)) OnFindingAsEvent(f, GuardKind.Defender);
+                        foreach (var f in SecurityProviders.CheckAmsi(SecurityProviders.DefenderActive(status)).Where(f => f.Severity >= Severity.Medium))
+                            OnFindingAsEvent(f, GuardKind.Defender);
+                    }
+                    providersSeen = providers;
                     var prefs = await Defender.GetPrefsAsync(ct);
                     _prefs = prefs;
                     if (prefs.ExclusionsReadable)

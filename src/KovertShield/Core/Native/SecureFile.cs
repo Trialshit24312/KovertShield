@@ -67,8 +67,21 @@ public static class SecureFile
     /// The real location is acceptable if it's exactly the path we were given, or it stays inside the current
     /// user's own profile (a user's own links, e.g. a Downloads folder moved to another drive, are fine there).
     /// </summary>
+    /// <summary>
+    /// True for <c>X:\Config.msi</c> (or anything in it) on any drive. If a SYSTEM process can be steered into deleting it,
+    /// an attacker can plant Windows Installer rollback scripts that run as SYSTEM (the 2026 Cato VPN bug), so Kovert
+    /// Shield never removes or moves anything there, whatever path it was asked about.
+    /// </summary>
+    public static bool IsInstallerRollbackFolder(string path)
+    {
+        var p = path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path[4..] : path;
+        var parts = p.Split('\\', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 && parts[0].Length == 2 && parts[0][1] == ':' && parts[1].Equals("Config.msi", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool Acceptable(string expected, string final)
     {
+        if (IsInstallerRollbackFolder(final) || IsInstallerRollbackFolder(expected)) return false;
         if (string.Equals(Norm(expected), Norm(final), StringComparison.OrdinalIgnoreCase)) return true;
         var profile = Norm(LongPath(Security.KnownLocations.UserProfile)); // the user being worked for (UserContext)
         return final.StartsWith(profile + "\\", StringComparison.OrdinalIgnoreCase)

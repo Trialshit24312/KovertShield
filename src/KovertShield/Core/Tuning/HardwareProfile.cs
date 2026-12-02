@@ -41,6 +41,10 @@ public sealed class HardwareProfile
     public string? FiveMPath { get; set; }
 
     public bool IsWin11 => OsBuild >= 22000;
+    public bool IsHomeOrPro => !OsName.Contains("Enterprise", StringComparison.OrdinalIgnoreCase)
+                               && !OsName.Contains("Education", StringComparison.OrdinalIgnoreCase)
+                               && !OsName.Contains("IoT", StringComparison.OrdinalIgnoreCase)
+                               && !OsName.Contains("Server", StringComparison.OrdinalIgnoreCase);
     public GpuInfo? PrimaryGpu => Gpus.OrderByDescending(g => g.IsDiscrete).ThenByDescending(g => g.VramGb).FirstOrDefault();
     public bool HasNvidia => Gpus.Any(g => g.Vendor == GpuVendor.Nvidia);
     public bool HasAmdGpu => Gpus.Any(g => g.Vendor == GpuVendor.Amd && g.IsDiscrete);

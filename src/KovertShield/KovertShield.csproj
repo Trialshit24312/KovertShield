@@ -45,6 +45,10 @@
     <EmbeddedResource Include="..\..\intel\build\drivers.json.gz" LogicalName="KovertShield.intel.drivers.json.gz" />
     <EmbeddedResource Include="..\..\intel\build\extensions.json.gz" LogicalName="KovertShield.intel.extensions.json.gz" />
     <EmbeddedResource Include="..\..\intel\build\network.json.gz" LogicalName="KovertShield.intel.network.json.gz" />
+    <EmbeddedResource Include="..\..\intel\build\rmm.json.gz" LogicalName="KovertShield.intel.rmm.json.gz" Condition="Exists('..\..\intel\build\rmm.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\sideload.json.gz" LogicalName="KovertShield.intel.sideload.json.gz" Condition="Exists('..\..\intel\build\sideload.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\posture.json.gz" LogicalName="KovertShield.intel.posture.json.gz" Condition="Exists('..\..\intel\build\posture.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\gaming.json.gz" LogicalName="KovertShield.intel.gaming.json.gz" Condition="Exists('..\..\intel\build\gaming.json.gz')" />
     <Resource Include="Assets\kovert.ico" />
     <Resource Include="Assets\kovert.png" />
   </ItemGroup>

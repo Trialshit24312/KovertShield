@@ -78,7 +78,9 @@ public sealed class FileSystemModule : IScanModule
                 RecurseSubdirectories = target.Depth > 0,
                 MaxRecursionDepth = target.Depth == int.MaxValue ? int.MaxValue : target.Depth,
                 IgnoreInaccessible = true,
-                AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Offline, // DO include Hidden + System
+                // DO include Hidden + System. Skip cloud placeholders (recall on access): reading them makes a sync provider fetch the
+                // file, and a malicious provider can stall that forever (RedSun, CVE-2026-41091).
+                AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Offline | (FileAttributes)0x400000 | (FileAttributes)0x40000,
                 ReturnSpecialDirectories = false,
             };
             IEnumerable<string> files;
