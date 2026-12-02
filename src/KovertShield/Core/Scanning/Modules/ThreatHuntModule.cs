@@ -1,0 +1,108 @@
+using KovertShield.Core.Guard;
+using KovertShield.Core.Security;
+using KovertShield.Core.Util;
+
+namespace KovertShield.Core.Scanning.Modules;
+
+/// <summary>
+/// Hunts for the traces "paste-and-run" attacks leave behind. ClickFix pages make you paste a command into
+/// Win+R (saved in RunMRU), FileFix into File Explorer's address bar (TypedPaths), TerminalFix into a
+/// PowerShell window (PSReadLine history). The command has already run by the time a scan sees it, so a hit
+/// means "assume you were infected" — even when nothing was left on disk.
+/// </summary>
+public sealed class ThreatHuntModule : IScanModule
+{
+    public string Name => "Paste-and-run attacks";
+    public string Description => "Commands pasted into Run, Explorer or PowerShell by ClickFix-style pages";
+
+    public const string RunMruKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU";
+    public const string TypedPathsKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths";
+    public static string PsHistoryPath => Path.Combine(KnownLocations.AppData, @"Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt");
+
+    public Task RunAsync(ScanContext ctx)
+    {
+        ctx.Report("Run box history");
+        foreach (var f in CheckRegistryList(RunMruKey, "the Run box (Win+R)", "ClickFix")) ctx.Add(f);
+        ctx.Report("File Explorer address bar");
+        foreach (var f in CheckRegistryList(TypedPathsKey, "File Explorer's address bar", "FileFix")) ctx.Add(f);
+        ctx.Report("PowerShell history");
+        foreach (var f in CheckPowerShellHistory()) ctx.Add(f);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Scores one pasted command. Returns null when it looks like normal use.</summary>
+    public static (int Score, List<string> Reasons)? Rate(string command)
+    {
+        var (score, reasons) = KovertGuard.ScoreCommandLine(command);
+        // Anything that reaches out to the internet from a one-liner is worth a look, even on its own.
+        if (score < 30 && System.Text.RegularExpressions.Regex.IsMatch(command, @"https?://", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            && System.Text.RegularExpressions.Regex.IsMatch(command, @"\b(powershell|pwsh|mshta|msiexec|wscript|cscript|rundll32|regsvr32|bitsadmin|certutil)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            score = Math.Max(score, 35);
+            reasons.Add("A one-line command that pulls something from the internet");
+        }
+        // Long commands padded with spaces hide the real command off-screen in the Run/address box
+        if (command.Contains("                    ") && score > 0)
+        {
+            score += 15;
+            reasons.Add("Padded with spaces so the real command is pushed out of view");
+        }
+        return score >= 30 ? (Math.Min(score, 100), reasons) : null;
+    }
+
+    private static Severity SeverityOf(int score) => score >= 85 ? Severity.Critical : score >= 60 ? Severity.High : Severity.Medium;
+
+    public static List<Finding> CheckRegistryList(string key, string where, string technique)
+    {
+        var list = new List<Finding>();
+        foreach (var (name, value) in Reg.Values(key))
+        {
+            if (name.Equals("MRUList", StringComparison.OrdinalIgnoreCase)) continue;
+            var cmd = value?.ToString() ?? "";
+            if (cmd.EndsWith(@"\1")) cmd = cmd[..^2]; // RunMRU terminator
+            if (Rate(cmd) is not { } r) continue;
+            var k = key;
+            var n = name;
+            list.Add(new Finding
+            {
+                Key = $"hunt:{technique}:{name}:{cmd.GetHashCode()}".ToLowerInvariant(), Area = ScanArea.Heuristics, Severity = SeverityOf(r.Score), Score = r.Score,
+                Title = $"A command was pasted into {where} ({technique} attack)",
+                Detail = "Fake \"verify you're human\", \"fix this error\" or \"update your browser\" pages copy a command for you to paste. " +
+                         $"This one was run from {where}:\n{Trim(cmd, 400)}\n\nIt already ran — run a Full scan, then change passwords for accounts used on this PC (from another device) and log out of Discord/Steam/browser sessions everywhere.",
+                Location = $@"{key}\{name}",
+                Reasons = r.Reasons,
+                Fix = new FixAction("Clear the entry", ct => SafeOps.WithVaultAsync($"{technique} command in {where}", "Threat", Trim(cmd, 200),
+                    tx => SafeOps.DeleteRegistryValueAsync(tx, k, n, ct))),
+            });
+        }
+        return list;
+    }
+
+    public static List<Finding> CheckPowerShellHistory(string? path = null)
+    {
+        path ??= PsHistoryPath;
+        var list = new List<Finding>();
+        if (!File.Exists(path)) return list;
+        string[] lines;
+        try { lines = File.ReadAllLines(path); }
+        catch { return list; }
+        var seen = new HashSet<string>();
+        foreach (var line in lines.TakeLast(2000))
+        {
+            if (line.Length < 15 || !seen.Add(line)) continue;
+            if (Rate(line) is not { } r || r.Score < 45) continue; // admins type odd things; only flag the strong ones
+            list.Add(new Finding
+            {
+                Key = $"hunt:pshistory:{line.GetHashCode()}", Area = ScanArea.Heuristics, Severity = SeverityOf(r.Score), Score = r.Score,
+                Title = "A dangerous command was run in PowerShell",
+                Detail = $"From your PowerShell history:\n{Trim(line, 400)}\n\nIf you didn't type this yourself (for example a website told you to paste it), treat this PC as infected: run a Full scan and change your passwords from another device.",
+                Location = path,
+                Reasons = r.Reasons,
+            });
+            if (list.Count >= 10) break;
+        }
+        return list;
+    }
+
+    private static string Trim(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+}

@@ -502,7 +502,8 @@
    ],
    "exclude": [],
    "fileTypes": [
-    "pe"
+    "pe",
+    "script"
    ],
    "requireUnsigned": true,
    "userWritableOnly": false

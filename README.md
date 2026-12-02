@@ -50,7 +50,11 @@ Runs alongside Microsoft Defender, in the window or quietly in the notification 
 - **New programs** — watches process starts and stops ransomware and stealth commands (shadow-copy deletion,
   recovery disabling, remote scriptlets, hidden encoded PowerShell + Defender tampering); programs started from
   user-writable folders get a full file check.
-- **Startup changes** — alerts the moment something adds itself to Run keys or the Startup folder, with one-click undo.
+- **Startup changes** — alerts the moment something adds itself to Run keys or the Startup folder, with one-click undo;
+  scripts started through portable Python/Node/LuaJIT/Java interpreters are scored too.
+- **Paste-and-run & tampering** — watches the Run box and Explorer address bar for ClickFix/FileFix commands, stops
+  .NET Framework tools that were started empty for process hollowing, and alerts when Defender is switched off or an
+  exclusion appears (the first step most fake-cheat instructions ask for).
 - **Web Shield** — blocks known malware-distribution and C2 domains for every browser and app via a clearly marked,
   removable hosts-file section, refreshed daily through Kovert Intel from abuse.ch URLhaus + ThreatFox and the
   phishing list, via [curbengh/malware-filter](https://github.com/curbengh/malware-filter) (CC0/MIT).

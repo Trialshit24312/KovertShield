@@ -58,6 +58,12 @@ public static class Attack
         (Rx(@"remote desktop|\brdp\b"), new[] { "T1021.001" }),
         (Rx(@"smbv1"), new[] { "T1210" }),
         (Rx(@"crypto-?miner|xmrig|mining"), new[] { "T1496" }),
+        (Rx(@"hollow"), new[] { "T1055.012", "T1055" }),
+        (Rx(@"pasted into|paste-and-run|clickfix|filefix|crashfix"), new[] { "T1204.004" }),
+        (Rx(@"starts a python script"), new[] { "T1059.006" }),
+        (Rx(@"starts a (javascript|lua|java|autoit|autohotkey|script) script|own copy of"), new[] { "T1059" }),
+        (Rx(@"named like a cheat|downloaded archive"), new[] { "T1204.002" }),
+        (Rx(@"finger\.exe"), new[] { "T1105" }),
     };
 
     private static Regex Rx(string p) => new(p, RegexOptions.IgnoreCase | RegexOptions.Compiled);

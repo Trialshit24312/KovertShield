@@ -47,7 +47,7 @@
                             <TextBlock Text="{Binding Engine.StatusText}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,3,0,0" />
                             <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                       Text="Real-time protection that runs alongside Microsoft Defender: it checks every program and script that lands on your PC, watches new processes for ransomware and hidden-PowerShell tricks, and flags anything that adds itself to startup. Anything it removes is kept in the Recovery Vault." />
+                                       Text="Real-time protection that runs alongside Microsoft Defender: it checks every program and script that lands on your PC, stops ransomware commands and hijacked Windows tools, catches commands pasted from fake &quot;verify you are human&quot; pages, warns when Defender is switched off or given an exclusion, and flags anything that adds itself to startup. Anything it removes is kept in the Recovery Vault." />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                             <TextBlock Text="Real-time" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -215,9 +215,9 @@
 
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" VerticalAlignment="Top">
-                                            <Button Style="{StaticResource DangerButton}" Padding="10,5" FontSize="12" Content="Quarantine" Margin="0,0,0,6"
+                                            <Button Style="{StaticResource DangerButton}" Padding="10,5" FontSize="12" Content="{Binding ActionLabel}" Margin="0,0,0,6"
                                                     Command="{Binding DataContext.QuarantineCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
-                                                    Visibility="{Binding NeedsDecision, Converter={StaticResource BoolVis}}" />
+                                                    Visibility="{Binding CanAct, Converter={StaticResource BoolVis}}" />
                                             <Button Style="{StaticResource SmallButton}" Content="Trust it" Margin="0,0,0,6"
                                                     Command="{Binding DataContext.AllowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                     Visibility="{Binding NeedsDecision, Converter={StaticResource BoolVis}}" />

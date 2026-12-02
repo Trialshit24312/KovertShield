@@ -56,6 +56,7 @@ public sealed class ScanEngine
         new StartupModule(),
         new RegistryModule(),
         new AppTamperModule(),
+        new ThreatHuntModule(),
         new FileSystemModule(),
         new HeuristicsModule(),
     };

@@ -64,6 +64,35 @@ public sealed class MemoryModule : IScanModule
                 continue;
             }
 
+            // Process hollowing: a signed .NET Framework tool started with no arguments is a husk running someone else's code.
+            if (CommandLine.IsDotNetFrameworkTool(path) && CommandLine.HasNoArguments(p.Cmd, path))
+            {
+                var pid = p.Pid;
+                var parent = procs.FirstOrDefault(x => x.Pid == p.Parent);
+                var parentPath = parent?.Path ?? (p.Parent > 0 ? ProcessUtil.ImagePath(p.Parent) : null);
+                var hasNet = net.ContainsKey(p.Pid);
+                var reasons = new List<string> { $"{p.Name} is a .NET Framework build/registration tool, but it's running with no arguments" };
+                if (hasNet) reasons.Add($"It has {net[p.Pid]} active internet connection(s) — these tools never need the internet");
+                if (parentPath is not null) reasons.Add($"Started by {parentPath}");
+                else reasons.Add("The program that started it has already exited (typical of loaders)");
+                if (parentPath is not null && KnownLocations.IsUserWritable(parentPath))
+                {
+                    reasons.Add("…which lives in a user-writable folder");
+                    ctx.Evidence.Add(parentPath, SignalKind.Injection, 45, $"Started {p.Name} empty to hollow it out (process hollowing loader)");
+                }
+                ctx.Add(new Finding
+                {
+                    Key = $"mem:hollow:{p.Name}:{p.Pid}".ToLowerInvariant(), Area = ScanArea.Memory,
+                    Severity = hasNet || parentPath is null || KnownLocations.IsUserWritable(parentPath ?? "") ? Severity.Critical : Severity.High, Score = hasNet ? 95 : 75,
+                    Title = $"Hijacked Windows tool: {p.Name} is running hidden malware (process hollowing)",
+                    Detail = "Stealers and RATs (AgentTesla, Snake Keylogger, XWorm, Lumma…) start a trusted Microsoft program and swap its code for their own, so the " +
+                             "malware looks like Windows. Stop it, then run a Full scan to remove the loader that started it.",
+                    Location = path, Reasons = reasons,
+                    Fix = new FixAction("Stop process", _ => Task.FromResult(Kill(pid))),
+                });
+                continue;
+            }
+
             var ev = ctx.Evidence.For(path);
             ev.AddPid(p.Pid);
             ev.Add(new Signal(SignalKind.Running, W.Running, "Currently running"));

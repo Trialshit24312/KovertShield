@@ -10,7 +10,7 @@ using KovertShield.Core.Util;
 
 namespace KovertShield.Core.Guard;
 
-public enum GuardKind { File, Process, Startup, Web }
+public enum GuardKind { File, Process, Startup, Web, Defender, Paste }
 
 /// <summary>Something Kovert Guard saw and what it did about it.</summary>
 public sealed class GuardEvent : ObservableBase
@@ -35,9 +35,15 @@ public sealed class GuardEvent : ObservableBase
 
     public string Action { get => _action; set => Set(ref _action, value); }
     public string? VaultId { get => _vaultId; set { if (Set(ref _vaultId, value)) OnPropertyChanged(nameof(CanRestore)); } }
-    public bool Resolved { get => _resolved; set { if (Set(ref _resolved, value)) { OnPropertyChanged(nameof(NeedsDecision)); OnPropertyChanged(nameof(CanRestore)); } } }
+    public bool Resolved { get => _resolved; set { if (Set(ref _resolved, value)) { OnPropertyChanged(nameof(NeedsDecision)); OnPropertyChanged(nameof(CanRestore)); OnPropertyChanged(nameof(CanAct)); } } }
 
     public bool NeedsDecision => !Resolved;
+
+    /// <summary>For events that are settings changes (Defender switched off, exclusion added, pasted command): how to undo it.</summary>
+    public Func<Task<FixResult>>? UndoAction { get; init; }
+    public string? UndoLabel { get; init; }
+    public string ActionLabel => UndoLabel ?? (Kind == GuardKind.Startup ? "Remove" : "Quarantine");
+    public bool CanAct => !Resolved && (UndoAction is not null || (Kind is GuardKind.File or GuardKind.Startup && Path is not null));
     public bool CanRestore => VaultId is not null;
     public string TimeText => Time.Date == DateTime.Today ? Time.ToString("h:mm tt") : Time.ToString("MMM d, h:mm tt");
     public string SeverityText => Severity.ToString().ToUpperInvariant();
@@ -47,6 +53,8 @@ public sealed class GuardEvent : ObservableBase
         GuardKind.File => "File",
         GuardKind.Process => "Process",
         GuardKind.Startup => "Startup",
+        GuardKind.Defender => "Defender",
+        GuardKind.Paste => "Pasted command",
         _ => "Web",
     };
     public string Glyph => Kind switch
@@ -54,6 +62,8 @@ public sealed class GuardEvent : ObservableBase
         GuardKind.File => "",
         GuardKind.Process => "",
         GuardKind.Startup => "",
+        GuardKind.Defender => "",
+        GuardKind.Paste => "",
         _ => "",
     };
     public string ReasonsText => string.Join(Environment.NewLine, Reasons.Select(r => "•  " + r));
@@ -82,6 +92,8 @@ public sealed class GuardOptions
     public bool Startup { get; set; } = true;
     public bool AutoBlock { get; set; } = true;
     public bool VerifyWithDefender { get; set; } = true;
+    /// <summary>Alert when Defender is switched off or an exclusion appears (fake cheats ask for both).</summary>
+    public bool WatchDefender { get; set; } = true;
 }
 
 /// <summary>
@@ -145,6 +157,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         var token = _cts.Token;
         _ = Task.Run(() => FileLoopAsync(token));
         if (options.Startup) _ = Task.Run(() => StartupLoopAsync(token));
+        if (options.Processes || options.WatchDefender) _ = Task.Run(() => WatchLoopAsync(token));
         Running = true;
         Log.Success($"Kovert Guard started (files: {options.Files}, processes: {options.Processes} {ProcessMode}, startup: {options.Startup}, auto-block: {options.AutoBlock}).");
     }
@@ -242,7 +255,8 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             if (KnownLocations.IsUnder(path, AppPaths.Root) || KnownLocations.IsSelf(path)) return;
             if (NoisyDirs.Any(n => path.Contains(n, StringComparison.OrdinalIgnoreCase))) return;
             var ext = System.IO.Path.GetExtension(path);
-            var exe = FileAnalyzer.PeExts.Contains(ext) || FileAnalyzer.ScriptExts.Contains(ext);
+            var exe = FileAnalyzer.PeExts.Contains(ext) || FileAnalyzer.ScriptExts.Contains(ext)
+                      || System.IO.Path.GetFileName(path).Equals("app.asar", StringComparison.OrdinalIgnoreCase);
             if (!exe && !(IsDropZone(path) && FileAnalyzer.IsCandidate(path, true))) return;
             var now = DateTime.UtcNow;
             _pending.AddOrUpdate(path, _ => new PendingFile(now, now, pid), (_, old) => old with { LastEvent = now, Pid = pid ?? old.Pid });
@@ -374,7 +388,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             {
                 image ??= ProcessUtil.ImagePath(pid);
                 cmd ??= QueryCommandLine(pid);
-                EvaluateProcess(pid, image, cmd);
+                EvaluateProcess(pid, image, cmd, parent);
             }
             catch (Exception ex) { Log.Warn($"Kovert Guard process check failed for {pid}: {ex.Message}"); }
         });
@@ -409,6 +423,12 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         ["Disables Windows recovery (ransomware behaviour)"] = 90,
         ["Deletes Windows backups (ransomware behaviour)"] = 90,
         ["Script captures keystrokes"] = 30,
+        ["Uses finger.exe to pull commands from a server (CrashFix/ClickFix)"] = 70,
+        ["Runs a hidden console (conhost --headless)"] = 25,
+        ["Downloads a script and runs it straight away"] = 40,
+        ["Installs an MSI straight from the internet"] = 40,
+        ["Hides the command behind a fake \"verification\" comment (ClickFix)"] = 25,
+        ["Runs a file from a remote WebDAV share"] = 40,
     };
 
     public static (int Score, List<string> Reasons) ScoreCommandLine(string? cmd)
@@ -419,9 +439,46 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     }
 
     /// <summary>Decides what to do about a process that just started. Public so the self-test can drive it.</summary>
-    public GuardEvent? EvaluateProcess(int pid, string? image, string? cmd)
+    public GuardEvent? EvaluateProcess(int pid, string? image, string? cmd, int parentPid = 0)
     {
         if (image is not null && KnownLocations.IsSelf(image)) return null;
+
+        // Process hollowing: a .NET Framework tool started bare by a program from a user folder.
+        if (CommandLine.IsDotNetFrameworkTool(image) && CommandLine.HasNoArguments(cmd, image))
+        {
+            var parentPath = parentPid > 0 ? ProcessUtil.ImagePath(parentPid) : null;
+            var loaderInUserFolder = parentPath is not null && KnownLocations.IsUserWritable(parentPath) && !KnownLocations.IsSelf(parentPath);
+            var name = System.IO.Path.GetFileName(image)!;
+            var hollowReasons = new List<string>
+            {
+                $"{name} (a .NET Framework tool) was started with no arguments — the classic setup for process hollowing",
+                parentPath is null ? "Started by a program that exited immediately" : $"Started by {parentPath}",
+            };
+            var critical = loaderInUserFolder || parentPath is null;
+            var he = new GuardEvent
+            {
+                Kind = GuardKind.Process, Severity = critical ? Severity.Critical : Severity.High, Score = critical ? 92 : 70,
+                Path = parentPath ?? image, Reasons = hollowReasons,
+                Title = $"Blocked process hollowing ({name})",
+                Detail = Trim(cmd, 300),
+            };
+            if (critical && Options.AutoBlock)
+            {
+                var killed = Kill(pid);
+                he.Action = killed ? $"Stopped {name} before the hidden code could run" : "Tried to stop it (it had already exited)";
+                if (killed) Bump(ref _blocked, nameof(ThreatsBlocked));
+                if (loaderInUserFolder)
+                {
+                    try { using var parentProc = Process.GetProcessById(parentPid); parentProc.Kill(true); } catch { }
+                    Queue(parentPath!); // the loader file gets the full check (and quarantine if it scores critical)
+                }
+                he.Resolved = true;
+            }
+            else he.Action = "Allowed — review it";
+            Raise(he);
+            return he;
+        }
+
         var (score, reasons) = ScoreCommandLine(cmd);
         if (score >= 60)
         {
@@ -531,6 +588,11 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             var ev = new FileEvidence(target);
             FileAnalyzer.Analyze(ctx, ev);
             ev.Add(new Signal(SignalKind.Persistence, W.Persistence, "Set to start with Windows"));
+            if (!isFile)
+            {
+                var parsed = CommandLine.Parse(value);
+                Scanning.Modules.StartupModule.AddInterpreterSignals(ev, parsed.Exe, parsed.Payload);
+            }
             score = FileAnalyzer.Score(ev);
             sha = ev.Sha256;
             reasons.AddRange(ev.Signals.OrderByDescending(s => s.Weight).Select(s => s.Reason).Distinct());
@@ -561,10 +623,135 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         Raise(e);
     }
 
+    // ------------------------------------------------------------------ Defender + paste-and-run watch
+
+    private static Dictionary<string, string> SnapshotPaste()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var key in new[] { Scanning.Modules.ThreatHuntModule.RunMruKey, Scanning.Modules.ThreatHuntModule.TypedPathsKey })
+            foreach (var (name, value) in Reg.Values(key))
+                if (!name.Equals("MRUList", StringComparison.OrdinalIgnoreCase))
+                    map[$"{key}|{name}"] = value?.ToString() ?? "";
+        return map;
+    }
+
+    private async Task WatchLoopAsync(CancellationToken ct)
+    {
+        var paste = SnapshotPaste();
+        HashSet<string>? exclusions = null;
+        bool? realtime = null;
+        var lastDefender = DateTime.MinValue;
+        while (!ct.IsCancellationRequested)
+        {
+            try { await Task.Delay(TimeSpan.FromSeconds(6), ct); } catch { return; }
+            try
+            {
+                if (Options.Processes)
+                {
+                    var now = SnapshotPaste();
+                    foreach (var (id, value) in now)
+                        if (!paste.TryGetValue(id, out var old) || old != value) OnPasted(id, value);
+                    paste = now;
+                }
+
+                if (Options.WatchDefender && (DateTime.UtcNow - lastDefender).TotalSeconds >= 60)
+                {
+                    lastDefender = DateTime.UtcNow;
+                    var status = await Defender.GetStatusAsync(ct);
+                    if (status.Available)
+                    {
+                        if (realtime == true && !status.RealTime) OnDefenderOff();
+                        realtime = status.RealTime;
+                    }
+                    var prefs = await Defender.GetPrefsAsync(ct);
+                    _prefs = prefs;
+                    if (prefs.ExclusionsReadable)
+                    {
+                        var ratings = Scanning.Modules.ExclusionModule.RateAll(prefs).ToList();
+                        var current = ratings.Select(r => $"{r.Kind}|{r.Value}").ToHashSet(StringComparer.OrdinalIgnoreCase);
+                        if (exclusions is not null)
+                            foreach (var r in ratings.Where(r => !exclusions.Contains($"{r.Kind}|{r.Value}")))
+                                await OnExclusionAddedAsync(r);
+                        exclusions = current;
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("Kovert Guard watch failed: " + ex.Message); }
+        }
+    }
+
+    /// <summary>Public so the self-test can feed it a planted Run-box entry.</summary>
+    public GuardEvent? OnPasted(string id, string value)
+    {
+        var cmd = value.EndsWith(@"\1") ? value[..^2] : value;
+        if (Scanning.Modules.ThreatHuntModule.Rate(cmd) is not { } r) return null;
+        var key = id[..id.IndexOf('|')];
+        var name = id[(id.IndexOf('|') + 1)..];
+        var where = key.EndsWith("RunMRU") ? "the Run box (Win+R)" : "File Explorer's address bar";
+        var sev = r.Score >= 85 ? Severity.Critical : r.Score >= 60 ? Severity.High : Severity.Medium;
+        var e = new GuardEvent
+        {
+            Kind = GuardKind.Paste, Severity = sev, Score = r.Score, Reasons = r.Reasons,
+            Title = $"A command was just pasted into {where}",
+            Detail = Trim(cmd, 300),
+            UndoLabel = "Clear entry",
+            UndoAction = () => SafeOps.WithVaultAsync($"Pasted command in {where}", "Threat", Trim(cmd, 200), tx => SafeOps.DeleteRegistryValueAsync(tx, key, name)),
+        };
+        e.Action = sev >= Severity.High
+            ? "If a website told you to paste this (\"verify you're human\", \"fix the error\"), it was an attack — run a Full scan now"
+            : "Review it — did you type this yourself?";
+        Raise(e);
+        return e;
+    }
+
+    private void OnDefenderOff()
+    {
+        var e = new GuardEvent
+        {
+            Kind = GuardKind.Defender, Severity = Severity.High, Score = 70,
+            Title = "Microsoft Defender's real-time protection was turned off",
+            Detail = "Fake cheats, cracks and \"executors\" tell you to switch Defender off first so their stealer isn't caught.",
+            Reasons = new[] { "Real-time protection went from on to off", "If you didn't do this on purpose, something on this PC did" },
+            UndoLabel = "Turn back on",
+            UndoAction = () => Defender.RunAsync("Set-MpPreference -DisableRealtimeMonitoring $false", "Real-time protection is back on."),
+        };
+        e.Action = "Turn it back on unless you switched it off on purpose";
+        Raise(e);
+    }
+
+    private async Task OnExclusionAddedAsync(Scanning.Modules.ExclusionModule.ExclusionRating r)
+    {
+        var sev = r.Severity switch { Severity.Critical => Severity.Critical, Severity.High => Severity.High, Severity.Info => Severity.Low, _ => Severity.Medium };
+        var e = new GuardEvent
+        {
+            Kind = GuardKind.Defender, Severity = sev, Score = sev == Severity.Critical ? 90 : sev == Severity.High ? 70 : 40,
+            Title = $"New Microsoft Defender exclusion: {r.Value}",
+            Detail = $"{r.Kind} exclusion — Defender will no longer scan it.",
+            Reasons = new[] { r.Reason, "Malware and fake-cheat instructions add exclusions so Defender ignores the stealer" },
+            UndoLabel = "Remove exclusion",
+            UndoAction = () => Scanning.Modules.ExclusionModule.RemoveAsync(r),
+        };
+        if (sev == Severity.Critical && Options.AutoBlock)
+        {
+            var res = await Scanning.Modules.ExclusionModule.RemoveAsync(r);
+            e.Action = res.Success ? "Removed automatically (backup in the Recovery Vault)" : "Couldn't remove it: " + res.Message;
+            e.Resolved = res.Success;
+        }
+        else e.Action = "Remove it unless you added it on purpose (e.g. for a game or FiveM folder)";
+        Raise(e);
+    }
+
     // ------------------------------------------------------------------ actions (also used from the UI)
 
     public async Task<FixResult> QuarantineAsync(GuardEvent e)
     {
+        if (e.UndoAction is not null)
+        {
+            var u = await e.UndoAction();
+            if (u.Success) { e.Action = u.Message; e.Resolved = true; }
+            else e.Action = "Couldn't undo: " + u.Message;
+            return u;
+        }
         if (e.Kind == GuardKind.Startup) return await RemoveStartupAsync(e);
         if (e.Path is null || !File.Exists(e.Path)) { e.Resolved = true; e.Action = "Already gone"; return FixResult.Ok("Already gone."); }
         string? id = null;

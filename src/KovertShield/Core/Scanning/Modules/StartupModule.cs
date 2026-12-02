@@ -146,6 +146,7 @@ public sealed class StartupModule : IScanModule
                 ev.AddCleanup($"{removeLabel} ({e.Source}: {e.Name})", entry.Remove);
                 if (e.Exe is not null && e.Payload is not null && File.Exists(e.Exe) && e.Exe != target)
                     ctx.Evidence.For(target).Add(new Signal(SignalKind.Persistence, 0, $"Launched through {Path.GetFileName(e.Exe)}"));
+                AddInterpreterSignals(ev, e.Exe, e.Payload);
             }
             else if (suspicious.Count > 0)
             {
@@ -179,6 +180,45 @@ public sealed class StartupModule : IScanModule
         CheckAppInit(ctx);
         ctx.Report("WMI event subscriptions");
         await CheckWmiAsync(ctx);
+    }
+
+    /// <summary>
+    /// Loaders increasingly ship their own interpreter (portable Python, Node, LuaJIT, Java, AutoIt) and start a script
+    /// from AppData at every sign-in — no .exe of their own for scanners to look at.
+    /// </summary>
+    public static void AddInterpreterSignals(FileEvidence ev, string? exe, string? payload)
+    {
+        if (exe is null || payload is null || !CommandLine.Interpreters.Contains(Path.GetFileName(exe))) return;
+        if (!KnownLocations.IsUserWritable(payload)) return;
+        var lang = Path.GetFileName(exe).ToLowerInvariant() switch
+        {
+            var n when n.StartsWith("python") => "Python",
+            var n when n.StartsWith("node") || n is "bun.exe" or "deno.exe" => "JavaScript",
+            var n when n.StartsWith("lua") => "Lua",
+            var n when n.StartsWith("java") => "Java",
+            var n when n.StartsWith("autoit") => "AutoIt",
+            var n when n.StartsWith("autohotkey") => "AutoHotkey",
+            _ => "script",
+        };
+        ev.Add(new Signal(SignalKind.InterpreterPersistence, 30, $"Starts a {lang} script from a user folder at every sign-in (how modern loaders avoid having an .exe)"));
+        if (KnownLocations.IsUserWritable(exe))
+            ev.Add(new Signal(SignalKind.InterpreterPersistence, 10, $"Brings its own copy of {Path.GetFileName(exe)} in a user folder"));
+        var ext = Path.GetExtension(payload);
+        if (!FileAnalyzer.ScriptExts.Contains(ext))
+        {
+            try
+            {
+                var fi = new FileInfo(payload);
+                if (fi.Exists && fi.Length < 4 * 1024 * 1024)
+                {
+                    var bytes = File.ReadAllBytes(payload);
+                    KovertIntel.AddSignals(ev, bytes, "script", false, true);
+                    var reasons = CommandLine.Suspicious(System.Text.Encoding.UTF8.GetString(bytes));
+                    if (reasons.Count > 0) ev.Add(new Signal(SignalKind.ScriptIndicators, Math.Min(10 + reasons.Count * 6, 30), "Script behaviour: " + string.Join("; ", reasons)));
+                }
+            }
+            catch { }
+        }
     }
 
     private static void CheckWinlogon(ScanContext ctx)

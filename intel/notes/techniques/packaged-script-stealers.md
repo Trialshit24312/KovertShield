@@ -40,7 +40,7 @@ title: Python stealer modules bundled in an .exe
 kind: Stealer
 weight: 50
 min: 2
-files: [pe]
+files: [pe, script]
 strings:
   - "browser_cookie3"
   - "win32crypt"

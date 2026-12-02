@@ -201,10 +201,48 @@ public static class CommandLine
     {
         "rundll32.exe", "regsvr32.exe", "wscript.exe", "cscript.exe", "mshta.exe", "powershell.exe", "pwsh.exe",
         "cmd.exe", "javaw.exe", "java.exe", "msiexec.exe", "python.exe", "pythonw.exe", "node.exe", "conhost.exe",
+        "luajit.exe", "lua.exe", "lua54.exe", "AutoIt3.exe", "AutoIt3_x64.exe", "AutoHotkey.exe", "AutoHotkey64.exe", "bun.exe", "deno.exe", "php.exe", "perl.exe",
+    };
+
+    /// <summary>
+    /// Signed .NET Framework tools that loaders start suspended and hollow out (AgentTesla, Snake, XWorm, Lumma…).
+    /// Legit use always passes arguments; a hollowed copy is usually started bare.
+    /// </summary>
+    public static readonly HashSet<string> HollowingHosts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "RegAsm.exe", "RegSvcs.exe", "MSBuild.exe", "InstallUtil.exe", "AppLaunch.exe", "aspnet_compiler.exe", "aspnet_regbrowsers.exe",
+        "aspnet_wp.exe", "vbc.exe", "jsc.exe", "CasPol.exe", "AddInProcess.exe", "AddInProcess32.exe", "ilasm.exe", "aspnet_state.exe",
+        "ComSvcConfig.exe", "DataSvcUtil.exe", "EdmGen.exe", "Microsoft.Workflow.Compiler.exe", "MSBuildTaskHost.exe",
+    };
+
+    public static bool IsDotNetFrameworkTool(string? path) =>
+        path is not null && HollowingHosts.Contains(Path.GetFileName(path))
+        && path.Contains(@"\Microsoft.NET\Framework", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when a command line is just the program itself, with no arguments.</summary>
+    public static bool HasNoArguments(string? cmd, string? image)
+    {
+        if (string.IsNullOrWhiteSpace(cmd)) return true;
+        var c = cmd.Trim();
+        if (c.StartsWith('"')) { var end = c.IndexOf('"', 1); c = end < 0 ? "" : c[(end + 1)..]; }
+        else
+        {
+            var name = image is null ? "" : Path.GetFileName(image);
+            var idx = name.Length > 0 ? c.IndexOf(name, StringComparison.OrdinalIgnoreCase) : -1;
+            c = idx >= 0 ? c[(idx + name.Length)..] : (c.Contains(' ') ? c[c.IndexOf(' ')..] : "");
+        }
+        return c.Trim().Length == 0;
+    }
+
+    /// <summary>Script interpreters modern loaders bring along (portable Python, Node, LuaJIT, Java, AutoIt…).</summary>
+    public static readonly HashSet<string> Interpreters = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "python.exe", "pythonw.exe", "node.exe", "luajit.exe", "lua.exe", "lua54.exe", "java.exe", "javaw.exe", "AutoIt3.exe", "AutoIt3_x64.exe",
+        "AutoHotkey.exe", "AutoHotkey64.exe", "bun.exe", "deno.exe", "php.exe", "perl.exe",
     };
 
     private static readonly Regex PayloadRx = new(
-        @"""(?<p>[^""]+?\.(dll|ocx|cpl|vbs|vbe|js|jse|wsf|hta|ps1|bat|cmd|exe|jar|py|scr))""|(?<p>[A-Za-z]:\\[^\s,""]+?\.(dll|ocx|cpl|vbs|vbe|js|jse|wsf|hta|ps1|bat|cmd|exe|jar|py|scr))\b",
+        @"""(?<p>[^""]+?\.(dll|ocx|cpl|vbs|vbe|js|mjs|cjs|jse|wsf|hta|ps1|bat|cmd|exe|jar|py|pyw|lua|au3|a3x|ahk|txt|scr))""|(?<p>[A-Za-z]:\\[^\s,""]+?\.(dll|ocx|cpl|vbs|vbe|js|mjs|cjs|jse|wsf|hta|ps1|bat|cmd|exe|jar|py|pyw|lua|au3|a3x|ahk|txt|scr))\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static (string? Exe, string? Payload) Parse(string? raw)
@@ -306,6 +344,13 @@ public static class CommandLine
         (new(@"GetAsyncKeyState|SetWindowsHookEx", RegexOptions.IgnoreCase), "Script captures keystrokes"),
         (new(@"bcdedit(\.exe)?[^\n]*(recoveryenabled\s+no|bootstatuspolicy\s+ignoreallfailures)", RegexOptions.IgnoreCase), "Disables Windows recovery (ransomware behaviour)"),
         (new(@"wbadmin(\.exe)?\s+delete\s+(catalog|systemstatebackup|backup)", RegexOptions.IgnoreCase), "Deletes Windows backups (ransomware behaviour)"),
+        // ClickFix / FileFix / CrashFix family (commands the victim is tricked into pasting)
+        (new(@"\bfinger(\.exe)?\s+\S+@\S+", RegexOptions.IgnoreCase), "Uses finger.exe to pull commands from a server (CrashFix/ClickFix)"),
+        (new(@"conhost(\.exe)?\s+--headless", RegexOptions.IgnoreCase), "Runs a hidden console (conhost --headless)"),
+        (new(@"\b(curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n|]{0,300}\|\s*(iex|invoke-expression|powershell|pwsh|cmd|bash|sh)\b", RegexOptions.IgnoreCase), "Downloads a script and runs it straight away"),
+        (new(@"msiexec(\.exe)?[^\n]*/(i|package)\s+[""']?https?:", RegexOptions.IgnoreCase), "Installs an MSI straight from the internet"),
+        (new(@"\S\s+#\s*[^\n]{0,16}(i\s*a?'?m\s+not\s+a\s+robot|captcha|verif(y|ication)|human|cloudflare|ray\s*id)", RegexOptions.IgnoreCase), "Hides the command behind a fake \"verification\" comment (ClickFix)"),
+        (new(@"@ssl\\|davwwwroot", RegexOptions.IgnoreCase), "Runs a file from a remote WebDAV share"),
     };
 
     public static List<string> Suspicious(string? text)

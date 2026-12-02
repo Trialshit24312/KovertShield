@@ -39,6 +39,8 @@ public static class FileAnalyzer
         var ext = Path.GetExtension(path);
         if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase) && !userWritable) return false; // drivers are checked via services
         if (PeExts.Contains(ext) || ScriptExts.Contains(ext)) return true;
+        // Electron apps keep their JavaScript in resources\app.asar — where Electron-based stealers hide (Leet, RMC, Sniffer…)
+        if (userWritable && ext.Equals(".asar", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(path).Equals("app.asar", StringComparison.OrdinalIgnoreCase)) return true;
         return userWritable && DocLikeExts.Contains(ext);
     }
 
@@ -62,6 +64,12 @@ public static class FileAnalyzer
         var isPeExt = PeExts.Contains(ext);
         var isScript = ScriptExts.Contains(ext);
         var userWritable = KnownLocations.IsUserWritable(path);
+
+        if (ext.Equals(".asar", StringComparison.OrdinalIgnoreCase))
+        {
+            AnalyzeAsar(ev, fi, userWritable);
+            return;
+        }
 
         bool isPe = isPeExt;
         if (!isPeExt && !isScript)
@@ -88,6 +96,8 @@ public static class FileAnalyzer
 
         if (userWritable && (isPeExt || isScript || ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase)))
             AddWebOrigin(ev, path, isScript);
+        if (userWritable && (isPe || isScript))
+            AddLaunchContext(ev, path, name);
 
         var masq = KnownLocations.MasqueradeOf(path);
         if (masq is not null)
@@ -146,6 +156,44 @@ public static class FileAnalyzer
 
         if (ThreatIntel.IsKnownBad(ev.Sha256))
             ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
+    }
+
+    private static readonly string[] ArchiveTempMarkers = { @"\Rar$EX", @"\Rar$DI", @"\7zO", @"\Temp1_", @"\wz", @"\BNZ." };
+
+    private static readonly Regex LureNameRx = new(
+        @"(cheat|hack(s|ed)?\b|executor|injector|spoofer|crack(ed)?\b|keygen|\bloader\b|bootstrapper|mod[ _-]?menu|aimbot|wallhack|triggerbot|" +
+        @"unlocker|activator|kmspico|free[ _-]?(robux|v-?bucks|nitro)|license[ _-]?(version[ _-]?)?loader|\b(xeno|solara|synapse|krnl|fluxus|jjsploit|arceus|matcha|seliware)\b)",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Where and how a program was launched: most stealer infections start with a "cheat"/"crack"/"loader" run straight
+    /// out of a downloaded archive in %TEMP% (Kaspersky, 2026).
+    /// </summary>
+    private static void AddLaunchContext(FileEvidence ev, string path, string name)
+    {
+        if (KnownLocations.IsUnder(path, KnownLocations.Temp) && ArchiveTempMarkers.Any(m => path.Contains(m, StringComparison.OrdinalIgnoreCase)))
+            ev.Add(new Signal(SignalKind.ArchiveTemp, 8, "Run straight out of a downloaded archive (how fake cheats and cracks are usually launched)"));
+        var m = LureNameRx.Match(Path.GetFileNameWithoutExtension(name));
+        if (m.Success)
+            ev.Add(new Signal(SignalKind.LureName, 6, $"Named like a cheat/crack/loader (\"{m.Value}\") — the most common lure for stealers"));
+    }
+
+    /// <summary>Electron app bundle: the app's JavaScript in one uncompressed archive. Only Kovert Intel rules apply here.</summary>
+    private static void AnalyzeAsar(FileEvidence ev, FileInfo fi, bool userWritable)
+    {
+        if (fi.Length > 96L * 1024 * 1024) return;
+        try
+        {
+            var data = File.ReadAllBytes(fi.FullName);
+            var before = ev.Signals.Count;
+            KovertIntel.AddSignals(ev, data, "script", false, userWritable);
+            if (ev.Signals.Count > before)
+            {
+                ev.Add(new Signal(SignalKind.UserWritable, W.UserWritable, "Electron app installed in a user folder"));
+                ev.Sha256 ??= PeAnalyzer.Sha256(fi.FullName);
+            }
+        }
+        catch { }
     }
 
     /// <summary>Other copies/builds of Kovert Shield carry every indicator string it looks for — don't flag ourselves.</summary>

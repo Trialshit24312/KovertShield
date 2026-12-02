@@ -14892,6 +14892,7 @@
     "T1564.011",
     "T1620",
     "T1679",
+    "dotnet-process-hollowing",
     "process-injection"
    ]
   },
@@ -15789,7 +15790,8 @@
     "T1566.002",
     "T1611",
     "T1620",
-    "T1647"
+    "T1647",
+    "interpreter-loaders"
    ]
   },
   {
@@ -20911,6 +20913,7 @@
     "T1218",
     "T1218.001",
     "T1564.003",
+    "dotnet-process-hollowing",
     "lolbins"
    ]
   },
@@ -22731,6 +22734,7 @@
     "S1087",
     "T1127.002",
     "T1547",
+    "interpreter-loaders",
     "run-key-persistence"
    ]
   },
@@ -28535,6 +28539,31 @@
    ]
   },
   {
+   "id": "amatera-acr-stealer",
+   "title": "Amatera / ACR Stealer",
+   "type": "family",
+   "tags": [
+    "stealer",
+    "maas"
+   ],
+   "aliases": [
+    "Amatera",
+    "ACR Stealer",
+    "ACRStealer"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/families/amatera-acr-stealer.md",
+   "links": [
+    "browser-credential-theft",
+    "clickfix-fake-captcha",
+    "crypto-wallet-theft"
+   ],
+   "body": "# Amatera (ACR Stealer)\n\nAmatera is very likely a rebrand of ACR Stealer. It was among the most distributed stealers in AhnLab's monthly reports\nand topped ESET's stealer detections in Latin America in the first half of 2026. Affiliates buy search ads and use\nClickFix pages ([[clickfix-fake-captcha]]); cracked software and keygens are the other big lure.\n\nLike other stealers it goes for browser passwords/cookies ([[browser-credential-theft]]), wallets\n([[crypto-wallet-theft]]) and session tokens.\n\nSources: ESET WeLiveSecurity \"Amatera\" (2026); AhnLab ASEC infostealer trend reports (2025\u20132026).",
+   "backlinks": []
+  },
+  {
    "id": "asyncrat",
    "title": "AsyncRAT",
    "type": "family",
@@ -28618,7 +28647,9 @@
    "backlinks": [
     "clickfix-fake-captcha",
     "fake-game-cheats-lure",
-    "malware-families"
+    "gaming-malware-2026",
+    "malware-families",
+    "stealc"
    ]
   },
   {
@@ -28722,6 +28753,33 @@
    ]
   },
   {
+   "id": "stealc",
+   "title": "StealC",
+   "type": "family",
+   "tags": [
+    "stealer",
+    "maas",
+    "loader"
+   ],
+   "aliases": [
+    "Stealc",
+    "StealC v2"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/families/stealc.md",
+   "links": [
+    "clickfix-fake-captcha",
+    "lumma-stealer",
+    "vidar-stealer"
+   ],
+   "body": "# StealC\n\nMalware-as-a-service stealer rented on forums and Telegram, one of the three highest-volume stealers of 2026 with\n[[vidar-stealer]] and [[lumma-stealer]]. Often delivered by the Amadey loader, through fake/cracked software pushed by\nSEO poisoning and ads, ClickFix/FileFix pages ([[clickfix-fake-captcha]]) and fake GitHub repositories.\n\nNames seen in the wild mix meaningful lures such as `Licence_Version_Loader.exe` with random file names. It steals\nbrowser passwords and cookies, crypto wallets, messaging sessions and can download further malware.\n\n**What to do after an infection:** from a clean device, change passwords, revoke sessions (Google, Discord, Steam,\nMicrosoft), move crypto to a new wallet, then clean the PC.\n\nSources: Microsoft Security blog \"StealC and Amadey\" (June 2026); Kaspersky (June 2026); Acronis FileFix report (2025).",
+   "backlinks": [
+    "gaming-malware-2026"
+   ]
+  },
+  {
    "id": "vidar-stealer",
    "title": "Vidar Stealer",
    "type": "family",
@@ -28738,11 +28796,15 @@
    "path": "notes/families/vidar-stealer.md",
    "links": [
     "browser-credential-theft",
-    "crypto-wallet-theft"
+    "crypto-wallet-theft",
+    "defender-tampering",
+    "fake-game-cheats-lure"
    ],
-   "body": "# Vidar\n\nCommodity info-stealer (derived from the older Arkei stealer) seen since 2018. Known for hiding its command-server\naddress inside public profile pages (for example gaming or messaging profiles) so the address can change without a new\nbuild. Steals browser data, wallets and files, then often deletes itself. See [[browser-credential-theft]], [[crypto-wallet-theft]].",
+   "body": "# Vidar\n\nCommodity info-stealer (derived from the older Arkei stealer) seen since 2018. Known for hiding its command-server\naddress inside public profile pages (for example gaming or messaging profiles) so the address can change without a new\nbuild. Steals browser data, wallets and files, then often deletes itself. See [[browser-credential-theft]], [[crypto-wallet-theft]].\n\n## 2026: Vidar 2.0\nVidar was rewritten in C with multithreading (Vidar 2.0, late 2025) and in early 2026 became the single most common\nstealer by infected devices, as Lumma activity fell after law-enforcement disruption. Typical lures: fake game cheats\n(Counter-Strike 2, Fortnite) advertised on Reddit, GitHub and Discord, often shipped as `Bootstrapper.exe` inside a ZIP\nand with instructions to turn off antivirus first.\n\nWhat helps against it in Kovert Shield: lure-name and run-from-archive signals ([[fake-game-cheats-lure]]), Kovert\nGuard's alert when Defender is switched off or an exclusion appears ([[defender-tampering]]), and the stealer rules in\n[[browser-credential-theft]].\n\nSources: SecurityWeek / Flashpoint midyear 2026; Kaspersky (June 2026); SC Media on Vidar 2.0 gaming campaigns.",
    "backlinks": [
-    "malware-families"
+    "gaming-malware-2026",
+    "malware-families",
+    "stealc"
    ]
   },
   {
@@ -28791,6 +28853,43 @@
     "asyncrat",
     "fake-game-cheats-lure",
     "malware-families"
+   ]
+  },
+  {
+   "id": "gaming-malware-2026",
+   "title": "Malware aimed at gamers (2026)",
+   "type": "guide",
+   "tags": [
+    "gaming",
+    "fake-cheats",
+    "discord",
+    "roblox",
+    "minecraft",
+    "fivem"
+   ],
+   "aliases": [
+    "fake cheats 2026",
+    "xeno",
+    "solara",
+    "powercat",
+    "weedhack",
+    "marsalek"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/guides/gaming-malware-2026.md",
+   "links": [
+    "dotnet-process-hollowing",
+    "interpreter-loaders",
+    "lumma-stealer",
+    "packaged-script-stealers",
+    "stealc",
+    "vidar-stealer"
+   ],
+   "body": "# Malware aimed at gamers (2026)\n\nFake cheats, executors, mod menus and \"FPS tweaks\" are the most common way stealers reach gamers. What changed in 2026:\n\n- **Who:** [[vidar-stealer]] 2.0, [[stealc]] and [[lumma-stealer]] clones lead overall; gaming-specific kits include\n  Marsalek and WeedHack (free/cheap builders behind fake Roblox, Fortnite, CS2 and Minecraft tools), Leet/RMC/Sniffer\n  stealers built on Electron (fake indie games), and the \"Powercat\" campaign whose fake Xeno Roblox executor installs a\n  **Java RAT** with screen streaming and webcam capture.\n- **Where:** YouTube showcase videos, SEO-poisoned sites that even link the real project's GitHub/Discord, hundreds of\n  fake GitHub repositories (Stargazers Ghost Network, BoryptGrab, TroyDen's LuaJIT lures), Reddit posts and Discord DMs.\n- **How it runs:** a ZIP/RAR you open and run straight from the archive (most infections start in `%TEMP%`), a\n  `Bootstrapper.exe`/`Loader.exe`, instructions to disable antivirus or add an exclusion, then process hollowing into a\n  signed .NET tool ([[dotnet-process-hollowing]]) or a script started by a portable interpreter\n  ([[interpreter-loaders]]).\n- **What it takes:** Discord tokens (and Discord injection \u2014 [[packaged-script-stealers]]), Roblox/Minecraft/Steam\n  sessions, browser passwords and cookies, crypto wallets.\n\n## How Kovert Shield covers it\n| Step | Check |\n|---|---|\n| Download from Discord/file-sharing | Mark-of-the-Web origin weighting |\n| Run from archive / lure name | archive-temp and cheat/loader-name signals |\n| \"Turn off antivirus\" | Kovert Guard alerts on Defender off / new exclusion |\n| PyInstaller/Electron/LuaJIT/Java payloads | bundled-script detection, app.asar rules, interpreter persistence |\n| Hollowed RegAsm/MSBuild/AppLaunch | memory scan + Guard process watch |\n| Discord injection | App & browser tampering check |\n\nSources: McAfee (Marsalek, WeedHack, 2026); Bitdefender and ThreatLocker (Powercat / fake Xeno, 2026); Acronis TRU (Electron\nstealers); Check Point (Minecraft mods on GitHub); Trend Micro (BoryptGrab, March 2026); The Hacker News (LofyGang, April 2026).",
+   "backlinks": [
+    "interpreter-loaders"
    ]
   },
   {
@@ -29002,6 +29101,7 @@
     "T1539",
     "T1555.003",
     "agent-tesla",
+    "amatera-acr-stealer",
     "discord-token-grabber",
     "redline-stealer",
     "techniques",
@@ -29029,11 +29129,13 @@
     "lolbins",
     "lumma-stealer"
    ],
-   "body": "# ClickFix (fake \"verify you are human\")\n\nA web page shows a fake CAPTCHA or error and tells you to press **Win + R**, then **Ctrl + V**, then **Enter**. The page\nalready copied a malicious command (PowerShell or `mshta`) to your clipboard. Running it downloads a stealer such as\n[[lumma-stealer]]. **No real website ever asks you to paste commands into Run.**\n\nTraces: the RunMRU registry key (`HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU`) keeps the\npasted command; see [[encoded-powershell]], [[lolbins]].\n\n**MITRE ATT&CK:** [[T1204.004]], [[T1204]]",
+   "body": "# ClickFix (fake \"verify you are human\")\n\nA web page shows a fake CAPTCHA or error and tells you to press **Win + R**, then **Ctrl + V**, then **Enter**. The page\nalready copied a malicious command (PowerShell or `mshta`) to your clipboard. Running it downloads a stealer such as\n[[lumma-stealer]]. **No real website ever asks you to paste commands into Run.**\n\n## The 2026 family\nClickFix is now the second most common way in after phishing, and it is sold as a service. Variants (all \"you run it\nyourself\", so download protection never sees a file):\n- **FileFix** \u2014 paste into File Explorer's address bar instead of Win+R (often disguised as a file path).\n- **CrashFix** \u2014 the page deliberately crashes your browser, then offers a \"fix\" command; seen abusing the old\n  `finger.exe` tool to fetch the next command from a server.\n- **TerminalFix / InstallFix / LLMshare** \u2014 paste into PowerShell or Terminal, fake installers for AI tools, or\n  malicious \"shared\" chatbot answers.\n- Commands end with a comment such as `# I am not a robot - Verification ID 1234` so only the harmless-looking\n  part shows in the box; newer ones pad with spaces, or use `conhost --headless` to stay invisible.\n\n## Traces Kovert Shield checks\n- Run box history: `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU`\n- Explorer address bar: `...\\Explorer\\TypedPaths` (FileFix)\n- PowerShell history: `%APPDATA%\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt`\n\nThe scanner rates every entry ([[encoded-powershell]], [[lolbins]]), and Kovert Guard watches the Run box live:\na dangerous paste raises an alert within seconds, and the command itself is usually stopped by the process watcher.\n\nSources: Microsoft Security blog (CrashFix, Jan 2026); BleepingComputer \"ClickFix has never been bigger\" (2026);\nCheck Point / Acronis on FileFix in the wild (2025).\n\n**MITRE ATT&CK:** [[T1204.004]], [[T1204]]",
    "backlinks": [
     "T1204",
     "T1204.004",
+    "amatera-acr-stealer",
     "lumma-stealer",
+    "stealc",
     "techniques"
    ]
   },
@@ -29079,6 +29181,7 @@
    "body": "# Crypto wallet theft\n\nStealers copy desktop wallet folders (Exodus, Electrum, Atomic) and browser-extension wallet storage, which lives in a\nfolder named after the extension ID (MetaMask's is `nkbihfbeogaeaoehlefnkodbefgpgknn`).\n\n```\nid: crypto-wallet-stealer\ntitle: Targets cryptocurrency wallets\nkind: Stealer\nweight: 45\nmin: 3\nstrings:\n  - \"nkbihfbeogaeaoehlefnkodbefgpgknn\"\n  - \"bfnaelmomeimhlpmgjnjophhpkkoljpa\"\n  - \"egjidjbpglichdcondbcbdnbeeppgdph\"\n  - \"exodus.wallet\"\n  - text: \"\\\\Electrum\\\\wallets\"\n  - text: \"atomic\\\\Local Storage\"\n    nocase: true\n  - \"wallet.dat\"\n```\n\n**MITRE ATT&CK:** [[T1005]]",
    "backlinks": [
     "T1005",
+    "amatera-acr-stealer",
     "discord-token-grabber",
     "redline-stealer",
     "techniques",
@@ -29104,7 +29207,8 @@
    "backlinks": [
     "T1562.001",
     "fake-game-cheats-lure",
-    "techniques"
+    "techniques",
+    "vidar-stealer"
    ]
   },
   {
@@ -29131,6 +29235,35 @@
     "T1574.002",
     "lolbins",
     "techniques"
+   ]
+  },
+  {
+   "id": "dotnet-process-hollowing",
+   "title": "Process hollowing into .NET Framework tools",
+   "type": "technique",
+   "tags": [
+    "defense-evasion",
+    "injection",
+    "stealer",
+    "rat"
+   ],
+   "aliases": [
+    "regasm hollowing",
+    "msbuild hollowing",
+    "applaunch",
+    "process hollowing"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/techniques/dotnet-process-hollowing.md",
+   "links": [
+    "T1055",
+    "T1218"
+   ],
+   "body": "# Process hollowing into .NET Framework tools\n\nLoaders for AgentTesla, Snake Keylogger, XWorm, Lumma and many others start a **signed Microsoft program** from\n`C:\\Windows\\Microsoft.NET\\Framework(64)\\v4.0.30319\\` \u2014 `RegAsm.exe`, `RegSvcs.exe`, `MSBuild.exe`, `InstallUtil.exe`,\n`AppLaunch.exe`, `aspnet_compiler.exe`, `vbc.exe`, `CasPol.exe` \u2014 suspended, replace its code with the malware, and let it\nrun. Task Manager then shows a Microsoft tool, signed and in a Windows folder. Kaspersky found about a third of 2026\nstealer infections executing from that folder.\n\n## The tell\nThese are developer/installer tools. Real use always passes arguments (a project, an assembly), and they don't talk to\nthe internet. A copy **started with no arguments**, especially by a program in Downloads/AppData/Temp, and with network\nconnections, is a hollowed husk.\n\n## What Kovert Shield does\n- Memory scan: flags bare .NET Framework tools as process hollowing (critical with network or a user-folder parent) and\n  scores the parent loader.\n- Kovert Guard: stops the husk the moment it starts if the loader lives in a user folder, kills the loader and sends its\n  file to the full check (quarantined when critical).\n\n**MITRE ATT&CK:** [[T1055]], [[T1218]]",
+   "backlinks": [
+    "gaming-malware-2026"
    ]
   },
   {
@@ -29253,6 +29386,7 @@
     "redline-stealer",
     "steam-session-theft",
     "techniques",
+    "vidar-stealer",
     "xmrig-miner"
    ]
   },
@@ -29276,6 +29410,35 @@
    "backlinks": [
     "T1546.012",
     "techniques"
+   ]
+  },
+  {
+   "id": "interpreter-loaders",
+   "title": "Script loaders with their own interpreter",
+   "type": "technique",
+   "tags": [
+    "persistence",
+    "defense-evasion",
+    "loader"
+   ],
+   "aliases": [
+    "portable python malware",
+    "luajit loader",
+    "java rat",
+    "node loader"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/techniques/interpreter-loaders.md",
+   "links": [
+    "T1059",
+    "T1547.001",
+    "gaming-malware-2026"
+   ],
+   "body": "# Script loaders with their own interpreter\n\nInstead of an `.exe` that antivirus can fingerprint, newer loaders drop a portable interpreter plus a script into\nAppData and register it to start at sign-in: `pythonw.exe stealer.py`, `luajit.exe` with a `.txt`/`.lua` script\n(TroyDen's fake GitHub repos), `javaw.exe -jar` (the Powercat Java RAT behind fake Xeno), `node.exe` or AutoIt.\nThe interpreter is often signed, so a signature check alone says \"fine\".\n\n## What Kovert Shield does\nStartup entries and Kovert Guard's startup watch look at *what* the interpreter runs: a script in a user folder started at\nevery sign-in scores high, more if the interpreter itself was dropped in a user folder, and the script text is checked\nagainst Kovert Intel rules. See [[gaming-malware-2026]].\n\n**MITRE ATT&CK:** [[T1547.001]], [[T1059]]",
+   "backlinks": [
+    "gaming-malware-2026"
    ]
   },
   {
@@ -29608,8 +29771,10 @@
     "T1567",
     "fake-game-cheats-lure"
    ],
-   "body": "# Packaged-script stealers (PyInstaller, Discord injection)\n\nMost stealers that spread in gaming and FiveM communities are not written in C++ \u2014 they're Python (or Node.js) scripts\nturned into an `.exe` with **PyInstaller**, **Nuitka** or **pkg**, then shared as a \"cheat\", \"executor\", \"spoofer\",\n\"mod menu\" or \"FPS booster\" on Discord, MediaFire, Mega or GoFile. Open-source builders make them in a minute.\n\n## How to recognise them\n- **The bundle**: PyInstaller programs carry a table of contents at the end of the file listing every Python module\n  inside. Stealers give themselves away by the modules they bundle: `browser_cookie3` (browser cookies),\n  `win32crypt` (decrypting saved passwords), `discord_webhook` / `dhooks` (sending loot to Discord), `pynput`\n  (keylogging), `telebot` (Telegram exfiltration). Legit Python apps almost never combine two of these.\n- **Where it came from**: Windows remembers the download site in the file's Mark-of-the-Web. A program from\n  `cdn.discordapp.com` or a file-sharing site that isn't signed deserves a closer look ([[fake-game-cheats-lure]]).\n- **Discord injection**: many grabbers don't just steal the token once \u2014 they rewrite Discord's own\n  `discord_desktop_core\\index.js` so every future login, password change or new payment card is sent to the attacker.\n  The clean file is a single line, `module.exports = require('./core.asar');`. Anything else (that isn't a known\n  client mod such as Vencord or BetterDiscord) is an infection. Changing your password doesn't help until the file is\n  fixed, because the injected code reports the new password too.\n\n## What Kovert Shield does\n- Flags programs bundled with PyInstaller/Nuitka/AutoIt/pkg in user folders, and scores bundles whose module list\n  matches the rule below.\n- Reads the Mark-of-the-Web and adds weight for programs and scripts from chat/file-sharing CDNs.\n- Checks every installed Discord client (Stable, PTB, Canary) for an injected `index.js` and restores the clean\n  one (the injected file goes to the Recovery Vault as evidence).\n\nAfter cleaning a Discord injection: log out of Discord everywhere, change the password, turn on 2FA, and check\nAuthorized Apps \u2014 the stolen token stops working when the password changes.\n\n```\nid: python-stealer-modules\ntitle: Python stealer modules bundled in an .exe\nkind: Stealer\nweight: 50\nmin: 2\nfiles: [pe]\nstrings:\n  - \"browser_cookie3\"\n  - \"win32crypt\"\n  - \"discord_webhook\"\n  - \"dhooks\"\n  - \"pynput.keyboard\"\n  - \"telebot\"\n  - \"robloxpy\"\n  - \"browser_history\"\n```\n\n**MITRE ATT&CK:** [[T1555.003]], [[T1539]], [[T1567]], [[T1056.001]], [[T1204.002]]",
-   "backlinks": []
+   "body": "# Packaged-script stealers (PyInstaller, Discord injection)\n\nMost stealers that spread in gaming and FiveM communities are not written in C++ \u2014 they're Python (or Node.js) scripts\nturned into an `.exe` with **PyInstaller**, **Nuitka** or **pkg**, then shared as a \"cheat\", \"executor\", \"spoofer\",\n\"mod menu\" or \"FPS booster\" on Discord, MediaFire, Mega or GoFile. Open-source builders make them in a minute.\n\n## How to recognise them\n- **The bundle**: PyInstaller programs carry a table of contents at the end of the file listing every Python module\n  inside. Stealers give themselves away by the modules they bundle: `browser_cookie3` (browser cookies),\n  `win32crypt` (decrypting saved passwords), `discord_webhook` / `dhooks` (sending loot to Discord), `pynput`\n  (keylogging), `telebot` (Telegram exfiltration). Legit Python apps almost never combine two of these.\n- **Where it came from**: Windows remembers the download site in the file's Mark-of-the-Web. A program from\n  `cdn.discordapp.com` or a file-sharing site that isn't signed deserves a closer look ([[fake-game-cheats-lure]]).\n- **Discord injection**: many grabbers don't just steal the token once \u2014 they rewrite Discord's own\n  `discord_desktop_core\\index.js` so every future login, password change or new payment card is sent to the attacker.\n  The clean file is a single line, `module.exports = require('./core.asar');`. Anything else (that isn't a known\n  client mod such as Vencord or BetterDiscord) is an infection. Changing your password doesn't help until the file is\n  fixed, because the injected code reports the new password too.\n\n## What Kovert Shield does\n- Flags programs bundled with PyInstaller/Nuitka/AutoIt/pkg in user folders, and scores bundles whose module list\n  matches the rule below.\n- Reads the Mark-of-the-Web and adds weight for programs and scripts from chat/file-sharing CDNs.\n- Checks every installed Discord client (Stable, PTB, Canary) for an injected `index.js` and restores the clean\n  one (the injected file goes to the Recovery Vault as evidence).\n\nAfter cleaning a Discord injection: log out of Discord everywhere, change the password, turn on 2FA, and check\nAuthorized Apps \u2014 the stolen token stops working when the password changes.\n\n```\nid: python-stealer-modules\ntitle: Python stealer modules bundled in an .exe\nkind: Stealer\nweight: 50\nmin: 2\nfiles: [pe, script]\nstrings:\n  - \"browser_cookie3\"\n  - \"win32crypt\"\n  - \"discord_webhook\"\n  - \"dhooks\"\n  - \"pynput.keyboard\"\n  - \"telebot\"\n  - \"robloxpy\"\n  - \"browser_history\"\n```\n\n**MITRE ATT&CK:** [[T1555.003]], [[T1539]], [[T1567]], [[T1056.001]], [[T1204.002]]",
+   "backlinks": [
+    "gaming-malware-2026"
+   ]
   },
   {
    "id": "process-injection",
