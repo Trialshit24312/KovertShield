@@ -28594,6 +28594,44 @@
    ]
   },
   {
+   "id": "acr-stealer",
+   "title": "ACR Stealer",
+   "type": "family",
+   "tags": [
+    "auto",
+    "ACRStealer"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/acr-stealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# ACR Stealer\n\n> Auto-created by the intel pipeline: seen 18 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "adaptixc2",
+   "title": "AdaptixC2",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Adaptix"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/adaptixc2.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# AdaptixC2\n\n> Auto-created by the intel pipeline: seen 84 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "agenttesla",
    "title": "AgentTesla",
    "type": "family",
@@ -28636,6 +28674,30 @@
    "backlinks": []
   },
   {
+   "id": "btmob-rat",
+   "title": "BTMOB RAT",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Android",
+    "BTMOB",
+    "BadPack",
+    "Dropper",
+    "FakeGooglePlay",
+    "PrivaraUnmask"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/btmob-rat.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# BTMOB RAT\n\n> Auto-created by the intel pipeline: seen 16 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "btmobrat",
    "title": "BTMobRat",
    "type": "family",
@@ -28651,6 +28713,51 @@
     "malware-families"
    ],
    "body": "# BTMobRat\n\n> Auto-created by the intel pipeline: seen 11 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "clearfake",
+   "title": "ClearFake",
+   "type": "family",
+   "tags": [
+    "auto",
+    "2December2026",
+    "BSC-testnet",
+    "ClearFake",
+    "ClickFix",
+    "Commandline",
+    "ErrTraffic"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/clearfake.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# ClearFake\n\n> Auto-created by the intel pipeline: seen 95 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "cobalt-strike",
+   "title": "Cobalt Strike",
+   "type": "family",
+   "tags": [
+    "auto",
+    "CobaltStrike",
+    "drb-ra",
+    "modat"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/cobalt-strike.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Cobalt Strike\n\n> Auto-created by the intel pipeline: seen 24 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -28687,6 +28794,48 @@
     "malware-families"
    ],
    "body": "# ConnectWise\n\n> Auto-created by the intel pipeline: seen 7 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "contagiousdrop",
+   "title": "ContagiousDrop",
+   "type": "family",
+   "tags": [
+    "auto",
+    "ContagiousInterview",
+    "DPRK",
+    "fake-job",
+    "shortlink",
+    "vercel",
+    "vscode"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/contagiousdrop.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# ContagiousDrop\n\n> Auto-created by the intel pipeline: seen 48 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "crossrat",
+   "title": "CrossRAT",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/crossrat.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# CrossRAT\n\n> Auto-created by the intel pipeline: seen 30 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -28728,6 +28877,71 @@
     "malware-families"
    ],
    "body": "# DCRat\n\n> Auto-created by the intel pipeline: seen 13 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "dostealer",
+   "title": "DOSTEALER",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/dostealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# DOSTEALER\n\n> Auto-created by the intel pipeline: seen 12 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "drifter",
+   "title": "Drifter",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Android",
+    "DDoS",
+    "botnet",
+    "dongfeng",
+    "drifter"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/drifter.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Drifter\n\n> Auto-created by the intel pipeline: seen 54 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "fakeupdates",
+   "title": "FAKEUPDATES",
+   "type": "family",
+   "tags": [
+    "auto",
+    "ClickFix",
+    "DGA",
+    "FakeCaptcha",
+    "JScript",
+    "SocGholish",
+    "TDS"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/fakeupdates.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# FAKEUPDATES\n\n> Auto-created by the intel pipeline: seen 17 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -28787,6 +29001,52 @@
    "backlinks": []
   },
   {
+   "id": "iclickfix",
+   "title": "IClickFix",
+   "type": "family",
+   "tags": [
+    "auto",
+    "BSC-testnet",
+    "ClickFix",
+    "Mac",
+    "Polygon",
+    "etherhiding"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/iclickfix.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# IClickFix\n\n> Auto-created by the intel pipeline: seen 518 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "jackskid",
+   "title": "Jackskid",
+   "type": "family",
+   "tags": [
+    "auto",
+    "DDoS",
+    "Jackskid",
+    "Mirai",
+    "botnet",
+    "rctea"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/jackskid.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Jackskid\n\n> Auto-created by the intel pipeline: seen 82 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "jalapeno",
    "title": "Jalapeno",
    "type": "family",
@@ -28802,6 +29062,42 @@
     "malware-families"
    ],
    "body": "# Jalapeno\n\n> Auto-created by the intel pipeline: seen 5 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "kuiper",
+   "title": "Kuiper",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/kuiper.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Kuiper\n\n> Auto-created by the intel pipeline: seen 18 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "mass-logger",
+   "title": "MASS Logger",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/mass-logger.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# MASS Logger\n\n> Auto-created by the intel pipeline: seen 28 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -28862,6 +29158,48 @@
     "malware-families"
    ],
    "body": "# MopsStealer\n\n> Auto-created by the intel pipeline: seen 102 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "mozi",
+   "title": "Mozi",
+   "type": "family",
+   "tags": [
+    "auto",
+    "IoT",
+    "Mozi",
+    "botnet",
+    "elf",
+    "http",
+    "http-alt"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/mozi.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Mozi\n\n> Auto-created by the intel pipeline: seen 32 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "netwire-rc",
+   "title": "NetWire RC",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/netwire-rc.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# NetWire RC\n\n> Auto-created by the intel pipeline: seen 28 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -28927,6 +29265,48 @@
    "backlinks": []
   },
   {
+   "id": "raven-stealer",
+   "title": "Raven Stealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/raven-stealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Raven Stealer\n\n> Auto-created by the intel pipeline: seen 48 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "remcos",
+   "title": "Remcos",
+   "type": "family",
+   "tags": [
+    "auto",
+    "PayloadDelivery",
+    "RAT",
+    "RemcosRAT",
+    "RunPE",
+    "c2",
+    "drb-ra"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/remcos.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Remcos\n\n> Auto-created by the intel pipeline: seen 110 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "remcosrat",
    "title": "RemcosRAT",
    "type": "family",
@@ -28983,6 +29363,29 @@
     "malware-families"
    ],
    "body": "# RustyStealer\n\n> Auto-created by the intel pipeline: seen 6 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "salatstealer",
+   "title": "SalatStealer",
+   "type": "family",
+   "tags": [
+    "auto",
+    "SalatStealer",
+    "exe",
+    "salat",
+    "stealer",
+    "upx"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/salatstealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# SalatStealer\n\n> Auto-created by the intel pipeline: seen 16 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -29045,6 +29448,114 @@
    "backlinks": []
   },
   {
+   "id": "stealler",
+   "title": "stealler",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/stealler.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# stealler\n\n> Auto-created by the intel pipeline: seen 194 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "tofsee",
+   "title": "Tofsee",
+   "type": "family",
+   "tags": [
+    "auto",
+    "tofsee"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/tofsee.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Tofsee\n\n> Auto-created by the intel pipeline: seen 56 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "unknown-loader",
+   "title": "Unknown Loader",
+   "type": "family",
+   "tags": [
+    "auto",
+    "ClickFix",
+    "Loader",
+    "OffLoader",
+    "elf",
+    "exe"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/unknown-loader.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Unknown Loader\n\n> Auto-created by the intel pipeline: seen 32 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "unknown-rat",
+   "title": "Unknown RAT",
+   "type": "family",
+   "tags": [
+    "auto",
+    "DLL-sideloading",
+    "GitDoor",
+    "Mach-O",
+    "MeshCentral",
+    "RAT",
+    "ShadowCloud"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/unknown-rat.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Unknown RAT\n\n> Auto-created by the intel pipeline: seen 36 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "unknown-stealer",
+   "title": "Unknown Stealer",
+   "type": "family",
+   "tags": [
+    "auto",
+    "AndroidSpyRAT",
+    "BadPack",
+    "Chrome-ABE",
+    "Clipper",
+    "Dropper",
+    "FakeGooglePlay"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/unknown-stealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Unknown Stealer\n\n> Auto-created by the intel pipeline: seen 195 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "valleyrat",
    "title": "ValleyRAT",
    "type": "family",
@@ -29060,6 +29571,43 @@
     "malware-families"
    ],
    "body": "# ValleyRAT\n\n> Auto-created by the intel pipeline: seen 7 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "venus-stealer",
+   "title": "Venus Stealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/venus-stealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Venus Stealer\n\n> Auto-created by the intel pipeline: seen 18 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "vidar",
+   "title": "Vidar",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Vidar"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/vidar.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Vidar\n\n> Auto-created by the intel pipeline: seen 108 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -29480,31 +30028,57 @@
    ],
    "body": "# Malware families\n\n## Information stealers (the #1 threat to gamers)\n- [[discord-token-grabber]] \u2014 steals Discord tokens; often hidden in \"free\" cheats and mod menus\n- [[redline-stealer]] \u00b7 [[lumma-stealer]] \u00b7 [[vidar-stealer]]\n\n## Remote access trojans (RATs)\n- [[asyncrat]] \u00b7 [[xworm]] \u00b7 [[njrat]] \u00b7 [[quasar-rat]]\n\n## Keyloggers\n- [[agent-tesla]] \u00b7 [[snake-keylogger]] \u2014 see also [[keylogging-apis]]\n\n## Miners\n- [[xmrig-miner]]\n\nFamilies the daily pipeline sees often but nobody has researched yet appear under `families/auto/` as stubs.",
    "backlinks": [
+    "acr-stealer",
+    "adaptixc2",
     "agenttesla",
     "amos",
+    "btmob-rat",
     "btmobrat",
+    "clearfake",
+    "cobalt-strike",
     "coinminer",
     "connectwise",
+    "contagiousdrop",
+    "crossrat",
     "darktortilla",
     "dcrat",
+    "dostealer",
+    "drifter",
+    "fakeupdates",
     "formbook",
     "guloader",
     "hajime",
+    "iclickfix",
+    "jackskid",
     "jalapeno",
     "kovert-intel",
+    "kuiper",
+    "mass-logger",
     "masslogger",
     "mirai",
     "mopsstealer",
+    "mozi",
+    "netwire-rc",
     "phorpiex",
     "prometei",
     "purerat",
+    "raven-stealer",
+    "remcos",
     "remcosrat",
     "revstealer",
     "rustystealer",
+    "salatstealer",
     "smartloader",
     "snappyclient",
     "snowlight",
+    "stealler",
+    "tofsee",
+    "unknown-loader",
+    "unknown-rat",
+    "unknown-stealer",
     "valleyrat",
+    "venus-stealer",
+    "vidar",
     "vshell",
     "wardenstealer"
    ]

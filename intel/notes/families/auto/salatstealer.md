@@ -1,0 +1,12 @@
+---
+title: SalatStealer
+type: family
+status: stub
+auto: true
+tags: [auto, SalatStealer, exe, salat, stealer, upx]
+---
+# SalatStealer
+
+> Auto-created by the intel pipeline: seen 16 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.
+
+Related: [[malware-families]]
