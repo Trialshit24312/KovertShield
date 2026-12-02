@@ -42,7 +42,16 @@ public static class AppPaths
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "KovertShield");
 
     public static string Vault => Path.Combine(Root, "Vault");
-    public static string Logs => Path.Combine(Root, "Logs");
+    /// <summary>
+    /// Where this process logs: the shared admin-only folder when elevated (and in the Kovert Service), otherwise the
+    /// user's own folder — the app runs without administrator rights when the service does the privileged work.
+    /// </summary>
+    public static string Logs => AppInfo.IsAdmin ? SharedLogs : Path.Combine(UserData, "Logs");
+    /// <summary>Admin-only logs: the service log and the audit trail.</summary>
+    public static string SharedLogs => Path.Combine(Root, "Logs");
+    /// <summary>%LOCALAPPDATA%\KovertShield: state that belongs to the app window only (Guard alert list, service relay).</summary>
+    public static string UserData => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KovertShield");
+    public static string UserState => Path.Combine(UserData, "State");
     public static string Intel => Path.Combine(Root, "Intel");
     public static string State => Path.Combine(Root, "State");
     public static string Temp => Path.Combine(Root, "Temp");
@@ -164,6 +173,9 @@ public static class AppPaths
             // Backups can hold any user's files: the vault and its key are for administrators/SYSTEM only (no Users read).
             Directory.CreateDirectory(Vault);
             AdminOnly(new DirectoryInfo(Vault));
+            // Archive extraction and update staging can hold other users' files: administrators/SYSTEM only.
+            Directory.CreateDirectory(Temp);
+            AdminOnly(new DirectoryInfo(Temp));
             var key = new FileInfo(Path.Combine(State, "vault.key"));
             if (key.Exists) AdminOnly(key);
             HardenReport = "locked to administrators" + (notes.Count > 0 ? "; " + string.Join("; ", notes) : "");

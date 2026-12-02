@@ -8,6 +8,20 @@ using KovertShield.Core.Tuning.Tweaks;
 namespace KovertShield.ViewModels;
 
 /// <summary>Hooks the UI layer provides (message boxes, folder picker). Defaults keep the core testable.</summary>
+/// <summary>Stage 2.5: for features that still run in the app and need administrator rights.</summary>
+public static class Admin
+{
+    /// <summary>True when this process may do <paramref name="what"/> now; otherwise offers to restart elevated and returns false.</summary>
+    public static bool Require(string what)
+    {
+        if (AppInfo.IsAdmin) return true;
+        if (Dialogs.Confirm("Administrator needed", $"{what} needs administrator rights. Restart Kovert Shield as administrator to do it?")
+            && !Elevation.RestartAsAdmin())
+            Dialogs.Info("Not restarted", "Administrator access wasn't allowed, so nothing was changed.");
+        return false;
+    }
+}
+
 public static class Dialogs
 {
     public static Func<string, string, bool> Confirm { get; set; } = (_, _) => true;

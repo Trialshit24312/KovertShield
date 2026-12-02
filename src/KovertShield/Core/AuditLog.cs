@@ -9,7 +9,7 @@ namespace KovertShield.Core;
 public static class AuditLog
 {
     private static readonly object Lock = new();
-    public static string FilePath => Path.Combine(AppPaths.Logs, $"audit-{DateTime.UtcNow:yyyyMMdd}.jsonl");
+    public static string FilePath => Path.Combine(AppPaths.SharedLogs, $"audit-{DateTime.UtcNow:yyyyMMdd}.jsonl");
 
     public static void Write(string type, string component, string severity, string message, IReadOnlyDictionary<string, string?>? data = null)
     {
@@ -28,7 +28,7 @@ public static class AuditLog
             });
             lock (Lock)
             {
-                Directory.CreateDirectory(AppPaths.Logs);
+                Directory.CreateDirectory(AppPaths.SharedLogs);
                 File.AppendAllText(FilePath, line + "\n");
             }
         }

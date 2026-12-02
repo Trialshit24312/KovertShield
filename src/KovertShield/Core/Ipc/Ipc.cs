@@ -251,12 +251,15 @@ public sealed class IpcServer : IDisposable
         _tiers[cmd] = tier;
     }
 
+    /// <summary>The refusal for a protection-lowering command from a caller that isn't elevated; the app answers it with a UAC prompt.</summary>
+    public const string NeedsAdmin = "That needs Kovert Shield running as administrator.";
+
     /// <summary>Null when <paramref name="caller"/> may run a command of <paramref name="tier"/>, otherwise why not.</summary>
     public static string? Authorize(CommandTier tier, IpcCaller caller) => tier switch
     {
         CommandTier.Read => null,
         _ when !caller.FromInstallDir => $"Only the installed copy of Kovert Shield ({Installer.InstalledExe}) can do that.",
-        CommandTier.Reduce when !caller.Elevated => "That needs Kovert Shield running as administrator.",
+        CommandTier.Reduce when !caller.Elevated => NeedsAdmin,
         _ => null,
     };
 
@@ -392,7 +395,23 @@ public static class ServiceClient
 {
     private static int _nextId;
 
+    /// <summary>
+    /// Set by the app when it runs without administrator rights: a command the service refuses with
+    /// <see cref="IpcServer.NeedsAdmin"/> is re-sent once through a UAC-elevated helper (the user sees one prompt).
+    /// </summary>
+    public static Func<string, object?, int, Task<JsonElement?>>? ElevatedFallback { get; set; }
+
     public static async Task<JsonElement?> CallAsync(string cmd, object? args = null, int timeoutMs = 8000, CancellationToken ct = default)
+    {
+        try { return await CallDirectAsync(cmd, args, timeoutMs, ct); }
+        catch (IpcException ex) when (ex.Message == IpcServer.NeedsAdmin && ElevatedFallback is { } elevated)
+        {
+            return await elevated(cmd, args, timeoutMs);
+        }
+    }
+
+    /// <summary>One request on a fresh connection, as this process.</summary>
+    public static async Task<JsonElement?> CallDirectAsync(string cmd, object? args = null, int timeoutMs = 8000, CancellationToken ct = default)
     {
         using var pipe = new NamedPipeClientStream(".", IpcProtocol.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);

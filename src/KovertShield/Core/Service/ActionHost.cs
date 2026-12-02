@@ -51,6 +51,12 @@ public sealed class ActionHost
         ipc.Handle("tweak.revert", (a, c) => TweakAsync(a, c, apply: false));
 
         ipc.Handle("update.install", UpdateAsync);
+        ipc.Handle("restorepoint.create", async (a, c) =>
+        {
+            var what = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("description", out var d) && d.GetString() is { Length: > 0 and <= 80 } s
+                ? s : "Kovert Shield changes";
+            return await Run("restorepoint.create", c, () => RestorePoint.EnsureAsync(what));
+        });
     }
 
     private static async Task<object?> Run(string what, IpcCaller caller, Func<Task<FixResult>> action, string? target = null)
@@ -111,7 +117,7 @@ public sealed class ActionHost
         try
         {
             _hw ??= await HardwareProfile.DetectAsync();
-            _tweaks ??= TweakCatalog.CreateAll().Where(t => t.SystemWide).ToList();
+            _tweaks ??= TweakCatalog.CreateAll().Where(t => t.ServiceCanApply).ToList();
             return (_hw, _tweaks);
         }
         finally { _hwLock.Release(); }
@@ -121,8 +127,9 @@ public sealed class ActionHost
     {
         var id = args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("id", out var v) ? v.GetString() : null;
         var (hw, tweaks) = await CatalogAsync();
-        var t = tweaks.FirstOrDefault(x => x.Id == id) ?? throw new KeyNotFoundException("No such machine-wide tweak (per-user tweaks are applied by the app).");
+        var t = tweaks.FirstOrDefault(x => x.Id == id) ?? throw new KeyNotFoundException("No such tweak here (tweaks that act on your session are applied by the app).");
         if (apply && !t.AppliesTo(hw)) throw new IpcException($"{t.Name} doesn't apply to this PC.");
+        using var _ = t.SystemWide ? null : UserContext.Use(ScanHost.ProfileOf(caller)); // HKCU = the caller's own hive
         return await Run(apply ? "tweak.apply" : "tweak.revert", caller, () => apply ? t.ApplyAsync(hw) : t.RevertAsync(hw), t.Id);
     }
 

@@ -120,6 +120,7 @@ public sealed class InstallViewModel : ObservableBase
     public async Task<FixResult> InstallAsync()
     {
         if (!CanInstall) return FixResult.Fail(CheckText);
+        if (!Admin.Require("Installing or moving Kovert Shield")) return FixResult.Fail("Needs administrator rights.");
         Busy = true;
         Message = "Installing…";
         try

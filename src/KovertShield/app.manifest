@@ -4,8 +4,9 @@
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <!-- Needed to read Defender exclusions, scan all processes, and change system settings. -->
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+        <!-- Stage 2.5: runs as the user. The Kovert Service does the privileged work; without it, the app asks for
+             administrator rights itself at startup (App.ElevateOrExplain). -->
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

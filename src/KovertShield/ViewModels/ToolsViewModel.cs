@@ -156,6 +156,7 @@ public sealed class ToolsViewModel : ObservableBase, IPage
 
     private async Task UninstallAsync(BloatItem app)
     {
+        if (!Admin.Require($"Uninstalling {app.Name}")) return;
         if (!Dialogs.Confirm("Uninstall?", $"Uninstall {app.Name}?\n\nA restore record (and a scrambled copy of a desktop program's files) is kept in the Recovery Vault."))
             return;
         app.Status = "Uninstalling…";
@@ -189,6 +190,7 @@ public sealed class ToolsViewModel : ObservableBase, IPage
             Message = "At least one set has every copy selected — keep one copy of each file.";
             return;
         }
+        if (!Admin.Require("Removing duplicate files (they're backed up in the Recovery Vault)")) return;
         if (!Dialogs.Confirm("Remove duplicates?", $"Remove {files.Count} duplicate file(s) ({Fmt.Bytes(files.Sum(f => f.Size))})? They're copied to the Recovery Vault first."))
             return;
         BusyDupes = true;

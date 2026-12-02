@@ -29,6 +29,12 @@ public abstract class Tweak : ObservableBase
     /// tweaks (mouse, display, NVIDIA, HKCU, FiveM files) stay in the app, which runs as the user.
     /// </summary>
     public virtual bool SystemWide => false;
+
+    /// <summary>
+    /// The Kovert Service can apply it: machine-wide tweaks, and plain registry tweaks (it writes the calling user's own
+    /// hive, HKU\&lt;SID&gt;). Tweaks that act on the live session (mouse, display, NVIDIA, files) stay in the app.
+    /// </summary>
+    public virtual bool ServiceCanApply => SystemWide;
     public abstract TuningGoal[] Goals { get; }
 
     public TweakState State
@@ -183,6 +189,7 @@ public class RegistryTweak : Tweak
     public override TuningGoal[] Goals => _goals;
     public override bool RequiresRestart => _restart;
     public override bool AppliesTo(HardwareProfile hw) => _applies?.Invoke(hw) ?? true;
+    public override bool ServiceCanApply => Settings.Length > 0;
     public override bool SystemWide => Settings.Length > 0 && Settings.All(x => x.Key.StartsWith(@"HKLM\", StringComparison.OrdinalIgnoreCase));
 
     private static string K(RegSetting s) => $"{s.Key}|{s.Name}";

@@ -28,6 +28,29 @@ public partial class App : Application
             return;
         }
 
+        if (mode == "--elevated-call")
+        {
+            // A UAC-elevated helper started by the app (running as the user) to send one protection-lowering command.
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            int code;
+            try { code = Task.Run(() => Elevation.RunHelperAsync(e.Args)).GetAwaiter().GetResult(); }
+            catch { code = 2; }
+            Shutdown(code);
+            return;
+        }
+
+        if (mode == "--usermode-selftest")
+        {
+            // CI: the installed copy started with a basic-user token proves what it can and can't do without administrator rights.
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            var outFile = e.Args.Length >= 2 ? e.Args[1] : "usermode-selftest.json";
+            int code;
+            try { code = Task.Run(() => SelfTest.UserModeChildToFileAsync(outFile)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { File.WriteAllText(outFile, System.Text.Json.JsonSerializer.Serialize(new { ok = false, text = ex.ToString() })); code = 2; }
+            Shutdown(code);
+            return;
+        }
+
         if (mode == "--service-selftest")
         {
             // CI: the installed copy runs the Kovert Service scan/fix/restore round trip for the main self-test.
@@ -87,7 +110,8 @@ public partial class App : Application
             return;
         }
 
-        var afterUpdate = e.Args.Contains("--after-update");
+        // After an update or a restart-as-administrator the previous window is still closing: wait for it.
+        var afterUpdate = e.Args.Contains("--after-update") || e.Args.Contains("--elevated-restart");
         _single = new Mutex(true, "KovertShield.SingleInstance", out var first);
         if (!first && afterUpdate)
         {
@@ -105,6 +129,19 @@ public partial class App : Application
         }
 
         Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+
+        // Stage 2.5: run as the user when this is the installed copy and the Kovert Service is there to do the privileged
+        // work; otherwise ask for administrator rights exactly as before.
+        if (!AppInfo.IsAdmin)
+        {
+            if (!UserModeAvailable(e.Args.Contains("--background")))
+            {
+                ElevateOrExplain(e.Args);
+                return;
+            }
+            EnableUserMode();
+        }
+
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Error("Fatal error", args.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, args) => { Log.Error("Background task error", args.Exception); args.SetObserved(); };
@@ -135,7 +172,26 @@ public partial class App : Application
             try { System.Diagnostics.Process.Start(psi); } catch (Exception ex) { Log.Error("Couldn't start the updated app", ex); }
             Shutdown();
         });
+        Elevation.RestartRequested += psi =>
+        {
+            try { System.Diagnostics.Process.Start(psi); }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return false; } // "No" on the prompt
+            catch (Exception ex) { Log.Error("Couldn't restart as administrator", ex); return false; }
+            Dispatcher.BeginInvoke(() =>
+            {
+                _exiting = true;
+                try { Core.Guard.KovertGuard.Instance.Stop(); } catch { }
+                _tray?.Dispose();
+                _tray = null;
+                try { _single?.ReleaseMutex(); } catch { }
+                _single?.Dispose();
+                _single = null;
+                Shutdown();
+            });
+            return true;
+        };
         var vm = new MainViewModel();
+        _vm = vm;
         var window = new MainWindow { DataContext = vm };
         MainWindow = window;
 
@@ -194,18 +250,20 @@ public partial class App : Application
         async Task CheckAsync()
         {
             // Fresh malware hashes, C2 servers and block lists (the intel workflow rebuilds them every 6 hours).
-            _ = Task.Run(async () =>
-            {
-                var (ok, msg) = await KovertShield.Core.Security.KovertIntel.UpdateAsync();
-                (ok ? (Action<string>)Log.Info : Log.Warn)("Background intel refresh: " + msg);
-            });
+            if (AppInfo.IsAdmin) // running as the user, the Kovert Service refreshes the data folder itself
+                _ = Task.Run(async () =>
+                {
+                    var (ok, msg) = await KovertShield.Core.Security.KovertIntel.UpdateAsync();
+                    (ok ? (Action<string>)Log.Info : Log.Warn)("Background intel refresh: " + msg);
+                });
             var info = await AppUpdater.Instance.CheckAsync();
             if (info is null) return;
             var hidden = MainWindow is { IsVisible: false };
             if (vm.State.Settings.AutoInstallUpdates && hidden && !vm.IsBusy)
             {
                 Log.Info($"Installing {info.VersionText} automatically (Kovert Shield is in the tray).");
-                await AppUpdater.Instance.InstallAsync(startInBackground: true);
+                if (Core.Ipc.ServiceActions.InUse) await Core.Ipc.ServiceActions.UpdateAsync();
+                else await AppUpdater.Instance.InstallAsync(startInBackground: true);
                 return;
             }
             if (!_toldAboutUpdate)
@@ -326,5 +384,79 @@ public partial class App : Application
         _tray?.Dispose();
         _single?.Dispose();
         base.OnExit(e);
+    }
+
+    private MainViewModel? _vm;
+
+    /// <summary>The installed copy, with the Kovert Service installed and answering. At sign-in, give the service time to start.</summary>
+    private static bool UserModeAvailable(bool background)
+    {
+        if (!Installer.IsInstalledCopy || !Core.Service.ServiceSetup.IsInstalled) return false;
+        var until = DateTime.UtcNow + (background ? TimeSpan.FromSeconds(90) : TimeSpan.FromSeconds(4));
+        do
+        {
+            if (Task.Run(() => Core.Ipc.ServiceClient.IsAvailableAsync(2000)).GetAwaiter().GetResult()) return true;
+            Thread.Sleep(1000);
+        } while (DateTime.UtcNow < until);
+        return false;
+    }
+
+    /// <summary>Start again as administrator (one UAC prompt). At sign-in, never prompt: just don't start.</summary>
+    private void ElevateOrExplain(string[] args)
+    {
+        try { _single?.ReleaseMutex(); } catch { }
+        _single?.Dispose();
+        _single = null;
+        if (args.Contains("--background"))
+        {
+            Log.Warn("Kovert Shield started at sign-in without administrator rights and the Kovert Service isn't answering; not starting.");
+            Shutdown();
+            return;
+        }
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, string.Join(" ", args.Select(a => "\"" + a + "\"").Append("--elevated-restart")))
+            {
+                UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(Environment.ProcessPath!)!,
+            };
+            System.Diagnostics.Process.Start(psi);
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            MessageBox.Show("Kovert Shield needs administrator rights to protect and tune this PC.\n\n" +
+                            "To stop this prompt, install Kovert Shield and the Kovert Service from the Protection page; it then runs without administrator rights.",
+                "Kovert Shield", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { MessageBox.Show("Couldn't start as administrator: " + ex.Message, "Kovert Shield"); }
+        Shutdown();
+    }
+
+    /// <summary>Running as the user: settings saves and protection-lowering commands go through the Kovert Service.</summary>
+    private void EnableUserMode()
+    {
+        Log.Info("Running without administrator rights; the Kovert Service does the privileged work.");
+        Core.Ipc.ServiceActions.InUse = true;
+        Core.Ipc.ServiceClient.ElevatedFallback = Elevation.CallElevatedAsync;
+        Core.Security.RecoveryVault.ListHook = () =>
+            Task.Run(() => Core.Ipc.ServiceClient.CallAsync<List<Core.Security.VaultEntry>>("vault.list", null, 4000)).GetAwaiter().GetResult() ?? new();
+        Core.Tuning.AppSettings.SaveHook = s =>
+        {
+            var snapshot = s.Clone();
+            _ = Task.Run(async () =>
+            {
+                try { await Core.Ipc.ServiceClient.CallAsync("settings.set", new { settings = snapshot }, 15 * 60_000); }
+                catch (Exception ex)
+                {
+                    Log.Warn("Settings weren't saved: " + ex.Message);
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        s.CopyFrom(Core.Tuning.AppSettings.Load()); // put back what's really in force
+                        _vm?.State.Guard.SettingsReloaded();
+                        Dialogs.Info("Setting not changed", ex.Message);
+                    });
+                }
+            });
+            return true;
+        };
     }
 }

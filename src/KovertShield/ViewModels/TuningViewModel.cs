@@ -187,7 +187,11 @@ public sealed class TuningViewModel : ObservableBase, IPage
         Busy = true;
         try
         {
-            if (_state.Settings.CreateRestorePoint) await RestorePoint.EnsureAsync("Kovert Shield performance tuning");
+            if (_state.Settings.CreateRestorePoint)
+            {
+                if (ServiceActions.InUse) await ServiceActions.ActAsync("restorepoint.create", new { description = "Kovert Shield performance tuning" }, 300_000);
+                else await RestorePoint.EnsureAsync("Kovert Shield performance tuning");
+            }
             int ok = 0, fail = 0;
             bool restart = false;
             foreach (var t in todo)
@@ -211,7 +215,11 @@ public sealed class TuningViewModel : ObservableBase, IPage
     /// </summary>
     private static async Task<FixResult> ChangeAsync(Tweak t, HardwareProfile hw, bool apply)
     {
-        if (!ServiceActions.InUse || !t.SystemWide) return apply ? await t.ApplyAsync(hw) : await t.RevertAsync(hw);
+        if (!ServiceActions.InUse || !t.ServiceCanApply)
+        {
+            if (!Admin.Require(t.Name)) return FixResult.Fail("Needs administrator rights.");
+            return apply ? await t.ApplyAsync(hw) : await t.RevertAsync(hw);
+        }
         t.Busy = true;
         try
         {

@@ -17,7 +17,7 @@ namespace KovertShield.ViewModels;
 public sealed class GuardViewModel : ObservableBase
 {
     public const string LogonTaskName = @"KovertShield\Kovert Guard";
-    private static string EventsFile => Path.Combine(AppPaths.State, "guard-events.json");
+    private static string EventsFile => Path.Combine(AppPaths.UserState, "guard-events.json");
 
     private readonly AppSettings _s;
     private bool _webBusy;
@@ -75,10 +75,13 @@ public sealed class GuardViewModel : ObservableBase
             var q = await Proc.RunAsync(Proc.Sys("schtasks.exe"), $"/Query /TN \"{LogonTaskName}\" /XML ONE", TimeSpan.FromSeconds(20));
             var on = q.Ok;
             Ui.Post(() => { _startWithWindows = on; OnPropertyChanged(nameof(StartWithWindows)); });
-            // Older versions pointed the task at wherever the exe was saved. Move existing users to the Program Files copy.
-            if (on && !q.Output.Contains(Installer.InstalledExe, StringComparison.OrdinalIgnoreCase))
+            // Older versions pointed the task at wherever the exe was saved: move it to the installed copy. Its run level
+            // must match whether the Kovert Service is installed (elevated only without the service).
+            var wrongPath = on && !q.Output.Contains(Installer.InstalledExe, StringComparison.OrdinalIgnoreCase);
+            var wrongLevel = on && AppInfo.IsAdmin && q.Output.Contains("HighestAvailable", StringComparison.OrdinalIgnoreCase) == ServiceSetup.IsInstalled;
+            if (wrongPath || wrongLevel)
             {
-                Log.Info("Sign-in task points outside Program Files; moving it to the protected copy.");
+                Log.Info("Updating the sign-in task (install folder or run level changed).");
                 await SetStartWithWindowsAsync(true);
             }
         });
@@ -126,6 +129,9 @@ public sealed class GuardViewModel : ObservableBase
         }
     }
 
+    /// <summary>Settings were put back (the Kovert Service refused a change): show what's really in force.</summary>
+    public void SettingsReloaded() => OnPropertyChanged(string.Empty);
+
     /// <summary>After Kovert Shield moves to another folder, point the sign-in task at the new copy.</summary>
     public Task RepointStartWithWindowsAsync() => _startWithWindows ? SetStartWithWindowsAsync(true) : Task.CompletedTask;
 
@@ -146,9 +152,17 @@ public sealed class GuardViewModel : ObservableBase
             exe = installed;
             if (!Installer.IsInstalledCopy) installNote = $" (It runs the copy in {Installer.InstallDir}, which only administrators can change.)";
         }
+        // With the Kovert Service installed the app runs as the user, so the task needs no administrator rights;
+        // without it the app must start elevated, which only a highest-privilege task can do without a prompt.
+        var runLevel = ServiceSetup.IsInstalled ? "LIMITED" : "HIGHEST";
+        if (runLevel == "HIGHEST" && !Admin.Require("Starting Kovert Guard with Windows"))
+        {
+            Ui.Post(() => OnPropertyChanged(nameof(StartWithWindows)));
+            return;
+        }
         var r = on
             ? await Proc.RunAsync(Proc.Sys("schtasks.exe"),
-                $"/Create /TN \"{LogonTaskName}\" /TR \"\\\"{exe}\\\" --background\" /SC ONLOGON /RU \"{Environment.UserDomainName}\\{Environment.UserName}\" /IT /RL HIGHEST /DELAY 0000:20 /F",
+                $"/Create /TN \"{LogonTaskName}\" /TR \"\\\"{exe}\\\" --background\" /SC ONLOGON /RU \"{Environment.UserDomainName}\\{Environment.UserName}\" /IT /RL {runLevel} /DELAY 0000:20 /F",
                 TimeSpan.FromSeconds(30))
             : await Proc.RunAsync(Proc.Sys("schtasks.exe"), $"/Delete /TN \"{LogonTaskName}\" /F", TimeSpan.FromSeconds(30));
         Ui.Post(() =>
@@ -214,6 +228,7 @@ public sealed class GuardViewModel : ObservableBase
     private async Task ServiceActionAsync()
     {
         if (ServiceBusy) return;
+        if (!Admin.Require(ServiceSetup.IsInstalled ? "Repairing or removing the Kovert Service" : "Installing the Kovert Service")) return;
         var remove = ServiceSetup.IsInstalled && ServiceMode;
         if (remove && !Dialogs.Confirm("Remove the Kovert Service?",
                 "Kovert Guard will run inside the app again, so it stops whenever the app is closed. Continue?"))
@@ -223,6 +238,7 @@ public sealed class GuardViewModel : ObservableBase
         {
             var r = await Task.Run(() => remove ? ServiceSetup.UninstallAsync() : ServiceSetup.InstallAsync());
             Message = r.Message;
+            if (r.Success && _startWithWindows) await SetStartWithWindowsAsync(true); // run level follows the service
             var available = !remove && r.Success && Installer.IsInstalledCopy && await ServiceClient.IsAvailableAsync(5000);
             ServiceMode = available;
             UpdateServiceText(available);
@@ -233,7 +249,7 @@ public sealed class GuardViewModel : ObservableBase
 
     private sealed record ActResult(bool Ok, string Message, ServiceEventDto? Ev);
     private sealed record RelayState(DateTime ServiceStarted, long LastId);
-    private static string RelayFile => Path.Combine(AppPaths.State, "service-relay.json");
+    private static string RelayFile => Path.Combine(AppPaths.UserState, "service-relay.json");
 
     /// <summary>Brings the service's Kovert Guard alerts into this window. Acting on one sends only its id back.</summary>
     private void StartRelay()
@@ -392,7 +408,7 @@ public sealed class GuardViewModel : ObservableBase
     {
         try
         {
-            Directory.CreateDirectory(AppPaths.State);
+            Directory.CreateDirectory(AppPaths.UserState);
             var list = Events.Take(100).Select(e => new Stored(e.Time, e.Kind, e.Severity, e.Score, e.Title, e.Detail, e.Path, e.Sha256,
                 e.Reasons.ToList(), e.StartupKey, e.StartupValue, e.Action, e.VaultId, e.Resolved)).ToList();
             File.WriteAllText(EventsFile, JsonSerializer.Serialize(list));

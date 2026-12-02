@@ -91,8 +91,16 @@ public static class RecoveryVault
     public static VaultTransaction Begin(string label, string category, string reason) =>
         new(label, category, reason);
 
+    /// <summary>Set by the app when it runs as the user (the vault folder is administrators-only): lists via the Kovert Service.</summary>
+    public static Func<List<VaultEntry>>? ListHook { get; set; }
+
     public static List<VaultEntry> List()
     {
+        if (ListHook is { } hook)
+        {
+            try { return hook(); }
+            catch (Exception ex) { Log.Warn("Couldn't list the Recovery Vault through the Kovert Service: " + ex.Message); return new(); }
+        }
         lock (IndexLock)
         {
             try

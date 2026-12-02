@@ -14,7 +14,7 @@ public static class Program
     public static string ProtectedRuntimeDir => Path.Combine(AppPaths.Root, "Runtime");
 
     // Modes whose caller (CI, Task Scheduler) waits for the exit code.
-    private static readonly string[] WaitModes = { "--selftest", "--service-selftest", "--screenshots", "--fp-audit", "--update-test", "--scheduled-scan" };
+    private static readonly string[] WaitModes = { "--selftest", "--service-selftest", "--elevated-call", "--screenshots", "--fp-audit", "--update-test", "--scheduled-scan" };
 
     [STAThread]
     public static int Main(string[] args)

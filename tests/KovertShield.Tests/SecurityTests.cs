@@ -371,3 +371,24 @@ public class Stage24Tests
         Assert.Equal(26200, PostureIntel.Data.Anticheats.Single(a => a.Id == "vanguard-on-demand").MinBuild);
     }
 }
+
+public class Stage25Tests
+{
+    [Fact]
+    public void SwitchingAnyGuardProtectionOffLowersProtection()
+    {
+        var on = new Core.Tuning.AppSettings();
+        var off = on.Clone();
+        off.GuardFiles = false;
+        Assert.True(Core.Tuning.AppSettings.LowersProtection(on, off));
+        Assert.False(Core.Tuning.AppSettings.LowersProtection(off, on));
+        var cosmetic = on.Clone();
+        cosmetic.AdvancedMode = !on.AdvancedMode;
+        Assert.False(Core.Tuning.AppSettings.LowersProtection(on, cosmetic));
+    }
+
+    [Fact]
+    public void ElevatedHelperOnlySendsProtectionLoweringCommands() =>
+        Assert.Equal(new[] { "firewall.unblock", "settings.set", "vault.delete", "vault.purge", "vault.restore", "webshield.off" },
+            Elevation.HelperCommands.OrderBy(c => c).ToArray());
+}

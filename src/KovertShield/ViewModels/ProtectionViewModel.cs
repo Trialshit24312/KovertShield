@@ -59,6 +59,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         UpdateCommand = new AsyncRelayCommand(async () =>
         {
+            if (!Admin.Require("Updating Microsoft Defender")) return;
             Message = "Updating Microsoft Defender definitions…";
             var r = await Task.Run(() => Defender.UpdateSignaturesAsync());
             Message = r.Message;
@@ -160,6 +161,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
     private async Task ToggleAsync(ProtectionToggle t)
     {
         var turningOff = t.IsOn;
+        if (!Admin.Require($"Changing {t.Name}")) { t.Sync(); return; }
         if (turningOff && !Dialogs.Confirm($"Turn off {t.Name}?", $"{t.Description}\n\nTurning this off makes your PC easier to attack. Continue?"))
         {
             t.Sync();
@@ -188,6 +190,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
 
     private async Task RemoveExclusionAsync(ExclusionModule.ExclusionRating r)
     {
+        if (!Admin.Require("Removing a Defender exclusion")) return;
         if (!Dialogs.Confirm("Remove exclusion?", $"{r.Kind}: {r.Value}\n\n{r.Reason}\n\nIt will be saved in the Recovery Vault so you can add it back."))
             return;
         var res = await ExclusionModule.RemoveAsync(r);

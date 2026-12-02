@@ -490,7 +490,33 @@ public sealed class AppSettings
         return new();
     }
 
+    /// <summary>
+    /// Set by the app when it runs without administrator rights: saves go to the Kovert Service (settings live in the
+    /// admin-only data folder). Returns true when it took the save.
+    /// </summary>
+    public static Func<AppSettings, bool>? SaveHook { get; set; }
+
+    /// <summary>True if <paramref name="next"/> switches off any Kovert Guard protection that <paramref name="current"/> has on.</summary>
+    public static bool LowersProtection(AppSettings current, AppSettings next) =>
+        (current.GuardOn && !next.GuardOn) || (current.GuardFiles && !next.GuardFiles) || (current.GuardProcesses && !next.GuardProcesses)
+        || (current.GuardStartup && !next.GuardStartup) || (current.GuardAutoBlock && !next.GuardAutoBlock);
+
+    public AppSettings Clone() => JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this))!;
+
+    public void CopyFrom(AppSettings other)
+    {
+        foreach (var p in typeof(AppSettings).GetProperties().Where(p => p.CanRead && p.CanWrite))
+            p.SetValue(this, p.GetValue(other));
+    }
+
     public void Save()
+    {
+        if (SaveHook is { } hook && hook(this)) return;
+        WriteFile();
+    }
+
+    /// <summary>Writes settings.json (administrators and the Kovert Service only).</summary>
+    public void WriteFile()
     {
         try
         {

@@ -84,6 +84,7 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
     {
         var targets = Bloat.Where(b => b.IsSelected).ToList();
         if (targets.Count == 0) { Message = "Tick the apps you want removed."; return; }
+        if (!Admin.Require("Removing apps")) return;
         if (confirm && !Dialogs.Confirm("Remove selected apps?",
                 $"Remove {targets.Count} app(s)?\n\n• " + string.Join("\n• ", targets.Select(t => t.Name)) +
                 "\n\nA restore record (and a scrambled copy of desktop programs' files) is kept in the Recovery Vault. Desktop programs open their own uninstaller."))

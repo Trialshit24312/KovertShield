@@ -889,9 +889,13 @@ public static class SelfTest
                 var (roundTripOk, roundTrip) = Installer.IsInstalledCopy ? await InstalledInlineAsync() : await InstalledChildAsync();
                 notes.Add(roundTrip);
 
+                // Stage 2.5: the installed copy runs without administrator rights against the service.
+                var (userModeOk, userMode) = await UserModeChildAsync();
+                notes.Add(userMode);
+
                 var ok = version == AppInfo.VersionText && scope == "SystemOnly" && events?.ValueKind == JsonValueKind.Array
                          && refused && unknownRefused && audit.Contains("ipc.rejected") && profiles >= 1 && caught is not null
-                         && copyRefused && roundTripOk;
+                         && copyRefused && roundTripOk && userModeOk;
                 notes.Add($"user profiles watched: {profiles}; file dropped in Downloads: {caughtText}");
                 notes.Add($"service {version}, guard: {guardStatus} ({scope}); other program: {(refused ? "refused" : "NOT refused: " + ps.Combined.Trim())}; " +
                           $"unknown command refused: {unknownRefused}; rejection audited: {audit.Contains("ipc.rejected")}");
@@ -1293,6 +1297,89 @@ public static class SelfTest
         ok &= upOk;
         notes.Add($"update via service: {upMsg}");
         return (ok, string.Join("; ", notes));
+    }
+
+    /// <summary>
+    /// Stage 2.5, run by the installed copy started with a basic-user token: what the app can and can't do without
+    /// administrator rights while the Kovert Service is running.
+    /// </summary>
+    public static async Task<int> UserModeChildToFileAsync(string outFile)
+    {
+        var notes = new List<string>();
+        var ok = true;
+        void Check(bool pass, string text) { ok &= pass; notes.Add((pass ? "" : "FAILED: ") + text); }
+        try
+        {
+            Check(!AppInfo.IsAdmin, $"running without administrator rights: {!AppInfo.IsAdmin}");
+            Check(Installer.IsInstalledCopy, $"installed copy: {Installer.IsInstalledCopy}");
+            var available = await Core.Ipc.ServiceClient.IsAvailableAsync(5000);
+            if (!available)
+            {
+                var who = await Proc.RunAsync(Proc.Sys("whoami.exe"), "/groups /fo csv /nh", TimeSpan.FromSeconds(20));
+                Check(false, "service reachable: False (groups: " + string.Join(" | ", who.Output.Split('\n').Select(l => l.Split(',')[0].Trim('"', ' ', '\r')).Where(l => l.Length > 0)) + ")");
+            }
+            else
+            {
+                Check(true, "service reachable: True");
+                var status = await Core.Ipc.ServiceClient.CallDirectAsync("status");
+                Check(status?.GetProperty("guardRunning").ValueKind is JsonValueKind.True or JsonValueKind.False, "status (read): ok");
+                var reload = await Core.Ipc.ServiceClient.CallDirectAsync("guard.reload");
+                Check(reload is not null, "guard.reload (change, installed copy): allowed");
+                var vault = await Core.Ipc.ServiceClient.CallDirectAsync("vault.list");
+                Check(vault?.ValueKind == JsonValueKind.Array, $"vault list through the service: {vault?.GetArrayLength()} entries");
+
+                var purgeRefused = false;
+                try { await Core.Ipc.ServiceClient.CallDirectAsync("vault.purge", new { days = 3650 }); }
+                catch (Core.Ipc.IpcException ex) { purgeRefused = ex.Message == Core.Ipc.IpcServer.NeedsAdmin; }
+                Check(purgeRefused, $"protection-lowering command (vault.purge) refused without administrator: {purgeRefused}");
+
+                var current = Tuning.AppSettings.Load();
+                Check(true, $"settings readable: GuardOn={current.GuardOn}");
+                var same = await Core.Ipc.ServiceClient.CallDirectAsync("settings.set", new { settings = current });
+                Check(same is not null, "saving unchanged settings through the service: ok");
+                var off = current.Clone();
+                off.GuardOn = false;
+                var offRefused = false;
+                try { await Core.Ipc.ServiceClient.CallDirectAsync("settings.set", new { settings = off }); }
+                catch (Core.Ipc.IpcException ex) { offRefused = ex.Message == Core.Ipc.IpcServer.NeedsAdmin; }
+                Check(offRefused && Tuning.AppSettings.Load().GuardOn == current.GuardOn, $"switching Kovert Guard off refused without administrator: {offRefused}");
+            }
+
+            Log.Info("user-mode self-test log line");
+            var userLog = AppPaths.LogFile;
+            Check(userLog.StartsWith(AppPaths.UserData, StringComparison.OrdinalIgnoreCase) && File.Exists(userLog), $"own log file: {userLog}");
+            var vaultLocked = false;
+            try { _ = Directory.GetFiles(AppPaths.Vault).Length; }
+            catch (UnauthorizedAccessException) { vaultLocked = true; }
+            Check(vaultLocked, $"Recovery Vault folder unreadable to the user: {vaultLocked}");
+            var keyLocked = false;
+            try { _ = File.ReadAllBytes(Path.Combine(AppPaths.State, "vault.key")); }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or FileNotFoundException) { keyLocked = true; }
+            Check(keyLocked, $"vault key unreadable: {keyLocked}");
+        }
+        catch (Exception ex) { Check(false, "error: " + ex.Message); }
+        await File.WriteAllTextAsync(outFile, JsonSerializer.Serialize(new { ok, text = string.Join("; ", notes) }));
+        return ok ? 0 : 1;
+    }
+
+    /// <summary>Starts the installed copy with a basic-user token (runas /trustlevel) and waits for its user-mode report.</summary>
+    private static async Task<(bool Ok, string Text)> UserModeChildAsync()
+    {
+        var dir = @"C:\KovertUserModeTest";
+        Directory.CreateDirectory(dir);
+        var outFile = Path.Combine(dir, "result.json");
+        try { File.Delete(outFile); } catch { }
+        try
+        {
+            var r = await Proc.RunAsync(Proc.Sys("runas.exe"), $"/trustlevel:0x20000 \"\\\"{Installer.InstalledExe}\\\" --usermode-selftest {outFile}\"", TimeSpan.FromSeconds(60));
+            for (int i = 0; i < 240 && !File.Exists(outFile); i++) await Task.Delay(500);
+            if (!File.Exists(outFile)) return (false, $"user-mode copy wrote no result (runas: {r.Combined.Trim()})");
+            await Task.Delay(500);
+            using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(outFile));
+            return (doc.RootElement.GetProperty("ok").GetBoolean(), "as the user → " + doc.RootElement.GetProperty("text").GetString());
+        }
+        catch (Exception ex) { return (false, "user-mode copy: " + ex.Message); }
+        finally { try { Directory.Delete(dir, true); } catch { } }
     }
 
     /// <summary>Entry point for <c>--service-selftest &lt;file&gt;</c>.</summary>

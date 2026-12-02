@@ -43,17 +43,58 @@ public sealed class ServiceCore : IDisposable
         _ipc.Handle("events.list", (args, _) => Task.FromResult<object?>(List(args)), CommandTier.Read);
         _ipc.Handle("events.act", ActAsync);
         _ipc.Handle("guard.reload", (_, _) => { ApplySettings(); return Task.FromResult<object?>(Status()); });
+        _ipc.Handle("settings.set", SetSettings);
         new ScanHost().Register(_ipc);
         new ActionHost().Register(_ipc);
         _ipc.Start();
+        _ = Task.Run(IntelLoopAsync);
+    }
+
+    private readonly CancellationTokenSource _stop = new();
+
+    /// <summary>Fresh threat data every 6 hours (the app can't write the data folder when it runs as the user).</summary>
+    private async Task IntelLoopAsync()
+    {
+        try { await Task.Delay(TimeSpan.FromMinutes(2), _stop.Token); } catch { return; }
+        while (!_stop.IsCancellationRequested)
+        {
+            try
+            {
+                var (ok, msg) = await KovertIntel.UpdateAsync();
+                (ok ? (Action<string>)Log.Info : Log.Warn)("Service intel refresh: " + msg);
+            }
+            catch (Exception ex) { Log.Warn("Service intel refresh failed: " + ex.Message); }
+            try { await Task.Delay(TimeSpan.FromHours(6), _stop.Token); } catch { return; }
+        }
     }
 
     public void Dispose()
     {
+        _stop.Cancel();
         _ipc?.Dispose();
         KovertGuard.Instance.Detected -= OnDetected;
         KovertGuard.Instance.Stop();
         AuditLog.Write("service.stop", "service", "info", "Kovert Service stopped");
+    }
+
+    /// <summary>
+    /// Saves settings for the app when it runs without administrator rights. Switching any Kovert Guard protection off
+    /// needs an elevated caller (the app shows a UAC prompt), like turning off real-time protection in Defender.
+    /// </summary>
+    private Task<object?> SetSettings(JsonElement? args, IpcCaller caller)
+    {
+        var next = args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("settings", out var s) && s.ValueKind == JsonValueKind.Object
+            ? s.Deserialize<AppSettings>() ?? throw new ArgumentException("Bad settings.")
+            : throw new ArgumentException("settings.set needs the settings.");
+        next.VaultRetentionDays = Math.Clamp(next.VaultRetentionDays, 1, 3650);
+        var current = AppSettings.Load();
+        if (AppSettings.LowersProtection(current, next) && !caller.Elevated) throw new IpcException(IpcServer.NeedsAdmin);
+        next.WriteFile();
+        AuditLog.Write("settings.set", "service", AppSettings.LowersProtection(current, next) ? "medium" : "info",
+            AppSettings.LowersProtection(current, next) ? "Kovert Guard protection switched off" : "Settings changed",
+            new Dictionary<string, string?> { ["by"] = caller.UserName, ["guard"] = $"{next.GuardOn}/{next.GuardFiles}/{next.GuardProcesses}/{next.GuardStartup}/{next.GuardAutoBlock}" });
+        ApplySettings();
+        return Task.FromResult<object?>(new { ok = true });
     }
 
     /// <summary>Settings live in the admin-only data folder; the UI asks for a reload after changing them.</summary>
