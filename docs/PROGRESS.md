@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-02 — Milestone 2, stage 2.2: the service watches every user
+- **What the service covers.**
+  - Every user profile's Downloads, Desktop, Documents, AppData (including Temp) and Startup folder, following each user's own folder settings, e.g. a OneDrive Desktop.
+  - Each signed-in user's Run keys (HKU\<SID>) and browser extensions.
+- **Sign-ins.** New sign-ins and new accounts are picked up every 2 minutes. Their existing startup entries become the baseline instead of being reported as new.
+- **What the app keeps.** Only the paste/Run-box check, which needs the user's session.
+- **CI.** The service self-test drops a test file into the user's Downloads, and the service quarantines it.
+
 ## 2026-12-02 — Milestone 2, stage 2.1: Kovert Service
 - **Service.** `KovertShield.exe --service` runs as the LocalSystem service "KovertShield" (automatic start, restarts on failure).
 - **Pipe.** It answers on a named pipe that refuses network access, refuses any program that isn't byte-identical Kovert Shield, and refuses non-allow-listed commands.

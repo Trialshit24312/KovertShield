@@ -1,7 +1,7 @@
 # Known issues
 
 - **Kovert Service, stages 2.2–2.5 still to do.**
-  - Per-user folder watching and the paste/Run-box agent still run in the app.
+  - The paste/Run-box check stays in the app by design (it needs the user's session).
   - Scans, fixes, vault, updates and tuning still run in the elevated app.
   - The app still asks for administrator rights.
 - **Open security findings:** F-10 (privilege separation, in progress) and F-14 (empty catches). See `AUDIT_REPORT.md`.

@@ -39,7 +39,7 @@ running as the user can simply kill it.
   - System-wide monitors in the service: C2 connections, new kernel drivers, Defender real-time off, Defender exclusions.
     Their events are relayed to the UI and acted on by ID.
   - The UI's Guard skips those checks while the service runs. Updates restart the service.
-- **2.2:**
+- **2.2** (done 2026-12-02, verified in CI: the SYSTEM service caught and quarantined a dangerous file dropped into the user's Downloads):
   - The service watches every profile's Downloads, Desktop, Startup and AppData, plus HKLM and each loaded HKU hive's Run keys.
   - Process-start monitoring moves to the service.
   - The UI keeps only the paste/Run-box agent and forwards events.

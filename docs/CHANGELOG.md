@@ -2,6 +2,7 @@
 
 ## Unreleased (main, 2026-12-02)
 ### Security
+- **Kovert Service watches every user** on the PC: their downloads, desktop, startup entries and browser extensions, even before anyone opens the app.
 - **Kovert Service (optional, Protection page).**
   - Runs Kovert Guard's system-wide checks as a Windows service, so they keep working when the app is closed and can't be killed by programs running as the user.
   - The app talks to it over an authenticated, allow-listed pipe.
