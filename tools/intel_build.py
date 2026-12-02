@@ -188,7 +188,36 @@ def fetch_abusech(key):
         with urllib.request.urlopen(req, timeout=60) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
+    os.makedirs(FEEDS, exist_ok=True)
+    # MalwareBazaar bulk export: every sample from the last 48 hours (regenerated every 5 minutes), so a daily
+    # run misses nothing. Windows-relevant file types only.
+    win_types = {"exe", "dll", "msi", "ps1", "js", "jse", "vbs", "vbe", "bat", "cmd", "hta", "lnk", "zip", "rar", "7z",
+                 "iso", "img", "vhd", "vhdx", "scr", "cpl", "jar", "wsf", "msix", "appx", "xll", "one", "chm", "doc", "docm",
+                 "xls", "xlsm", "pdf", "rtf", "html", "svg", "sys", "dotm", "xlam", "ppam", "cab", "gz", "tar", "ace"}
+    export_ok = False
     try:
+        import csv, io
+        raw = _get(f"https://mb-api.abuse.ch/v2/files/exports/{key}/recent.csv", 180).decode("utf-8", "replace")
+        rows = [l for l in raw.splitlines() if l and not l.startswith("#")]
+        n = 0
+        for r in csv.reader(io.StringIO("\n".join(rows)), skipinitialspace=True):
+            if len(r) < 9:
+                continue
+            n += 1
+            h, ftype, fam = r[1].strip().upper(), r[6].strip().lower(), r[8].strip()
+            if HASH_RX.match(h) and ftype in win_types:
+                added.append(h)
+            if fam and fam.lower() not in ("n/a", "none"):
+                families.setdefault(fam, {"count": 0, "tags": set()})
+                families[fam]["count"] += 1
+        export_ok = n > 0
+        print(f"MalwareBazaar export: {n} samples in the last 48 h, {len(added)} Windows-relevant")
+    except Exception as e:
+        print("MalwareBazaar export failed:", e)
+
+    try:
+        if export_ok:
+            raise StopIteration
         mb = post("https://mb-api.abuse.ch/api/v1/", b"query=get_recent&selector=time")
         for s in mb.get("data") or []:
             h = (s.get("sha256_hash") or "").upper()
@@ -200,6 +229,8 @@ def fetch_abusech(key):
                 families[fam]["count"] += 1
                 families[fam]["tags"].update(s.get("tags") or [])
         print(f"MalwareBazaar: {len(mb.get('data') or [])} samples")
+    except StopIteration:
+        pass
     except Exception as e:  # keep going if one source is down
         print("MalwareBazaar fetch failed:", e)
 
