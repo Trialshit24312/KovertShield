@@ -67,9 +67,14 @@ public static class NetworkIntel
     public static void Reset() => _map = new(Load);
     public static int Count => _map.Value.Values.Sum(v => v.Count);
 
-    /// <summary>Feodo lists dedicated C2 machines, so any port counts; ThreatFox entries must match the port too.</summary>
+    /// <summary>Feodo and C2IntelFeeds list dedicated C2 machines, so any port counts; ThreatFox entries must match the port too.</summary>
     public static C2Server? Match(string ip, int port) =>
-        _map.Value.TryGetValue(ip, out var list) ? list.FirstOrDefault(s => s.Port == port) ?? list.FirstOrDefault(s => s.Source == "feodo") : null;
+        _map.Value.TryGetValue(ip, out var list) ? list.FirstOrDefault(s => s.Port == port) ?? list.FirstOrDefault(s => s.Source != "threatfox") : null;
+
+    public static string SourceName(string source) => source switch
+    {
+        "feodo" => "abuse.ch Feodo Tracker", "threatfox" => "abuse.ch ThreatFox", "c2intel" => "C2IntelFeeds", _ => source,
+    };
 
     /// <summary>Lets the self-test plant a server without touching the real list.</summary>
     internal static void AddForTest(C2Server s)

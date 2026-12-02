@@ -781,7 +781,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         var f = Scanning.Modules.ThreatHuntModule.C2Finding(conn, server);
         var e = OnFindingAsEvent(f, GuardKind.Process, raise: false);
         // Only auto-stop unsigned programs in user folders: a signed app or system process gets a decision instead.
-        if (Options.AutoBlock && f.Fix is not null && f.Location is { } exe && KnownLocations.IsUserWritable(exe) && !FileTrust.Check(exe).IsTrusted)
+        if (Options.AutoBlock && f.Severity == Severity.Critical && f.Fix is not null && f.Location is { } exe && KnownLocations.IsUserWritable(exe) && !FileTrust.Check(exe).IsTrusted)
             await QuarantineAsync(e);
         Raise(e);
         return e;

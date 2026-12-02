@@ -13,12 +13,13 @@ stolen data. Many families talk to a raw IP address instead of a domain, so a ho
 ## How Kovert Shield checks it
 - Reads the PC's live TCP connection table (like `netstat -ano`) with the process that owns each connection.
 - Matches remote addresses against **abuse.ch Feodo Tracker** (botnet C2s such as Emotet, QakBot, Dridex, Pikabot) and, when the
-  intel workflow has an abuse.ch key, **ThreatFox** IP:port indicators. Entries are kept for 30 days after they were last seen.
-- A match is Critical: the scan offers **Stop and quarantine**, and Kovert Guard (checking every 30 s) stops unsigned programs in
+  intel workflow has an abuse.ch key, **ThreatFox** IP:port indicators. **C2IntelFeeds** adds Cobalt Strike, Sliver and similar
+  attack servers found by internet scanning (a match there is High rather than Critical). Entries are kept for 30 days after they were last seen.
+- A Feodo/ThreatFox match is Critical: the scan offers **Stop and quarantine**, and Kovert Guard (checking every 30 s) stops unsigned programs in
   user folders automatically when auto-block is on.
 
 A legitimate, signed program connected to a C2 address usually means it was injected into — run a Full scan.
 
 Related: [[exfiltration-channels]], [[process-injection]], [[T1071]]
 
-_Data: abuse.ch Feodo Tracker and ThreatFox, CC0._
+_Data: abuse.ch Feodo Tracker and ThreatFox (CC0); C2IntelFeeds by drb-ra (CC BY-NC-SA 4.0)._

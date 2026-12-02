@@ -50,15 +50,18 @@ public sealed class ThreatHuntModule : IScanModule
         var exe = Native.ProcessUtil.ImagePath(conn.Pid);
         var name = exe is null ? $"Process {conn.Pid}" : Path.GetFileName(exe);
         var canRemove = exe is not null && !SafeOps.IsProtectedSystemFile(exe);
+        // C2IntelFeeds finds servers by internet scanning (mostly Cobalt Strike), so a match is strong but not certain.
+        var scanned = server.Source == "c2intel";
         return new Finding
         {
-            Key = $"hunt:c2:{server.Ip}:{exe}".ToLowerInvariant(), Area = ScanArea.Memory, Severity = Severity.Critical, Score = 95,
+            Key = $"hunt:c2:{server.Ip}:{exe}".ToLowerInvariant(), Area = ScanArea.Memory,
+            Severity = scanned ? Severity.High : Severity.Critical, Score = scanned ? 75 : 95,
             Title = $"{name} is connected to a known {server.Family} command server",
-            Detail = $"It has an open connection to {server.Ip}:{conn.RemotePort}, which abuse.ch lists as a {server.Family} botnet control server. " +
+            Detail = $"It has an open connection to {server.Ip}:{conn.RemotePort}, which {NetworkIntel.SourceName(server.Source)} lists as a {server.Family} command-and-control server. " +
                      "Programs only talk to these when they're infected or are the malware. Stop it, then run a Full scan and change your passwords from another device.",
             Location = exe, Reasons = new[]
             {
-                $"Remote address {server.Ip}:{conn.RemotePort} ({(server.Source == "feodo" ? "abuse.ch Feodo Tracker" : "abuse.ch ThreatFox")})",
+                $"Remote address {server.Ip}:{conn.RemotePort} ({NetworkIntel.SourceName(server.Source)})",
                 $"Process ID {conn.Pid}" + (exe is null ? "" : $" — {exe}"),
             },
             Fix = canRemove
