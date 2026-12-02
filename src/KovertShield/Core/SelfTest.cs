@@ -752,17 +752,18 @@ public static class SelfTest
                 var start = await Core.Ipc.ServiceClient.CallAsync("scan.start", new Core.Service.ScanStartDto("Custom", scanDir, false, false, false), 15000);
                 var scanId = start?.GetProperty("id").GetString();
                 Core.Service.FindingDto? hit = null;
+                var seenFindings = new List<string>();
                 var next = 0;
                 Core.Service.ScanPollDto? poll = null;
                 for (int i = 0; i < 300; i++)
                 {
                     poll = await Core.Ipc.ServiceClient.CallAsync<Core.Service.ScanPollDto>("scan.poll", new { id = scanId, from = next }, 15000);
                     if (poll is null) break;
-                    foreach (var d in poll.Findings) { next = d.Id + 1; if (string.Equals(d.Location, target, StringComparison.OrdinalIgnoreCase)) hit = d; }
+                    foreach (var d in poll.Findings) { next = d.Id + 1; seenFindings.Add($"{d.Severity} {d.Title} @ {d.Location}"); if (string.Equals(d.Location, target, StringComparison.OrdinalIgnoreCase)) hit = d; }
                     if (poll.Done) break;
                     await Task.Delay(500);
                 }
-                var scanText = hit is null ? $"NOT found (done={poll?.Done}, error={poll?.Error}, {next} finding(s))" : $"{hit.Severity} {hit.Title} [{hit.FixLabel}]";
+                var scanText = hit is null ? $"NOT found (done={poll?.Done}, error={poll?.Error}, files={poll?.FilesScanned}, target exists={File.Exists(target)}, findings: {string.Join(" | ", seenFindings)})" : $"{hit.Severity} {hit.Title} [{hit.FixLabel}]";
                 var fixedOk = false; var restoredOk = false; string fixText = "", restoreText = "";
                 if (hit?.FixLabel is not null)
                 {
