@@ -196,7 +196,8 @@ jobs:
           $after = (Get-Item oldbuild\KovertShield.exe).VersionInfo.FileVersion
           $published = (Get-Content publish\version.json | ConvertFrom-Json).version
           Write-Host "before=$before after=$after published=$published oldKept=$(Test-Path oldbuild\KovertShield.old.exe)"
-          if ($p.ExitCode -ne 0 -or -not $after.StartsWith($published)) { Write-Error "Update test failed"; exit 1 }
+          # A newer build running in parallel may already have replaced "latest": updating to it is a pass too.
+          if ($p.ExitCode -ne 0 -or [version]$after -lt [version]$published) { Write-Error "Update test failed"; exit 1 }
 
       - name: Create release (tags only)
         if: startsWith(github.ref, 'refs/tags/v')
