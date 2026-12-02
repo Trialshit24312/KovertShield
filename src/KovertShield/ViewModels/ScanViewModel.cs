@@ -108,6 +108,12 @@ public sealed class ScanViewModel : ObservableBase, IPage
     public ObservableCollection<PhaseItem> Phases { get; } = new();
     public ObservableCollection<Finding> Visible { get; } = new();
 
+    private List<RecoveryStep> _recovery = new();
+    /// <summary>"What to do now" after credential-stealing threats — removing the file doesn't un-steal the passwords.</summary>
+    public List<RecoveryStep> Recovery { get => _recovery; private set { if (Set(ref _recovery, value)) OnPropertyChanged(nameof(HasRecovery)); } }
+    public bool HasRecovery => Recovery.Count > 0;
+    public ICommand OpenUrlCommand { get; } = new RelayCommand(p => { if (p is string u && u.StartsWith("https://")) Dialogs.Open(u); });
+
     public ICommand StartCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand FixSelectedCommand { get; }
@@ -267,6 +273,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
             p.Status = PhaseStatus.Skipped;
         RebuildVisible();
         HasResults = true;
+        Recovery = RecoveryPlan.Build(_all);
         Summary = summary.Cancelled
             ? "Scan cancelled — showing what was found so far."
             : _all.Count == 0

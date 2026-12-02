@@ -112,6 +112,38 @@
                             <Border Style="{StaticResource Pill}" Background="{StaticResource GoodSoft}" Margin="4,0"><TextBlock Foreground="{StaticResource Good}" FontSize="12"><Run Text="{Binding FixedCount, Mode=OneWay}" /><Run Text=" fixed" /></TextBlock></Border>
                         </WrapPanel>
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,10,0,0" Visibility="{Binding Summary, Converter={StaticResource HasValueVis}}" />
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding HasRecovery, Converter={StaticResource BoolVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource Orange}" FontSize="14" />
+                                    <TextBlock Text="Something here steals passwords — what to do now" FontWeight="SemiBold" Foreground="{StaticResource Orange}" Margin="8,0,0,0" />
+                                </StackPanel>
+                            <Border Background="#1AFF8A3D" BorderBrush="#44FF8A3D" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,8,0,0">
+                                <ItemsControl ItemsSource="{Binding Recovery}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="28" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="20" Height="20" CornerRadius="10" Background="#33FF8A3D" VerticalAlignment="Top">
+                                                    <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Orange}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="12.5" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                    <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Margin="0,2,0,0"
+                                                            Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Url}"
+                                                            Visibility="{Binding Url, Converter={StaticResource HasValueVis}}">
+                                                        <TextBlock Foreground="{StaticResource Accent2}" FontSize="12"><Run Text="Open " /><Run Text="{Binding UrlLabel, Mode=OneWay}" /><Run Text="  ›" /></TextBlock>
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
                         <Border Background="{StaticResource CardInset}" CornerRadius="10" Padding="4" HorizontalAlignment="Left" Margin="0,14,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton Style="{StaticResource Segment}" Content="All" GroupName="filter" IsChecked="True" Command="{Binding FilterCommand}" CommandParameter="All" />
