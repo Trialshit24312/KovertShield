@@ -281,6 +281,35 @@ public static class SelfTest
             finally { try { Directory.Delete(dir, true); } catch { } }
         });
 
+        await Run("Browser extensions loaded outside the web store", () =>
+        {
+            var local = Path.Combine(AppPaths.Temp, "fake-localappdata");
+            var profile = Path.Combine(local, @"Google\Chrome\User Data\Default");
+            var ext = Path.Combine(local, "unpacked-ext");
+            Directory.CreateDirectory(profile);
+            Directory.CreateDirectory(ext);
+            File.WriteAllText(Path.Combine(ext, "manifest.json"),
+                "{ \"name\": \"Cookie Helper\", \"manifest_version\": 3, \"permissions\": [\"cookies\", \"webRequest\"], \"host_permissions\": [\"<all_urls>\"] }");
+            File.WriteAllText(Path.Combine(profile, "Secure Preferences"), System.Text.Json.JsonSerializer.Serialize(new
+            {
+                extensions = new
+                {
+                    settings = new Dictionary<string, object>
+                    {
+                        ["aaaabbbbccccddddeeeeffffgggghhhh"] = new { location = 4, path = ext },
+                        ["storeextensionidstoreextensionid"] = new { location = 1, path = "storeextensionidstoreextensionid/1.0", manifest = new { name = "uBlock Origin", permissions = new[] { "<all_urls>" } } },
+                    },
+                },
+            }));
+            try
+            {
+                var found = Scanning.Modules.AppTamperModule.CheckSideloadedExtensions(local);
+                var ok = found.Count == 1 && found[0].Severity == Severity.High && found[0].Title.Contains("Cookie Helper");
+                return Task.FromResult((ok, string.Join(" | ", found.Select(f => $"{f.Severity} {f.Title} ({string.Join("; ", f.Reasons)})"))));
+            }
+            finally { try { Directory.Delete(local, true); } catch { } }
+        });
+
         await Run("Kovert Guard: command-line scoring", () =>
         {
             var ransom = Guard.KovertGuard.ScoreCommandLine(Enc("Y21kLmV4ZSAvYyB2c3NhZG1pbiBkZWxldGUgc2hhZG93cyAvYWxsIC9xdWlldA=="));
@@ -384,6 +413,27 @@ public static class SelfTest
 
     private static byte[] Text(string s) => System.Text.Encoding.UTF8.GetBytes(s);
 
+    /// <summary>Builds a .zip in memory; with encrypt=true the entries are flagged as password-protected (contents are junk).</summary>
+    private static byte[] Zip(bool encrypt, params (string Name, byte[] Data)[] entries)
+    {
+        using var ms = new MemoryStream();
+        using (var z = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+            foreach (var (name, data) in entries)
+            {
+                var e = z.CreateEntry(name, System.IO.Compression.CompressionLevel.NoCompression);
+                using var w = e.Open();
+                w.Write(data);
+            }
+        var bytes = ms.ToArray();
+        if (encrypt)
+            for (int i = 0; i + 4 < bytes.Length; i++)
+            {
+                if (bytes[i] == 0x50 && bytes[i + 1] == 0x4B && bytes[i + 2] == 0x03 && bytes[i + 3] == 0x04) bytes[i + 6] |= 1; // local header flag
+                if (bytes[i] == 0x50 && bytes[i + 1] == 0x4B && bytes[i + 2] == 0x01 && bytes[i + 3] == 0x02) bytes[i + 8] |= 1; // central directory flag
+            }
+        return bytes;
+    }
+
     /// <summary>
     /// Harmless files that LOOK like the threats home users actually meet (built from public reports), plus normal files
     /// that must stay quiet. Nothing here can run — each is a text blob with the tell-tale strings and placement.
@@ -420,6 +470,14 @@ public static class SelfTest
                 Text(Enc("Y29uc3QgZnM9cmVxdWlyZSgnZnMnKTtjb25zdCBwYXRoPXJlcXVpcmUoJ3BhdGgnKTsvLyBoYXJtbGVzcyBLb3ZlcnQgU2hpZWxkIGNvcnB1cyBzYW1wbGUKY29uc3QgcD1wYXRoLmpvaW4ocHJvY2Vzcy5lbnYuTE9DQUxBUFBEQVRBLCdHb29nbGUnLCdDaHJvbWUnLCdVc2VyIERhdGEnKTtjb25zdCBscz1wYXRoLmpvaW4ocCwnTG9jYWwgU3RhdGUnKTtjb25zdCBrPUpTT04ucGFyc2UoZnMucmVhZEZpbGVTeW5jKGxzKSkub3NfY3J5cHQuZW5jcnlwdGVkX2tleTtjb25zdCBkYj1wYXRoLmpvaW4ocCwnRGVmYXVsdCcsJ0xvZ2luIERhdGEnKTtjb25zdCB3ZWI9cGF0aC5qb2luKHAsJ0RlZmF1bHQnLCdXZWIgRGF0YScpO2NvbnN0IGNrPXBhdGguam9pbihwLCdEZWZhdWx0JywnXFxOZXR3b3JrXFxDb29raWVzJyk7Y29uc3QgdG9rPXBhdGguam9pbihwcm9jZXNzLmVudi5BUFBEQVRBLCdkaXNjb3JkJywnTG9jYWwgU3RvcmFnZScsJ2xldmVsZGInKTtmZXRjaCgnaHR0cHM6Ly9kaXNjb3JkLmNvbS9hcGkvd2ViaG9va3MvMC90ZXN0Jyx7bWV0aG9kOidQT1NUJ30pOw==")), true),
             new("Clean Electron app (app.asar)", Path.Combine(KnownLocations.LocalAppData, "Programs", "KovertCorpusClean", "resources"), "app.asar",
                 Text(Enc("Y29uc3QgeyBhcHAsIEJyb3dzZXJXaW5kb3cgfSA9IHJlcXVpcmUoJ2VsZWN0cm9uJyk7CmFwcC53aGVuUmVhZHkoKS50aGVuKCgpID0+IG5ldyBCcm93c2VyV2luZG93KHsgd2lkdGg6IDgwMCwgaGVpZ2h0OiA2MDAgfSkubG9hZEZpbGUoJ2luZGV4Lmh0bWwnKSk7Cg==")), false),
+            new("Fake cheat ZIP from Discord with a stealer inside", dl, "FiveM_Cheat_v2.zip",
+                Zip(false, ("FiveM Cheat/Loader.exe", Pe("", pyiTail.ToArray(), 1024)), ("FiveM Cheat/readme.txt", Text("run Loader.exe as admin, disable antivirus first"))),
+                true, "https://cdn.discordapp.com/attachments/1/2/FiveM_Cheat_v2.zip"),
+            new("Password-protected 'crack' ZIP from a file-sharing site", dl, "Photoshop_Crack_pass1234.zip",
+                Zip(true, ("Setup.exe", Pe("This program cannot be run in DOS mode."))), true, "https://www.mediafire.com/file/abc/Photoshop_Crack_pass1234.zip", MinScore: 30),
+            new("Normal ZIP with an unsigned tool", dl, "handy-tool-1.2.zip",
+                Zip(false, ("handy-tool/handy.exe", Pe("This program cannot be run in DOS mode.")), ("handy-tool/README.md", Text("# Handy tool"))),
+                false, "https://github.com/someone/handy/releases/download/v1.2/handy-tool-1.2.zip"),
             new("Normal PDF", dl, "invoice-2026.pdf", Text("%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\n"), false, "https://mail.example.com/attachment"),
         };
 

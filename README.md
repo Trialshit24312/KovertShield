@@ -35,6 +35,11 @@ the vault as a privacy-safe note.
 | File system | User folders, Temp, AppData, ProgramData, drive roots, **hidden & system folders**, and everything inside Defender exclusions |
 | Heuristics | Combines all evidence into a 0–100 threat score: signatures (incl. Windows catalog), masquerading as Windows files, double extensions, right-to-left filename tricks, disguised executables, packers/entropy, keylogger APIs, process injection, browser/Discord/wallet stealer strings, Discord-webhook/Telegram exfiltration, Defender tampering, ransomware commands. Top suspects are double-checked by Microsoft Defender's engine. |
 
+### Looks inside downloads
+Downloaded .zip files are opened (never run) and every program/script inside is scored before you extract it;
+password-protected archives with programs inside — the usual way fake cheats dodge antivirus — are flagged. Browser
+extensions installed outside a web store ("Load unpacked", `--load-extension`) are listed with the permissions they hold.
+
 ### Kovert Intel research vault + MITRE ATT&CK
 1,100+ notes you can browse and search in the app (Research page) — Kovert's own technique and malware-family notes plus the
 [SCOUT/CIPHER](https://github.com/kcyerrid/SCOUT) vault (MIT): every ATT&CK technique, 160 malware families and tools,

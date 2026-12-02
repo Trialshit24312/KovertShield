@@ -41,6 +41,8 @@ public static class FileAnalyzer
         if (PeExts.Contains(ext) || ScriptExts.Contains(ext)) return true;
         // Electron apps keep their JavaScript in resources\app.asar — where Electron-based stealers hide (Leet, RMC, Sniffer…)
         if (userWritable && ext.Equals(".asar", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(path).Equals("app.asar", StringComparison.OrdinalIgnoreCase)) return true;
+        // Downloaded archives: look inside before anything is extracted
+        if (userWritable && ext.Equals(".zip", StringComparison.OrdinalIgnoreCase)) return true;
         return userWritable && DocLikeExts.Contains(ext);
     }
 
@@ -68,6 +70,18 @@ public static class FileAnalyzer
         if (ext.Equals(".asar", StringComparison.OrdinalIgnoreCase))
         {
             AnalyzeAsar(ev, fi, userWritable);
+            return;
+        }
+        if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            ArchiveInspector.Analyze(ctx, ev, fi);
+            bool hasContent;
+            lock (ev.Signals) hasContent = ev.Signals.Any(x => x.Kind is SignalKind.ArchiveContent or SignalKind.EncryptedArchive);
+            if (!hasContent) return; // no programs inside: nothing to say about it
+            if (userWritable) ev.Add(new Signal(SignalKind.UserWritable, W.UserWritable, "Located in a user-writable folder (common malware location)"));
+            if (fi.CreationTime > DateTime.Now.AddDays(-7)) ev.Add(new Signal(SignalKind.Recent, W.Recent, $"Downloaded recently ({fi.CreationTime:MMM d})"));
+            if (userWritable) { AddWebOrigin(ev, path, false); AddLaunchContext(ev, path, name); }
+            ev.Sha256 ??= PeAnalyzer.Sha256(path);
             return;
         }
 

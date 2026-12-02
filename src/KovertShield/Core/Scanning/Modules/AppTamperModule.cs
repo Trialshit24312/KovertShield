@@ -28,6 +28,9 @@ public sealed class AppTamperModule : IScanModule
         ctx.Report("Browser policies");
         foreach (var f in CheckForcedExtensions()) ctx.Add(f);
 
+        ctx.Report("Browser extensions");
+        foreach (var f in CheckSideloadedExtensions()) ctx.Add(f);
+
         ctx.Report("Browser shortcuts");
         foreach (var f in CheckBrowserShortcuts()) ctx.Add(f);
 
@@ -157,6 +160,122 @@ public sealed class AppTamperModule : IScanModule
                 }
             }
         return list;
+    }
+
+    private static readonly (string Browser, string Root)[] ChromiumProfiles =
+    {
+        ("Chrome", @"Google\Chrome\User Data"), ("Edge", @"Microsoft\Edge\User Data"), ("Brave", @"BraveSoftware\Brave-Browser\User Data"),
+        ("Vivaldi", @"Vivaldi\User Data"), ("Chromium", @"Chromium\User Data"),
+    };
+
+    /// <summary>Permissions that let an extension read your logins, cookies and every page you visit.</summary>
+    private static readonly string[] SensitivePermissions =
+        { "<all_urls>", "cookies", "debugger", "webRequest", "nativeMessaging", "clipboardRead", "history", "proxy", "management", "declarativeNetRequest", "*://*/*", "http://*/*", "https://*/*" };
+
+    /// <summary>
+    /// Extensions that didn't come from a web store: "Load unpacked" (developer mode) or forced in with --load-extension.
+    /// Rilide, ChromeLoader and many stealers install themselves this way to read cookies and inject into pages.
+    /// </summary>
+    public static List<Finding> CheckSideloadedExtensions(string? localAppData = null)
+    {
+        localAppData ??= KnownLocations.LocalAppData;
+        var list = new List<Finding>();
+        foreach (var (browser, rel) in ChromiumProfiles)
+        {
+            var root = Path.Combine(localAppData, rel);
+            if (!Directory.Exists(root)) continue;
+            IEnumerable<string> profiles;
+            try { profiles = Directory.EnumerateDirectories(root).Where(d => File.Exists(Path.Combine(d, "Secure Preferences")) || File.Exists(Path.Combine(d, "Preferences"))).ToList(); }
+            catch { continue; }
+            foreach (var profile in profiles)
+            {
+                foreach (var file in new[] { "Secure Preferences", "Preferences" })
+                {
+                    var prefs = Path.Combine(profile, file);
+                    if (!File.Exists(prefs)) continue;
+                    try
+                    {
+                        using var fs = new FileStream(prefs, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                        using var doc = System.Text.Json.JsonDocument.Parse(fs);
+                        if (!doc.RootElement.TryGetProperty("extensions", out var ext) || !ext.TryGetProperty("settings", out var settings)) continue;
+                        foreach (var x in settings.EnumerateObject())
+                        {
+                            var v = x.Value;
+                            var location = v.TryGetProperty("location", out var l) && l.TryGetInt32(out var li) ? li : 0;
+                            if (location is not (4 or 8)) continue; // 4 = unpacked (developer mode), 8 = --load-extension
+                            var extPath = v.TryGetProperty("path", out var p) ? p.GetString() ?? "" : "";
+                            if (!Path.IsPathRooted(extPath)) extPath = Path.Combine(profile, "Extensions", extPath);
+                            var (name, perms) = ReadManifest(v, extPath);
+                            var sensitive = perms.Where(pm => SensitivePermissions.Any(sp => pm.Equals(sp, StringComparison.OrdinalIgnoreCase))).Distinct().ToList();
+                            var severe = location == 8 || sensitive.Count >= 2;
+                            var reasons = new List<string>
+                            {
+                                location == 8 ? "Forced in through the browser's command line (--load-extension)" : "Installed with \"Load unpacked\" (developer mode), not from a web store",
+                            };
+                            if (sensitive.Count > 0) reasons.Add("Can access: " + string.Join(", ", sensitive));
+                            if (KnownLocations.IsUserWritable(extPath)) reasons.Add($"Lives in {extPath}");
+                            var dir = extPath;
+                            var id = x.Name;
+                            if (list.Any(f => f.Key.EndsWith(":" + id))) continue;
+                            list.Add(new Finding
+                            {
+                                Key = $"tamper:ext:{browser}:{id}".ToLowerInvariant(), Area = ScanArea.Heuristics,
+                                Severity = severe ? Severity.High : Severity.Medium, Score = severe ? 70 : 42,
+                                Title = $"{browser} extension not from a web store: {name}",
+                                Detail = "Stealers and adware install extensions this way so they can read cookies, saved logins and every page you open. " +
+                                         $"If you didn't build or load it yourself: remove it in {browser} → Extensions, then sign out of important sites everywhere.",
+                                Location = extPath, Reasons = reasons,
+                                Fix = Directory.Exists(dir)
+                                    ? new FixAction("Remove extension files", ct => SafeOps.WithVaultAsync($"{browser} extension {name}", "Threat", "Sideloaded browser extension", async tx =>
+                                    {
+                                        foreach (var proc in new[] { "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe" }) Native.ProcessUtil.KillByName(proc);
+                                        var files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Take(2000).ToList();
+                                        foreach (var f in files)
+                                        {
+                                            var r = await SafeOps.RemoveFileAsync(tx, f, ct);
+                                            if (!r.Success) return r;
+                                        }
+                                        try { Directory.Delete(dir, true); } catch { }
+                                        return FixResult.Ok($"Removed {name}. Open {browser} → Extensions and remove its leftover entry, then sign out of important sites everywhere.");
+                                    }))
+                                    : null,
+                            });
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+        return list;
+    }
+
+    private static (string Name, List<string> Perms) ReadManifest(System.Text.Json.JsonElement setting, string extPath)
+    {
+        var name = "unnamed extension";
+        var perms = new List<string>();
+        void Take(System.Text.Json.JsonElement m)
+        {
+            if (m.TryGetProperty("name", out var n) && n.ValueKind == System.Text.Json.JsonValueKind.String && !(n.GetString() ?? "").StartsWith("__MSG_")) name = n.GetString()!;
+            foreach (var key in new[] { "permissions", "host_permissions", "optional_permissions" })
+                if (m.TryGetProperty(key, out var arr) && arr.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    perms.AddRange(arr.EnumerateArray().Where(e => e.ValueKind == System.Text.Json.JsonValueKind.String).Select(e => e.GetString()!));
+            if (m.TryGetProperty("content_scripts", out var cs) && cs.ValueKind == System.Text.Json.JsonValueKind.Array)
+                foreach (var c in cs.EnumerateArray())
+                    if (c.TryGetProperty("matches", out var mt) && mt.ValueKind == System.Text.Json.JsonValueKind.Array)
+                        perms.AddRange(mt.EnumerateArray().Where(e => e.ValueKind == System.Text.Json.JsonValueKind.String).Select(e => e.GetString()!));
+        }
+        if (setting.TryGetProperty("manifest", out var embedded)) Take(embedded);
+        try
+        {
+            var mf = Path.Combine(extPath, "manifest.json");
+            if (File.Exists(mf))
+            {
+                using var d = System.Text.Json.JsonDocument.Parse(File.ReadAllText(mf), new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
+                Take(d.RootElement);
+            }
+        }
+        catch { }
+        return (name, perms);
     }
 
     private static readonly string[] BrowserExes = { "chrome.exe", "msedge.exe", "brave.exe", "opera.exe", "launcher.exe", "vivaldi.exe", "firefox.exe", "yandex.exe" };
