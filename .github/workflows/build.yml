@@ -40,6 +40,16 @@ jobs:
       - name: Build
         run: dotnet build src/KovertShield/KovertShield.csproj -c Release --no-restore -warnaserror:false -p:Version=1.0.${{ github.run_number }}
 
+      - name: Unit tests (xUnit)
+        run: dotnet test tests/KovertShield.Tests/KovertShield.Tests.csproj -c Release --logger "trx;LogFileName=unit-tests.trx" --logger "console;verbosity=normal" --results-directory test-results
+
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: test-results/
+
       - name: Publish single-file exe
         run: >
           dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true

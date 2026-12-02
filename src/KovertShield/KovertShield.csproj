@@ -47,4 +47,7 @@
     <Resource Include="Assets\kovert.png" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="KovertShield.Tests" />
+  </ItemGroup>
 </Project>
