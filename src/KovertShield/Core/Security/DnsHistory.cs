@@ -47,15 +47,14 @@ public static class DnsHistory
         if (list.Count == 0) return result;
         var j = await PowerShell.JsonAsync(
             "Get-DnsClientCache -ErrorAction SilentlyContinue | Where-Object { $_.Type -in 1,5,28 -and $_.Status -eq 0 } | " +
-            "Select-Object @{n='Name';e={$_.Entry}}, @{n='Data';e={$_.Data}} | ConvertTo-Json -Compress",
+            "Select-Object @{n='Name';e={[string]$_.Entry}}, @{n='Data';e={[string]$_.Data}}", // JsonAsync converts to JSON itself
             TimeSpan.FromSeconds(30), ct);
         if (j is not { } root) return result;
-        IEnumerable<JsonElement> items = root.ValueKind == JsonValueKind.Array ? root.EnumerateArray() : new[] { root };
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var it in items)
+        foreach (var it in ((JsonElement?)root).Items())
         {
-            var name = it.TryGetProperty("Name", out var n) ? n.GetString() ?? "" : "";
-            var data = it.TryGetProperty("Data", out var d) ? d.ToString() : "";
+            var name = it.Str("Name") ?? "";
+            var data = it.Str("Data") ?? "";
             if (name.Length == 0 || data is "0.0.0.0" or "::" or "127.0.0.1") continue; // Web Shield / sinkholed
             if (Listed(name, list) is not { } hit || !seen.Add(name)) continue;
             result.Add(new BadLookup(name, hit, data));

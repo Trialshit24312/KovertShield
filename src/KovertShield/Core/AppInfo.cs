@@ -51,7 +51,9 @@ public static class AppPaths
     public static string SettingsFile => Path.Combine(State, "settings.json");
     public static string LastScanFile => Path.Combine(State, "last-scan.json");
     public static string KnowledgeFile => Path.Combine(Intel, "knowledge.json");
-    public static string LogFile => Path.Combine(Logs, $"kovert-{DateTime.Now:yyyyMMdd}.log");
+    public static string LogFile => Path.Combine(Logs, $"{LogPrefix}-{DateTime.Now:yyyyMMdd}.log");
+    /// <summary>"kovert" for the app, "kovert-service" for the Kovert Service, so the two processes never fight over one file.</summary>
+    public static string LogPrefix { get; set; } = "kovert";
 
     private static int _hardened;
 
@@ -187,7 +189,21 @@ public static class Log
     public static void Success(string message) => Write(LogLevel.Success, message);
     public static void Warn(string message) => Write(LogLevel.Warn, message);
     public static void Error(string message, Exception? ex = null) =>
-        Write(LogLevel.Error, ex is null ? message : $"{message}: {ex.Message}");
+        Write(LogLevel.Error, ex is null ? message : $"{message}: {Describe(ex)}");
+
+    /// <summary>Type, message and the first few stack frames, so a blank exception message still says what broke.</summary>
+    public static string Describe(Exception ex)
+    {
+        var root = ex;
+        while (root.InnerException is not null && (root is AggregateException || root is TypeInitializationException || root is System.Reflection.TargetInvocationException))
+            root = root.InnerException;
+        var text = $"{root.GetType().Name}: {(string.IsNullOrWhiteSpace(root.Message) ? "(no message)" : root.Message)}";
+        if (root is System.Runtime.InteropServices.ExternalException ee) text += $" [0x{ee.ErrorCode:X8}]";
+        if (root.InnerException is not null) text += $" <- {root.InnerException.GetType().Name}: {root.InnerException.Message}";
+        var frames = (root.StackTrace ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries).Take(4).Select(f => f.Trim());
+        var stack = string.Join(" / ", frames);
+        return stack.Length == 0 ? text : $"{text} @ {stack}";
+    }
 
     private static void Write(LogLevel level, string message)
     {
@@ -202,7 +218,18 @@ public static class Log
             lock (FileLock)
             {
                 Directory.CreateDirectory(AppPaths.Logs);
-                File.AppendAllText(AppPaths.LogFile, $"{entry.Time:yyyy-MM-dd HH:mm:ss} [{entry.LevelText}] {message}{Environment.NewLine}");
+                var bytes = System.Text.Encoding.UTF8.GetBytes($"{entry.Time:yyyy-MM-dd HH:mm:ss} [{entry.LevelText}] {message}{Environment.NewLine}");
+                for (int attempt = 0; ; attempt++)
+                {
+                    try
+                    {
+                        // Share read/write so a reader (or the other Kovert process) never makes a log line vanish.
+                        using var fs = new FileStream(AppPaths.LogFile, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                        fs.Write(bytes, 0, bytes.Length);
+                        break;
+                    }
+                    catch (IOException) when (attempt < 4) { Thread.Sleep(15); }
+                }
             }
         }
         catch { /* logging must never crash the app */ }

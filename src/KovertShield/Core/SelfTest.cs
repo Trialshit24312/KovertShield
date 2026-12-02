@@ -767,11 +767,11 @@ public static class SelfTest
                 var logTail = "";
                 try
                 {
-                    var log = Directory.GetFiles(AppPaths.Logs, "*.log").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+                    var log = Directory.GetFiles(AppPaths.Logs, "kovert-service-*.log").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
                     if (log is not null)
                         using (var fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                         using (var sr = new StreamReader(fs))
-                            logTail = string.Join(" || ", sr.ReadToEnd().Split('\n').Where(l => l.Contains("[WARN]") || l.Contains("[ERROR]") || l.Contains("File system:") || l.Contains("Defender")).TakeLast(15).Select(l => l.Trim()));
+                            logTail = string.Join(" || ", sr.ReadToEnd().Split('\n').Where(l => l.Contains("[ERROR]") || l.Contains("File system:") || l.Contains("scan started")).TakeLast(12).Select(l => l.Trim()));
                 }
                 catch (Exception lex) { logTail = "log unreadable: " + lex.Message; }
                 var scanText = hit is null ? $"NOT found (done={poll?.Done}, error={poll?.Error}, files={poll?.FilesScanned}, target exists={File.Exists(target)}, findings: {string.Join(" | ", seenFindings)}; phases: {phaseText}; log: {logTail})" : $"{hit.Severity} {hit.Title} [{hit.FixLabel}]";

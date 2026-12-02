@@ -968,7 +968,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                     }
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("Kovert Guard watch failed: " + ex.Message); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("Kovert Guard watch failed: " + Log.Describe(ex)); }
         }
     }
 

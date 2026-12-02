@@ -21,6 +21,7 @@ public static class Program
     {
         if (args.Contains("--service", StringComparer.OrdinalIgnoreCase))
         {
+            Core.AppPaths.LogPrefix = "kovert-service";
             // Started by the Service Control Manager. Its native-library folder comes from the service's
             // Environment registry value (set by ServiceSetup), so no relaunch here.
             System.ServiceProcess.ServiceBase.Run(new Service.KovertWindowsService());
