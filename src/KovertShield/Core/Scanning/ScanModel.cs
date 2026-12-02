@@ -234,7 +234,7 @@ public sealed class ScanContext
         return DefenderPrefs.ExclusionExtension.Any(e => string.Equals(e.TrimStart('.'), ext, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static readonly string[] BroadFolders =
+    private static string[] BroadFolders => new[]
     {
         KnownLocations.WinDir, KnownLocations.System32, KnownLocations.ProgramFiles, KnownLocations.ProgramFilesX86,
         KnownLocations.ProgramData, KnownLocations.UserProfile, KnownLocations.AppData, KnownLocations.LocalAppData,

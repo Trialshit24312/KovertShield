@@ -368,18 +368,28 @@ public static class KnownLocations
     public static readonly string WinDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
     public static readonly string System32 = Environment.SystemDirectory;
     public static readonly string SysWow64 = Path.Combine(WinDir, "SysWOW64");
-    public static readonly string UserProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-    public static readonly string AppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-    public static readonly string LocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    // The user's own folders follow UserContext (the Kovert Service working for a signed-in user); otherwise the real
+    // current user's. Machine-wide folders below are fixed.
+    private static readonly string OwnUserProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    private static readonly string OwnAppData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    private static readonly string OwnLocalAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+    private static readonly string OwnDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+    private static readonly string OwnDocuments = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+    private static readonly string OwnTemp = Path.GetTempPath().TrimEnd('\\');
+    private static readonly string OwnStartup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+
+    public static string UserProfile => UserContext.Current?.Root ?? OwnUserProfile;
+    public static string AppData => UserContext.Current?.AppData ?? OwnAppData;
+    public static string LocalAppData => UserContext.Current?.LocalAppData ?? OwnLocalAppData;
     public static readonly string ProgramData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-    public static readonly string Desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-    public static readonly string Documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-    public static readonly string Downloads = Path.Combine(UserProfile, "Downloads");
-    public static readonly string Temp = Path.GetTempPath().TrimEnd('\\');
+    public static string Desktop => UserContext.Current?.Desktop ?? OwnDesktop;
+    public static string Documents => UserContext.Current?.Documents ?? OwnDocuments;
+    public static string Downloads => UserContext.Current?.Downloads ?? Path.Combine(OwnUserProfile, "Downloads");
+    public static string Temp => UserContext.Current is { } u ? Path.Combine(u.LocalAppData, "Temp") : OwnTemp;
     public static readonly string PublicDir = Environment.GetEnvironmentVariable("PUBLIC") ?? @"C:\Users\Public";
     public static readonly string ProgramFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
     public static readonly string ProgramFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-    public static readonly string UserStartup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+    public static string UserStartup => UserContext.Current?.Startup ?? OwnStartup;
     public static readonly string CommonStartup = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
 
     /// <summary>System binaries and the only folders they legitimately run from.</summary>

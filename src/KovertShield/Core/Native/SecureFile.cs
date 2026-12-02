@@ -70,7 +70,7 @@ public static class SecureFile
     private static bool Acceptable(string expected, string final)
     {
         if (string.Equals(Norm(expected), Norm(final), StringComparison.OrdinalIgnoreCase)) return true;
-        var profile = Norm(LongPath(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+        var profile = Norm(LongPath(Security.KnownLocations.UserProfile)); // the user being worked for (UserContext)
         return final.StartsWith(profile + "\\", StringComparison.OrdinalIgnoreCase)
                && expected.StartsWith(profile + "\\", StringComparison.OrdinalIgnoreCase);
     }

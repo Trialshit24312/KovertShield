@@ -8,6 +8,8 @@ using KovertShield.Core.Mvvm;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Security;
 using KovertShield.Core.Tuning;
+using KovertShield.Core.Ipc;
+using KovertShield.Core.Service;
 
 namespace KovertShield.ViewModels;
 
@@ -225,6 +227,9 @@ public sealed class ScanViewModel : ObservableBase, IPage
             Mode = mode, CustomPath = CustomPath, UpdateDefinitions = UpdateDefinitions,
             VerifyWithDefender = VerifyWithDefender, IncludeRegistryCleanup = IncludeCleanup,
         };
+        // With the Kovert Service running, the scan runs there (as SYSTEM, for this user) and this window only shows it.
+        if (_state.Guard.ServiceMode) return await RunInServiceAsync(options);
+
         var modules = ScanEngine.CreateModules();
         int phaseIndex = 0;
         var progress = new Progress<ScanProgress>(p =>
@@ -267,7 +272,12 @@ public sealed class ScanViewModel : ObservableBase, IPage
         }
 
         FilesScanned = ctx.FilesScanned;
-        Elapsed = sw.Elapsed.ToString(@"mm\:ss");
+        return Finish(summary, sw.Elapsed);
+    }
+
+    private ScanSummary Finish(ScanSummary summary, TimeSpan elapsed)
+    {
+        Elapsed = elapsed.ToString(@"mm\:ss");
         Progress = summary.Cancelled ? Progress : 100;
         foreach (var p in Phases.Where(p => p.Status is PhaseStatus.Pending or PhaseStatus.Running))
             p.Status = PhaseStatus.Skipped;
@@ -280,6 +290,102 @@ public sealed class ScanViewModel : ObservableBase, IPage
                 ? "No problems found. Your PC looks clean."
                 : $"Found {summary.Threats} threat(s), {summary.Medium} warning(s) and {summary.Low + summary.Info} minor item(s). Everything Kovert Shield fixes is backed up to the Recovery Vault first.";
         return summary;
+    }
+
+    /// <summary>Runs the scan in the Kovert Service and mirrors its progress and findings here.</summary>
+    private async Task<ScanSummary?> RunInServiceAsync(ScanOptions options)
+    {
+        var sw = Stopwatch.StartNew();
+        string id;
+        try
+        {
+            var started = await ServiceClient.CallAsync("scan.start", new ScanStartDto(options.Mode.ToString(), options.CustomPath,
+                options.UpdateDefinitions, options.VerifyWithDefender, options.IncludeRegistryCleanup), 15000);
+            id = started?.GetProperty("id").GetString() ?? throw new IpcException("No scan id.");
+        }
+        catch (Exception ex)
+        {
+            IsScanning = false;
+            Summary = "Couldn't start the scan in the Kovert Service: " + ex.Message;
+            return null;
+        }
+
+        ScanSummary? summary = null;
+        var next = 0;
+        var cancelSent = false;
+        var failures = 0;
+        try
+        {
+            while (true)
+            {
+                if (_cts?.IsCancellationRequested == true && !cancelSent)
+                {
+                    cancelSent = true;
+                    try { await ServiceClient.CallAsync("scan.cancel", new { id }); } catch { }
+                }
+                ScanPollDto? poll;
+                try { poll = await ServiceClient.CallAsync<ScanPollDto>("scan.poll", new { id, from = next }, 15000); failures = 0; }
+                catch (Exception ex) when (++failures < 5) { Log.Info("Scan progress: " + ex.Message); await Task.Delay(1000); continue; }
+                if (poll is null) break;
+                CurrentPhase = poll.Phase;
+                CurrentItem = poll.Item;
+                Progress = poll.Percent;
+                FilesScanned = poll.FilesScanned;
+                Elapsed = sw.Elapsed.ToString(@"mm\:ss");
+                foreach (var p in poll.Phases)
+                    if (p.Index < Phases.Count && Enum.TryParse<PhaseStatus>(p.Status, out var st)) { Phases[p.Index].Status = st; Phases[p.Index].Detail = p.Detail ?? ""; }
+                foreach (var d in poll.Findings)
+                {
+                    var f = FromService(id, d);
+                    _all.Add(f);
+                    if (PassesFilter(f)) Visible.Add(f);
+                    f.IsSelected = f.CanFix && f.Severity >= Severity.Medium;
+                    next = d.Id + 1;
+                }
+                if (poll.Findings.Count > 0) CountsChanged();
+                if (poll.Done)
+                {
+                    summary = poll.Summary;
+                    if (poll.Error is not null) Log.Warn("Service scan error: " + poll.Error);
+                    break;
+                }
+                if (poll.Findings.Count == 0) await Task.Delay(400);
+            }
+        }
+        catch (Exception ex) { Log.Warn("Lost the Kovert Service scan: " + ex.Message); }
+        finally
+        {
+            sw.Stop();
+            IsScanning = false;
+        }
+        return Finish(summary ?? new ScanSummary { FinishedAt = DateTime.Now, Mode = options.Mode, Cancelled = true }, sw.Elapsed);
+    }
+
+    /// <summary>A finding the service found. Fixing it sends only (scan id, finding number); the service runs its own fix.</summary>
+    private static Finding FromService(string scanId, FindingDto d)
+    {
+        var n = d.Id;
+        return new Finding
+        {
+            Key = d.Key,
+            Area = Enum.TryParse<ScanArea>(d.Area, out var a) ? a : ScanArea.Heuristics,
+            Severity = Enum.TryParse<Severity>(d.Severity, out var sev) ? sev : Severity.Medium,
+            Score = d.Score,
+            Title = d.Title,
+            Detail = d.Detail,
+            Location = d.Location,
+            Reasons = d.Reasons,
+            Fix = d.FixLabel is null ? null : new FixAction(d.FixLabel, async _ =>
+            {
+                try
+                {
+                    var r = await ServiceClient.CallAsync<List<FixOutcomeDto>>("scan.fix", new { id = scanId, findings = new[] { n } }, 300_000);
+                    RecoveryVault.NotifyChanged();
+                    return r?.FirstOrDefault() is { } o ? (o.Ok ? FixResult.Ok(o.Message) : FixResult.Fail(o.Message)) : FixResult.Fail("No answer from the Kovert Service.");
+                }
+                catch (Exception ex) { return FixResult.Fail("Kovert Service: " + ex.Message); }
+            }),
+        };
     }
 
     private Task FixSelectedAsync()
@@ -301,7 +407,8 @@ public sealed class ScanViewModel : ObservableBase, IPage
         IsFixing = true;
         try
         {
-            if (_state.Settings.CreateRestorePoint) await RestorePoint.EnsureAsync("Kovert Shield scan fixes");
+            // In service mode the service makes the restore point (once per scan) before its first fix.
+            if (_state.Settings.CreateRestorePoint && !_state.Guard.ServiceMode) await RestorePoint.EnsureAsync("Kovert Shield scan fixes");
             foreach (var f in targets.OrderByDescending(t => t.Area == ScanArea.Heuristics))
             {
                 if (f.Fix is null) continue;

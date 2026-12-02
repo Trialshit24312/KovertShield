@@ -94,7 +94,7 @@ public static class SafeOps
         }
         else
         {
-            tx.AddRestoreScript($"Remove new key {key}", $"reg.exe delete {PowerShell.Q(key)} /f | Out-Null");
+            tx.AddRestoreScript($"Remove new key {key}", $"reg.exe delete {PowerShell.Q(Reg.Physical(key))} /f | Out-Null");
         }
         return Reg.Set(key, name, value, kind) ? FixResult.Ok($"Set {name} in {key}.") : FixResult.Fail($"Could not write {key}\\{name}.");
     }

@@ -85,6 +85,9 @@ public static class RecoveryVault
 
     public static event Action? Changed;
 
+    /// <summary>For changes made elsewhere (by the Kovert Service).</summary>
+    public static void NotifyChanged() => Changed?.Invoke();
+
     public static VaultTransaction Begin(string label, string category, string reason) =>
         new(label, category, reason);
 
@@ -443,6 +446,7 @@ public sealed class VaultTransaction : IAsyncDisposable
     public async Task<bool> AddRegistryKeyAsync(string fullKey, CancellationToken ct = default)
     {
         if (fullKey.Contains('"')) return false; // would break out of reg.exe's quoted argument
+        fullKey = Reg.Physical(fullKey); // the user's own hive when the service works for them
         var tmp = Path.Combine(AppPaths.Temp, Guid.NewGuid().ToString("N") + ".reg");
         try
         {

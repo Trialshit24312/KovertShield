@@ -39,6 +39,7 @@ public sealed class ServiceCore : IDisposable
         _ipc.Handle("events.list", (args, _) => Task.FromResult<object?>(List(args)));
         _ipc.Handle("events.act", ActAsync);
         _ipc.Handle("guard.reload", (_, _) => { ApplySettings(); return Task.FromResult<object?>(Status()); });
+        new ScanHost().Register(_ipc);
         _ipc.Start();
     }
 

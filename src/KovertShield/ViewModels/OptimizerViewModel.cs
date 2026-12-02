@@ -188,13 +188,15 @@ public sealed class VaultViewModel : ObservableBase, IPage
         {
             if (p is not VaultEntry e) return;
             if (!Dialogs.Confirm("Delete backup?", $"Permanently delete the backup \"{e.Label}\"? You won't be able to restore it.")) return;
-            Message = RecoveryVault.Delete(e.Id).Message;
+            if (_state.Guard.ServiceMode) _ = ServiceVaultAsync("vault.delete", new { id = e.Id });
+            else Message = RecoveryVault.Delete(e.Id).Message;
         });
         OpenFolderCommand = new RelayCommand(() => Dialogs.Open(AppPaths.Vault));
         PurgeCommand = new RelayCommand(() =>
         {
             if (!Dialogs.Confirm("Purge old backups?", $"Delete backups older than {RetentionDays} days?")) return;
-            Message = $"Removed {RecoveryVault.PurgeOlderThan(RetentionDays)} old backup(s).";
+            if (_state.Guard.ServiceMode) _ = ServiceVaultAsync("vault.purge", new { days = RetentionDays });
+            else Message = $"Removed {RecoveryVault.PurgeOlderThan(RetentionDays)} old backup(s).";
         });
         RecoveryVault.Changed += () => Ui.Post(Reload);
         Reload();
@@ -236,7 +238,7 @@ public sealed class VaultViewModel : ObservableBase, IPage
     private void Reload()
     {
         Entries.Clear();
-        foreach (var e in RecoveryVault.List()) Entries.Add(e);
+        foreach (var e in RecoveryVault.List()) Entries.Add(e); // the vault index is readable; changes go through the service
         OnPropertyChanged(nameof(TotalText));
         OnPropertyChanged(nameof(IsEmpty));
     }
@@ -251,10 +253,29 @@ public sealed class VaultViewModel : ObservableBase, IPage
         try
         {
             Message = $"Restoring {e.Label}…";
-            var r = await Task.Run(() => RecoveryVault.RestoreAsync(e.Id));
+            var r = _state.Guard.ServiceMode
+                ? await ServiceVaultAsync("vault.restore", new { id = e.Id })
+                : await Task.Run(() => RecoveryVault.RestoreAsync(e.Id));
             Message = r.Message;
             (r.Success ? (Action<string>)Log.Success : Log.Warn)(r.Message);
         }
         finally { _busy = false; }
+    }
+
+    /// <summary>Restore, delete and purge run in the Kovert Service when it's there; only the backup id goes over.</summary>
+    private async Task<FixResult> ServiceVaultAsync(string cmd, object args)
+    {
+        FixResult r;
+        try
+        {
+            var res = await Core.Ipc.ServiceClient.CallAsync(cmd, args, 300_000);
+            r = cmd == "vault.purge"
+                ? FixResult.Ok($"Removed {res?.GetProperty("removed").GetInt32() ?? 0} old backup(s).")
+                : res?.GetProperty("ok").GetBoolean() == true ? FixResult.Ok(res?.GetProperty("message").GetString() ?? "Done.") : FixResult.Fail(res?.GetProperty("message").GetString() ?? "Failed.");
+        }
+        catch (Exception ex) { r = FixResult.Fail("Kovert Service: " + ex.Message); }
+        Message = r.Message;
+        Reload();
+        return r;
     }
 }

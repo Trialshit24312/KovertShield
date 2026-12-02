@@ -46,6 +46,7 @@ public static class VaultCrypto
                     _master = RandomNumberGenerator.GetBytes(32);
                     var tmp = KeyPath + ".tmp";
                     File.WriteAllBytes(tmp, Protect(_master));
+                    try { AppPaths.AdminOnly(new FileInfo(tmp)); } catch (Exception ex) { Log.Warn("Couldn't lock the vault key file: " + ex.Message); }
                     File.Move(tmp, KeyPath, false);
                     Log.Info("Recovery Vault: created a new encryption key.");
                 }

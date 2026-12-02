@@ -5,8 +5,22 @@ namespace KovertShield.Core.Util;
 /// <summary>Registry helpers. All access uses the 64-bit view; WOW6432Node paths are addressed explicitly.</summary>
 public static class Reg
 {
+    /// <summary>
+    /// HKCU\… becomes HKU\&lt;SID&gt;\… while the Kovert Service is working for a user (see UserContext), so registry reads,
+    /// fixes, reg.exe exports and restores all hit that user's hive, not SYSTEM's.
+    /// </summary>
+    public static string Physical(string fullKey)
+    {
+        if (Security.UserContext.Current is not { } u) return fullKey;
+        foreach (var prefix in new[] { "HKCU", "HKEY_CURRENT_USER" })
+            if (fullKey.Equals(prefix, StringComparison.OrdinalIgnoreCase) || fullKey.StartsWith(prefix + "\\", StringComparison.OrdinalIgnoreCase))
+                return $@"HKU\{u.Sid}" + fullKey[prefix.Length..];
+        return fullKey;
+    }
+
     public static (RegistryHive hive, string sub) Split(string fullKey)
     {
+        fullKey = Physical(fullKey);
         var idx = fullKey.IndexOf('\\');
         var root = (idx < 0 ? fullKey : fullKey[..idx]).ToUpperInvariant();
         var sub = idx < 0 ? "" : fullKey[(idx + 1)..];

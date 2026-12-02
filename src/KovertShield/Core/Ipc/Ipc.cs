@@ -12,7 +12,7 @@ namespace KovertShield.Core.Ipc;
 public static class IpcProtocol
 {
     public const string PipeName = "KovertShield";
-    public const int MaxMessage = 64 * 1024;
+    public const int MaxMessage = 4 * 1024 * 1024;
     public static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(15);
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -25,18 +25,30 @@ public static class IpcProtocol
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool ProcessIdToSessionId(uint pid, out uint session);
 
-    /// <summary>Reads one line, refusing anything longer than <see cref="MaxMessage"/>.</summary>
-    internal static async Task<string?> ReadLineAsync(Stream s, CancellationToken ct)
+    /// <summary>Reads newline-terminated messages from one connection, refusing anything longer than <see cref="MaxMessage"/>.</summary>
+    internal sealed class LineReader(Stream s)
     {
-        var buf = new MemoryStream();
-        var one = new byte[1];
-        while (true)
+        private readonly byte[] _buf = new byte[64 * 1024];
+        private int _start, _end;
+
+        public async Task<string?> ReadLineAsync(CancellationToken ct)
         {
-            var n = await s.ReadAsync(one, ct);
-            if (n == 0) return buf.Length == 0 ? null : Encoding.UTF8.GetString(buf.ToArray());
-            if (one[0] == (byte)'\n') return Encoding.UTF8.GetString(buf.ToArray());
-            if (buf.Length >= MaxMessage) throw new InvalidDataException("Message too large.");
-            buf.WriteByte(one[0]);
+            var line = new MemoryStream();
+            while (true)
+            {
+                if (_start == _end)
+                {
+                    _start = 0;
+                    _end = await s.ReadAsync(_buf, ct);
+                    if (_end == 0) return line.Length == 0 ? null : Encoding.UTF8.GetString(line.ToArray());
+                }
+                var nl = Array.IndexOf(_buf, (byte)'\n', _start, _end - _start);
+                var stop = nl < 0 ? _end : nl;
+                line.Write(_buf, _start, stop - _start);
+                if (line.Length > MaxMessage) throw new InvalidDataException("Message too large.");
+                _start = nl < 0 ? _end : nl + 1;
+                if (nl >= 0) return Encoding.UTF8.GetString(line.ToArray());
+            }
         }
     }
 
@@ -166,7 +178,8 @@ public sealed class IpcServer : IDisposable
 
         using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
         idle.CancelAfter(IpcProtocol.IdleTimeout);
-        var first = await IpcProtocol.ReadLineAsync(pipe, idle.Token);
+        var reader = new IpcProtocol.LineReader(pipe);
+        var first = await reader.ReadLineAsync(idle.Token);
         if (first is null) return;
 
         // Identity of the user on the other end (needs one message read first).
@@ -204,7 +217,7 @@ public sealed class IpcServer : IDisposable
             await IpcProtocol.WriteLineAsync(pipe, resp, ct);
 
             idle.CancelAfter(IpcProtocol.IdleTimeout);
-            try { line = await IpcProtocol.ReadLineAsync(pipe, idle.Token); }
+            try { line = await reader.ReadLineAsync(idle.Token); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return; }
         }
     }
@@ -227,7 +240,7 @@ public static class ServiceClient
         VerifyServer(pipe);
         var id = Interlocked.Increment(ref _nextId);
         await IpcProtocol.WriteLineAsync(pipe, new { id, cmd, args }, cts.Token);
-        var line = await IpcProtocol.ReadLineAsync(pipe, cts.Token) ?? throw new IpcException("The service closed the connection.");
+        var line = await new IpcProtocol.LineReader(pipe).ReadLineAsync(cts.Token) ?? throw new IpcException("The service closed the connection.");
         var resp = JsonSerializer.Deserialize<IpcResponse>(line, IpcProtocol.Json) ?? throw new IpcException("Empty response.");
         if (!resp.Ok) throw new IpcException(resp.Error ?? "The service refused the request.");
         return resp.Data;

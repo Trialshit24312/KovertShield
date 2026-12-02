@@ -69,6 +69,29 @@ public static class AppPaths
     private static readonly SecurityIdentifier AdminsSid = new(WellKnownSidType.BuiltinAdministratorsSid, null);
     private static readonly SecurityIdentifier UsersSid = new(WellKnownSidType.BuiltinUsersSid, null);
 
+    /// <summary>SYSTEM and Administrators only, not inherited from the parent.</summary>
+    public static void AdminOnly(FileSystemInfo fi)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        const InheritanceFlags all = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+        if (fi is DirectoryInfo d)
+        {
+            var sec = new DirectorySecurity();
+            sec.SetAccessRuleProtection(true, false);
+            sec.AddAccessRule(new FileSystemAccessRule(SystemSid, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
+            sec.AddAccessRule(new FileSystemAccessRule(AdminsSid, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
+            d.SetAccessControl(sec);
+        }
+        else if (fi is FileInfo f)
+        {
+            var sec = new FileSecurity();
+            sec.SetAccessRuleProtection(true, false);
+            sec.AddAccessRule(new FileSystemAccessRule(SystemSid, FileSystemRights.FullControl, AccessControlType.Allow));
+            sec.AddAccessRule(new FileSystemAccessRule(AdminsSid, FileSystemRights.FullControl, AccessControlType.Allow));
+            f.SetAccessControl(sec);
+        }
+    }
+
     private static bool TrustedOwner(FileSystemInfo fi)
     {
         try
@@ -136,6 +159,11 @@ public static class AppPaths
             sec.AddAccessRule(new FileSystemAccessRule(AdminsSid, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
             sec.AddAccessRule(new FileSystemAccessRule(UsersSid, FileSystemRights.ReadAndExecute, all, PropagationFlags.None, AccessControlType.Allow));
             root.SetAccessControl(sec);
+            // Backups can hold any user's files: the vault and its key are for administrators/SYSTEM only (no Users read).
+            Directory.CreateDirectory(Vault);
+            AdminOnly(new DirectoryInfo(Vault));
+            var key = new FileInfo(Path.Combine(State, "vault.key"));
+            if (key.Exists) AdminOnly(key);
             HardenReport = "locked to administrators" + (notes.Count > 0 ? "; " + string.Join("; ", notes) : "");
         }
         catch (Exception ex) { HardenReport = "failed: " + ex.Message; }
