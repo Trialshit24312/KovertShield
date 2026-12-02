@@ -5,6 +5,7 @@ using System.Text.Json;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Native;
 using KovertShield.Core.Scanning;
+using KovertShield.Core.Scanning.Modules;
 using KovertShield.Core.Security;
 using KovertShield.Core.Util;
 
@@ -32,6 +33,8 @@ public sealed class GuardEvent : ObservableBase
     /// <summary>For startup entries: the registry value or shortcut that was added.</summary>
     public string? StartupKey { get; init; }
     public string? StartupValue { get; init; }
+    /// <summary>Undo for a live startup entry (not kept across restarts).</summary>
+    public Func<VaultTransaction, CancellationToken, Task<FixResult>>? StartupRemove { get; init; }
 
     public string Action { get => _action; set => Set(ref _action, value); }
     public string? VaultId { get => _vaultId; set { if (Set(ref _vaultId, value)) OnPropertyChanged(nameof(CanRestore)); } }
@@ -43,7 +46,7 @@ public sealed class GuardEvent : ObservableBase
     public Func<Task<FixResult>>? UndoAction { get; init; }
     public string? UndoLabel { get; init; }
     public string ActionLabel => UndoLabel ?? (Kind == GuardKind.Startup ? "Remove" : "Quarantine");
-    public bool CanAct => !Resolved && (UndoAction is not null || (Kind is GuardKind.File or GuardKind.Startup && Path is not null));
+    public bool CanAct => !Resolved && (UndoAction is not null || StartupRemove is not null || (Kind == GuardKind.File && Path is not null));
     public bool CanRestore => VaultId is not null;
     public string TimeText => Time.Date == DateTime.Today ? Time.ToString("h:mm tt") : Time.ToString("MMM d, h:mm tt");
     public string SeverityText => Severity.ToString().ToUpperInvariant();
@@ -113,7 +116,6 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     private readonly SemaphoreSlim _analyzeGate = new(1, 1);
     private ManagementEventWatcher? _procWatcher;
     private CancellationTokenSource? _cts;
-    private Dictionary<string, string> _startupBaseline = new(StringComparer.OrdinalIgnoreCase);
     private HashSet<string> _allowed = new(StringComparer.OrdinalIgnoreCase);
     private string? _mpcmdrun;
     private DefenderPrefs _prefs = new();
@@ -152,7 +154,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
         if (options.Files) StartFileWatchers();
         if (options.Processes) StartProcessWatcher();
-        if (options.Startup) _startupBaseline = SnapshotStartup();
+        if (options.Startup) { _quickBaseline = Snapshot(false); _deepBaseline = Snapshot(true); }
 
         var token = _cts.Token;
         _ = Task.Run(() => FileLoopAsync(token));
@@ -520,95 +522,94 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
     private static string Trim(string? s, int max) => s is null ? "" : s.Length <= max ? s : s[..max] + "…";
 
-    // ------------------------------------------------------------------ startup entries
+    // ------------------------------------------------------------------ startup entries (Run keys, Startup folders, scheduled tasks, services)
 
-    private static readonly string[] RunKeys =
-    {
-        @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
-        @"HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce",
-        @"HKLM\Software\Microsoft\Windows\CurrentVersion\Run",
-        @"HKLM\Software\Microsoft\Windows\CurrentVersion\RunOnce",
-        @"HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
-        @"HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce",
-    };
+    private Dictionary<string, StartupEntry> _quickBaseline = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, StartupEntry> _deepBaseline = new(StringComparer.OrdinalIgnoreCase);
 
-    private static Dictionary<string, string> SnapshotStartup()
+    private static string IdOf(StartupEntry e) => $"{e.Source}|{e.Location}";
+
+    private static Dictionary<string, StartupEntry> Snapshot(bool deep)
     {
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var key in RunKeys)
-            foreach (var (name, value) in Reg.Values(key))
-                map[$"{key}|{name}"] = value?.ToString() ?? "";
-        foreach (var dir in new[] { KnownLocations.UserStartup, KnownLocations.CommonStartup })
-        {
-            try
-            {
-                if (Directory.Exists(dir))
-                    foreach (var f in Directory.EnumerateFiles(dir))
-                        map[$"file|{f}"] = f;
-            }
-            catch { }
-        }
+        var list = deep
+            ? StartupModule.CollectTasks().Concat(StartupModule.CollectServices())
+            : StartupModule.CollectRunKeys().Concat(StartupModule.CollectStartupFolders());
+        var map = new Dictionary<string, StartupEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in list) map[IdOf(e)] = e;
         return map;
     }
 
     private async Task StartupLoopAsync(CancellationToken ct)
     {
+        int tick = 0;
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(8), ct); } catch { return; }
             try
             {
-                var now = SnapshotStartup();
-                foreach (var (id, value) in now)
+                var quick = Snapshot(deep: false);
+                foreach (var (id, e) in quick)
+                    if (!_quickBaseline.TryGetValue(id, out var old) || old.Command != e.Command) await OnStartupEntryAsync(e, ct);
+                _quickBaseline = quick;
+
+                if (++tick % 4 == 0) // tasks and services: every ~30 s
                 {
-                    if (_startupBaseline.TryGetValue(id, out var old) && old == value) continue;
-                    await OnStartupEntryAsync(id, value, ct);
+                    var deep = Snapshot(deep: true);
+                    foreach (var (id, e) in deep)
+                        if (!_deepBaseline.TryGetValue(id, out var old) || old.Command != e.Command) await OnStartupEntryAsync(e, ct);
+                    _deepBaseline = deep;
                 }
-                _startupBaseline = now;
             }
             catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn("Kovert Guard startup check failed: " + ex.Message); }
         }
     }
 
-    private async Task OnStartupEntryAsync(string id, string value, CancellationToken ct)
+    /// <summary>Judges a new or changed auto-start entry. Public so the self-test can feed it one.</summary>
+    public async Task<GuardEvent?> OnStartupEntryAsync(StartupEntry se, CancellationToken ct = default)
     {
-        var isFile = id.StartsWith("file|");
-        var key = isFile ? null : id[..id.IndexOf('|')];
-        var valueName = isFile ? null : id[(id.IndexOf('|') + 1)..];
-        var target = isFile ? value : CommandLine.Parse(value).Payload ?? CommandLine.Parse(value).Exe;
-        if (target is not null && KnownLocations.IsSelf(target)) return;
-        if (_allowed.Contains(id)) return;
+        var id = IdOf(se);
+        var target = se.Payload ?? se.Exe;
+        if (target is not null && KnownLocations.IsSelf(target)) return null;
+        if (_allowed.Contains(id)) return null;
 
         int score = 0;
         string? sha = null;
-        var reasons = new List<string> { isFile ? $"New file in the Startup folder" : $"New auto-start entry in {key}" };
+        bool trusted = false;
+        var reasons = new List<string> { $"New {se.Source.ToLowerInvariant()}: {se.Name}" };
         if (target is not null && File.Exists(target))
         {
             var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Custom, UpdateDefinitions = false }, null, ct) { DefenderPrefs = _prefs };
             var ev = new FileEvidence(target);
             FileAnalyzer.Analyze(ctx, ev);
-            ev.Add(new Signal(SignalKind.Persistence, W.Persistence, "Set to start with Windows"));
-            if (!isFile)
-            {
-                var parsed = CommandLine.Parse(value);
-                Scanning.Modules.StartupModule.AddInterpreterSignals(ev, parsed.Exe, parsed.Payload);
-            }
+            ev.Add(new Signal(SignalKind.Persistence, W.Persistence, $"Set to start automatically ({se.Source})"));
+            if (se.HiddenTask && KnownLocations.IsUserWritable(target))
+                ev.Add(new Signal(SignalKind.HiddenTask, W.HiddenTask, "Launched by a hidden scheduled task"));
+            StartupModule.AddInterpreterSignals(ev, se.Exe, se.Payload);
             score = FileAnalyzer.Score(ev);
             sha = ev.Sha256;
-            reasons.AddRange(ev.Signals.OrderByDescending(s => s.Weight).Select(s => s.Reason).Distinct());
+            trusted = ev.Signature?.IsTrusted == true && !KnownLocations.IsUserWritable(target);
+            lock (ev.Signals) reasons.AddRange(ev.Signals.OrderByDescending(s => s.Weight).Select(s => s.Reason).Distinct());
             if (ev.Signature?.IsTrusted == true) reasons.Insert(1, $"Signed by {ev.Signature.Signer}");
         }
-        var (cmdScore, cmdReasons) = ScoreCommandLine(value);
+        var (cmdScore, cmdReasons) = ScoreCommandLine(se.Command);
         score = Math.Max(score, cmdScore);
         reasons.AddRange(cmdReasons);
         var sev = FileAnalyzer.SeverityFor(score) ?? Severity.Low;
 
+        // Windows Update and installers add signed services/tasks all the time — log those, don't alert.
+        if (sev == Severity.Low && (trusted || se.Source is "Service" or "Driver") && cmdScore == 0)
+        {
+            Log.Info($"Kovert Guard: new {se.Source.ToLowerInvariant()} {se.Name} looks fine ({target}).");
+            return null;
+        }
+
         var e = new GuardEvent
         {
             Kind = GuardKind.Startup, Severity = sev, Score = score, Path = target, Sha256 = sha, Reasons = reasons,
-            StartupKey = key ?? value, StartupValue = valueName,
-            Title = $"New startup item: {(isFile ? System.IO.Path.GetFileName(value) : valueName)}",
-            Detail = Trim(value, 300),
+            StartupKey = id, StartupValue = se.Location,
+            StartupRemove = se.Remove,
+            Title = $"New {se.Source.ToLowerInvariant()}: {se.Name.TrimStart('\\')}",
+            Detail = Trim(se.Command, 300),
         };
         if (sev == Severity.Critical && Options.AutoBlock)
         {
@@ -621,6 +622,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             e.Action = sev >= Severity.Medium ? "Allowed — review it" : "Looks fine (signed or low risk)";
         if (sev < Severity.Medium) e.Resolved = true;
         Raise(e);
+        return e;
     }
 
     // ------------------------------------------------------------------ Defender + paste-and-run watch
@@ -641,6 +643,8 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         HashSet<string>? exclusions = null;
         bool? realtime = null;
         var lastDefender = DateTime.MinValue;
+        var lastDns = DateTime.MinValue;
+        HashSet<string>? dnsSeen = null;
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(6), ct); } catch { return; }
@@ -652,6 +656,15 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                     foreach (var (id, value) in now)
                         if (!paste.TryGetValue(id, out var old) || old != value) OnPasted(id, value);
                     paste = now;
+                }
+
+                if (Options.Processes && (DateTime.UtcNow - lastDns).TotalSeconds >= 120)
+                {
+                    lastDns = DateTime.UtcNow;
+                    var bad = await DnsHistory.FindAsync(ct);
+                    if (dnsSeen is null) dnsSeen = new(StringComparer.OrdinalIgnoreCase);
+                    foreach (var b in bad.Where(b => dnsSeen.Add(b.Name)))
+                        OnBadLookup(b);
                 }
 
                 if (Options.WatchDefender && (DateTime.UtcNow - lastDefender).TotalSeconds >= 60)
@@ -702,6 +715,22 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             : "Review it — did you type this yourself?";
         Raise(e);
         return e;
+    }
+
+    private void OnBadLookup(BadLookup bad)
+    {
+        var webOn = WebShield.IsEnabled;
+        var e = new GuardEvent
+        {
+            Kind = GuardKind.Web, Severity = Severity.High, Score = 70, Path = null,
+            Title = $"Something on this PC contacted a known malware/phishing domain: {bad.Name}",
+            Detail = $"Resolved to {bad.Address}. A browser tab or a program talked to it in the last few minutes.",
+            Reasons = new[] { $"{bad.ListedAs} is on the malware/phishing block list", "If you just opened a link, close that page and don't type anything into it" },
+            UndoLabel = webOn ? null : "Turn on Web Shield",
+            UndoAction = webOn ? null : () => WebShield.EnableAsync(),
+        };
+        e.Action = webOn ? "Run a Full scan to find the program behind it" : "Turn on Web Shield to block these domains, then run a Full scan";
+        Raise(e);
     }
 
     private void OnDefenderOff()
@@ -773,8 +802,8 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         var r = await SafeOps.WithVaultAsync($"Kovert Guard: {e.Title}", "Kovert Guard", string.Join("; ", e.Reasons.Take(4)), async tx =>
         {
             FixResult res;
-            if (e.StartupValue is not null) res = await SafeOps.DeleteRegistryValueAsync(tx, e.StartupKey!, e.StartupValue);
-            else res = await SafeOps.RemoveFileAsync(tx, e.StartupKey!);
+            if (e.StartupRemove is not null) res = await e.StartupRemove(tx, CancellationToken.None);
+            else res = FixResult.Fail("This alert is from an earlier session — remove the entry from the scan results instead.");
             id = tx.Id;
             return res;
         });
@@ -801,7 +830,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     {
         if (e.Sha256 is not null && e.Kind != GuardKind.Startup) _allowed.Add(e.Sha256);
         else if (e.Kind == GuardKind.Startup && e.StartupKey is not null)
-            _allowed.Add(e.StartupValue is null ? $"file|{e.StartupKey}" : $"{e.StartupKey}|{e.StartupValue}");
+            _allowed.Add(e.StartupKey);
         else if (e.Path is not null) _allowed.Add(e.Path);
         e.Resolved = true;
         if (e.VaultId is null) e.Action = "Allowed by you";

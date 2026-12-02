@@ -19,16 +19,38 @@ public sealed class ThreatHuntModule : IScanModule
     public const string TypedPathsKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths";
     public static string PsHistoryPath => Path.Combine(KnownLocations.AppData, @"Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt");
 
-    public Task RunAsync(ScanContext ctx)
+    public async Task RunAsync(ScanContext ctx)
     {
+        ctx.Report("Recent connections to known malware/phishing domains");
+        try
+        {
+            foreach (var bad in await DnsHistory.FindAsync(ctx.Token))
+                ctx.Add(BadLookupFinding(bad));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("DNS history check skipped: " + ex.Message); }
+
         ctx.Report("Run box history");
         foreach (var f in CheckRegistryList(RunMruKey, "the Run box (Win+R)", "ClickFix")) ctx.Add(f);
         ctx.Report("File Explorer address bar");
         foreach (var f in CheckRegistryList(TypedPathsKey, "File Explorer's address bar", "FileFix")) ctx.Add(f);
         ctx.Report("PowerShell history");
         foreach (var f in CheckPowerShellHistory()) ctx.Add(f);
-        return Task.CompletedTask;
     }
+
+    public static Finding BadLookupFinding(BadLookup bad) => new()
+    {
+        Key = $"hunt:dns:{bad.Name}".ToLowerInvariant(), Area = ScanArea.Memory, Severity = Severity.High, Score = 70,
+        Title = $"This PC recently contacted a known malware/phishing domain: {bad.Name}",
+        Detail = "Windows looked this name up a short while ago, so a browser tab or a program on this PC talked to it. " +
+                 "If it was a page you opened, close it and don't enter anything there. Otherwise run a Full scan. " +
+                 (WebShield.IsEnabled ? "" : "Turning on Web Shield (Protection page) blocks these domains for every app."),
+        Location = bad.Name,
+        Reasons = new List<string>
+        {
+            bad.ListedAs.Equals(bad.Name, StringComparison.OrdinalIgnoreCase) ? "On the Kovert Intel malware/phishing block list" : $"Part of {bad.ListedAs}, which is on the malware/phishing block list",
+            $"Resolved to {bad.Address}",
+        },
+    };
 
     /// <summary>Scores one pasted command. Returns null when it looks like normal use.</summary>
     public static (int Score, List<string> Reasons)? Rate(string command)
