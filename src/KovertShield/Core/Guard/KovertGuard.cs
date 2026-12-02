@@ -652,6 +652,12 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         var lastDefender = DateTime.MinValue;
         var lastDns = DateTime.MinValue;
         HashSet<string>? dnsSeen = null;
+        var lastNet = DateTime.MinValue;
+        var c2Seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var lastExt = DateTime.MinValue;
+        HashSet<string>? extSeen = null;
+        var lastDrivers = DateTime.MinValue;
+        HashSet<string>? driversSeen = null;
         while (!ct.IsCancellationRequested)
         {
             try { await Task.Delay(TimeSpan.FromSeconds(6), ct); } catch { return; }
@@ -672,6 +678,35 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                     if (dnsSeen is null) dnsSeen = new(StringComparer.OrdinalIgnoreCase);
                     foreach (var b in bad.Where(b => dnsSeen.Add(b.Name)))
                         OnBadLookup(b);
+                }
+
+                if (Options.Processes && (DateTime.UtcNow - lastNet).TotalSeconds >= 30)
+                {
+                    lastNet = DateTime.UtcNow;
+                    foreach (var (conn, server) in TcpTable.FindC2())
+                        if (conn.Pid != Environment.ProcessId && c2Seen.Add($"{conn.Pid}|{server.Ip}"))
+                            await OnC2ConnectionAsync(conn, server);
+                }
+
+                if ((DateTime.UtcNow - lastExt).TotalMinutes >= 10)
+                {
+                    lastExt = DateTime.UtcNow;
+                    var bad = Scanning.Modules.AppTamperModule.CheckKnownBadExtensions();
+                    if (extSeen is not null)
+                        foreach (var f in bad.Where(f => !extSeen.Contains(f.Key))) OnFindingAsEvent(f, GuardKind.Web);
+                    extSeen = bad.Select(f => f.Key).ToHashSet();
+                }
+
+                if (Options.Startup && (DateTime.UtcNow - lastDrivers).TotalSeconds >= 60)
+                {
+                    lastDrivers = DateTime.UtcNow;
+                    var drivers = Scanning.Modules.DriverModule.Enumerate();
+                    var now = drivers.Select(d => d.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    if (driversSeen is not null)
+                        foreach (var d in drivers.Where(d => !driversSeen.Contains(d.Path)))
+                            if (Scanning.Modules.DriverModule.Check(d, PeAnalyzer.Sha256(d.Path)) is { } f)
+                                OnFindingAsEvent(f, GuardKind.Startup);
+                    driversSeen = now;
                 }
 
                 if (Options.WatchDefender && (DateTime.UtcNow - lastDefender).TotalSeconds >= 60)
@@ -738,6 +773,32 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         };
         e.Action = webOn ? "Run a Full scan to find the program behind it" : "Turn on Web Shield to block these domains, then run a Full scan";
         Raise(e);
+    }
+
+    /// <summary>A program on this PC has a live connection to a botnet command server.</summary>
+    public async Task<GuardEvent> OnC2ConnectionAsync(TcpTable.Connection conn, C2Server server)
+    {
+        var f = Scanning.Modules.ThreatHuntModule.C2Finding(conn, server);
+        var e = OnFindingAsEvent(f, GuardKind.Process, raise: false);
+        // Only auto-stop unsigned programs in user folders: a signed app or system process gets a decision instead.
+        if (Options.AutoBlock && f.Fix is not null && f.Location is { } exe && KnownLocations.IsUserWritable(exe) && !FileTrust.Check(exe).IsTrusted)
+            await QuarantineAsync(e);
+        Raise(e);
+        return e;
+    }
+
+    /// <summary>Turns a scan finding (with its fix) into a Kovert Guard alert.</summary>
+    private GuardEvent OnFindingAsEvent(Scanning.Finding f, GuardKind kind, bool raise = true)
+    {
+        var e = new GuardEvent
+        {
+            Kind = kind, Severity = f.Severity, Score = f.Score, Title = f.Title, Detail = f.Detail, Reasons = f.Reasons,
+            UndoLabel = f.Fix?.Label,
+            UndoAction = f.Fix is null ? null : () => f.Fix.Run(CancellationToken.None),
+        };
+        e.Action = f.Fix is null ? "Review it — see the details" : "Waiting for your decision";
+        if (raise) Raise(e);
+        return e;
     }
 
     private void OnDefenderOff()

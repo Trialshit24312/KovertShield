@@ -402,6 +402,87 @@ public static class SelfTest
             finally { guard.Stop(); }
         });
 
+        await Run("Threat datasets: LOLDrivers, malicious extensions, C2 servers", () =>
+        {
+            var sw = Stopwatch.StartNew();
+            var drivers = DriverIntel.Count;
+            var malicious = DriverIntel.MaliciousCount;
+            var kdmapper = DriverIntel.Lookup("19BF0D0F55D2AD33EF2D105520BDE8FB4286F00E9D7A721E3C9587B9408A0775"); // Intel iqvw64 network-diagnostics driver (kdmapper)
+            var exts = ExtensionIntel.Count;
+            var c2 = NetworkIntel.Count;
+            var ok = drivers > 1500 && malicious > 100 && kdmapper is { Malicious: false } && exts > 5000;
+            return Task.FromResult((ok, $"{drivers:N0} driver hashes ({malicious} malicious), kdmapper driver: {kdmapper?.Name ?? "missing"}, " +
+                                        $"{exts:N0} bad extension IDs, {c2} C2 servers — loaded in {sw.ElapsedMilliseconds} ms"));
+        });
+
+        await Run("Drivers: path resolving, LOLDrivers match, real driver inventory", () =>
+        {
+            var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var paths = new[]
+            {
+                Scanning.Modules.DriverModule.ResolveImagePath(@"\SystemRoot\System32\drivers\kvt.sys"),
+                Scanning.Modules.DriverModule.ResolveImagePath(@"System32\drivers\kvt.sys"),
+                Scanning.Modules.DriverModule.ResolveImagePath(@"\??\C:\Users\x\AppData\Local\Temp\kvt.sys"),
+            };
+            var pathsOk = string.Equals(paths[0], Path.Combine(win, @"System32\drivers\kvt.sys"), StringComparison.OrdinalIgnoreCase)
+                          && string.Equals(paths[1], paths[0], StringComparison.OrdinalIgnoreCase)
+                          && paths[2] == @"C:\Users\x\AppData\Local\Temp\kvt.sys";
+            const string vuln = "19BF0D0F55D2AD33EF2D105520BDE8FB4286F00E9D7A721E3C9587B9408A0775";
+            var inSystem = Scanning.Modules.DriverModule.Check(new(Path.Combine(KnownLocations.System32, @"drivers\iqvw64.sys"), "KovertTestDriver", 3), vuln);
+            var inTemp = Scanning.Modules.DriverModule.Check(new(Path.Combine(Path.GetTempPath(), "iqvw64e.sys"), "KovertTestDriver", 3), vuln);
+            var clean = Scanning.Modules.DriverModule.Check(new(Path.Combine(KnownLocations.System32, @"drivers\null.sys"), "Null", 1), new string('0', 64));
+            var sw = Stopwatch.StartNew();
+            var all = Scanning.Modules.DriverModule.Enumerate();
+            var hits = all.Select(d => Scanning.Modules.DriverModule.Check(d, PeAnalyzer.Sha256(d.Path))).Where(f => f is not null).ToList();
+            var ok = pathsOk && inSystem?.Severity == Severity.Medium && inTemp?.Severity == Severity.High && clean is null && all.Count > 100;
+            return Task.FromResult((ok, $"paths: {string.Join(" | ", paths)}; planted: {inSystem?.Severity} / {inTemp?.Severity}; " +
+                                        $"this PC: {all.Count} drivers hashed in {sw.Elapsed.TotalSeconds:0.0}s, {hits.Count} LOLDrivers match(es): " +
+                                        string.Join("; ", hits.Select(h => h!.Title))));
+        });
+
+        await Run("Known malicious browser extension (by ID)", () =>
+        {
+            var local = Path.Combine(AppPaths.Temp, "fake-localappdata-ext");
+            var exts = Path.Combine(local, @"Google\Chrome\User Data\Profile 1\Extensions");
+            void Plant(string id, string name)
+            {
+                var v = Path.Combine(exts, id, "1.0.0_0");
+                Directory.CreateDirectory(v);
+                File.WriteAllText(Path.Combine(v, "manifest.json"), $"{{ \"name\": \"{name}\", \"manifest_version\": 3 }}");
+            }
+            Plant("acmnokigkgihogfbeooklgemindnbine", "Video Downloader Pro");
+            Plant("cjpalhdlnbpafiamejdnhcphjbkeiagm", "uBlock Origin");
+            try
+            {
+                var found = Scanning.Modules.AppTamperModule.CheckKnownBadExtensions(local);
+                var ok = found.Count == 1 && found[0].Severity == Severity.High && found[0].Title.Contains("Video Downloader Pro") && found[0].Fix is not null;
+                return Task.FromResult((ok, string.Join(" | ", found.Select(f => $"{f.Severity} {f.Title} [{f.Fix?.Label}] ({string.Join("; ", f.Reasons)})"))));
+            }
+            finally { try { Directory.Delete(local, true); } catch { } }
+        });
+
+        await Run("Live TCP table + C2 server matching", () =>
+        {
+            var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+            using var client = new System.Net.Sockets.TcpClient();
+            client.Connect(System.Net.IPAddress.Loopback, port);
+            using var server = listener.AcceptTcpClient();
+            try
+            {
+                var table = TcpTable.Get();
+                var mine = table.FirstOrDefault(c => c.RemotePort == port && c.RemoteIp == "127.0.0.1");
+                NetworkIntel.AddForTest(new C2Server("127.0.0.1", port, "SelfTestBot", "threatfox"));
+                var hits = TcpTable.FindC2().Where(h => h.Server.Family == "SelfTestBot").ToList();
+                var f = hits.Count > 0 ? Scanning.Modules.ThreatHuntModule.C2Finding(hits[0].Conn, hits[0].Server) : null;
+                var ok = mine is not null && mine.Pid == Environment.ProcessId && mine.State == 5 && f is { Severity: Severity.Critical }
+                         && f.Title.Contains(Path.GetFileName(Environment.ProcessPath ?? "KovertShield"), StringComparison.OrdinalIgnoreCase);
+                return Task.FromResult((ok, $"{table.Count} connections; ours: {mine}; finding: {f?.Title}"));
+            }
+            finally { NetworkIntel.Reset(); listener.Stop(); }
+        });
+
         await Run("Web Shield: hosts block list add + remove", async () =>
         {
             var list = Guard.WebShield.BlocklistPath;

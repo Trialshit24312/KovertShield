@@ -212,6 +212,10 @@ def fetch_abusech(key):
                 m = re.match(r"^[a-z]+://([^/:?#]+)", (ioc.get("ioc") or "").lower())
                 if m:
                     WEB_SEEN.append(m.group(1))
+            if ioc.get("ioc_type") == "ip:port":
+                ip, _, port = (ioc.get("ioc") or "").rpartition(":")
+                if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", ip) and port.isdigit():
+                    NET_SEEN.append((ip, int(port), ioc.get("malware_printable") or "malware", "threatfox"))
             if ioc.get("ioc_type") == "sha256_hash":
                 h = (ioc.get("ioc") or "").upper()
                 if HASH_RX.match(h):
@@ -309,6 +313,99 @@ def fetch_lolbas():
     print(f"LOLBAS: {count} notes")
 
 
+def _get(url, timeout=120):
+    req = urllib.request.Request(url, headers={"User-Agent": "KovertIntel"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def fetch_loldrivers():
+    """LOLDrivers (Apache-2.0): hashes of malicious drivers and of legitimate-but-vulnerable drivers (BYOVD)."""
+    try:
+        data = json.loads(_get("https://raw.githubusercontent.com/magicsword-io/LOLDrivers/main/loldrivers.io/content/api/drivers.json", 300))
+    except Exception as e:
+        print("LOLDrivers fetch failed:", e)
+        return
+    out, seen = [], set()
+    for d in data:
+        mal = (d.get("Category") or "").lower() == "malicious"
+        tags = d.get("Tags") or []
+        name = next((t for t in tags if t.lower().endswith(".sys")), tags[0] if tags else "")
+        for s in d.get("KnownVulnerableSamples") or []:
+            h = (s.get("SHA256") or "").upper()
+            if not HASH_RX.match(h) or h in seen:
+                continue
+            seen.add(h)
+            product = s.get("Product") or s.get("Description") or ""
+            company = s.get("Company") or ""
+            out.append({"h": h, "m": mal, "n": s.get("Filename") or s.get("OriginalFilename") or name,
+                        "p": (company + " " + product).strip()[:80], "id": d.get("Id", "")[:36]})
+    out.sort(key=lambda x: x["h"])
+    json.dump({"source": "LOLDrivers (https://www.loldrivers.io), Apache-2.0", "drivers": out},
+              open(os.path.join(BUILD, "drivers.json"), "w"), separators=(",", ":"))
+    print(f"LOLDrivers: {len(out)} driver hashes ({sum(1 for x in out if x['m'])} malicious)")
+
+
+def fetch_bad_extensions():
+    """chrome-mal-ids (CC BY 4.0): IDs of browser extensions confirmed or reported as malicious."""
+    import csv, io
+    try:
+        raw = _get("https://raw.githubusercontent.com/mallorybowes/chrome-mal-ids/master/data/current-list-meta.csv").decode("utf-8", "replace")
+    except Exception as e:
+        print("Extension list fetch failed:", e)
+        return
+    out, seen = [], set()
+    for row in csv.DictReader(io.StringIO(raw)):
+        i = (row.get("EXTID") or "").strip().lower()
+        if not re.fullmatch(r"[a-p]{32}", i) or i in seen:
+            continue
+        seen.add(i)
+        name = (row.get("EXTID-NAME") or "").strip()
+        out.append({"id": i, "n": "" if name.upper() == "UNKNOWN" else name[:80],
+                    "t": (row.get("THREAT-TYPE") or "").strip().lower()[:40],
+                    "c": (row.get("CONFIRM-MAL") or "").strip() == "1"})
+    json.dump({"source": "chrome-mal-ids by Mallory Bowes (https://github.com/mallorybowes/chrome-mal-ids), CC BY 4.0", "extensions": out},
+              open(os.path.join(BUILD, "extensions.json"), "w"), separators=(",", ":"))
+    print(f"Malicious extensions: {len(out)} IDs")
+
+
+NET_SEEN = []  # (ip, port, family, source) from this run
+NET_KEEP_DAYS = 30
+
+
+def fetch_feodo():
+    """abuse.ch Feodo Tracker (CC0): botnet command-and-control servers (Emotet, QakBot, Dridex, Pikabot ...)."""
+    try:
+        data = json.loads(_get("https://feodotracker.abuse.ch/downloads/ipblocklist.json"))
+    except Exception as e:
+        print("Feodo Tracker fetch failed:", e)
+        return
+    for e in data:
+        ip = e.get("ip_address") or ""
+        if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", ip):
+            NET_SEEN.append((ip, int(e.get("port") or 0), e.get("malware") or "botnet", "feodo"))
+    print(f"Feodo Tracker: {len(data)} C2 servers")
+
+
+def update_network_list():
+    path = os.path.join(BUILD, "network.json")
+    old = json.load(open(path)).get("servers", []) if os.path.exists(path) else []
+    today = dt.date.today()
+    keep = {}
+    for s in old:
+        try:
+            if (today - dt.date.fromisoformat(s["seen"])).days <= NET_KEEP_DAYS:
+                keep[(s["ip"], s["port"])] = s
+        except Exception:
+            pass
+    for ip, port, fam, src in NET_SEEN:
+        keep[(ip, port)] = {"ip": ip, "port": port, "f": fam[:40], "src": src, "seen": today.isoformat()}
+    servers = sorted(keep.values(), key=lambda s: (s["ip"], s["port"]))
+    json.dump({"source": "abuse.ch Feodo Tracker and ThreatFox (CC0)", "servers": servers},
+              open(path, "w"), separators=(",", ":"))
+    print(f"C2 server list: {len(servers)} entries ({len(NET_SEEN)} seen this run)")
+
+
 def build():
     os.makedirs(BUILD, exist_ok=True)
     errors, notes, rules = [], [], []
@@ -368,7 +465,8 @@ def build():
 
     # gzip copies are what the app embeds
     import gzip
-    for name in ("rules.json", "notes.json", "indicators.json"):
+    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json") if os.path.exists(os.path.join(BUILD, n))]
+    for name in ["rules.json", "notes.json", "indicators.json"] + data_sets:
         raw = open(os.path.join(BUILD, name), "rb").read()
         with gzip.GzipFile(os.path.join(BUILD, name + ".gz"), "wb", mtime=0) as gz:
             gz.write(raw)
@@ -390,7 +488,9 @@ def build():
             {"path": "build/rules.json", "sha256": digest(os.path.join(BUILD, "rules.json"))},
             {"path": "build/notes.json", "sha256": digest(os.path.join(BUILD, "notes.json"))},
             {"path": "build/indicators.json", "sha256": digest(os.path.join(BUILD, "indicators.json"))},
-        ] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds]
+        ] + [{"path": "build/" + n, "sha256": digest(os.path.join(BUILD, n)),
+              "items": sum(len(v) for k, v in json.load(open(os.path.join(BUILD, n))).items() if isinstance(v, list))}
+             for n in data_sets] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds]
           + [{"path": "web/" + os.path.basename(w), "sha256": digest(w),
               "domains": sum(1 for l in open(w) if l.strip() and not l.startswith("#"))}
              for w in sorted(glob.glob(os.path.join(WEB, "*.txt")))],
@@ -412,6 +512,10 @@ if __name__ == "__main__":
             fetch_abusech(key)
         else:
             print("ABUSECH_AUTH_KEY not set — skipping hash feeds (add it as a repo secret).")
+        fetch_loldrivers()
+        fetch_bad_extensions()
+        fetch_feodo()
+        update_network_list()
         WEB_SEEN.extend(fetch_web_lists())
         if WEB_SEEN:
             update_web_blocklist(WEB_SEEN)

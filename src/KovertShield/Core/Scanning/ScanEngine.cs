@@ -52,6 +52,7 @@ public sealed class ScanEngine
         new ExclusionModule(),
         new SettingsModule(),
         new VulnerabilityModule(),
+        new DriverModule(),
         new MemoryModule(),
         new StartupModule(),
         new RegistryModule(),

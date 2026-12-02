@@ -100,7 +100,7 @@ public enum SignalKind
     Running, Persistence, UserWritable, Unsigned, BadSignature, Masquerade, HiddenFile, HiddenTask, DoubleExtension,
     RtlOverride, DisguisedExecutable, Packed, Keylogger, Injection, Stealer, Exfil, DefenderTamper, Ransom, AntiAnalysis,
     Downloader, KnownBad, DefenderDetection, ExcludedFromDefender, SuspiciousCommandLine, Recent, SideloadedDll,
-    Network, ScriptIndicators, NoFileOnDisk, IntelRule, WebDownload, PackagedScript, ArchiveTemp, LureName, InterpreterPersistence, EncryptedArchive, ArchiveContent,
+    Network, ScriptIndicators, NoFileOnDisk, IntelRule, WebDownload, PackagedScript, ArchiveTemp, LureName, InterpreterPersistence, EncryptedArchive, ArchiveContent, VulnerableDriver,
 }
 
 public sealed record Signal(SignalKind Kind, int Weight, string Reason);

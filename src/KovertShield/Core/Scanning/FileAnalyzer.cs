@@ -170,6 +170,16 @@ public static class FileAnalyzer
 
         if (ThreatIntel.IsKnownBad(ev.Sha256))
             ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
+
+        // Drivers are checked against LOLDrivers even when validly signed — vulnerable drivers are signed by design.
+        if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase))
+        {
+            ev.Sha256 ??= PeAnalyzer.Sha256(path);
+            if (DriverIntel.Lookup(ev.Sha256) is { } drv)
+                ev.Add(drv.Malicious
+                    ? new Signal(SignalKind.KnownBad, W.KnownBad, $"SHA-256 matches a known malicious driver ({drv.Name}, LOLDrivers)")
+                    : new Signal(SignalKind.VulnerableDriver, 45, $"A known exploitable driver ({drv.Name}) — game cheats and ransomware load drivers like this to get kernel access and switch off antivirus (LOLDrivers)"));
+        }
     }
 
     private static readonly string[] ArchiveTempMarkers = { @"\Rar$EX", @"\Rar$DI", @"\7zO", @"\Temp1_", @"\wz", @"\BNZ." };

@@ -15839,7 +15839,8 @@
     "T1542.002",
     "T1548",
     "T1548.001",
-    "T1548.002"
+    "T1548.002",
+    "byovd-vulnerable-drivers"
    ]
   },
   {
@@ -25890,7 +25891,8 @@
     "T1601.001",
     "T1601.002",
     "T1666",
-    "T1679"
+    "T1679",
+    "byovd-vulnerable-drivers"
    ]
   },
   {
@@ -29080,6 +29082,32 @@
    ]
   },
   {
+   "id": "botnet-c2-connections",
+   "title": "Botnet command-and-control connections",
+   "type": "technique",
+   "tags": [
+    "network",
+    "c2",
+    "botnet"
+   ],
+   "aliases": [
+    "c2",
+    "command and control",
+    "feodo"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/techniques/botnet-c2-connections.md",
+   "links": [
+    "T1071",
+    "exfiltration-channels",
+    "process-injection"
+   ],
+   "body": "# Botnet command-and-control connections\n\nOnce malware runs it \"phones home\" to a command-and-control (C2) server to receive orders, download more malware and send\nstolen data. Many families talk to a raw IP address instead of a domain, so a hosts-file block list (Web Shield) can't stop them.\n\n## How Kovert Shield checks it\n- Reads the PC's live TCP connection table (like `netstat -ano`) with the process that owns each connection.\n- Matches remote addresses against **abuse.ch Feodo Tracker** (botnet C2s such as Emotet, QakBot, Dridex, Pikabot) and, when the\n  intel workflow has an abuse.ch key, **ThreatFox** IP:port indicators. Entries are kept for 30 days after they were last seen.\n- A match is Critical: the scan offers **Stop and quarantine**, and Kovert Guard (checking every 30 s) stops unsigned programs in\n  user folders automatically when auto-block is on.\n\nA legitimate, signed program connected to a C2 address usually means it was injected into \u2014 run a Full scan.\n\nRelated: [[exfiltration-channels]], [[process-injection]], [[T1071]]\n\n_Data: abuse.ch Feodo Tracker and ThreatFox, CC0._",
+   "backlinks": []
+  },
+  {
    "id": "browser-credential-theft",
    "title": "Browser credential theft",
    "type": "technique",
@@ -29103,10 +29131,40 @@
     "agent-tesla",
     "amatera-acr-stealer",
     "discord-token-grabber",
+    "malicious-browser-extensions",
     "redline-stealer",
     "techniques",
     "vidar-stealer"
    ]
+  },
+  {
+   "id": "byovd-vulnerable-drivers",
+   "title": "Bring your own vulnerable driver (BYOVD)",
+   "type": "technique",
+   "tags": [
+    "evasion",
+    "privilege-escalation",
+    "kernel",
+    "cheats",
+    "ransomware"
+   ],
+   "aliases": [
+    "byovd",
+    "vulnerable driver",
+    "kdmapper"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/techniques/byovd-vulnerable-drivers.md",
+   "links": [
+    "T1068",
+    "T1562",
+    "defender-tampering",
+    "fake-game-cheats-lure"
+   ],
+   "body": "# Bring your own vulnerable driver (BYOVD)\n\nWindows only loads kernel drivers that are signed, so attackers bring a **legitimate, signed driver that has a known hole**\nand load it as a service. The hole lets them read and write kernel memory, which they use to kill antivirus and EDR\nprocesses, hide files, or map their own unsigned driver.\n\nReal-world examples:\n- **kdmapper** (used by many game cheats and spoofers) maps unsigned drivers through Intel's `iqvw64e.sys` network-diagnostics driver (CVE-2015-2291).\n- **BlackByte** ransomware abused MSI Afterburner's `RTCore64.sys` (CVE-2019-16098) to switch off security tools.\n- **RobbinHood** ransomware loaded Gigabyte's `gdrv.sys` (CVE-2018-19320) to load its own driver.\n- \"Terminator\"/AV-killer tools abuse anti-malware vendors' own old drivers (e.g. Zemana's `zam64.sys`).\n\n## How Kovert Shield checks it\n- The **Drivers** scan phase hashes every registered kernel driver and every file in `System32\\drivers` and compares them with\n  the LOLDrivers catalogue (~2,200 hashes, refreshed daily). Malicious drivers are Critical; vulnerable ones are Medium\n  (High when loaded from a user folder such as `%TEMP%`, where kdmapper-style tools drop them).\n- Kovert Guard re-checks the driver list every minute and alerts on new matches.\n- It flags `VulnerableDriverBlocklistEnable = 0` \u2014 Microsoft's built-in blocklist (on by default in Windows 11 22H2+) switched off,\n  something cheat and \"anti-cheat bypass\" guides tell people to do.\n\n## What to do\nA vulnerable driver usually comes from a real app (fan/RGB/overclocking tools, old hardware utilities). Update or uninstall that\napp; if you don't recognise it, disable the driver and restart.\n\nRelated: [[defender-tampering]], [[fake-game-cheats-lure]], [[T1068]], [[T1562]]\n\n_Data: LOLDrivers (https://www.loldrivers.io), Apache-2.0._",
+   "backlinks": []
   },
   {
    "id": "clickfix-fake-captcha",
@@ -29206,6 +29264,7 @@
    "body": "# Defender tampering\n\nMalware (and many \"loader\" scripts) adds Defender exclusions for its own folder or for `powershell.exe`, or turns off\nreal-time protection via `Set-MpPreference` or registry policies. Kovert Shield audits every exclusion and policy and keeps\nthe originals in the Recovery Vault when it removes them. Turning on **Tamper Protection** blocks most of this.\n\n```\nid: defender-tamper-script\ntitle: Tries to switch off or blind Microsoft Defender\nkind: DefenderTamper\nweight: 50\nmin: 2\n# Policy names alone appear in Windows Security and admin tools; the PowerShell parameters are what tampering carries.\nstrings:\n  - text: \"Add-MpPreference\"\n    nocase: true\n  - text: \"Set-MpPreference\"\n    nocase: true\n  - text: \"-ExclusionPath\"\n    nocase: true\n  - text: \"-ExclusionProcess\"\n    nocase: true\n  - text: \"-DisableRealtimeMonitoring\"\n    nocase: true\n  - text: \"-DisableBehaviorMonitoring\"\n    nocase: true\n  - text: \"-DisableIOAVProtection\"\n    nocase: true\n```\n\n**MITRE ATT&CK:** [[T1562.001]]",
    "backlinks": [
     "T1562.001",
+    "byovd-vulnerable-drivers",
     "fake-game-cheats-lure",
     "techniques",
     "vidar-stealer"
@@ -29347,8 +29406,10 @@
     "T1041",
     "T1567",
     "agent-tesla",
+    "botnet-c2-connections",
     "discord-token-grabber",
     "keylogging-apis",
+    "malicious-browser-extensions",
     "techniques",
     "xworm"
    ]
@@ -29381,6 +29442,7 @@
    "body": "# Fake cheats, mod menus and cracks\n\nThe #1 way gamers get infected. \"Free\" FiveM/GTA mod menus, executors, aimbots, spoofers, \"FPS unlockers\" and cracked\ngames are shared on YouTube, TikTok, Discord servers and forums. Common tricks:\n- **\"Turn off your antivirus, it's a false positive\"** \u2014 real cheat makers say this too, which is exactly why it works.\n- **Password-protected zip/rar** so scanners can't look inside.\n- **Huge padded files** (hundreds of MB of zeros) to exceed upload/scan limits.\n- **Fake download pages** that look like the real project.\n\nPayloads: [[discord-token-grabber]], [[redline-stealer]], [[lumma-stealer]], [[xworm]], [[xmrig-miner]].\n\nKovert Shield signals: unsigned program in Downloads/Temp, [[double-extension-and-rtlo]], stealer rules, Defender exclusions\nadded right before launch ([[defender-tampering]]).\n\n**MITRE ATT&CK:** [[T1204.002]]",
    "backlinks": [
     "T1204.002",
+    "byovd-vulnerable-drivers",
     "discord-token-grabber",
     "packaged-script-stealers",
     "redline-stealer",
@@ -29744,6 +29806,33 @@
    ]
   },
   {
+   "id": "malicious-browser-extensions",
+   "title": "Malicious browser extensions",
+   "type": "technique",
+   "tags": [
+    "browser",
+    "adware",
+    "data-theft",
+    "hijacking"
+   ],
+   "aliases": [
+    "bad extension",
+    "browser hijacker",
+    "extension malware"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/techniques/malicious-browser-extensions.md",
+   "links": [
+    "T1176",
+    "browser-credential-theft",
+    "exfiltration-channels"
+   ],
+   "body": "# Malicious browser extensions\n\nExtensions can read every page you open, change what you see and talk to the internet, so a bad one is a quiet way to steal\ncookies and logins, inject ads or affiliate links, and redirect searches. Common routes in:\n- **Fake utilities** \u2014 video downloaders, PDF converters, \"AI\" helpers, VPNs and ad blockers that do the job *and* harvest data.\n- **Bought extensions** \u2014 a popular, honest extension is sold and the new owner pushes a malicious update to every user.\n- **Sideloading** \u2014 malware forces an extension in with \"Load unpacked\" or `--load-extension` (see [[browser-credential-theft]]).\n\n## How Kovert Shield checks it\n- Every installed Chrome, Edge, Brave, Vivaldi and Chromium extension ID is matched against **chrome-mal-ids**\n  (~9,600 IDs reported by researchers, refreshed daily). Confirmed ones are High, reported-only ones Medium.\n- **Block and remove** adds the ID to the browser's `ExtensionInstallBlocklist` policy, so the browser removes it on restart and\n  can't reinstall it through sync. (The browser then shows \"managed by your organization\" \u2014 that's the block rule.)\n- Kovert Guard re-checks installed extensions every 10 minutes.\n- Extensions installed outside a web store are flagged separately, whatever their ID.\n\nAfter removing one, change the passwords for sites you used while it was installed and sign out of other sessions.\n\nRelated: [[browser-credential-theft]], [[exfiltration-channels]], [[T1176]]\n\n_Data: chrome-mal-ids by Mallory Bowes (https://github.com/mallorybowes/chrome-mal-ids), CC BY 4.0._",
+   "backlinks": []
+  },
+  {
    "id": "packaged-script-stealers",
    "title": "Packaged-script stealers (PyInstaller, Discord injection)",
    "type": "technique",
@@ -29795,6 +29884,7 @@
    "body": "# Process injection\n\nWriting code into another running process (`VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread`, APC queueing,\nor \"process hollowing\" with `NtUnmapViewOfSection`) so malware runs inside a trusted process. Debuggers, game overlays\nand anti-cheats use some of the same APIs, so Kovert Shield only weighs this heavily when combined with other signals.\n\n**MITRE ATT&CK:** [[T1055]]",
    "backlinks": [
     "T1055",
+    "botnet-c2-connections",
     "techniques"
    ]
   },

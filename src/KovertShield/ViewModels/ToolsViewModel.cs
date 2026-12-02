@@ -254,7 +254,8 @@ public sealed class ResearchViewModel : ObservableBase, IPage
     public ICommand OpenRepoCommand { get; }
 
     public string Message { get => _message; set => Set(ref _message, value); }
-    public string StatsText => $"{KovertIntel.Notes.Count} notes · {KovertIntel.Rules.Count} detection rules · {ThreatIntel.Count:N0} malware hashes · updated {KovertIntel.Updated}";
+    public string StatsText => $"{KovertIntel.Notes.Count} notes · {KovertIntel.Rules.Count} detection rules · {ThreatIntel.Count:N0} malware hashes · " +
+                               $"{DriverIntel.Count:N0} driver hashes · {ExtensionIntel.Count:N0} bad extensions · {NetworkIntel.Count:N0} C2 servers · updated {KovertIntel.Updated}";
 
     public string Search
     {

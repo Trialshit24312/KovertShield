@@ -55,6 +55,16 @@ public sealed class MainViewModel : ObservableBase
         var purged = RecoveryVault.PurgeOlderThan(State.Settings.VaultRetentionDays);
         if (purged > 0) Log.Info($"Recovery Vault: removed {purged} backup(s) older than {State.Settings.VaultRetentionDays} days.");
         _ = State.GetHardwareAsync();
+        // Parse the big intel datasets in the background instead of on first use.
+        _ = Task.Run(() =>
+        {
+            _ = Core.Security.KovertIntel.Notes.Count;
+            _ = Core.Security.DriverIntel.Count;
+            _ = Core.Security.ExtensionIntel.Count;
+            _ = Core.Security.NetworkIntel.Count;
+            _intelWarm = true;
+            Ui.Post(() => OnPropertyChanged(nameof(IntelText)));
+        });
         // Start Kovert Guard just after the window has painted, so opening the app feels instant.
         _ = Task.Delay(350).ContinueWith(_ => Ui.Post(State.Guard.Apply), TaskScheduler.Default);
         ResearchViewModel.Opener = id => { Research.Open(id); Navigate(Research); };
@@ -134,7 +144,11 @@ public sealed class MainViewModel : ObservableBase
     public bool IsAdmin => AppInfo.IsAdmin;
     public string AdminText => IsAdmin ? "Administrator" : "Limited mode (not admin)";
     public int AdminLevel => IsAdmin ? 1 : 2;
-    public string IntelText => $"{Core.Security.KovertIntel.Rules.Count} detection rules · {Core.Security.KovertIntel.Notes.Count} research notes";
+    public string IntelText => _intelWarm
+        ? $"{Core.Security.KovertIntel.Rules.Count} detection rules · {Core.Security.KovertIntel.Notes.Count:N0} research notes · " +
+          $"{Core.Security.DriverIntel.Count + Core.Security.ExtensionIntel.Count + Core.Security.NetworkIntel.Count:N0} threat signatures"
+        : $"{Core.Security.KovertIntel.Rules.Count} detection rules · loading research…";
+    private volatile bool _intelWarm;
     public System.Windows.Input.ICommand OpenResearchCommand => new RelayCommand(() => Navigate(Research));
     public System.Windows.Input.ICommand SuggestCommand => new RelayCommand(() => Dialogs.Open($"https://github.com/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}/issues/new"));
     public System.Windows.Input.ICommand HelpCommand => new RelayCommand(() => Dialogs.Open($"https://github.com/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}#readme"));

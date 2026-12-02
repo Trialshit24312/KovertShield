@@ -1,7 +1,7 @@
 {
- "version": 2026120203,
- "updated": "2026-12-02T03:40:23Z",
- "notes": 1107,
+ "version": 2026120213,
+ "updated": "2026-12-02T13:07:54Z",
+ "notes": 1110,
  "rules": 15,
  "files": [
   {
@@ -10,11 +10,26 @@
   },
   {
    "path": "build/notes.json",
-   "sha256": "e55370cbf97077353d88d13a8be82943d9f94f10b299bc3a13664ff68eff4e5b"
+   "sha256": "72c7fcea9b350d33c77eddb8dd28bdfda9f4f86a454302bcabe24d2879888fb8"
   },
   {
    "path": "build/indicators.json",
    "sha256": "396631a702ae717b1d1fd7458d92afd367713d25d56b09c5d633aba57438b09d"
+  },
+  {
+   "path": "build/drivers.json",
+   "sha256": "97317e40414ba7f8474a91132d7b4d6aa57f394d7262bca0d2aa64de4a23fd95",
+   "items": 2221
+  },
+  {
+   "path": "build/extensions.json",
+   "sha256": "bb0f397eebe396001a9f04300bc2b07154963a2a73f2940cdf6cae6eb8109cdb",
+   "items": 9623
+  },
+  {
+   "path": "build/network.json",
+   "sha256": "f3b2e80fcbb82298b266f975957fabaefbf10785ec4f4f4d65176beb3066e865",
+   "items": 0
   },
   {
    "path": "web/blocklist.txt",

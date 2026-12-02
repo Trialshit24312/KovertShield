@@ -90,6 +90,9 @@ public static class KovertIntel
         IndicatorCatalog.Reload();
         foreach (var r in _rules) Compile(r);
         _notes = new(LoadNotes);
+        DriverIntel.Reset();
+        ExtensionIntel.Reset();
+        NetworkIntel.Reset();
         try
         {
             var idx = Path.Combine(LocalDir, "index.json");
@@ -112,7 +115,7 @@ public static class KovertIntel
 
     public static List<IndicatorItem> LoadIndicators() => LoadJson<IndicatorsFile>("indicators.json")?.Indicators ?? new();
 
-    private static T? LoadJson<T>(string name) where T : class
+    internal static T? LoadJson<T>(string name) where T : class
     {
         try
         {

@@ -29,12 +29,46 @@ public sealed class ThreatHuntModule : IScanModule
         }
         catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("DNS history check skipped: " + ex.Message); }
 
+        ctx.Report("Connections to known botnet servers");
+        try
+        {
+            foreach (var (conn, server) in TcpTable.FindC2())
+                ctx.Add(C2Finding(conn, server));
+        }
+        catch (Exception ex) { Log.Info("Connection check skipped: " + ex.Message); }
+
         ctx.Report("Run box history");
         foreach (var f in CheckRegistryList(RunMruKey, "the Run box (Win+R)", "ClickFix")) ctx.Add(f);
         ctx.Report("File Explorer address bar");
         foreach (var f in CheckRegistryList(TypedPathsKey, "File Explorer's address bar", "FileFix")) ctx.Add(f);
         ctx.Report("PowerShell history");
         foreach (var f in CheckPowerShellHistory()) ctx.Add(f);
+    }
+
+    public static Finding C2Finding(TcpTable.Connection conn, C2Server server)
+    {
+        var exe = Native.ProcessUtil.ImagePath(conn.Pid);
+        var name = exe is null ? $"Process {conn.Pid}" : Path.GetFileName(exe);
+        var canRemove = exe is not null && !SafeOps.IsProtectedSystemFile(exe);
+        return new Finding
+        {
+            Key = $"hunt:c2:{server.Ip}:{exe}".ToLowerInvariant(), Area = ScanArea.Memory, Severity = Severity.Critical, Score = 95,
+            Title = $"{name} is connected to a known {server.Family} command server",
+            Detail = $"It has an open connection to {server.Ip}:{conn.RemotePort}, which abuse.ch lists as a {server.Family} botnet control server. " +
+                     "Programs only talk to these when they're infected or are the malware. Stop it, then run a Full scan and change your passwords from another device.",
+            Location = exe, Reasons = new[]
+            {
+                $"Remote address {server.Ip}:{conn.RemotePort} ({(server.Source == "feodo" ? "abuse.ch Feodo Tracker" : "abuse.ch ThreatFox")})",
+                $"Process ID {conn.Pid}" + (exe is null ? "" : $" — {exe}"),
+            },
+            Fix = canRemove
+                ? new FixAction("Stop and quarantine", ct => SafeOps.WithVaultAsync($"Botnet connection: {name}", "Threat", $"Connected to {server.Family} C2 {server.Ip}", tx =>
+                {
+                    Native.ProcessUtil.KillByImage(exe!);
+                    return SafeOps.RemoveFileAsync(tx, exe!, ct);
+                }))
+                : null,
+        };
     }
 
     public static Finding BadLookupFinding(BadLookup bad) => new()

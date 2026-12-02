@@ -39,6 +39,9 @@
     <EmbeddedResource Include="..\..\intel\build\rules.json.gz" LogicalName="KovertShield.intel.rules.json.gz" />
     <EmbeddedResource Include="..\..\intel\build\notes.json.gz" LogicalName="KovertShield.intel.notes.json.gz" />
     <EmbeddedResource Include="..\..\intel\build\indicators.json.gz" LogicalName="KovertShield.intel.indicators.json.gz" />
+    <EmbeddedResource Include="..\..\intel\build\drivers.json.gz" LogicalName="KovertShield.intel.drivers.json.gz" />
+    <EmbeddedResource Include="..\..\intel\build\extensions.json.gz" LogicalName="KovertShield.intel.extensions.json.gz" />
+    <EmbeddedResource Include="..\..\intel\build\network.json.gz" LogicalName="KovertShield.intel.network.json.gz" />
     <Resource Include="Assets\kovert.ico" />
     <Resource Include="Assets\kovert.png" />
   </ItemGroup>

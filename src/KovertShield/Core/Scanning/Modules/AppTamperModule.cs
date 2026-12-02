@@ -31,6 +31,9 @@ public sealed class AppTamperModule : IScanModule
         ctx.Report("Browser extensions");
         foreach (var f in CheckSideloadedExtensions()) ctx.Add(f);
 
+        ctx.Report("Known malicious browser extensions");
+        foreach (var f in CheckKnownBadExtensions()) ctx.Add(f);
+
         ctx.Report("Browser shortcuts");
         foreach (var f in CheckBrowserShortcuts()) ctx.Add(f);
 
@@ -247,6 +250,96 @@ public sealed class AppTamperModule : IScanModule
             }
         }
         return list;
+    }
+
+    /// <summary>Registry policy that makes each browser uninstall and block an extension by ID.</summary>
+    public static string? BlocklistPolicyKey(string browser)
+    {
+        var sub = browser switch
+        {
+            "Chrome" => @"SOFTWARE\Policies\Google\Chrome",
+            "Edge" => @"SOFTWARE\Policies\Microsoft\Edge",
+            "Brave" => @"SOFTWARE\Policies\BraveSoftware\Brave",
+            "Chromium" or "Vivaldi" => @"SOFTWARE\Policies\Chromium",
+            _ => null,
+        };
+        return sub is null ? null : $@"{(AppInfo.IsAdmin ? "HKLM" : "HKCU")}\{sub}\ExtensionInstallBlocklist";
+    }
+
+    /// <summary>
+    /// Every installed extension (any source) checked against ~9,600 IDs reported as malicious: adware, data theft,
+    /// search hijackers and extensions that turned bad after being sold.
+    /// </summary>
+    public static List<Finding> CheckKnownBadExtensions(string? localAppData = null)
+    {
+        localAppData ??= KnownLocations.LocalAppData;
+        var list = new List<Finding>();
+        foreach (var (browser, rel) in ChromiumProfiles)
+        {
+            var root = Path.Combine(localAppData, rel);
+            if (!Directory.Exists(root)) continue;
+            List<string> extDirs;
+            try
+            {
+                extDirs = Directory.EnumerateDirectories(root)
+                    .Select(p => Path.Combine(p, "Extensions"))
+                    .Where(Directory.Exists)
+                    .SelectMany(Directory.EnumerateDirectories)
+                    .ToList();
+            }
+            catch { continue; }
+            foreach (var dir in extDirs)
+            {
+                var id = Path.GetFileName(dir);
+                if (id.Length != 32 || ExtensionIntel.Lookup(id) is not { } bad) continue;
+                if (list.Any(f => f.Key == $"tamper:badext:{browser}:{id}".ToLowerInvariant())) continue;
+                var name = ManifestName(dir) ?? (bad.Name.Length > 0 ? bad.Name : "unnamed extension");
+                var what = ExtensionIntel.Describe(bad.Threat);
+                var reasons = new List<string>
+                {
+                    $"Extension ID {id} is on a public list of {(bad.Confirmed ? "confirmed" : "reported")} malicious extensions ({what})",
+                    $"Installed in {browser} ({Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(dir))!)} profile)",
+                };
+                if (bad.Name.Length > 0 && !bad.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) reasons.Add($"Listed as \"{bad.Name}\"");
+                var policy = BlocklistPolicyKey(browser);
+                list.Add(new Finding
+                {
+                    Key = $"tamper:badext:{browser}:{id}".ToLowerInvariant(), Area = ScanArea.Heuristics,
+                    Severity = bad.Confirmed ? Severity.High : Severity.Medium, Score = bad.Confirmed ? 75 : 50,
+                    Title = $"Known malicious {browser} extension: {name}",
+                    Detail = $"Security researchers have reported this extension for {what}. Extensions like this can read the pages you visit, " +
+                             "swap search results and ads, and steal cookies or saved logins. Remove it, then change passwords for sites you used while it was installed.",
+                    Location = dir, Reasons = reasons,
+                    Fix = policy is null ? null : new FixAction("Block and remove", ct => SafeOps.WithVaultAsync($"{browser} extension {name}", "Threat", "Known malicious browser extension", async tx =>
+                    {
+                        var existing = Reg.Values(policy).ToList();
+                        if (existing.Any(v => string.Equals(v.value?.ToString(), id, StringComparison.OrdinalIgnoreCase)))
+                            return FixResult.Ok($"{name} is already blocked. Restart {browser} to finish removing it.");
+                        var next = existing.Select(v => int.TryParse(v.name, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1;
+                        var r = await SafeOps.SetRegistryValueAsync(tx, policy, next.ToString(), id, Microsoft.Win32.RegistryValueKind.String, ct);
+                        return r.Success
+                            ? FixResult.Ok($"Blocked {name}. Restart {browser} and it will be removed for good (the browser will say it's \"managed\" because of the block rule).")
+                            : r;
+                    })),
+                });
+            }
+        }
+        return list;
+    }
+
+    /// <summary>Name from the newest version folder's manifest.json, if it's plain text.</summary>
+    private static string? ManifestName(string extDir)
+    {
+        try
+        {
+            var version = Directory.EnumerateDirectories(extDir).OrderByDescending(Directory.GetLastWriteTimeUtc).FirstOrDefault();
+            var manifest = version is null ? null : Path.Combine(version, "manifest.json");
+            if (manifest is null || !File.Exists(manifest)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(manifest));
+            var n = doc.RootElement.TryGetProperty("name", out var v) ? v.GetString() : null;
+            return string.IsNullOrWhiteSpace(n) || n.StartsWith("__MSG_") ? null : n;
+        }
+        catch { return null; }
     }
 
     private static (string Name, List<string> Perms) ReadManifest(System.Text.Json.JsonElement setting, string extPath)
