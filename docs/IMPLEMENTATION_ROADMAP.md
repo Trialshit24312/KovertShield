@@ -3,7 +3,7 @@
 Each milestone ships as its own set of commits, each one built and verified by CI (self-tests, screenshots, Defender self-scan),
 with `docs/PROGRESS.md` updated.
 
-## Milestone 1 — Trustworthy foundation (P0, recommended next)
+## Milestone 1 — Trustworthy foundation (P0) — ✅ done 2026-12-02
 1. **F-04** Protected native-library extraction (custom `Program.Main` relaunch with `DOTNET_BUNDLE_EXTRACT_BASE_DIR`) + self-test.
 2. **F-05** Install to `C:\Program Files\Kovert Shield` when "Start with Windows" is on; task + updater use that copy.
 3. **F-08** Signed manifests:

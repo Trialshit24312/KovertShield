@@ -56,14 +56,14 @@ security event log; threat history and reports pages; IPv6 connection checks; st
 | F-01 | Critical | Fixed | `Core/AppInfo.cs` `AppPaths` · `Core/AppUpdater.cs` `InstallAsync` | Data folder under ProgramData was writable by every user |
 | F-02 | High | Fixed | `SafeOps.RemoveFileAsync`, `Optimizer.CleanAsync`, `RecoveryVault.RestoreFileAsync`, `AppTamperModule` | Quarantine/cleanup/restore followed swapped folder links |
 | F-03 | High | Fixed | `Modules/VulnerabilityModule.WingetPath` | Elevated app ran `winget.exe` from a user-writable folder |
-| F-04 | High | Open | `build.yml` publish flags · runtime | Native DLLs extracted to `%TEMP%\.net` and loaded by the elevated process |
-| F-05 | High | Open | `ViewModels/GuardViewModel.cs` (sign-in task) | Highest-privilege sign-in task runs the exe from wherever the user saved it |
+| F-04 | High | Fixed | `build.yml` publish flags · runtime | Native DLLs extracted to `%TEMP%\.net` and loaded by the elevated process |
+| F-05 | High | Fixed | `ViewModels/GuardViewModel.cs` (sign-in task) | Highest-privilege sign-in task runs the exe from wherever the user saved it |
 | F-06 | Medium | Fixed | `Core/Scanning/ArchiveInspector.cs` `ScanFolder` | Elevated archive extraction into the user's `%TEMP%` |
 | F-07 | Medium | Fixed | `Core/Util/Shell.cs` `PowerShell.Q` | Typographic quotes could break out of PowerShell literals |
-| F-08 | Medium | Open | `Core/AppUpdater.cs`, `Core/Security/KovertIntel.UpdateAsync` | Updates and intel are checksummed but not signed |
-| F-09 | Medium | Open | `Core/Security/RecoveryVault.cs` | Vault uses XOR scrambling and never verifies the stored SHA-256 on restore |
+| F-08 | Medium | Fixed (live once the UPDATE_SIGNING_KEY secret is added) | `Core/AppUpdater.cs`, `Core/Security/KovertIntel.UpdateAsync` | Updates and intel are checksummed but not signed |
+| F-09 | Medium | Fixed | `Core/Security/RecoveryVault.cs` | Vault uses XOR scrambling and never verifies the stored SHA-256 on restore |
 | F-10 | Medium | Open | whole app | No privilege separation: untrusted-file parsing and UI run elevated |
-| F-11 | Medium | Open | `Core/Guard/KovertGuard.cs` `StatusText`, watchers | "Kovert Guard is watching" even if a watcher has failed |
+| F-11 | Medium | Fixed | `Core/Guard/KovertGuard.cs` `StatusText`, watchers | "Kovert Guard is watching" even if a watcher has failed |
 | F-12 | Low | Fixed | `RecoveryVault.AddRegistryKeyAsync` | `"` in a registry key name could inject reg.exe arguments |
 | F-13 | Low | Open | `Core/Security/DataIntel.cs` `TcpTable` | Connection checks are IPv4 only |
 | F-14 | Low | Open | 79 `catch { }` blocks across the code | Silent failures |
@@ -105,7 +105,7 @@ security event log; threat history and reports pages; IPv6 connection checks; st
 - **Fix (done):** `WingetPath()` resolves the newest `Microsoft.DesktopAppInstaller_*` package under
   `C:\Program Files\WindowsApps`, requires a valid Microsoft signature, never the alias. Covered by a self-test.
 
-### F-04 · High · Open — native libraries extracted to a user-writable folder
+### F-04 · High · Fixed (milestone 1) — native libraries extracted to a user-writable folder
 - **Explanation:** the release is published with `IncludeNativeLibrariesForSelfExtract=true`. .NET extracts the WPF native DLLs
   (`wpfgfx_cor3.dll`, `PresentationNative_cor3.dll`, `D3DCompiler_47_cor3.dll`, …) to `%TEMP%\.net\KovertShield\<hash>\` and
   reuses an existing extraction. Malware running as the user can plant or replace them, and they then load into the elevated
@@ -118,7 +118,7 @@ security event log; threat history and reports pages; IPv6 connection checks; st
   - Proper fix: installer to Program Files with the natives beside the exe.
 - **Complexity:** S (relaunch) / M (installer). **Risk:** startup changes; CI screenshots/self-test cover it.
 
-### F-05 · High · Open — elevated sign-in task points to a user-writable exe
+### F-05 · High · Fixed (milestone 1) — elevated sign-in task points to a user-writable exe
 - **Evidence:** `GuardViewModel` creates `schtasks /Create … /TR "<Environment.ProcessPath>" --background /SC ONLOGON /RL HIGHEST`.
   The exe is usually in Downloads or Desktop.
 - **Explanation:** any program running as the user can overwrite the exe. At the next sign-in Windows runs it with highest
@@ -136,7 +136,7 @@ PowerShell also ends single-quoted strings at the typographic quotes U+2018–U+
 key names in restore scripts (HKCU is user-controlled), WMI consumer names and Defender exclusion values. All quote characters
 are now doubled. The self-test runs a real injection string through PowerShell and confirms it prints as one literal line.
 
-### F-08 · Medium · Open — updates and intel are not signed
+### F-08 · Medium · Fixed (milestone 1) — updates and intel are not signed
 `version.json` (with the SHA-256) and the exe come from the same GitHub release. `intel/index.json` and its files come from the
 same repo. The checksum catches corruption, not a compromised account or a tampered release asset. Downgrades are refused
 (`AppUpdater.IsNewer`).
@@ -146,7 +146,7 @@ same repo. The checksum catches corruption, not a compromised account or a tampe
 - Later, Authenticode-sign the exe (needs a certificate).
 **Complexity:** M.
 
-### F-09 · Medium · Open — Recovery Vault integrity and encryption
+### F-09 · Medium · Fixed (milestone 1) — Recovery Vault integrity and encryption
 `RecoveryVault.ScrambleCopyAsync` XORs with a static key. That is enough to keep AV from re-detecting quarantined files, but it
 is not encryption. `VaultRecord.Sha256` is recorded but never checked in `ExtractAsync`/`RestoreFileAsync`, so a corrupted or
 altered vault entry would be restored silently. (The vault is now admin-only, per F-01.)
@@ -163,7 +163,7 @@ elevated process. A parser bug becomes admin code execution. Target: a Windows s
 real-time monitoring. The UI runs unelevated and talks to the service over a named pipe with an allow-listed command set and
 caller verification. **Complexity:** L.
 
-### F-11 · Medium · Open — Guard status can overstate protection
+### F-11 · Medium · Fixed (milestone 1) — Guard status can overstate protection
 `KovertGuard.StatusText` depends only on `Running`. FileSystemWatcher `Error` events are only logged. If both WMI process
 watchers fail, `ProcessMode = "(unavailable)"` but the headline still says "watching". Nothing restarts a stopped WMI watcher.
 **Fix:** per-component health, restart with backoff, and a headline that says what is actually active. **Complexity:** S–M.
@@ -219,3 +219,14 @@ See `IMPLEMENTATION_ROADMAP.md`. **Files to change first:**
 
 **Recommended first milestone — "Trustworthy foundation":** F-04, F-05, F-08 (signed manifests), F-09 (verify-on-restore + AES-GCM),
 F-11, and an xUnit project running in CI. The service split (F-10) is milestone 2, because it touches every feature.
+
+## 8. Milestone 1 results (2026-12-02)
+
+| Finding | What changed | Verified by |
+|---|---|---|
+| F-04 | `Program.Main` relaunches the elevated single-file app with `DOTNET_BUNDLE_EXTRACT_BASE_DIR=C:\ProgramData\KovertShield\Runtime` (admin-only) before WPF loads | Self-test: native DLLs loaded only from the locked folder |
+| F-05 | "Start with Windows" installs/refreshes `C:\Program Files\Kovert Shield\KovertShield.exe` and points the task there; existing tasks are migrated | Self-test: install to Program Files |
+| F-08 | `version.json` and `intel/index.json` carry ECDSA P-256 signatures; the app verifies them against a compiled-in public key; CI refuses to publish unsigned | Unit tests (good/altered/missing/foreign-key signatures); CI signing step |
+| F-09 | AES-256-GCM chunked encryption bound to backup + entry name, DPAPI-wrapped master key, HKDF subkeys, SHA-256 checked before restore, HMAC-signed index; old XOR backups still restore | Unit tests (round-trip, bit flip, swap, truncation); self-test tampers a real backup and the restore is refused |
+| F-11 | Per-part health every 30 s, watcher/WMI auto-restart, stalled-loop restart, headline says "only partly working" with the reason | Self-test simulates a failed watcher |
+| Tests | `tests/KovertShield.Tests` (xUnit, 30 tests) runs in CI | CI |

@@ -1,5 +1,18 @@
 # Progress
 
+## 2026-12-02 — Milestone 1 "Trustworthy foundation"
+Done:
+- F-04: protected native-library extraction.
+- F-05: Program Files install for the sign-in task.
+- F-08: signed updates and intel.
+- F-09: AES-GCM vault with verified restore and a signed index.
+- F-11: Guard health.
+- xUnit project.
+
+CI: 30 unit tests and 38 self-tests pass. Publishing is paused until the `UPDATE_SIGNING_KEY` secret is added.
+
+Strix: wired to OpenRouter. The first run stopped because the OpenRouter account has no credits.
+
 ## 2026-12-02 — Audit + P0 hardening pass
 - Full repository audit → `AUDIT_REPORT.md` (+ architecture, security model, debt, roadmap).
 - Fixed and verified by CI self-tests:
