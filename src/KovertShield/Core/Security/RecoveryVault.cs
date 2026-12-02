@@ -206,6 +206,14 @@ public static class RecoveryVault
     private static async Task<bool> RestoreFileAsync(ZipArchive zip, VaultRecord rec, CancellationToken ct)
     {
         var target = rec.Original;
+        // Never write through a folder link someone swapped in after the file was quarantined.
+        var parent = Path.GetDirectoryName(target)!;
+        Directory.CreateDirectory(parent);
+        if (!Native.SecureFile.IsDirectFolder(parent, out var real))
+        {
+            Log.Warn($"Restore of {target} refused: the folder now leads to {real ?? "an unknown place"} through a link.");
+            return false;
+        }
         if (File.Exists(target))
         {
             if (rec.StillPresent || new FileInfo(target).Length == rec.Bytes) return true; // already there
@@ -327,13 +335,19 @@ public sealed class VaultTransaction : IAsyncDisposable
     }
 
     /// <summary>Copies a file into the vault (scrambled). Returns the record, or null if unreadable.</summary>
-    public async Task<VaultRecord?> AddFileAsync(string path, CancellationToken ct = default)
+    public Task<VaultRecord?> AddFileAsync(string path, CancellationToken ct = default) => AddFileAsync(path, null, ct);
+
+    /// <summary>
+    /// Same, but reads through an already-verified handle, so the backup is of exactly the file that's about to be
+    /// deleted (no chance of a link swap between backing up and deleting).
+    /// </summary>
+    public async Task<VaultRecord?> AddFileAsync(string path, Native.SecureFile.Verified? verified, CancellationToken ct = default)
     {
         try
         {
             var fi = new FileInfo(path);
             if (!fi.Exists) return null;
-            await using var src = new FileStream(path, FileMode.Open, FileAccess.Read,
+            await using var src = verified?.OpenRead() ?? new FileStream(path, FileMode.Open, FileAccess.Read,
                 FileShare.ReadWrite | FileShare.Delete, 1 << 16, FileOptions.SequentialScan);
             var (name, bytes, sha) = await WriteScrambledAsync("files", src, ct);
             var rec = new VaultRecord
@@ -361,6 +375,7 @@ public sealed class VaultTransaction : IAsyncDisposable
     /// <summary>Exports a registry key (with all values and subkeys) into the vault.</summary>
     public async Task<bool> AddRegistryKeyAsync(string fullKey, CancellationToken ct = default)
     {
+        if (fullKey.Contains('"')) return false; // would break out of reg.exe's quoted argument
         var tmp = Path.Combine(AppPaths.Temp, Guid.NewGuid().ToString("N") + ".reg");
         try
         {

@@ -238,7 +238,7 @@ public sealed class AppTamperModule : IScanModule
                                             var r = await SafeOps.RemoveFileAsync(tx, f, ct);
                                             if (!r.Success) return r;
                                         }
-                                        try { Directory.Delete(dir, true); } catch { }
+                                        try { if (Native.SecureFile.IsDirectFolder(dir, out _)) Directory.Delete(dir, true); } catch { }
                                         return FixResult.Ok($"Removed {name}. Open {browser} → Extensions and remove its leftover entry, then sign out of important sites everywhere.");
                                     }))
                                     : null,

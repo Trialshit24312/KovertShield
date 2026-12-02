@@ -1,0 +1,150 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+
+namespace KovertShield.Core.Native;
+
+/// <summary>
+/// File operations that can't be redirected. Kovert Shield runs as administrator and deletes, moves and restores
+/// files in folders the user (and any malware running as the user) can write to. Between "check this path" and
+/// "delete this path" an attacker can swap a folder for a junction pointing at C:\Windows or Program Files, turning
+/// our delete into theirs (the classic antivirus link-following bug). So we open the file once, confirm through the
+/// handle that it really is the file we meant, and then back it up, delete or move it through that same handle.
+/// </summary>
+public static class SecureFile
+{
+    private const uint GENERIC_READ = 0x80000000, DELETE = 0x00010000, FILE_WRITE_ATTRIBUTES = 0x100, FILE_READ_ATTRIBUTES = 0x80;
+    private const uint FILE_SHARE_ALL = 0x7, OPEN_EXISTING = 3;
+    private const uint FILE_FLAG_OPEN_REPARSE_POINT = 0x00200000, FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+    private const int FileBasicInfo = 0, FileRenameInfo = 3, FileDispositionInfo = 4;
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sa, uint disposition, uint flags, IntPtr template);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle h, StringBuilder buf, uint len, uint flags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathNameW(string shortPath, StringBuilder buf, uint len);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle h, int infoClass, IntPtr info, uint size);
+
+    /// <summary>A handle to the exact file (or folder) that was checked, plus where it really lives.</summary>
+    public sealed class Verified : IDisposable
+    {
+        internal Verified(SafeFileHandle h, string final) { Handle = h; FinalPath = final; }
+        public SafeFileHandle Handle { get; }
+        public string FinalPath { get; }
+        /// <summary>A read stream over the handle that does not close it.</summary>
+        public Stream OpenRead() => new FileStream(new SafeFileHandle(Handle.DangerousGetHandle(), ownsHandle: false), FileAccess.Read, 1 << 16);
+        public void Dispose() => Handle.Dispose();
+    }
+
+    public static string? FinalPath(SafeFileHandle h)
+    {
+        var sb = new StringBuilder(1024);
+        var n = GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0);
+        if (n == 0) return null;
+        if (n > sb.Capacity) { sb.Capacity = (int)n + 1; n = GetFinalPathNameByHandleW(h, sb, (uint)sb.Capacity, 0); if (n == 0) return null; }
+        var s = sb.ToString();
+        if (s.StartsWith(@"\\?\UNC\", StringComparison.Ordinal)) return @"\\" + s[8..];
+        return s.StartsWith(@"\\?\", StringComparison.Ordinal) ? s[4..] : s;
+    }
+
+    /// <summary>Expands 8.3 short names (C:\Users\RUNNER~1) so the path can be compared with the real one.</summary>
+    public static string LongPath(string path)
+    {
+        var full = Path.GetFullPath(path);
+        var sb = new StringBuilder(1024);
+        var n = GetLongPathNameW(full, sb, (uint)sb.Capacity);
+        return n == 0 || n > sb.Capacity ? full : sb.ToString();
+    }
+
+    private static string Norm(string p) => p.TrimEnd('\\');
+
+    /// <summary>
+    /// The real location is acceptable if it's exactly the path we were given, or it stays inside the current
+    /// user's own profile (a user's own links, e.g. a Downloads folder moved to another drive, are fine there).
+    /// </summary>
+    private static bool Acceptable(string expected, string final)
+    {
+        if (string.Equals(Norm(expected), Norm(final), StringComparison.OrdinalIgnoreCase)) return true;
+        var profile = Norm(LongPath(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)));
+        return final.StartsWith(profile + "\\", StringComparison.OrdinalIgnoreCase)
+               && expected.StartsWith(profile + "\\", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Opens a file for backup + delete without following a link at the last step, and refuses if a link anywhere in
+    /// the folder chain sends it somewhere else.
+    /// </summary>
+    public static Verified? OpenForRemoval(string path, out string reason)
+    {
+        reason = "";
+        string expected;
+        try { expected = LongPath(path); } catch (Exception ex) { reason = ex.Message; return null; }
+        var h = CreateFileW(expected, GENERIC_READ | DELETE | FILE_WRITE_ATTRIBUTES, FILE_SHARE_ALL, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+        if (h.IsInvalid)
+        {
+            // Some locked files refuse DELETE access; read-only access is still enough to back them up.
+            h = CreateFileW(expected, GENERIC_READ | FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+            if (h.IsInvalid) { reason = $"can't open it (error {Marshal.GetLastWin32Error()})"; return null; }
+        }
+        var final = FinalPath(h);
+        if (final is null || !Acceptable(expected, final))
+        {
+            h.Dispose();
+            reason = final is null ? "can't confirm where it really is" : $"the path was redirected to {final} through a folder link";
+            return null;
+        }
+        return new Verified(h, final);
+    }
+
+    /// <summary>True if the folder (and every folder above it) is really where its path says.</summary>
+    public static bool IsDirectFolder(string dir, out string? final)
+    {
+        final = null;
+        string expected;
+        try { expected = LongPath(dir); } catch { return false; }
+        using var h = CreateFileW(expected, FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, IntPtr.Zero, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, IntPtr.Zero);
+        if (h.IsInvalid) return false;
+        final = FinalPath(h);
+        return final is not null && Acceptable(expected, final);
+    }
+
+    /// <summary>Clears read-only/system attributes and marks the opened file for deletion.</summary>
+    public static bool DeleteByHandle(Verified v)
+    {
+        // FILE_BASIC_INFO: four LARGE_INTEGER times (0 = leave unchanged) + DWORD attributes
+        var basic = Marshal.AllocHGlobal(40);
+        var disp = Marshal.AllocHGlobal(4);
+        try
+        {
+            for (int i = 0; i < 40; i += 4) Marshal.WriteInt32(basic, i, 0);
+            Marshal.WriteInt32(basic, 32, (int)FileAttributes.Normal);
+            SetFileInformationByHandle(v.Handle, FileBasicInfo, basic, 40);
+            Marshal.WriteInt32(disp, 0, 1);
+            return SetFileInformationByHandle(v.Handle, FileDispositionInfo, disp, 4);
+        }
+        finally { Marshal.FreeHGlobal(basic); Marshal.FreeHGlobal(disp); }
+    }
+
+    /// <summary>Renames the opened file to <paramref name="target"/> (same drive only). Works for running programs.</summary>
+    public static bool MoveByHandle(Verified v, string target)
+    {
+        // FILE_RENAME_INFO (x64): BOOLEAN/DWORD flags @0, HANDLE root @8, DWORD name length @16, WCHAR name[] @20
+        var name = Encoding.Unicode.GetBytes(target);
+        var size = 20 + name.Length + 2;
+        var buf = Marshal.AllocHGlobal(size);
+        try
+        {
+            for (int i = 0; i < size; i++) Marshal.WriteByte(buf, i, 0);
+            Marshal.WriteInt32(buf, 0, 1);               // replace if exists
+            Marshal.WriteInt32(buf, 16, name.Length);
+            Marshal.Copy(name, 0, buf + 20, name.Length);
+            return SetFileInformationByHandle(v.Handle, FileRenameInfo, buf, (uint)size);
+        }
+        finally { Marshal.FreeHGlobal(buf); }
+    }
+}

@@ -357,19 +357,9 @@ public static class JunkCleaner
                 ct.ThrowIfCancellationRequested();
                 long len;
                 try { len = new FileInfo(f).Length; } catch { skipped++; continue; }
-                var rec = await tx.AddFileAsync(f, ct);
-                if (rec is null) { skipped++; continue; } // locked/in use: leave it
-                try
-                {
-                    File.SetAttributes(f, FileAttributes.Normal);
-                    File.Delete(f);
-                    freed += len; removed++;
-                }
-                catch
-                {
-                    rec.StillPresent = true;
-                    skipped++;
-                }
+                // Through a verified handle: temp folders are user-writable, so a folder could be swapped for a link mid-cleanup.
+                if (await SafeOps.RemoveJunkFileAsync(tx, f, ct)) { freed += len; removed++; }
+                else skipped++;
             }
             return FixResult.Ok($"{c.Name}: freed {Fmt.Bytes(freed)} ({removed:N0} files{(skipped > 0 ? $", {skipped:N0} in use skipped" : "")}).");
         });

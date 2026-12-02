@@ -25,7 +25,9 @@ public static class ArchiveInspector
         SignalKind.Masquerade, SignalKind.ArchiveTemp,
     };
 
-    public static string ScanFolder => Path.Combine(KnownLocations.Temp, "KovertShield-archive-scan");
+    // Kovert Shield's own locked temp folder: the user's %TEMP% is writable by anything running as the user, which
+    // could swap it for a link and make the elevated extraction write somewhere else.
+    public static string ScanFolder => Path.Combine(AppPaths.Temp, "archive-scan");
 
     public static void Analyze(ScanContext ctx, FileEvidence zipEv, FileInfo fi)
     {
@@ -89,7 +91,6 @@ public static class ArchiveInspector
 
     private static (int Score, List<string> Reasons) ScoreEntry(ScanContext ctx, ZipArchiveEntry entry)
     {
-        // In the user's own %TEMP% so the file is judged exactly as it would be once extracted (Kovert Guard skips this folder).
         var dir = Path.Combine(ScanFolder, Guid.NewGuid().ToString("N"));
         var path = Path.Combine(dir, Path.GetFileName(entry.Name));
         try

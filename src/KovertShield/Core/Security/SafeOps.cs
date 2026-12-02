@@ -17,29 +17,58 @@ public static class SafeOps
         return sig.IsTrusted && sig.IsMicrosoft;
     }
 
-    /// <summary>Stops processes, copies the file into the vault, then deletes it (or schedules deletion at reboot).</summary>
+    /// <summary>
+    /// Stops processes, copies the file into the vault, then deletes it — all through one verified handle, so a folder
+    /// link swapped in mid-way can't redirect the delete to a system file. Running programs that can't be deleted are
+    /// moved into Kovert Shield's locked folder and deleted on the next restart.
+    /// </summary>
     public static async Task<FixResult> RemoveFileAsync(VaultTransaction tx, string path, CancellationToken ct = default)
     {
         if (!File.Exists(path)) return FixResult.Ok("Already gone.");
         if (IsProtectedSystemFile(path)) return FixResult.Fail("Refused: this is a Microsoft-signed Windows file.");
+        var name = Path.GetFileName(path);
 
         ProcessUtil.KillByImage(path);
-        var rec = await tx.AddFileAsync(path, ct);
+        using var v = SecureFile.OpenForRemoval(path, out var why);
+        if (v is null)
+        {
+            Log.Warn($"Refused to remove {path}: {why}");
+            return FixResult.Fail($"Left {name} untouched: {why}.");
+        }
+        if (IsProtectedSystemFile(v.FinalPath)) return FixResult.Fail("Refused: this is a Microsoft-signed Windows file.");
+
+        var rec = await tx.AddFileAsync(path, v, ct);
         if (rec is null) return FixResult.Fail("Could not copy the file into the Recovery Vault, so it was left untouched.");
 
-        try
+        if (SecureFile.DeleteByHandle(v))
+            return FixResult.Ok($"Removed {name} (backed up in the vault).");
+
+        // Still running or locked: move it out of the user's reach (same drive), then delete it at restart.
+        var pending = Path.Combine(AppPaths.Temp, "pending-delete");
+        Directory.CreateDirectory(pending);
+        var moved = Path.Combine(pending, Guid.NewGuid().ToString("N") + ".quarantined");
+        if (SecureFile.MoveByHandle(v, moved))
         {
-            File.SetAttributes(path, FileAttributes.Normal);
-            File.Delete(path);
-            return FixResult.Ok($"Removed {Path.GetFileName(path)} (backed up in the vault).");
+            ProcessUtil.DeleteOnReboot(moved);
+            return FixResult.Ok($"{name} was in use, so it was moved into Kovert Shield's locked folder and will be deleted on the next restart (already backed up).");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            rec.StillPresent = true;
-            return ProcessUtil.DeleteOnReboot(path)
-                ? FixResult.Ok($"{Path.GetFileName(path)} is locked; it will be removed on the next restart (already backed up).")
-                : FixResult.Fail($"Could not delete {Path.GetFileName(path)}: {ex.Message}");
-        }
+
+        rec.StillPresent = true;
+        return ProcessUtil.DeleteOnReboot(v.FinalPath)
+            ? FixResult.Ok($"{name} is locked; it will be removed on the next restart (already backed up).")
+            : FixResult.Fail($"Could not delete {name} (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}).");
+    }
+
+    /// <summary>Backs up and deletes a junk file through a verified handle. Returns false (and leaves it) if locked or redirected.</summary>
+    public static async Task<bool> RemoveJunkFileAsync(VaultTransaction tx, string path, CancellationToken ct = default)
+    {
+        using var v = SecureFile.OpenForRemoval(path, out _);
+        if (v is null) return false;
+        var rec = await tx.AddFileAsync(path, v, ct);
+        if (rec is null) return false;
+        if (SecureFile.DeleteByHandle(v)) return true;
+        rec.StillPresent = true;
+        return false;
     }
 
     public static async Task<FixResult> DeleteRegistryValueAsync(VaultTransaction tx, string key, string valueName, CancellationToken ct = default)

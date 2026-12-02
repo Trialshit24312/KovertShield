@@ -1,0 +1,61 @@
+name: Strix security review
+
+# Manual only: runs the open-source Strix AI security agent (https://github.com/usestrix/strix) as a white-box review
+# of this repository. Needs two repository secrets:
+#   STRIX_LLM    — the model, e.g. anthropic/claude-sonnet-4-6 or openai/gpt-5
+#   LLM_API_KEY  — an API key for that provider (pay-as-you-go; a review costs a few dollars)
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Scan depth (quick, standard, deep)"
+        default: "standard"
+
+permissions:
+  contents: read
+
+jobs:
+  strix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout (SHA-256 repo)
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin "${{ github.sha }}"
+          git checkout FETCH_HEAD
+
+      - name: Check secrets
+        env:
+          STRIX_LLM: ${{ secrets.STRIX_LLM }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: |
+          if [ -z "$STRIX_LLM" ] || [ -z "$LLM_API_KEY" ]; then
+            echo "::error::Add the STRIX_LLM and LLM_API_KEY repository secrets first (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Strix
+        run: pipx install strix-agent
+
+      - name: Run Strix
+        continue-on-error: true   # Strix exits non-zero when it finds something; we still want the report
+        env:
+          STRIX_LLM: ${{ secrets.STRIX_LLM }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: strix -n -t ./ --scan-mode "${{ inputs.mode }}" --instruction "$(cat .github/strix/instructions.md)"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strix-report
+          path: |
+            strix_runs/
+            agent_runs/
+          if-no-files-found: warn

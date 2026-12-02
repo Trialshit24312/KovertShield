@@ -14,6 +14,7 @@ public sealed class MainViewModel : ObservableBase
     public MainViewModel()
     {
         AppPaths.Ensure();
+        Log.Info("Data folder: " + AppPaths.HardenReport);
         State = new SharedState();
         Scan = new ScanViewModel(State);
         Protection = new ProtectionViewModel(State.Guard);

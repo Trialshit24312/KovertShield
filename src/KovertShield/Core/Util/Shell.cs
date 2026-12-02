@@ -82,7 +82,21 @@ public static class PowerShell
         }
     }
 
-    public static string Q(string value) => "'" + value.Replace("'", "''") + "'";
+    /// <summary>
+    /// PowerShell single-quoted literal. PowerShell also ends single-quoted strings at the typographic quotes
+    /// ‘ ’ ‚ ‛ (U+2018–U+201B), so those are doubled too — otherwise a file or registry name containing one could
+    /// break out and run code as administrator.
+    /// </summary>
+    public static string Q(string value)
+    {
+        var sb = new StringBuilder(value.Length + 2).Append('\'');
+        foreach (var c in value)
+        {
+            sb.Append(c);
+            if (c is '\'' or '\u2018' or '\u2019' or '\u201A' or '\u201B') sb.Append(c);
+        }
+        return sb.Append('\'').ToString();
+    }
 
     public static string FirstLine(string s) => s.Split('\n', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim() ?? s;
 }

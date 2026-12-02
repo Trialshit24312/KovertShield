@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using KovertShield.Core.Mvvm;
 
@@ -52,10 +53,92 @@ public static class AppPaths
     public static string KnowledgeFile => Path.Combine(Intel, "knowledge.json");
     public static string LogFile => Path.Combine(Logs, $"kovert-{DateTime.Now:yyyyMMdd}.log");
 
+    private static int _hardened;
+
+    /// <summary>What the last lock-down did (for the log and the self-test).</summary>
+    public static string HardenReport { get; private set; } = "not run";
+
     public static void Ensure()
     {
+        if (Interlocked.Exchange(ref _hardened, 1) == 0) Harden();
         foreach (var d in new[] { Root, Vault, Logs, Intel, State, Temp })
             Directory.CreateDirectory(d);
+    }
+
+    private static readonly SecurityIdentifier SystemSid = new(WellKnownSidType.LocalSystemSid, null);
+    private static readonly SecurityIdentifier AdminsSid = new(WellKnownSidType.BuiltinAdministratorsSid, null);
+    private static readonly SecurityIdentifier UsersSid = new(WellKnownSidType.BuiltinUsersSid, null);
+
+    private static bool TrustedOwner(FileSystemInfo fi)
+    {
+        try
+        {
+            var owner = (fi is DirectoryInfo d ? (FileSystemSecurity)d.GetAccessControl() : ((FileInfo)fi).GetAccessControl())
+                .GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+            return owner is not null && (owner.Equals(SystemSid) || owner.Equals(AdminsSid));
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Locks C:\ProgramData\KovertShield to administrators. ProgramData lets every user create files and folders in
+    /// sub-folders, so without this any program could plant a link in our Temp folder, pre-create a log or intel file,
+    /// or swap a staged update between its checksum check and install — and Kovert Shield runs as administrator.
+    /// Anything planted before the lock (not owned by SYSTEM/Administrators, or a link) is removed.
+    /// </summary>
+    private static void Harden()
+    {
+        if (!OperatingSystem.IsWindows() || !AppInfo.IsAdmin) { HardenReport = "skipped (not elevated)"; return; }
+        var notes = new List<string>();
+        try
+        {
+            var root = new DirectoryInfo(Root);
+            if (root.Exists && (root.Attributes.HasFlag(FileAttributes.ReparsePoint) || !TrustedOwner(root)))
+            {
+                var aside = Root + ".untrusted-" + DateTime.Now.ToString("yyyyMMddHHmmss");
+                Directory.Move(Root, aside);
+                notes.Add($"data folder was created by someone else; moved it to {aside}");
+            }
+            Directory.CreateDirectory(Root);
+            root = new DirectoryInfo(Root);
+
+            var removed = 0;
+            void Walk(DirectoryInfo dir)
+            {
+                foreach (var e in dir.EnumerateFileSystemInfos())
+                {
+                    try
+                    {
+                        if (e.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                        {
+                            if (e is DirectoryInfo link) link.Delete(false); else e.Delete(); // removes the link only
+                            removed++;
+                            continue;
+                        }
+                        if (e is DirectoryInfo sub)
+                        {
+                            Walk(sub);
+                            if (!TrustedOwner(sub)) { sub.Delete(true); removed++; }
+                        }
+                        else if (!TrustedOwner(e)) { e.Attributes = FileAttributes.Normal; e.Delete(); removed++; }
+                    }
+                    catch (Exception ex) { notes.Add($"couldn't remove {e.FullName}: {ex.Message}"); }
+                }
+            }
+            Walk(root);
+            if (removed > 0) notes.Add($"removed {removed} file(s)/link(s) planted by non-admin programs");
+
+            var sec = new DirectorySecurity();
+            sec.SetOwner(AdminsSid);
+            sec.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            const InheritanceFlags all = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+            sec.AddAccessRule(new FileSystemAccessRule(SystemSid, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
+            sec.AddAccessRule(new FileSystemAccessRule(AdminsSid, FileSystemRights.FullControl, all, PropagationFlags.None, AccessControlType.Allow));
+            sec.AddAccessRule(new FileSystemAccessRule(UsersSid, FileSystemRights.ReadAndExecute, all, PropagationFlags.None, AccessControlType.Allow));
+            root.SetAccessControl(sec);
+            HardenReport = "locked to administrators" + (notes.Count > 0 ? "; " + string.Join("; ", notes) : "");
+        }
+        catch (Exception ex) { HardenReport = "failed: " + ex.Message; }
     }
 }
 

@@ -501,6 +501,66 @@ public static class SelfTest
             finally { try { Directory.Delete(Path.GetDirectoryName(exe)!, true); } catch { } }
         });
 
+        await Run("Data folder is locked to administrators", () =>
+        {
+            var sec = new DirectoryInfo(AppPaths.Root).GetAccessControl();
+            var users = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinUsersSid, null);
+            var write = System.Security.AccessControl.FileSystemRights.WriteData | System.Security.AccessControl.FileSystemRights.AppendData
+                        | System.Security.AccessControl.FileSystemRights.CreateDirectories | System.Security.AccessControl.FileSystemRights.Delete;
+            var userWrites = sec.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier))
+                .Cast<System.Security.AccessControl.FileSystemAccessRule>()
+                .Where(r => r.AccessControlType == System.Security.AccessControl.AccessControlType.Allow && (r.FileSystemRights & write) != 0)
+                .Select(r => r.IdentityReference.Value).ToList();
+            var ok = !userWrites.Contains(users.Value) && !userWrites.Any(v => v == "S-1-1-0" || v == "S-1-5-11") && sec.AreAccessRulesProtected;
+            return Task.FromResult((ok, $"{AppPaths.HardenReport}; accounts with write access: {string.Join(", ", userWrites)}"));
+        });
+
+        await Run("Quarantine can't be redirected through a folder link", async () =>
+        {
+            var root = Path.Combine(AppPaths.Temp, "link-test-" + Guid.NewGuid().ToString("N")[..8]);
+            var decoy = Path.Combine(root, "protected");
+            var link = Path.Combine(root, "user-folder");
+            Directory.CreateDirectory(decoy);
+            File.WriteAllText(Path.Combine(decoy, "important.dll"), "must survive");
+            try
+            {
+                var mk = await Proc.RunAsync(Proc.Sys("cmd.exe"), $"/c mklink /J \"{link}\" \"{decoy}\"", TimeSpan.FromSeconds(20));
+                var viaLink = Path.Combine(link, "important.dll");
+                using (var v = Core.Native.SecureFile.OpenForRemoval(viaLink, out var why))
+                {
+                    var refused = v is null && why.Contains("redirected");
+                    var direct = Path.Combine(root, "real.tmp");
+                    File.WriteAllText(direct, "x");
+                    bool deleted;
+                    using (var d = Core.Native.SecureFile.OpenForRemoval(direct, out _))
+                        deleted = d is not null && Core.Native.SecureFile.DeleteByHandle(d);
+                    var moveSrc = Path.Combine(root, "move.tmp");
+                    File.WriteAllText(moveSrc, "y");
+                    bool moved;
+                    using (var m = Core.Native.SecureFile.OpenForRemoval(moveSrc, out _))
+                        moved = m is not null && Core.Native.SecureFile.MoveByHandle(m, Path.Combine(root, "moved.tmp"));
+                    var survived = File.Exists(Path.Combine(decoy, "important.dll"));
+                    var ok = mk.Ok && refused && survived && deleted && !File.Exists(direct) && moved && File.Exists(Path.Combine(root, "moved.tmp"));
+                    return (ok, $"junction: {mk.Ok}; via link: {(refused ? "refused — " + why : "NOT refused")}; target survived: {survived}; " +
+                                $"direct delete: {deleted}; move by handle: {moved}");
+                }
+            }
+            finally
+            {
+                try { Directory.Delete(link, false); } catch { }
+                try { Directory.Delete(root, true); } catch { }
+            }
+        });
+
+        await Run("PowerShell quoting resists typographic-quote injection", async () =>
+        {
+            var evil = "a\u2019; Write-Output INJECTED; \u2018b' ; Write-Output ALSO";
+            var r = await PowerShell.RunAsync($"Write-Output {PowerShell.Q(evil)}", TimeSpan.FromSeconds(60));
+            var lines = r.Output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var ok = r.Ok && lines.Length == 1 && !lines.Contains("INJECTED") && !lines.Contains("ALSO");
+            return (ok, $"output: {string.Join(" | ", lines)}");
+        });
+
         await Run("Web Shield: hosts block list add + remove", async () =>
         {
             var list = Guard.WebShield.BlocklistPath;
