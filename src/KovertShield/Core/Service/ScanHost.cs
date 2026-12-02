@@ -86,6 +86,7 @@ public sealed class ScanHost
 
         _ = Task.Run(async () =>
         {
+            Ipc.IpcProtocol.RevertToSelf(); // the scan must run as the service itself, never with a client token
             using var _ = UserContext.Use(profile);
             try
             {

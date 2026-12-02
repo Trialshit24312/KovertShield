@@ -25,6 +25,43 @@ public static class IpcProtocol
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool ProcessIdToSessionId(uint pid, out uint session);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    internal static extern bool RevertToSelf();
+
+    /// <summary>
+    /// The user a process runs as, read from its own token. The service identifies callers this way instead of
+    /// impersonating them over the pipe: an impersonation token left on a thread-pool thread makes every later file
+    /// open, DLL load and assembly load on that thread fail ("required impersonation level was not provided").
+    /// </summary>
+    internal static (string? Sid, string? Name) UserOf(uint pid)
+    {
+        const uint QueryLimited = 0x1000, TokenQuery = 0x0008;
+        var proc = OpenProcess(QueryLimited, false, pid);
+        if (proc == IntPtr.Zero) return (null, null);
+        try
+        {
+            if (!OpenProcessToken(proc, TokenQuery, out var token)) return (null, null);
+            try
+            {
+                using var id = new System.Security.Principal.WindowsIdentity(token);
+                string? name = null;
+                try { name = id.Name; } catch { }
+                return (id.User?.Value, name);
+            }
+            finally { CloseHandle(token); }
+        }
+        finally { CloseHandle(proc); }
+    }
+
     /// <summary>Reads newline-terminated messages from one connection, refusing anything longer than <see cref="MaxMessage"/>.</summary>
     internal sealed class LineReader(Stream s)
     {
@@ -182,9 +219,9 @@ public sealed class IpcServer : IDisposable
         var first = await reader.ReadLineAsync(idle.Token);
         if (first is null) return;
 
-        // Identity of the user on the other end (needs one message read first).
-        string? sid = null, name = null;
-        try { pipe.RunAsClient(() => { using var id = WindowsIdentity.GetCurrent(); sid = id.User?.Value; name = id.Name; }); } catch { }
+        // Identity of the user on the other end, from the (verified) client process's own token.
+        IpcProtocol.RevertToSelf(); // belt and braces: never handle a request with someone else's token
+        var (sid, name) = IpcProtocol.UserOf(pid);
         var caller = new IpcCaller((int)pid, image, sid, name);
 
         if (!trusted)
