@@ -29389,6 +29389,27 @@
    "backlinks": []
   },
   {
+   "id": "sliver",
+   "title": "Sliver",
+   "type": "family",
+   "tags": [
+    "auto",
+    "modat",
+    "shodan",
+    "sliver"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/sliver.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Sliver\n\n> Auto-created by the intel pipeline: seen 38 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "smartloader",
    "title": "SmartLoader",
    "type": "family",
@@ -30068,6 +30089,7 @@
     "revstealer",
     "rustystealer",
     "salatstealer",
+    "sliver",
     "smartloader",
     "snappyclient",
     "snowlight",
