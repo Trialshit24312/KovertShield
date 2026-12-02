@@ -118,6 +118,8 @@ def blockable(domain):
         return None
     if any(d == n or d.endswith("." + n) for n in NEVER_BLOCK):
         return None
+    if (KNOWN_GOOD["domains"] or KNOWN_GOOD["popular"]) and known_good_domain(d):
+        return None
     return d
 
 
@@ -143,7 +145,8 @@ def update_web_blocklist(new_domains):
     ordered = sorted(seen.items(), key=lambda kv: (kv[1], kv[0]), reverse=True)[:MAX_WEB_DOMAINS]
     with open(path, "w") as f:
         f.write("# Kovert Shield Web Shield block list — malware, C2 and phishing domains (abuse.ch URLhaus/ThreatFox via curbengh malware-filter, CC0/MIT; "
-                "Discord/Steam phishing from nikolaischunk/discord-phishing-links, MIT).\n")
+                "Discord/Steam phishing from nikolaischunk/discord-phishing-links, MIT; "
+                "recent malicious domains from Infoblox Threat Intel, CC BY 4.0; known-good domains removed using MISP warninglists, CC0).\n")
         for d, date in sorted(ordered):
             f.write(f"{d}  # last-seen {date}\n")
     print(f"Web block list: {len(ordered)} domains ({len(set(new_domains))} seen this run)")
@@ -537,6 +540,111 @@ def fetch_hijacklibs():
     print(f"HijackLibs: {len(out)} sideloadable DLLs")
 
 
+
+KEV_URL = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
+
+
+def fetch_kev():
+    """CISA Known Exploited Vulnerabilities catalog (CC0 1.0) -> build/kev.json for the patch checks."""
+    try:
+        d = json.loads(_get(KEV_URL))
+    except Exception as e:
+        print("CISA KEV fetch failed (keeping the previous kev.json):", e)
+        return
+    vulns = []
+    for v in d.get("vulnerabilities", []):
+        cve = (v.get("cveID") or "").strip().upper()
+        if not re.fullmatch(r"CVE-\d{4}-\d{4,7}", cve):
+            continue
+        vulns.append({"c": cve, "v": (v.get("vendorProject") or "")[:60], "p": (v.get("product") or "")[:80],
+                      "n": (v.get("vulnerabilityName") or "")[:160], "a": v.get("dateAdded") or "", "d": v.get("dueDate") or "",
+                      "r": (v.get("knownRansomwareCampaignUse") or "").lower() == "known"})
+    vulns.sort(key=lambda x: x["c"])
+    json.dump({"source": "CISA Known Exploited Vulnerabilities Catalog (CC0 1.0) - https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+               "version": d.get("catalogVersion"), "released": d.get("dateReleased"), "vulns": vulns},
+              open(os.path.join(BUILD, "kev.json"), "w"), separators=(",", ":"))
+    print(f"CISA KEV: {len(vulns)} exploited CVEs (catalog {d.get('catalogVersion')})")
+
+
+# MISP warninglists (CC0) used ONLY at build time to drop known-good values from our block lists - not shipped in the app.
+WARNINGLISTS = {
+    # popularity lists: exact names only (a popular parent like duckdns.org must not hide evil.duckdns.org)
+    "popular": ["tranco10k", "netapi-top10k"],
+    # vendor-owned lists: the whole domain tree is the vendor's
+    "domains": ["microsoft", "microsoft-office365", "microsoft-win10-connection-endpoints",
+                "microsoft-win11-connection-endpoints", "google", "apple-domains", "crl-hostname"],
+    "cidrs": ["public-dns-v4", "crl-ip", "microsoft-office365-ip", "cloudflare", "akamai", "fastly"],
+}
+KNOWN_GOOD = {"domains": set(), "popular": set(), "nets": [], "loaded": []}
+
+
+def load_known_good():
+    import ipaddress
+    base = "https://raw.githubusercontent.com/MISP/misp-warninglists/main/lists/{}/list.json"
+    for kind, names in WARNINGLISTS.items():
+        for name in names:
+            try:
+                d = json.loads(_get(base.format(name)))
+            except Exception as e:
+                print(f"warninglist {name} fetch failed: {e}")
+                continue
+            n = 0
+            for item in d.get("list", []):
+                item = str(item).strip().lower().lstrip("*.").rstrip(".")
+                if kind in ("domains", "popular") and DOMAIN_RX.match(item):
+                    KNOWN_GOOD[kind].add(item); n += 1
+                elif kind == "cidrs":
+                    try:
+                        net = ipaddress.ip_network(item, strict=False)
+                        if net.version == 4:
+                            KNOWN_GOOD["nets"].append(net); n += 1
+                    except ValueError:
+                        pass
+            KNOWN_GOOD["loaded"].append(f"{name}:{n}")
+    print("Known-good warninglists loaded:", ", ".join(KNOWN_GOOD["loaded"]) or "none")
+
+
+def known_good_domain(d):
+    if d in KNOWN_GOOD["popular"]:
+        return True
+    parts = d.split(".")
+    return any(".".join(parts[i:]) in KNOWN_GOOD["domains"] for i in range(len(parts) - 1))
+
+
+def known_good_ip(ip):
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(a in n for n in KNOWN_GOOD["nets"])
+
+
+INFOBLOX_URL = "https://raw.githubusercontent.com/infobloxopen/threat-intelligence/main/indicators/combined.csv"
+
+
+def fetch_infoblox():
+    """Infoblox Threat Intel indicators (CC BY 4.0): malicious/phishing domains detected in the last WEB_KEEP_DAYS days."""
+    import csv, io
+    try:
+        rows = list(csv.DictReader(io.StringIO(_get(INFOBLOX_URL).decode("utf-8", "replace"))))
+    except Exception as e:
+        print("Infoblox fetch failed:", e)
+        return []
+    cutoff = (dt.date.today() - dt.timedelta(days=WEB_KEEP_DAYS)).isoformat()
+    out = []
+    for r in rows:
+        if (r.get("type") or "").strip().lower() != "domain":
+            continue
+        if (r.get("detected_date") or "") < cutoff:
+            continue
+        d = (r.get("indicator") or "").strip().lower().replace("[.]", ".").replace("[dot]", ".")
+        if d.endswith(".arpa"):
+            continue
+        out.append(d)
+    print(f"Infoblox: {len(out)} recent domains (of {len(rows)} indicators)")
+    return out
+
 NET_SEEN = []  # (ip, port, family, source) from this run
 NET_KEEP_DAYS = 30
 
@@ -587,12 +695,16 @@ def update_network_list():
                 keep[(s["ip"], s["port"])] = s
         except Exception:
             pass
+    dropped = 0
     for ip, port, fam, src in NET_SEEN:
+        if KNOWN_GOOD["nets"] and known_good_ip(ip):
+            dropped += 1
+            continue
         keep[(ip, port)] = {"ip": ip, "port": port, "f": fam[:40], "src": src, "seen": today.isoformat()}
     servers = sorted(keep.values(), key=lambda s: (s["ip"], s["port"]))
     json.dump({"source": "abuse.ch Feodo Tracker and ThreatFox (CC0); C2IntelFeeds by drb-ra (CC BY-NC-SA 4.0)", "servers": servers},
               open(path, "w"), separators=(",", ":"))
-    print(f"C2 server list: {len(servers)} entries ({len(NET_SEEN)} seen this run)")
+    print(f"C2 server list: {len(servers)} entries ({len(NET_SEEN)} seen this run, {dropped} known-good addresses dropped)")
 
 
 def build():
@@ -656,7 +768,7 @@ def build():
     import gzip
     for name in ("posture.json", "gaming.json"):  # vault-authored packs, kept in intel/static
         shutil.copyfile(os.path.join(INTEL, "static", name), os.path.join(BUILD, name))
-    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json")
+    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json")
                  if os.path.exists(os.path.join(BUILD, n))]
     for name in ["rules.json", "notes.json", "indicators.json"] + data_sets:
         raw = open(os.path.join(BUILD, name), "rb").read()
@@ -704,6 +816,8 @@ if __name__ == "__main__":
             fetch_abusech(key)
         else:
             print("ABUSECH_AUTH_KEY not set — skipping MalwareBazaar/ThreatFox (free key: https://auth.abuse.ch, add it as a repo secret).")
+        load_known_good()
+        fetch_kev()
         fetch_loldrivers()
         fetch_bad_extensions()
         fetch_feodo()
@@ -713,6 +827,7 @@ if __name__ == "__main__":
         fetch_hijacklibs()
         WEB_SEEN.extend(fetch_web_lists())
         WEB_SEEN.extend(fetch_gamer_phishing())
+        WEB_SEEN.extend(fetch_infoblox())
         if WEB_SEEN:
             update_web_blocklist(WEB_SEEN)
     build()

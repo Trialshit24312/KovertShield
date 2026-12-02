@@ -1,0 +1,13 @@
+abuse.ch (Feodo Tracker, ThreatFox, URLhaus, MalwareBazaar) — https://abuse.ch
+
+Kovert Shield uses:
+- Feodo Tracker and ThreatFox botnet/C2 data (intel/build/network.json, intel/feeds/abusech-sha256.txt)
+- URLhaus malware domains, via curbengh/malware-filter (intel/web/blocklist.txt)
+- MalwareBazaar sample hashes and family names (intel/feeds/abusech-sha256.txt)
+
+abuse.ch publishes Feodo Tracker, ThreatFox and URLhaus data under CC0 and allows free non-commercial use of
+MalwareBazaar data with a free Auth-Key; see https://abuse.ch/terms-of-use/ for the current terms.
+(The abuse.ch website could not be fetched from the environment that wrote this file; re-check the terms page
+before any change in how Kovert Shield is distributed.)
+
+Attribution: data by abuse.ch — https://abuse.ch

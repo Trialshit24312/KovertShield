@@ -97,6 +97,7 @@ public static class KovertIntel
         SideloadIntel.Reset();
         PostureIntel.Reset();
         GamingIntel.Reset();
+        KevIntel.Reset();
         try
         {
             var idx = Path.Combine(LocalDir, "index.json");

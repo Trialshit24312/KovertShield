@@ -450,9 +450,10 @@ public static class SelfTest
             var kdmapper = DriverIntel.Lookup("19BF0D0F55D2AD33EF2D105520BDE8FB4286F00E9D7A721E3C9587B9408A0775"); // Intel iqvw64 network-diagnostics driver (kdmapper)
             var exts = ExtensionIntel.Count;
             var c2 = NetworkIntel.Count;
+            var kev = KevIntel.Count;
             var ok = drivers > 1500 && malicious > 100 && kdmapper is { Malicious: false } && exts > 5000;
             return Task.FromResult((ok, $"{drivers:N0} driver hashes ({malicious} malicious), kdmapper driver: {kdmapper?.Name ?? "missing"}, " +
-                                        $"{exts:N0} bad extension IDs, {c2} C2 servers — loaded in {sw.ElapsedMilliseconds} ms"));
+                                        $"{exts:N0} bad extension IDs, {c2} C2 servers, {kev:N0} CISA KEV CVEs — loaded in {sw.ElapsedMilliseconds} ms"));
         });
 
         await Run("Drivers: path resolving, LOLDrivers match, real driver inventory", () =>

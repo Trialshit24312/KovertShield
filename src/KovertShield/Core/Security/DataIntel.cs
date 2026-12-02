@@ -302,3 +302,41 @@ public static class GamingIntel
     public static bool IsLureFile(string fileName) =>
         Data.LureFiles.Contains(fileName, StringComparer.OrdinalIgnoreCase) || Data.LureArchives.Contains(fileName, StringComparer.OrdinalIgnoreCase);
 }
+
+public sealed record KevEntry(string Cve, string Vendor, string Product, string Name, string DateAdded, string DueDate, bool Ransomware);
+
+/// <summary>CISA Known Exploited Vulnerabilities (CC0): CVEs confirmed exploited in real attacks. Built by tools/intel_build.py (kev.json).</summary>
+public static class KevIntel
+{
+    private sealed class DataFile { public string? Version { get; set; } public List<Row> Vulns { get; set; } = new(); }
+    private sealed class Row
+    {
+        public string C { get; set; } = ""; public string V { get; set; } = ""; public string P { get; set; } = ""; public string N { get; set; } = "";
+        public string A { get; set; } = ""; public string D { get; set; } = ""; public bool R { get; set; }
+    }
+
+    private static Lazy<(Dictionary<string, KevEntry> Map, string? Version)> _data = new(Load);
+    public static void Reset() => _data = new(Load);
+    public static int Count => _data.Value.Map.Count;
+    public static string? CatalogVersion => _data.Value.Version;
+    public static KevEntry? Lookup(string? cve) => string.IsNullOrWhiteSpace(cve) ? null : _data.Value.Map.GetValueOrDefault(cve.Trim());
+
+    /// <summary>Every KEV entry for the CVE ids found in a free-text list such as "CVE-2025-11001, CVE-2025-0411".</summary>
+    public static List<KevEntry> FindIn(string? text)
+    {
+        var list = new List<KevEntry>();
+        if (string.IsNullOrEmpty(text)) return list;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"CVE-\d{4}-\d{4,7}", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            if (Lookup(m.Value.ToUpperInvariant()) is { } e && !list.Contains(e)) list.Add(e);
+        return list;
+    }
+
+    private static (Dictionary<string, KevEntry>, string?) Load()
+    {
+        var map = new Dictionary<string, KevEntry>(StringComparer.OrdinalIgnoreCase);
+        var file = KovertIntel.LoadJson<DataFile>("kev.json");
+        foreach (var r in file?.Vulns ?? new())
+            if (r.C.StartsWith("CVE-", StringComparison.OrdinalIgnoreCase)) map[r.C] = new KevEntry(r.C, r.V, r.P, r.N, r.A, r.D, r.R);
+        return (map, file?.Version);
+    }
+}
