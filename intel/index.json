@@ -1,6 +1,6 @@
 {
  "version": 2026120203,
- "updated": "2026-12-02T03:39:24Z",
+ "updated": "2026-12-02T03:40:23Z",
  "notes": 1107,
  "rules": 15,
  "files": [
@@ -18,8 +18,8 @@
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "12cedebb5ce3c6525f557ec374dcb9d9a5d8d41186ce720be92687d98f6cea87",
-   "domains": 17419
+   "sha256": "6ca2ad959b9980b7567927ee10ab976d0594fa96b0498a18be5fd8281efdf2bb",
+   "domains": 17595
   }
  ]
 }
