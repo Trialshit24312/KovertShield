@@ -109,7 +109,7 @@ point is also created before the first batch of changes each session.
 Every push builds `KovertShield.exe` (self-contained, no .NET install needed) in **Actions → latest run → Artifacts**.
 Tag a version (`git tag v1.0.0 && git push --tags`) to publish it as a GitHub Release.
 
-Build locally (Windows, .NET 8 SDK):
+Build locally (Windows, .NET 10 SDK):
 ```
 dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
