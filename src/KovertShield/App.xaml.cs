@@ -417,7 +417,7 @@ public partial class App : Application
         {
             var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, string.Join(" ", args.Select(a => "\"" + a + "\"").Append("--elevated-restart")))
             {
-                UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(Environment.ProcessPath!)!,
+                UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(Environment.ProcessPath!)!,
             };
             System.Diagnostics.Process.Start(psi);
         }

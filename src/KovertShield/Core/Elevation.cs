@@ -32,7 +32,7 @@ public static class Elevation
         await File.WriteAllBytesAsync(argsFile, JsonSerializer.SerializeToUtf8Bytes(args, IpcProtocol.Json));
         var psi = new ProcessStartInfo(Installer.InstalledExe, $"--elevated-call {cmd} {token}")
         {
-            UseShellExecute = true, Verb = "runas", WorkingDirectory = Installer.InstallDir,
+            UseShellExecute = true, WorkingDirectory = Installer.InstallDir,
         };
         Process? p;
         try { p = Process.Start(psi); }
@@ -117,6 +117,6 @@ public static class Elevation
     public static bool RestartAsAdmin() =>
         Environment.ProcessPath is { } exe && RestartRequested?.Invoke(new ProcessStartInfo(exe, "--elevated-restart")
         {
-            UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(exe)!,
+            UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)!,
         }) == true;
 }
