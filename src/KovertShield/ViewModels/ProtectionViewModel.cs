@@ -68,6 +68,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
     }
 
     public GuardViewModel Guard { get; }
+    public InstallViewModel? Install { get; init; }
     public NetworkViewModel Network { get; } = new();
     public ObservableCollection<ProtectionToggle> Toggles { get; } = new();
     public ObservableCollection<ExclusionItem> Exclusions { get; } = new();

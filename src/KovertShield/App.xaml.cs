@@ -101,11 +101,12 @@ public partial class App : Application
             MessageBox.Show(MainWindow!, text, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
         Dialogs.Info = (title, text) =>
             MessageBox.Show(MainWindow!, text, title, MessageBoxButton.OK, MessageBoxImage.Information);
-        Dialogs.PickFolder = () =>
+        Dialogs.PickFolderTitled = title =>
         {
-            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Choose a folder to scan" };
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = title };
             return dlg.ShowDialog(MainWindow) == true ? dlg.FolderName : null;
         };
+        Dialogs.PickFolder = () => Dialogs.PickFolderTitled("Choose a folder to scan");
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;

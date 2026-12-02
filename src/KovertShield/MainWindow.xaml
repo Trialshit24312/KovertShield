@@ -178,6 +178,7 @@
 
             <!-- ======================================================== first-run onboarding -->
             <Grid Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="#F2060B17" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <Border MaxWidth="860" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="40" CornerRadius="24" Padding="44,40"
                         Background="{StaticResource HeroGradient}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                     <StackPanel>
@@ -211,6 +212,15 @@
                                 </StackPanel>
                             </Border>
                         </UniformGrid>
+                        <!-- where to install (hidden when this already is the installed copy) -->
+                        <StackPanel Margin="0,26,0,0" Visibility="{Binding Install.OfferOnFirstRun, Converter={StaticResource BoolVis}}">
+                            <CheckBox IsChecked="{Binding Install.InstallOnFinish}">
+                                <TextBlock Text="Install Kovert Shield on this PC" Style="{StaticResource H3}" />
+                            </CheckBox>
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12" TextWrapping="Wrap"
+                                       Text="Pick the drive it goes on. Only places that just administrators can change are allowed, so malware can't swap Kovert Shield out. You can move it later on the Protection page." />
+                            <v:InstallPicker DataContext="{Binding Install}" IsEnabled="{Binding InstallOnFinish}" />
+                        </StackPanel>
                         <TextBlock Text="How do you want to use it?" Style="{StaticResource H2}" Margin="0,28,0,12" />
                         <UniformGrid Columns="2" Margin="-8,0">
                             <Button Margin="8" Padding="20,18" HorizontalContentAlignment="Left" Command="{Binding FinishOnboardingCommand}" CommandParameter="Simple" Style="{StaticResource PrimaryButton}">
@@ -229,6 +239,7 @@
                         <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" Text="A Smart Scan starts right after you choose. You can switch modes any time at the bottom of the sidebar." />
                     </StackPanel>
                 </Border>
+                </ScrollViewer>
             </Grid>
         </Grid>
     </Border>

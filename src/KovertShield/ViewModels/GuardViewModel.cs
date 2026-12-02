@@ -126,6 +126,9 @@ public sealed class GuardViewModel : ObservableBase
         }
     }
 
+    /// <summary>After Kovert Shield moves to another folder, point the sign-in task at the new copy.</summary>
+    public Task RepointStartWithWindowsAsync() => _startWithWindows ? SetStartWithWindowsAsync(true) : Task.CompletedTask;
+
     private async Task SetStartWithWindowsAsync(bool on)
     {
         var exe = Environment.ProcessPath;

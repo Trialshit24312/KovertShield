@@ -656,6 +656,55 @@ public static class SelfTest
             return Task.FromResult((ok, detail));
         });
 
+        await Run("Install location: pick a drive, unsafe folders refused, folder locked, move back", async () =>
+        {
+            var notes = new List<string>();
+            var ok = true;
+            var choices = Installer.Choices();
+            ok &= choices.Any(c => c.IsSystemDrive && string.Equals(c.Dir, Installer.DefaultDir, StringComparison.OrdinalIgnoreCase));
+            notes.Add("drives: " + string.Join(", ", choices.Select(c => $"{c.Drive} → {c.Dir} ({c.Detail})")));
+
+            // A folder made under C:\ inherits "Authenticated Users: Modify", so a normal program could rename it and swap the exe.
+            var loose = @"C:\KovertLooseFolder";
+            Directory.CreateDirectory(loose);
+            try
+            {
+                var bad = Installer.Check(loose);
+                ok &= !bad.Ok;
+                notes.Add($"user-changeable folder refused: {!bad.Ok} ({bad.Message})");
+            }
+            finally { try { Directory.Delete(loose, true); } catch { } }
+            foreach (var (path, what) in new[] { (KnownLocations.Downloads, "Downloads"), (Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Windows"), (@"\\server\share", "network") })
+            {
+                var r = Installer.Check(path);
+                ok &= !r.Ok;
+                notes.Add($"{what} refused: {!r.Ok}");
+            }
+            var root = Installer.Check(@"C:\");
+            ok &= root.Ok && root.Dir.Equals(@"C:\Kovert Shield", StringComparison.OrdinalIgnoreCase);
+            notes.Add($"C:\\ → {root.Dir}: {root.Message}");
+
+            if (root.Ok && Program.IsSingleFile && Environment.ProcessPath?.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                var original = Installer.InstallDir;
+                var moved = await Installer.InstallToAsync(@"C:\", desktopShortcut: false);
+                var exe = Installer.InstalledExe;
+                var locked = Installer.CheckCurrentLocation();
+                var there = moved.Success && File.Exists(exe) && exe.StartsWith(@"C:\Kovert Shield\", StringComparison.OrdinalIgnoreCase);
+                ok &= there && locked is null && !KnownLocations.IsUserWritable(exe);
+                notes.Add($"install to C:\\: {moved.Message} (exe there: {there}, locked: {locked ?? "yes"})");
+                var shortcut = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "Kovert Shield.lnk"));
+                ok &= shortcut;
+                notes.Add($"Start menu shortcut: {shortcut}");
+
+                var back = await Installer.InstallToAsync(original, desktopShortcut: false);
+                var oldGone = !File.Exists(@"C:\Kovert Shield\KovertShield.exe");
+                ok &= back.Success && Installer.InstallDir.Equals(original, StringComparison.OrdinalIgnoreCase) && File.Exists(Installer.InstalledExe) && oldGone;
+                notes.Add($"moved back: {back.Message} (old copy removed: {oldGone})");
+            }
+            return (ok, string.Join("; ", notes));
+        });
+
         await Run("winget is only ever run from the protected package folder", () =>
         {
             var w = Scanning.Modules.VulnerabilityModule.WingetPath();

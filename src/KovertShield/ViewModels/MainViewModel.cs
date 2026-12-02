@@ -17,7 +17,8 @@ public sealed class MainViewModel : ObservableBase
         Log.Info("Data folder: " + AppPaths.HardenReport);
         State = new SharedState();
         Scan = new ScanViewModel(State);
-        Protection = new ProtectionViewModel(State.Guard);
+        Install = new InstallViewModel(State.Guard);
+        Protection = new ProtectionViewModel(State.Guard) { Install = Install };
         Tuning = new TuningViewModel(State);
         Optimizer = new OptimizerViewModel(State);
         Vault = new VaultViewModel(State);
@@ -49,7 +50,7 @@ public sealed class MainViewModel : ObservableBase
             State.Settings.Save();
             OnPropertyChanged(nameof(ShowOnboarding));
             Selected = NavItems[0];
-            _ = Dashboard.SmartScan.RunAsync();
+            _ = FinishFirstRunAsync();
         });
 
         Log.Info($"{AppInfo.Name} {AppInfo.VersionText} started{(AppInfo.IsAdmin ? " as administrator" : " WITHOUT administrator rights")}.");
@@ -72,6 +73,20 @@ public sealed class MainViewModel : ObservableBase
     }
 
     public SharedState State { get; }
+    public InstallViewModel Install { get; }
+
+    /// <summary>Install to the place picked on the first-run screen (if asked), then start the first Smart Scan.</summary>
+    private async Task FinishFirstRunAsync()
+    {
+        if (Install.OfferOnFirstRun && Install.InstallOnFinish)
+        {
+            var r = Install.CanInstall ? await Install.InstallAsync() : FixResult.Fail(Install.CheckText);
+            Dialogs.Info(r.Success ? "Kovert Shield is installed" : "Kovert Shield wasn't installed",
+                r.Success ? r.Message : r.Message + " You can choose another place any time on the Protection page.");
+        }
+        await Dashboard.SmartScan.RunAsync();
+    }
+
     public DashboardViewModel Dashboard { get; }
     public ScanViewModel Scan { get; }
     public ProtectionViewModel Protection { get; }

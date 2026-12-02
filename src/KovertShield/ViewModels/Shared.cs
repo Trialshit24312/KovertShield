@@ -13,6 +13,7 @@ public static class Dialogs
     public static Func<string, string, bool> Confirm { get; set; } = (_, _) => true;
     public static Action<string, string> Info { get; set; } = (_, _) => { };
     public static Func<string?> PickFolder { get; set; } = () => null;
+    public static Func<string, string?> PickFolderTitled { get; set; } = _ => null;
 
     public static void Open(string target)
     {

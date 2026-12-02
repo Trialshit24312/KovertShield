@@ -1,0 +1,73 @@
+<UserControl x:Class="KovertShield.Views.InstallPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- DataContext: InstallViewModel. Pick a drive (or browse for an admin-only folder); the check result shows below. -->
+    <StackPanel>
+        <ItemsControl ItemsSource="{Binding Drives}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Button Margin="0,0,10,10" Cursor="Hand" CommandParameter="{Binding}"
+                            Command="{Binding DataContext.PickDriveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                            ToolTip="{Binding Dir}">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="Tile" Width="190" Padding="14,10" CornerRadius="12" Background="#26000000"
+                                        BorderBrush="{StaticResource Line}" BorderThickness="1.5">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="Glyph" Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="20" VerticalAlignment="Center"
+                                                   Foreground="{StaticResource Text2}" />
+                                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Text3}" />
+                                    </Trigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                        <Setter TargetName="Tile" Property="Background" Value="#1A3B82F6" />
+                                        <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}" />
+                                    </DataTrigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Style="{StaticResource SmallButton}" Content="Browse for a folder…" Command="{Binding BrowseCommand}" />
+            <CheckBox Content="Add a desktop shortcut" IsChecked="{Binding DesktopShortcut}" Margin="16,0,0,0" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Border CornerRadius="10" Padding="12,8" Background="#1A000000">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid VerticalAlignment="Top" Margin="0,1,10,0">
+                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Good}"
+                               Visibility="{Binding TargetOk, Converter={StaticResource BoolVis}}" />
+                    <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Warn}"
+                               Visibility="{Binding TargetOk, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
+                </Grid>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="{Binding Target}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding CheckText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>
