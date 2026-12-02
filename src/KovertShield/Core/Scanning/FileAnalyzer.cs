@@ -321,6 +321,9 @@ public static class FileAnalyzer
         if (signals.Any(s => s.Kind is SignalKind.KnownBad or SignalKind.DefenderDetection)) return 100;
 
         var score = signals.GroupBy(s => s.Kind).Sum(g => g.Max(s => s.Weight));
+        // Independent Kovert Intel rules agreeing (e.g. token grabber AND password stealer) is stronger evidence than one.
+        var rules = signals.Where(s => s.Kind == SignalKind.IntelRule).Select(s => s.Weight).OrderByDescending(w => w).ToList();
+        if (rules.Count > 1) score += rules[1] / 2;
         if (ev.Signature?.IsTrusted == true)
         {
             // Trusted publishers: only strong behavioural evidence keeps a score.
