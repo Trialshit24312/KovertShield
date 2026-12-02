@@ -454,7 +454,7 @@ public static class KnownLocations
     {
         var self = Environment.ProcessPath;
         return (self is not null && string.Equals(path, self, StringComparison.OrdinalIgnoreCase)) ||
-               IsUnder(path, AppPaths.Root);
+               (IsUnder(path, AppPaths.Root) && !IsUnder(path, Scanning.ArchiveInspector.ScanFolder)); // archive contents are judged normally
     }
 
     /// <summary>A system binary name running/stored outside its real folder.</summary>
