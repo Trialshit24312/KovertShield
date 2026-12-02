@@ -3,13 +3,16 @@ name: Strix security review
 # Manual only: runs the open-source Strix AI security agent (https://github.com/usestrix/strix) as a white-box review
 # of this repository. Needs one repository secret:
 #   LLM_API_KEY  — an API key (OpenRouter keys work as-is)
-# Optional secret STRIX_LLM picks the model (default: openrouter/anthropic/claude-sonnet-4.5).
+# The 'model' input picks the model ('free' = a free OpenRouter model, 50 requests/day on an account with no credit).
 on:
   workflow_dispatch:
     inputs:
       mode:
         description: "Scan depth (quick, standard, deep)"
-        default: "standard"
+        default: "quick"
+      model:
+        description: "Model: 'free' picks a free OpenRouter model; or e.g. gemini/gemini-2.5-flash-lite; empty = STRIX_LLM secret"
+        default: "free"
 
 permissions:
   contents: read
@@ -43,12 +46,40 @@ jobs:
       - name: Install Strix
         run: pipx install strix-agent
 
+      - name: Pick the model
+        id: model
+        env:
+          WANT: ${{ inputs.model }}
+          SECRET_MODEL: ${{ secrets.STRIX_LLM }}
+        run: |
+          set -euo pipefail
+          if [ "$WANT" = "free" ]; then
+            # Free OpenRouter models rotate, so choose one that is free right now with a large context window.
+            pick=$(curl -fsSL https://openrouter.ai/api/v1/models | python3 -c '
+          import json, sys
+          models = [m for m in json.load(sys.stdin)["data"] if m["id"].endswith(":free") and (m.get("context_length") or 0) >= 100000]
+          prefer = ["qwen3-coder", "deepseek", "gpt-oss", "kimi", "llama-3.3-70b", "glm", "qwen"]
+          def rank(m):
+              mid = m["id"].lower()
+              return next((i for i, p in enumerate(prefer) if p in mid), len(prefer)), -(m.get("context_length") or 0)
+          models.sort(key=rank)
+          print(models[0]["id"] if models else "")')
+            [ -n "$pick" ] || { echo "::error::No free OpenRouter model with a large context window right now."; exit 1; }
+            echo "llm=openrouter/$pick" >> "$GITHUB_OUTPUT"
+          elif [ -n "$WANT" ]; then
+            echo "llm=$WANT" >> "$GITHUB_OUTPUT"
+          else
+            echo "llm=${SECRET_MODEL:-openrouter/anthropic/claude-sonnet-4.5}" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
       - name: Run Strix
         continue-on-error: true   # Strix exits non-zero when it finds something; we still want the report
         env:
-          STRIX_LLM: ${{ secrets.STRIX_LLM || 'openrouter/anthropic/claude-sonnet-4.5' }}
+          STRIX_LLM: ${{ steps.model.outputs.llm }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.LLM_API_KEY }}
         run: strix -n -t ./ --scan-mode "${{ inputs.mode }}" --instruction "$(cat .github/strix/instructions.md)"
 
       - name: Did Strix actually run?
