@@ -1,6 +1,6 @@
 {
- "version": 2026120217,
- "updated": "2026-12-02T17:08:58Z",
+ "version": 2026120223,
+ "updated": "2026-12-02T23:08:29Z",
  "notes": 1162,
  "rules": 15,
  "files": [
@@ -23,23 +23,43 @@
   },
   {
    "path": "build/extensions.json",
-   "sha256": "bb0f397eebe396001a9f04300bc2b07154963a2a73f2940cdf6cae6eb8109cdb",
-   "items": 9623
+   "sha256": "62084756db501919df8937983b42aa09e2c6eb665c9556b12d7f9a73a50baead",
+   "items": 9698
   },
   {
    "path": "build/network.json",
-   "sha256": "0133c323e23ac879a2e930133855e90afeaf1ca773984a65e7a2020c89d518da",
-   "items": 1128
+   "sha256": "88be5d98a05822598dcb8e1925a5786982c23ce3be7d82dacf3d0618d88c59be",
+   "items": 1489
+  },
+  {
+   "path": "build/rmm.json",
+   "sha256": "971b5c1acaa97ffd7d3118ebe9849ee265973726f0268f5db7af685b5afde25f",
+   "items": 281
+  },
+  {
+   "path": "build/sideload.json",
+   "sha256": "5c70024fceae569ea90abc3f1b2b4dfdc337b6c2e44d1a5f683dc66f5ec8c819",
+   "items": 538
+  },
+  {
+   "path": "build/posture.json",
+   "sha256": "8485db154c2d9117f0b2af9c156290f7ea3f3f71606b352df694a02ba961bf3a",
+   "items": 39
+  },
+  {
+   "path": "build/gaming.json",
+   "sha256": "6fa2a8250b2e1c3820fe05c3a2c017050ff0209d44cdef52656b02d901714c02",
+   "items": 16
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "4a053396045edcdbcaa7fe9c7e07620493fe9770319fd8e4ffc6e638465959dc",
-   "hashes": 1607
+   "sha256": "06a0a107b6c765030a3a09922e3463874514511d7d4a78405362c4bbdf5a3a97",
+   "hashes": 1764
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "88cedb03ed46a046060a236fa71de583138ba02e75e43e0b67e3427153d2bd58",
-   "domains": 18191
+   "sha256": "e39bd1ec84843c98f44b4fa870d1519e8520593a98e486acb92e56568d5ee372",
+   "domains": 40068
   }
  ]
 }
