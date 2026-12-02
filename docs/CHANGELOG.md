@@ -2,6 +2,15 @@
 
 ## Unreleased (main, 2026-12-02)
 ### Security
+- **Fake antivirus registrations are caught.** Tools like defendnot register a fake antivirus so Windows quietly switches Microsoft Defender off. Kovert Shield now trusts only a validly signed antivirus from a known vendor. It flags anything else (Critical while Defender is off) and can remove it.
+- **New checks from the research vault:** script-scanning (AMSI) providers, Secure Boot / TPM 2.0 / Memory Integrity (with which installed games need them), remote-access tools that are running, DLL sideloading next to trusted programs, and known fake game downloads (fake GTA 6 PC installers, RevStealer mod-menu archives).
+- **Kovert Service:**
+  - Web Shield, firewall blocks, junk cleanup, machine-wide tweaks and updates run in the service.
+  - Only the installed copy may ask it to act.
+  - Lowering protection (restoring, unblocking, turning Web Shield off) needs administrator.
+  - Restores write with your own permissions.
+  - It refuses remote pipe clients at the pipe level.
+- **Runtime:** .NET 10 LTS (.NET 8 is out of support).
 - **Scans, fixes and the Recovery Vault run in the Kovert Service** when it's installed. The app asks for fixes by finding number only, and the service runs them for the signed-in user.
 - **Kovert Service watches every user** on the PC: their downloads, desktop, startup entries and browser extensions, even before anyone opens the app.
 - **Kovert Service (optional, Protection page).**
@@ -26,6 +35,7 @@
 - Kovert Service: requests no longer leave impersonation tokens on worker threads, which broke later scans and logging.
 - Log lines from the service and the app could be lost when both wrote at once. The service now logs to `kovert-service-*.log`, and errors include the exception type and stack.
 ### Added
+- Web Shield also blocks 21,908 Discord / Steam phishing domains. The extension check knows 9,698 malicious extension IDs.
 - **Choose where Kovert Shield is installed.** Pick any local NTFS drive (or another admin-only folder) on the first-run screen or the Protection page. You can move it later. The Kovert Service, sign-in task and shortcuts follow it, and the old copy is removed. Folders that a normal program could change (Downloads, Desktop, folders made by your user account, USB, network or FAT drives) are refused, because the Kovert Service runs this exe as SYSTEM.
 - Start menu shortcut (and an optional desktop shortcut) on install.
 - xUnit test project (30 tests) in CI.

@@ -1,5 +1,41 @@
 # Progress
 
+## 2026-12-02 — Milestone 2, stage 2.4 + research-vault update
+Driven by the research vault's project review (2026-12-02).
+- **Runtime.** Moved to .NET 10 LTS, because .NET 8 support ended on 2026-11-10. CI's end-to-end update test still updates an old build to the new one.
+- **Stage 2.4: more actions in the service.** Web Shield, per-program firewall blocks, junk cleanup, machine-wide tweaks (HKLM and the power plan) and updates are now Kovert Service commands, named by ID. The app uses them whenever it's connected to the service. Per-user work stays in the app, because it needs the user's session: mouse, display, NVIDIA and HKCU tweaks, plus Store app and program removal.
+  - **Updates in the service.** The service swaps the installed exe, then stops with an error code. `sc failureflag 1` makes the service manager restart it on the new version.
+- **Pipe hardening.** From the vault note "Kovert Service IPC Hardening":
+  - **Read** commands: any verified copy.
+  - **Change** commands: only the installed copy.
+  - **Reduce** commands (restore, delete or purge backups, Web Shield off, unblock): only the installed copy running as administrator.
+  - Also: `PIPE_REJECT_REMOTE_CLIENTS`, the session ID in the audit log, JSON depth 16, unknown request fields refused, and a per-connection rate limit.
+  - Vault restores write with the caller's own token, so the AVGater trick fails.
+  - Nothing in `X:\Config.msi` is ever deleted or moved.
+- **New checks:**
+  - Fake antivirus registrations (defendnot). Before this, any registered antivirus made Kovert skip Defender's checks.
+  - AMSI provider audit.
+  - Secure Boot, TPM 2.0 and Memory Integrity, worded for the anti-cheats installed on the PC.
+  - Remote-access tools that are running.
+  - DLL sideloading.
+  - Known fake game downloads.
+  - Corrected Windows platform rules: Windows 10 ESU runs to 2027-10-12, and Windows 11 24H2 Home/Pro is out of support.
+  - In the service, Guard re-checks new antivirus and AMSI registrations within a minute.
+  - Scans skip cloud placeholders.
+- **New data in the intel pipeline (every 6 h):**
+  - MalExt Sentry extensions: 9,698 extension IDs in total.
+  - Discord/Steam phishing domains, bringing the Web Shield list to 40k.
+  - LOLRMM: 281 remote-access tools.
+  - HijackLibs: 538 sideloadable DLLs.
+  - The vault's own posture and gaming-lure packs.
+  - Credits are in `intel/notes/guides/sources-and-licenses.md`.
+- **CI.**
+  - The service round trip (scan, fix, restore, then every stage 2.4 command) runs from the installed copy.
+  - The build-folder copy is confirmed refused.
+  - New self-test for the vault checks, with real fixtures on Windows.
+  - All 42 self-tests and 53 unit tests pass (v1.0.76).
+  - The update test still updates an old build (v1.0.1) to the new one.
+
 ## 2026-12-02 — Install location
 - **Choosing a location.** The first-run screen and Protection page let you pick the drive (or browse for a folder) for the install. It goes into `<choice>\Kovert Shield`, remembered in `HKLM\SOFTWARE\Kovert Shield\InstallDir`. The default is still `C:\Program Files\Kovert Shield`.
 - **Safety rules.** The location must be:

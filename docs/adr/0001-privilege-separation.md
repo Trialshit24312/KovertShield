@@ -46,5 +46,9 @@ running as the user can simply kill it.
 - **2.3** (done 2026-12-02, verified in CI: a scan in the service found the planted file, fixed it by finding ID and restored it through the service):
   - Scans run in the service for the calling user. The UI requests scans and fixes by finding ID. Vault restore, delete and purge go through the service.
   - Callers are identified from the client process's token, not by impersonation (impersonation tokens leaked onto thread-pool threads).
-- **2.4:** updates, tuning, optimizer, firewall and Web Shield become service commands.
+- **2.4** (done 2026-12-02):
+  - Web Shield, firewall blocks, junk cleanup, machine-wide tweaks and updates are service commands, named by ID.
+  - Per-user/session work stays in the app: mouse, display, NVIDIA and HKCU tweaks, Store app and program removal.
+  - Command tiers: Read (any verified copy), Change (installed copy), Reduce (installed copy running as administrator).
+  - Restores write with the caller's token.
 - **2.5:** UI manifest switches to `asInvoker`. Elevation is only needed for first install and uninstall.

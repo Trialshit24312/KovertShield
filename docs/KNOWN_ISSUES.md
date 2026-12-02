@@ -1,11 +1,15 @@
 # Known issues
 
-- **Kovert Service, stages 2.4–2.5 still to do.**
-  - The paste/Run-box check stays in the app by design (it needs the user's session).
-  - Updates, tuning, optimizer, firewall and Web Shield still run in the elevated app.
-  - The app still asks for administrator rights.
+- **Kovert Service, stage 2.5 still to do.**
+  - The app still asks for administrator rights. Per-user tweaks and Store app/program removal stay in the app by design (they need the user's session), as does the paste/Run-box check.
   - The Dashboard and vault list still read the vault folder directly. That works only while the app is elevated, so it moves to the service in 2.5.
-  - Without the service installed, scans and fixes run in the app as before.
+  - Without the service installed, everything runs in the app as before.
+  - Reduce-tier commands need an elevated caller. Once the app runs as the user (2.5) it will need a small elevated helper for restores, unblocking and turning Web Shield off.
+- **Updating through the service** is verified in CI only up to "already up to date". The swap-and-restart path (`sc failureflag`) runs on real updates; the end-to-end update test still covers the in-app path.
+- **Remote-access tools** are reported only while running, and installed copies only as Low. LOLRMM includes tools many people use on purpose (AnyDesk, Parsec, TeamViewer).
+- **Anti-cheat detection** knows Vanguard, RICOCHET, EA Javelin and FACEIT install locations. EA's `C:\Program Files\EA\AC` path is unverified on a real install.
+- **CI runs on Windows Server, which has no Security Center**, so the real antivirus list is empty there. The fake-antivirus check is proven with a synthetic registration (an unsigned program reported as an antivirus), not a real defendnot install. It still needs a check on a Windows 11 PC.
+- **AV vendor signer list** (`posture.json`) is a seed from the vault. An antivirus signed by a vendor not on it is reported as "unrecognized" (Medium), not trusted.
 - **Open security findings:** F-10 (privilege separation, in progress) and F-14 (empty catches). See `AUDIT_REPORT.md`.
 - **New releases need the `UPDATE_SIGNING_KEY` secret.** Without it CI refuses to publish, and the app ignores unsigned updates and unsigned intel.
 - **Vault commit timing:** a quarantined file is deleted once its encrypted copy is written into the backup zip. The zip itself is finalised when the action finishes, so a crash in between could lose that backup. Writing each item as a standalone verified file is planned (milestone 3).
