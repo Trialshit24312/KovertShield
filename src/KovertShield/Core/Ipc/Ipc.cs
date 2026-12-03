@@ -48,12 +48,13 @@ public static class IpcProtocol
     /// </summary>
     internal static (string? Sid, string? Name, bool Elevated) UserOf(uint pid)
     {
-        const uint QueryLimited = 0x1000, TokenQuery = 0x0008;
+        const uint QueryLimited = 0x1000, TokenQuery = 0x0008, TokenDuplicate = 0x0002;
         var proc = OpenProcess(QueryLimited, false, pid);
         if (proc == IntPtr.Zero) return (null, null, false);
         try
         {
-            if (!OpenProcessToken(proc, TokenQuery, out var token)) return (null, null, false);
+            // TOKEN_DUPLICATE too: the Administrators check below works on a duplicate of this token.
+            if (!OpenProcessToken(proc, TokenQuery | TokenDuplicate, out var token)) return (null, null, false);
             try
             {
                 using var id = new System.Security.Principal.WindowsIdentity(token);
@@ -61,8 +62,13 @@ public static class IpcProtocol
                 try { name = id.Name; } catch { }
                 // Elevated AND the Administrators group really active: a restricted token made from an elevated one (basic
                 // user, sandboxes) still says "elevated" but has Administrators as deny-only.
-                var elevated = GetTokenInformation(token, 20 /* TokenElevation */, out var e, 4, out _) && e != 0
+                var elevated = false;
+                try
+                {
+                    elevated = GetTokenInformation(token, 20 /* TokenElevation */, out var e, 4, out _) && e != 0
                                && new System.Security.Principal.WindowsPrincipal(id).IsInRole(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+                }
+                catch { elevated = false; } // can't tell → treat as not elevated
                 return (id.User?.Value, name, elevated);
             }
             finally { CloseHandle(token); }
