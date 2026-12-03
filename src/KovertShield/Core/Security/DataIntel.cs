@@ -73,7 +73,8 @@ public static class NetworkIntel
 
     public static string SourceName(string source) => source switch
     {
-        "feodo" => "abuse.ch Feodo Tracker", "threatfox" => "abuse.ch ThreatFox", "c2intel" => "C2IntelFeeds", _ => source,
+        "feodo" => "abuse.ch Feodo Tracker", "threatfox" => "abuse.ch ThreatFox", "c2intel" => "C2IntelFeeds",
+        "bigintel" => "Kovert Intel's big C2 list (signature-base, abuse.ch)", _ => source,
     };
 
     /// <summary>Lets the self-test plant a server without touching the real list.</summary>
@@ -184,8 +185,22 @@ public static class TcpTable
     {
         var hits = new List<(Connection, C2Server)>();
         foreach (var c in Get())
-            if (c.IsActive && NetworkIntel.Match(c.RemoteIp, c.RemotePort) is { } s)
-                hits.Add((c, s));
+        {
+            if (!c.IsActive) continue;
+            if (NetworkIntel.Match(c.RemoteIp, c.RemotePort) is { } s) hits.Add((c, s));
+            else if (BigIntel.Ip(c.RemoteIp) is { Category: 'c' } rep)
+                hits.Add((c, new C2Server(c.RemoteIp, c.RemotePort, rep.Detail.Length > 0 ? rep.Detail : "malware", "bigintel")));
+        }
+        return hits;
+    }
+
+    /// <summary>Active connections to addresses on several threat-intelligence block lists (not confirmed C2).</summary>
+    public static List<(Connection Conn, Reputation Rep)> FindListed()
+    {
+        var hits = new List<(Connection, Reputation)>();
+        foreach (var c in Get())
+            if (c.IsActive && NetworkIntel.Match(c.RemoteIp, c.RemotePort) is null && BigIntel.Ip(c.RemoteIp) is { } rep && rep.Category != 'c')
+                hits.Add((c, rep));
         return hits;
     }
 }

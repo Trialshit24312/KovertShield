@@ -384,6 +384,41 @@ public static class SelfTest
             return Task.FromResult((ok, $"subdomain/parent matching ok={ok}"));
         });
 
+        await Run("YARA engine: text/hex strings, uint16 and \"any of\" (inline test rule + built-in rules)", () =>
+        {
+            const string rule = """
+                {"rules":[{"name":"KS_SelfTest","desc":"self-test","author":"kovert7554","lic":"GPL-3.0","score":80,"z":false,
+                  "strings":[{"t":"s","v":"kovertselftestmarker","w":true,"a":true,"i":true,"f":true},
+                             {"t":"h","rx":"\\x4b\\x6f[\\x00-\\xff]\\x65\\x72\\x74","atom":"6572","pmin":3,"pmax":3,"min":6,"max":6}],
+                  "cond":["and",["cmp","==",["u",16,false,false,["n",0]],["n",23117]],["of",1,[0,1]]]}]}
+                """;
+            var y = YaraLite.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(rule)));
+            var pe = System.Text.Encoding.ASCII.GetBytes("MZ......KovertSelfTestMarker......");
+            var wide = System.Text.Encoding.ASCII.GetBytes("MZ..").Concat(System.Text.Encoding.Unicode.GetBytes(" kovertselftestmarker ")).ToArray();
+            var notPe = System.Text.Encoding.ASCII.GetBytes("ZM......KovertSelfTestMarker......");
+            var partWord = System.Text.Encoding.ASCII.GetBytes("MZ......xkovertselftestmarkerx..."); // fullword fails, hex needs a capital K
+            var ok = y.Scan(pe).Count == 1 && y.Scan(wide).Count == 1 && y.Scan(notPe).Count == 0 && y.Scan(partWord).Count == 0;
+            var builtIn = YaraIntel.Count;
+            return Task.FromResult((ok && builtIn > 1000, $"inline rule ok={ok}; built-in YARA Forge rules: {builtIn:N0} (v{YaraIntel.Version})"));
+        });
+
+        await Run("Sigma engine: process-creation rule with a filter (inline test rule + built-in rules)", () =>
+        {
+            const string rule = """
+                {"rules":[{"id":"ks-selftest","title":"Kovert self-test","level":"high","ls":{"category":"process_creation"},"fields":["Image","CommandLine"],
+                  "det":{"sel":{"maps":[[{"f":"Image","v":[{"o":"ew","v":"\\kovert-selftest.exe"}]},{"f":"CommandLine","v":[{"o":"con","v":"--sigma-check"}]}]]},
+                         "filter":{"maps":[[{"f":"CommandLine","v":[{"o":"glob","v":"*--skip*"}]}]]}},
+                  "cond":["and",["id","sel"],["not",["id","filter"]]]}]}
+                """;
+            var s = SigmaLite.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(rule)));
+            Dictionary<string, string?> Ev(string cmd) => new(StringComparer.OrdinalIgnoreCase) { ["Image"] = @"C:\Tools\Kovert-SelfTest.exe", ["CommandLine"] = cmd };
+            var rules = s.ForCategory("process_creation");
+            var ok = SigmaLite.Match(Ev("kovert-selftest.exe --SIGMA-CHECK"), rules).Count == 1
+                     && SigmaLite.Match(Ev("kovert-selftest.exe --sigma-check --skip"), rules).Count == 0
+                     && SigmaLite.Match(Ev("kovert-selftest.exe"), rules).Count == 0;
+            return Task.FromResult((ok && SigmaIntel.Count > 1000, $"inline rule ok={ok}; built-in SigmaHQ rules: {SigmaIntel.Count:N0} ({SigmaIntel.LiveCount:N0} checked live)"));
+        });
+
         await Run("Kovert Guard: command-line scoring", () =>
         {
             var ransom = Guard.KovertGuard.ScoreCommandLine(Enc("Y21kLmV4ZSAvYyB2c3NhZG1pbiBkZWxldGUgc2hhZG93cyAvYWxsIC9xdWlldA=="));
@@ -451,9 +486,15 @@ public static class SelfTest
             var exts = ExtensionIntel.Count;
             var c2 = NetworkIntel.Count;
             var kev = KevIntel.Count;
+            var yara = YaraIntel.Count;
+            var sigma = SigmaIntel.Count;
+            var bigDomains = BigIntel.DomainCount;
+            var bigIps = BigIntel.IpCount;
+            var bigHashes = BigIntel.HashCount;
             var ok = drivers > 1500 && malicious > 100 && kdmapper is { Malicious: false } && exts > 5000;
             return Task.FromResult((ok, $"{drivers:N0} driver hashes ({malicious} malicious), kdmapper driver: {kdmapper?.Name ?? "missing"}, " +
-                                        $"{exts:N0} bad extension IDs, {c2} C2 servers, {kev:N0} CISA KEV CVEs — loaded in {sw.ElapsedMilliseconds} ms"));
+                                        $"{exts:N0} bad extension IDs, {c2} C2 servers, {kev:N0} CISA KEV CVEs, " +
+                                        $"big feeds: {bigDomains:N0} domains / {bigIps:N0} IPs / {bigHashes:N0} hashes, {yara:N0} YARA rules, {sigma:N0} Sigma rules ({SigmaIntel.LiveCount:N0} live) — loaded in {sw.ElapsedMilliseconds} ms"));
         });
 
         await Run("Drivers: path resolving, LOLDrivers match, real driver inventory", () =>

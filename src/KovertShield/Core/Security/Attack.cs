@@ -39,7 +39,7 @@ public static class Attack
         (Rx(@"wallet"), new[] { "T1005" }),
         (Rx(@"webhook|telegram bot|exfiltrat"), new[] { "T1567" }),
         (Rx(@"clipboard"), new[] { "T1115" }),
-        (Rx(@"changes microsoft defender|hidden from microsoft defender|defender exclusion|exclusion|tamper|set-mppreference|add-mppreference|amsi|disables? (real-time|defender)"), new[] { "T1562.001" }),
+        (Rx(@"changes microsoft defender|hidden from microsoft defender|defender exclusion|exclusion|tamper|set-mppreference|add-mppreference|amsi|disables? (real-time|defender)"), new[] { "T1685" }),
         (Rx(@"shadow cop|recovery \(ransomware|windows backups"), new[] { "T1490" }),
         (Rx(@"powershell"), new[] { "T1059.001" }),
         (Rx(@"\bcmd\.exe|windows command shell|batch script|\.bat\b|\.cmd\b"), new[] { "T1059.003" }),
@@ -51,7 +51,7 @@ public static class Attack
         (Rx(@"certutil"), new[] { "T1105", "T1140" }),
         (Rx(@"bitsadmin|bits job"), new[] { "T1197" }),
         (Rx(@"downloads (content|files) from the internet|downloader"), new[] { "T1105" }),
-        (Rx(@"side-?load"), new[] { "T1574.002" }),
+        (Rx(@"side-?load"), new[] { "T1574.001" }),
         (Rx(@"signature is invalid|tampered signature"), new[] { "T1553.002" }),
         (Rx(@"hosts file"), new[] { "T1565.001" }),
         (Rx(@"anti-?(debug|analysis|vm)|sandbox|virtual machine check"), new[] { "T1497" }),
@@ -66,6 +66,8 @@ public static class Attack
         (Rx(@"finger\.exe"), new[] { "T1105" }),
     };
 
+    private static readonly Regex ExplicitId = new(@"\bT\d{4}(?:\.\d{3})?\b", RegexOptions.Compiled);
+
     private static Regex Rx(string p) => new(p, RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>ATT&amp;CK techniques suggested by a finding's text, limited to ones we have notes for.</summary>
@@ -74,6 +76,10 @@ public static class Attack
         var text = string.Join("\n", texts.SelectMany(t => t).Where(t => !string.IsNullOrEmpty(t)));
         var list = new List<AttackRef>();
         if (text.Length == 0) return list;
+        // Explicit technique ids (Sigma rule tags, YARA/intel notes) come first.
+        foreach (Match m in ExplicitId.Matches(text))
+            if (list.All(a => a.Id != m.Value) && KovertIntel.FindNote(m.Value) is { } n)
+                list.Add(new AttackRef(m.Value, NameOf(n)));
         foreach (var (rx, ids) in Rules)
         {
             if (!rx.IsMatch(text)) continue;

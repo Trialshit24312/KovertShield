@@ -5,3 +5,6 @@ publish/
 *.user
 *.suo
 tools/__pycache__/
+
+# Kovert Intel big feeds - published as release assets, not committed
+intel/big/

@@ -258,7 +258,9 @@ public sealed class ResearchViewModel : ObservableBase, IPage
 
     public string Message { get => _message; set => Set(ref _message, value); }
     public string StatsText => $"{KovertIntel.Notes.Count} notes · {KovertIntel.Rules.Count} detection rules · {ThreatIntel.Count:N0} malware hashes · " +
-                               $"{DriverIntel.Count:N0} driver hashes · {ExtensionIntel.Count:N0} bad extensions · {NetworkIntel.Count:N0} C2 servers · updated {KovertIntel.Updated}";
+                               $"{DriverIntel.Count:N0} driver hashes · {ExtensionIntel.Count:N0} bad extensions · {NetworkIntel.Count:N0} C2 servers · " +
+                               $"{BigIntel.DomainCount:N0} bad domains · {BigIntel.IpCount:N0} bad IPs · {YaraIntel.Count:N0} YARA rules · {SigmaIntel.Count:N0} Sigma rules · " +
+                               $"updated {KovertIntel.Updated}";
 
     public string Search
     {

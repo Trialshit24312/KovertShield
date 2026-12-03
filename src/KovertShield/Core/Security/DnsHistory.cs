@@ -4,7 +4,7 @@ using KovertShield.Core.Util;
 
 namespace KovertShield.Core.Security;
 
-public sealed record BadLookup(string Name, string ListedAs, string Address);
+public sealed record BadLookup(string Name, string ListedAs, string Address, Reputation? Big = null);
 
 /// <summary>
 /// Windows keeps recently looked-up domain names in its DNS cache. If any of them is on the malware/phishing block list,
@@ -44,7 +44,7 @@ public static class DnsHistory
     {
         var result = new List<BadLookup>();
         var list = List();
-        if (list.Count == 0) return result;
+        if (list.Count == 0 && BigIntel.DomainCount == 0) return result;
         var j = await PowerShell.JsonAsync(
             "Get-DnsClientCache -ErrorAction SilentlyContinue | Where-Object { $_.Type -in 1,5,28 -and $_.Status -eq 0 } | " +
             "Select-Object @{n='Name';e={[string]$_.Entry}}, @{n='Data';e={[string]$_.Data}}", // JsonAsync converts to JSON itself
@@ -56,8 +56,9 @@ public static class DnsHistory
             var name = it.Str("Name") ?? "";
             var data = it.Str("Data") ?? "";
             if (name.Length == 0 || data is "0.0.0.0" or "::" or "127.0.0.1") continue; // Web Shield / sinkholed
-            if (Listed(name, list) is not { } hit || !seen.Add(name)) continue;
-            result.Add(new BadLookup(name, hit, data));
+            if (!seen.Add(name)) continue;
+            if (Listed(name, list) is { } hit) result.Add(new BadLookup(name, hit, data));
+            else if (BigIntel.Domain(name) is { } rep) result.Add(new BadLookup(name, rep.Value, data, rep));
         }
         return result;
     }

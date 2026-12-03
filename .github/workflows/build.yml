@@ -34,6 +34,28 @@ jobs:
           pip install pyyaml
           python tools/intel_build.py
 
+      - name: Fetch the big intel feeds to embed (intel-feeds release, SHA-256 checked)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, urllib.request
+          if not os.path.exists("intel/big-manifest.json"):
+              raise SystemExit(0)
+          for f in json.load(open("intel/big-manifest.json"))["files"]:
+              dst = os.path.join("intel", f["path"])
+              try:
+                  data = urllib.request.urlopen(urllib.request.Request(f["url"], headers={"User-Agent": "KovertBuild"}), timeout=300).read()
+              except Exception as e:
+                  print(f"::warning::{f['path']} not embedded: {e}")
+                  continue
+              if hashlib.sha256(data).hexdigest() != f["sha256"]:
+                  print(f"::warning::{f['path']} hash mismatch, not embedded")
+                  continue
+              os.makedirs(os.path.dirname(dst), exist_ok=True)
+              open(dst, "wb").write(data)
+              print(f"embedded {f['path']} ({len(data):,} bytes, {f.get('items', 0):,} items)")
+          PY
+
       - name: Restore
         run: dotnet restore src/KovertShield/KovertShield.csproj
 

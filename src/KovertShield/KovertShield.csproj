@@ -50,6 +50,14 @@
     <EmbeddedResource Include="..\..\intel\build\posture.json.gz" LogicalName="KovertShield.intel.posture.json.gz" Condition="Exists('..\..\intel\build\posture.json.gz')" />
     <EmbeddedResource Include="..\..\intel\build\gaming.json.gz" LogicalName="KovertShield.intel.gaming.json.gz" Condition="Exists('..\..\intel\build\gaming.json.gz')" />
     <EmbeddedResource Include="..\..\intel\build\kev.json.gz" LogicalName="KovertShield.intel.kev.json.gz" Condition="Exists('..\..\intel\build\kev.json.gz')" />
+    <!-- Kovert Intel detection engines and big feeds (big feeds come from the intel-feeds release; see tools/intel_feeds.py) -->
+    <EmbeddedResource Include="..\..\intel\build\yara.json.gz" LogicalName="KovertShield.intel.yara.json.gz" Condition="Exists('..\..\intel\build\yara.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\sigma.json.gz" LogicalName="KovertShield.intel.sigma.json.gz" Condition="Exists('..\..\intel\build\sigma.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\vulns.json.gz" LogicalName="KovertShield.intel.vulns.json.gz" Condition="Exists('..\..\intel\build\vulns.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\domains.txt.gz" LogicalName="KovertShield.intel.big.domains.txt.gz" Condition="Exists('..\..\intel\big\domains.txt.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\ips.txt.gz" LogicalName="KovertShield.intel.big.ips.txt.gz" Condition="Exists('..\..\intel\big\ips.txt.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\hashes.bin.gz" LogicalName="KovertShield.intel.big.hashes.bin.gz" Condition="Exists('..\..\intel\big\hashes.bin.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\hashes-named.txt.gz" LogicalName="KovertShield.intel.big.hashes-named.txt.gz" Condition="Exists('..\..\intel\big\hashes-named.txt.gz')" />
     <Resource Include="Assets\kovert.ico" />
     <Resource Include="Assets\kovert.png" />
   </ItemGroup>

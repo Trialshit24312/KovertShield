@@ -715,6 +715,17 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         }
 
         var (score, reasons) = ScoreCommandLine(cmd);
+        // SigmaHQ high/critical process-creation rules: an alert on their own, a kill only when the command line
+        // heuristics agree (the two are independent, so together they're strong evidence).
+        List<SigmaLite.Rule> sigma;
+        try { sigma = SigmaIntel.MatchProcess(image, cmd, parentPid > 0 ? ProcessUtil.ImagePath(parentPid) : null); }
+        catch (Exception ex) { Log.Warn("Sigma check failed: " + ex.Message); sigma = new(); }
+        if (sigma.Count > 0)
+        {
+            var sigmaScore = SigmaIntel.LiveScore(sigma);
+            score = Math.Min(100, Math.Max(score, sigmaScore) + (score > 0 ? 15 : 0));
+            reasons.AddRange(sigma.OrderByDescending(r => r.LevelRank).Take(3).Select(SigmaIntel.Describe));
+        }
         if (score >= 60)
         {
             var sev = FileAnalyzer.SeverityFor(score)!.Value;

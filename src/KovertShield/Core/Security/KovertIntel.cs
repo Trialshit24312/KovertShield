@@ -98,6 +98,10 @@ public static class KovertIntel
         PostureIntel.Reset();
         GamingIntel.Reset();
         KevIntel.Reset();
+        BigIntel.Reset();
+        YaraIntel.Reset();
+        SigmaIntel.Reset();
+        VulnIntel.Reset();
         try
         {
             var idx = Path.Combine(LocalDir, "index.json");
@@ -120,12 +124,38 @@ public static class KovertIntel
 
     public static List<IndicatorItem> LoadIndicators() => LoadJson<IndicatorsFile>("indicators.json")?.Indicators ?? new();
 
+    /// <summary>Raw stream of an intel data file (downloaded build/name first, built-in name.gz as fallback).</summary>
+    internal static Stream? OpenData(string name)
+    {
+        try
+        {
+            var local = Path.Combine(LocalDir, "build", name);
+            if (File.Exists(local)) return File.OpenRead(local);
+            if (File.Exists(local + ".gz")) return Inflate(File.OpenRead(local + ".gz"));
+        }
+        catch { }
+        var asm = Assembly.GetExecutingAssembly();
+        var gz = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("intel." + name + ".gz", StringComparison.OrdinalIgnoreCase));
+        return gz is null ? null : Inflate(asm.GetManifestResourceStream(gz)!);
+    }
+
+    /// <summary>Copied to memory: JsonDocument.Parse needs a stream it can read to the end after the source is closed.</summary>
+    private static MemoryStream Inflate(Stream gz)
+    {
+        var ms = new MemoryStream();
+        using (gz)
+        using (var z = new System.IO.Compression.GZipStream(gz, System.IO.Compression.CompressionMode.Decompress)) z.CopyTo(ms);
+        ms.Position = 0;
+        return ms;
+    }
+
     internal static T? LoadJson<T>(string name) where T : class
     {
         try
         {
             var local = Path.Combine(LocalDir, "build", name);
             if (File.Exists(local)) return JsonSerializer.Deserialize<T>(File.ReadAllText(local), Opts);
+            if (File.Exists(local + ".gz")) { using var s = OpenData(name)!; return JsonSerializer.Deserialize<T>(s, Opts); }
         }
         catch (Exception ex) { Log.Warn($"Downloaded intel {name} unreadable, using built-in copy: {ex.Message}"); }
         try
@@ -248,9 +278,21 @@ public static class KovertIntel
                 var want = f.TryGetProperty("sha256", out var sh) ? sh.GetString() : null;
                 if (want is not null && File.Exists(target) && string.Equals(HashFile(target), want, StringComparison.OrdinalIgnoreCase))
                     continue;
-                var bytes = await http.GetByteArrayAsync(baseUrl + rel, ct);
+                // Big feeds live in the repo's intel-feeds release; the signed index pins their SHA-256 either way.
+                var src = f.TryGetProperty("url", out var u) && u.GetString() is { } abs && IsOwnReleaseUrl(abs) ? abs : baseUrl + rel;
+                byte[] bytes;
+                try { bytes = await http.GetByteArrayAsync(src, ct); }
+                catch (HttpRequestException ex) when (rel.StartsWith("big/", StringComparison.Ordinal))
+                {
+                    // A big feed that isn't published yet must not block the rest of the update; the old copy stays.
+                    Log.Warn($"Big intel {rel} not downloaded: {ex.Message}");
+                    continue;
+                }
                 if (want is not null && !string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), want, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (rel.StartsWith("big/", StringComparison.Ordinal)) { Log.Warn($"Big intel {rel} failed its integrity check; kept the old copy."); continue; }
                     return (false, $"Integrity check failed for {rel}; kept the previous intel.");
+                }
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
                 await File.WriteAllBytesAsync(target, bytes, ct);
                 downloaded++;
@@ -260,7 +302,9 @@ public static class KovertIntel
             Load();
             ThreatIntel.Load();
             _ = Guard.WebShield.RefreshIfEnabledAsync();
-            return (true, $"Kovert Intel updated: {_rules.Count} rules, {Notes.Count} notes, {ThreatIntel.Count:N0} malware hashes ({downloaded} file(s) downloaded).");
+            BigIntel.Warm();
+            return (true, $"Kovert Intel updated: {_rules.Count} rules, {Notes.Count} notes, {ThreatIntel.Count:N0} malware hashes, " +
+                          $"{BigIntel.DomainCount:N0} bad domains ({downloaded} file(s) downloaded).");
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
@@ -268,6 +312,10 @@ public static class KovertIntel
             return (false, "Could not reach the Kovert Intel repo: " + ex.Message);
         }
     }
+
+    private static bool IsOwnReleaseUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host == "github.com"
+        && u.AbsolutePath.StartsWith($"/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}/releases/download/", StringComparison.OrdinalIgnoreCase);
 
     private static string HashFile(string path)
     {

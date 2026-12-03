@@ -19,7 +19,12 @@ import re
 import sys
 import urllib.request
 
+import gzip
+
 import yaml
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import intel_feeds  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INTEL = os.path.join(ROOT, "intel")
@@ -44,6 +49,7 @@ RULE_RX = re.compile(r"```kovert-rule\s*\n(.*?)```", re.S)
 VALID_KINDS = {"Keylogger", "Stealer", "Exfil", "Injection", "DefenderTamper", "Ransom", "AntiAnalysis",
                "Downloader", "Persistence", "Rat", "Miner", "Loader", "Generic"}
 MAX_FEED_HASHES = 250_000
+ENGINE_SETS = ("yara.json", "sigma.json", "vulns.json")  # rebuilt weekly by --fetch (see refresh_engines)
 WEB_SEEN = []  # domains collected during --fetch
 
 
@@ -666,13 +672,30 @@ def known_good_domain(d):
     return False
 
 
+_KG_RANGES = {"n": -1, "starts": [], "ends": []}
+
+
 def known_good_ip(ip):
+    """IPv4 in any known-good network. Networks are merged into sorted ranges once, then looked up by bisection."""
+    import bisect
     import ipaddress
+    nets = KNOWN_GOOD["nets"]
+    if _KG_RANGES["n"] != len(nets):
+        spans = sorted((int(n.network_address), int(n.broadcast_address)) for n in nets)
+        starts, ends = [], []
+        for a, b in spans:
+            if ends and a <= ends[-1] + 1:
+                ends[-1] = max(ends[-1], b)
+            else:
+                starts.append(a)
+                ends.append(b)
+        _KG_RANGES.update(n=len(nets), starts=starts, ends=ends)
     try:
-        a = ipaddress.ip_address(ip)
+        v = int(ipaddress.ip_address(ip))
     except ValueError:
         return False
-    return any(a in n for n in KNOWN_GOOD["nets"])
+    i = bisect.bisect_right(_KG_RANGES["starts"], v) - 1
+    return i >= 0 and v <= _KG_RANGES["ends"][i]
 
 
 INFOBLOX_URL = "https://raw.githubusercontent.com/infobloxopen/threat-intelligence/main/indicators/combined.csv"
@@ -820,11 +843,20 @@ def build():
     json.dump({"indicators": items}, open(os.path.join(BUILD, "indicators.json"), "w"), indent=1)
 
     # gzip copies are what the app embeds
-    import gzip
     for name in ("posture.json", "gaming.json"):  # vault-authored packs, kept in intel/static
         shutil.copyfile(os.path.join(INTEL, "static", name), os.path.join(BUILD, name))
     data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json")
                  if os.path.exists(os.path.join(BUILD, n))]
+    # Detection engines + CVE data: only the .gz copy is kept in git and downloaded by the app (they are 3-4 MB raw).
+    engines = []
+    for n in ENGINE_SETS:
+        raw_path = os.path.join(BUILD, n)
+        if os.path.exists(raw_path):
+            with gzip.GzipFile(raw_path + ".gz", "wb", mtime=0, compresslevel=9) as gz:
+                gz.write(open(raw_path, "rb").read())
+            os.remove(raw_path)
+        if os.path.exists(raw_path + ".gz"):
+            engines.append(n + ".gz")
     for name in ["rules.json", "notes.json", "indicators.json"] + data_sets:
         raw = open(os.path.join(BUILD, name), "rb").read()
         with gzip.GzipFile(os.path.join(BUILD, name + ".gz"), "wb", mtime=0) as gz:
@@ -834,6 +866,14 @@ def build():
     for f in sorted(glob.glob(os.path.join(FEEDS, "*.txt"))):
         count = sum(1 for l in open(f) if HASH_RX.match(l.strip()))
         feeds.append({"path": "feeds/" + os.path.basename(f), "hashes": count})
+
+    def engine_items(name):
+        try:
+            with gzip.open(os.path.join(BUILD, name)) as g:
+                d = json.load(g)
+            return len(d.get("rules") or d.get("products") or [])
+        except Exception:
+            return 0
 
     def digest(p):
         return hashlib.sha256(open(p, "rb").read()).hexdigest()
@@ -849,11 +889,15 @@ def build():
             {"path": "build/indicators.json", "sha256": digest(os.path.join(BUILD, "indicators.json"))},
         ] + [{"path": "build/" + n, "sha256": digest(os.path.join(BUILD, n)),
               "items": sum(len(v) for k, v in json.load(open(os.path.join(BUILD, n))).items() if isinstance(v, list))}
-             for n in data_sets] + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds]
+             for n in data_sets]
+          + [{"path": "build/" + n, "sha256": digest(os.path.join(BUILD, n)), "items": engine_items(n)} for n in engines]
+          + [{"path": f["path"], "sha256": digest(os.path.join(INTEL, f["path"])), "hashes": f["hashes"]} for f in feeds]
           + [{"path": "web/" + os.path.basename(w), "sha256": digest(w),
               "domains": sum(1 for l in open(w) if l.strip() and not l.startswith("#"))}
              for w in sorted(glob.glob(os.path.join(WEB, "*.txt")))],
     }
+    if os.path.exists(intel_feeds.MANIFEST):  # big feeds live in the intel-feeds release, listed here with their hashes
+        index["files"] += json.load(open(intel_feeds.MANIFEST)).get("files", [])
     index_path = os.path.join(INTEL, "index.json")
     if os.path.exists(index_path):
         prev = json.load(open(index_path))
@@ -863,8 +907,42 @@ def build():
     print(f"Built {len(notes)} notes, {len(rules)} rules, {sum(f['hashes'] for f in feeds)} feed hashes.")
 
 
+def refresh_engines(force=False):
+    """YARA Forge -> yara.json, SigmaHQ -> sigma.json, NVD/KEV/EPSS -> vulns.json. Weekly: each is a few MB of churn."""
+    stamps_path = os.path.join(BUILD, "engine-stamps.json")
+    stamps = json.load(open(stamps_path)) if os.path.exists(stamps_path) else {}
+    now = dt.datetime.now(dt.timezone.utc)
+    import yara_convert, sigma_convert, vuln_build
+    for name, fn in (("yara.json", yara_convert.build), ("sigma.json", sigma_convert.build), ("vulns.json", vuln_build.build)):
+        last = stamps.get(name)
+        if not force and last and now - dt.datetime.fromisoformat(last) < dt.timedelta(days=7) and os.path.exists(os.path.join(BUILD, name + ".gz")):
+            continue
+        try:
+            if fn(os.path.join(BUILD, name)) > 0:
+                stamps[name] = now.replace(microsecond=0).isoformat()
+        except Exception as e:
+            print(f"{name} not rebuilt: {e}")
+    json.dump(stamps, open(stamps_path, "w"), indent=1)
+
+
+def build_big_feeds(key):
+    """Large reputation lists (domains, IPs, hashes) published as release assets - see tools/intel_feeds.py."""
+    web = os.path.join(WEB, "blocklist.txt")
+    extra_domains = [(l.split("#")[0].strip(), "m", "") for l in open(web) if not l.startswith("#")] if os.path.exists(web) else []
+    net = os.path.join(BUILD, "network.json")
+    extra_ips = [(s["ip"], "c", s.get("f", "")) for s in json.load(open(net)).get("servers", [])] if os.path.exists(net) else []
+    feed = os.path.join(FEEDS, "abusech-sha256.txt")
+    recent = [l.strip().upper() for l in open(feed)] if os.path.exists(feed) else []
+    intel_feeds.build_big(sys.modules[__name__], extra_domains, extra_ips, recent, key)
+
+
 if __name__ == "__main__":
     if "--fetch" in sys.argv:
+        try:  # ATT&CK + D3FEND notes straight from MITRE's official data (deterministic: only changes when MITRE publishes)
+            import import_attack
+            import_attack.main()
+        except Exception as e:
+            print("ATT&CK import skipped:", e)
         fetch_lolbas()
         key = os.environ.get("ABUSECH_AUTH_KEY", "").strip()
         if key:
@@ -885,4 +963,12 @@ if __name__ == "__main__":
         WEB_SEEN.extend(fetch_infoblox())
         if WEB_SEEN:
             update_web_blocklist(WEB_SEEN)
+        if "--big" in sys.argv or intel_feeds.due():
+            build_big_feeds(key)
+        refresh_engines("--engines" in sys.argv)
+    elif "--big" in sys.argv:
+        load_known_good()
+        build_big_feeds(os.environ.get("ABUSECH_AUTH_KEY", "").strip())
+    elif "--engines" in sys.argv:
+        refresh_engines(force=True)
     build()
