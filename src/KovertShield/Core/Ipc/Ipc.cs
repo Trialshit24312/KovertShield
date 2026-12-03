@@ -59,7 +59,10 @@ public static class IpcProtocol
                 using var id = new System.Security.Principal.WindowsIdentity(token);
                 string? name = null;
                 try { name = id.Name; } catch { }
-                var elevated = GetTokenInformation(token, 20 /* TokenElevation */, out var e, 4, out _) && e != 0;
+                // Elevated AND the Administrators group really active: a restricted token made from an elevated one (basic
+                // user, sandboxes) still says "elevated" but has Administrators as deny-only.
+                var elevated = GetTokenInformation(token, 20 /* TokenElevation */, out var e, 4, out _) && e != 0
+                               && new System.Security.Principal.WindowsPrincipal(id).IsInRole(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
                 return (id.User?.Value, name, elevated);
             }
             finally { CloseHandle(token); }
