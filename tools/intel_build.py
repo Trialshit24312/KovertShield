@@ -580,6 +580,7 @@ KNOWN_GOOD = {"domains": set(), "popular": set(), "nets": [], "loaded": []}
 
 def load_known_good():
     import ipaddress
+    load_psl()
     base = "https://raw.githubusercontent.com/MISP/misp-warninglists/main/lists/{}/list.json"
     for kind, names in WARNINGLISTS.items():
         for name in names:
@@ -604,11 +605,65 @@ def load_known_good():
     print("Known-good warninglists loaded:", ", ".join(KNOWN_GOOD["loaded"]) or "none")
 
 
+PSL_URL = "https://raw.githubusercontent.com/publicsuffix/list/main/public_suffix_list.dat"
+PSL = {"rules": set(), "wild": set(), "exc": set()}
+
+
+def load_psl():
+    """Public Suffix List (MPL 2.0, build-time only). Marks shared-hosting suffixes such as web.app, firebaseapp.com,
+    blogspot.com and *.run.app, whose subdomains belong to whoever signed up - not to the vendor that owns the suffix."""
+    try:
+        text = _get(PSL_URL).decode("utf-8", "replace")
+    except Exception as e:
+        print("Public Suffix List fetch failed:", e)
+        return
+    for line in text.splitlines():
+        line = line.strip().lower()
+        if not line or line.startswith("//"):
+            continue
+        rule = line.split()[0]
+        if rule.startswith("!"):
+            PSL["exc"].add(rule[1:])
+        elif rule.startswith("*."):
+            PSL["wild"].add(rule[2:])
+        else:
+            PSL["rules"].add(rule)
+    print(f"Public Suffix List: {len(PSL['rules']) + len(PSL['wild'])} rules")
+
+
+def registrable(d):
+    """eTLD+1 of d using the Public Suffix List (falls back to the last two labels)."""
+    parts = d.split(".")
+    # Shared hosts the PSL does not (or no longer) lists: Blogger's country domains and Azure cloud-service hostnames.
+    if "blogspot" in parts[1:-1] or (len(parts) > 2 and parts[1] == "blogspot"):
+        j = parts.index("blogspot", 1)
+        return ".".join(parts[j - 1:])
+    if d.endswith(".cloudapp.azure.com") and len(parts) >= 5:
+        return ".".join(parts[-5:])
+    for i in range(len(parts)):
+        cand = ".".join(parts[i:])
+        if cand in PSL["exc"]:
+            return cand
+        tail = ".".join(parts[i + 1:])
+        if cand in PSL["rules"] or (tail and tail in PSL["wild"]):
+            return ".".join(parts[i - 1:]) if i > 0 else d
+    return ".".join(parts[-2:])
+
+
 def known_good_domain(d):
     if d in KNOWN_GOOD["popular"]:
         return True
+    # A vendor list only vouches for names the vendor registered. Walk up no further than the registrable domain, so
+    # evil.web.app or phish.blogspot.com is NOT treated as Google just because Google's list contains web.app.
+    reg = registrable(d)
     parts = d.split(".")
-    return any(".".join(parts[i:]) in KNOWN_GOOD["domains"] for i in range(len(parts) - 1))
+    for i in range(len(parts) - 1):
+        cand = ".".join(parts[i:])
+        if cand in KNOWN_GOOD["domains"]:
+            return True
+        if cand == reg:
+            break
+    return False
 
 
 def known_good_ip(ip):
