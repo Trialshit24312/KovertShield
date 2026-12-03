@@ -35,5 +35,8 @@ static class Elevate
     }
 
     // Command names and tokens are plain words: letters, digits, dots.
-    static string Safe(string s) => new string(s.Where(c => char.IsLetterOrDigit(c) || c == '.').ToArray());
+    static string Safe(string s)
+    {
+        return new string(s.Where(c => char.IsLetterOrDigit(c) || c == '.').ToArray());
+    }
 }
