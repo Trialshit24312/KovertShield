@@ -172,9 +172,9 @@ public partial class App : Application
             try { System.Diagnostics.Process.Start(psi); } catch (Exception ex) { Log.Error("Couldn't start the updated app", ex); }
             Shutdown();
         });
-        Elevation.RestartRequested += psi =>
+        Elevation.RestartRequested += () =>
         {
-            try { System.Diagnostics.Process.Start(psi); }
+            try { Elevation.StartElevatedCopy(""); }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return false; } // "No" on the prompt
             catch (Exception ex) { Log.Error("Couldn't restart as administrator", ex); return false; }
             Dispatcher.BeginInvoke(() =>
@@ -415,11 +415,7 @@ public partial class App : Application
         }
         try
         {
-            var psi = new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, string.Join(" ", args.Select(a => "\"" + a + "\"").Append("--elevated-restart")))
-            {
-                UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(Environment.ProcessPath!)!,
-            };
-            System.Diagnostics.Process.Start(psi);
+            Elevation.StartElevatedCopy(string.Join(" ", args.Select(a => "\"" + a.Replace("\"", "") + "\"")));
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {

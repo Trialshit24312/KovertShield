@@ -28,6 +28,14 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Build the elevation helper (KovertShield.Elevate.exe, embedded in the exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force elevator | Out-Null
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ `
+            /out:elevator\KovertShield.Elevate.exe /win32manifest:tools\elevator\elevate.manifest tools\elevator\Elevate.cs
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path elevator\KovertShield.Elevate.exe)) { Write-Error "Elevation helper didn't build"; exit 1 }
+
       - name: Compile Kovert Intel vault (embedded in the exe)
         shell: bash
         run: |
@@ -61,7 +69,7 @@ jobs:
         run: |
           $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
           if (-not $mp) { $mp = Get-Item "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
-          $targets = @((Resolve-Path publish\KovertShield.exe).Path) + @(Get-ChildItem src\KovertShield\obj\Release, src\KovertShield\bin\Release -Recurse -Include KovertShield.dll, KovertShield.exe | ForEach-Object FullName)
+          $targets = @((Resolve-Path publish\KovertShield.exe).Path, (Resolve-Path elevator\KovertShield.Elevate.exe).Path) + @(Get-ChildItem src\KovertShield\obj\Release, src\KovertShield\bin\Release -Recurse -Include KovertShield.dll, KovertShield.exe | ForEach-Object FullName)
           $bad = @()
           foreach ($t in $targets) {
             $out = & $mp.FullName -Scan -ScanType 3 -File $t -DisableRemediation 2>&1 | Out-String

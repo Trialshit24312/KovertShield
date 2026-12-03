@@ -39,6 +39,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\knowledge\knowledge.json" LogicalName="KovertShield.knowledge.json" />
+    <EmbeddedResource Include="..\..\elevator\KovertShield.Elevate.exe" LogicalName="KovertShield.elevate.exe" Condition="Exists('..\..\elevator\KovertShield.Elevate.exe')" />
     <EmbeddedResource Include="..\..\intel\build\rules.json.gz" LogicalName="KovertShield.intel.rules.json.gz" />
     <EmbeddedResource Include="..\..\intel\build\notes.json.gz" LogicalName="KovertShield.intel.notes.json.gz" />
     <EmbeddedResource Include="..\..\intel\build\indicators.json.gz" LogicalName="KovertShield.intel.indicators.json.gz" />

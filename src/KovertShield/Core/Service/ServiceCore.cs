@@ -28,6 +28,7 @@ public sealed class ServiceCore : IDisposable
     {
         AppPaths.Ensure();
         AppUpdater.InService = true;
+        try { Elevation.Helper(Installer.InstallDir); } catch { } // keep the UAC helper in step with this version
         _started = DateTime.Now;
         Log.Info($"Kovert Service {AppInfo.VersionText} starting (data folder: {AppPaths.HardenReport}).");
         AuditLog.Write("service.start", "service", "info", $"Kovert Service {AppInfo.VersionText} started");

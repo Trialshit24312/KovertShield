@@ -5,3 +5,6 @@ publish/
 *.user
 *.suo
 tools/__pycache__/
+
+# built in CI from tools/elevator
+elevator/
