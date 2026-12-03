@@ -30,12 +30,8 @@ public static class Elevation
         Directory.CreateDirectory(ResultDir);
         var argsFile = Path.Combine(ResultDir, token + ".args.json");
         await File.WriteAllBytesAsync(argsFile, JsonSerializer.SerializeToUtf8Bytes(args, IpcProtocol.Json));
-        var psi = new ProcessStartInfo(Installer.InstalledExe, $"--elevated-call {cmd} {token}")
-        {
-            UseShellExecute = true, Verb = "runas", WorkingDirectory = Installer.InstallDir,
-        };
         Process? p;
-        try { p = Process.Start(psi); }
+        try { p = ShellElevate.Start(Installer.InstalledExe, $"--elevated-call {cmd} {token}", Installer.InstallDir); }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             try { File.Delete(argsFile); } catch { }
@@ -110,13 +106,9 @@ public static class Elevation
         catch { return false; }
     }
 
-    /// <summary>Raised to restart the app as administrator (the app shuts down only if the new copy actually started).</summary>
-    public static event Func<ProcessStartInfo, bool>? RestartRequested;
+    /// <summary>Raised to restart the app as administrator; the handler starts it (UAC prompt) and closes this window if it did.</summary>
+    public static event Func<string, bool>? RestartRequested;
 
     /// <summary>Restarts the app elevated. False if the user said no to the prompt (or nothing handled the request).</summary>
-    public static bool RestartAsAdmin() =>
-        Environment.ProcessPath is { } exe && RestartRequested?.Invoke(new ProcessStartInfo(exe, "--elevated-restart")
-        {
-            UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(exe)!,
-        }) == true;
+    public static bool RestartAsAdmin() => RestartRequested?.Invoke("--elevated-restart") == true;
 }
