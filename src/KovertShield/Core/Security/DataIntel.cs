@@ -73,7 +73,8 @@ public static class NetworkIntel
 
     public static string SourceName(string source) => source switch
     {
-        "feodo" => "abuse.ch Feodo Tracker", "threatfox" => "abuse.ch ThreatFox", "c2intel" => "C2IntelFeeds", _ => source,
+        "feodo" => "abuse.ch Feodo Tracker", "threatfox" => "abuse.ch ThreatFox", "c2intel" => "C2IntelFeeds",
+        "bigintel" => "Kovert Intel's big C2 list (signature-base, abuse.ch)", _ => source,
     };
 
     /// <summary>Lets the self-test plant a server without touching the real list.</summary>
@@ -184,8 +185,22 @@ public static class TcpTable
     {
         var hits = new List<(Connection, C2Server)>();
         foreach (var c in Get())
-            if (c.IsActive && NetworkIntel.Match(c.RemoteIp, c.RemotePort) is { } s)
-                hits.Add((c, s));
+        {
+            if (!c.IsActive) continue;
+            if (NetworkIntel.Match(c.RemoteIp, c.RemotePort) is { } s) hits.Add((c, s));
+            else if (BigIntel.Ip(c.RemoteIp) is { Category: 'c' } rep)
+                hits.Add((c, new C2Server(c.RemoteIp, c.RemotePort, rep.Detail.Length > 0 ? rep.Detail : "malware", "bigintel")));
+        }
+        return hits;
+    }
+
+    /// <summary>Active connections to addresses on several threat-intelligence block lists (not confirmed C2).</summary>
+    public static List<(Connection Conn, Reputation Rep)> FindListed()
+    {
+        var hits = new List<(Connection, Reputation)>();
+        foreach (var c in Get())
+            if (c.IsActive && NetworkIntel.Match(c.RemoteIp, c.RemotePort) is null && BigIntel.Ip(c.RemoteIp) is { } rep && rep.Category != 'c')
+                hits.Add((c, rep));
         return hits;
     }
 }
@@ -301,4 +316,42 @@ public static class GamingIntel
 
     public static bool IsLureFile(string fileName) =>
         Data.LureFiles.Contains(fileName, StringComparer.OrdinalIgnoreCase) || Data.LureArchives.Contains(fileName, StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed record KevEntry(string Cve, string Vendor, string Product, string Name, string DateAdded, string DueDate, bool Ransomware);
+
+/// <summary>CISA Known Exploited Vulnerabilities (CC0): CVEs confirmed exploited in real attacks. Built by tools/intel_build.py (kev.json).</summary>
+public static class KevIntel
+{
+    private sealed class DataFile { public string? Version { get; set; } public List<Row> Vulns { get; set; } = new(); }
+    private sealed class Row
+    {
+        public string C { get; set; } = ""; public string V { get; set; } = ""; public string P { get; set; } = ""; public string N { get; set; } = "";
+        public string A { get; set; } = ""; public string D { get; set; } = ""; public bool R { get; set; }
+    }
+
+    private static Lazy<(Dictionary<string, KevEntry> Map, string? Version)> _data = new(Load);
+    public static void Reset() => _data = new(Load);
+    public static int Count => _data.Value.Map.Count;
+    public static string? CatalogVersion => _data.Value.Version;
+    public static KevEntry? Lookup(string? cve) => string.IsNullOrWhiteSpace(cve) ? null : _data.Value.Map.GetValueOrDefault(cve.Trim());
+
+    /// <summary>Every KEV entry for the CVE ids found in a free-text list such as "CVE-2025-11001, CVE-2025-0411".</summary>
+    public static List<KevEntry> FindIn(string? text)
+    {
+        var list = new List<KevEntry>();
+        if (string.IsNullOrEmpty(text)) return list;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, @"CVE-\d{4}-\d{4,7}", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            if (Lookup(m.Value.ToUpperInvariant()) is { } e && !list.Contains(e)) list.Add(e);
+        return list;
+    }
+
+    private static (Dictionary<string, KevEntry>, string?) Load()
+    {
+        var map = new Dictionary<string, KevEntry>(StringComparer.OrdinalIgnoreCase);
+        var file = KovertIntel.LoadJson<DataFile>("kev.json");
+        foreach (var r in file?.Vulns ?? new())
+            if (r.C.StartsWith("CVE-", StringComparison.OrdinalIgnoreCase)) map[r.C] = new KevEntry(r.C, r.V, r.P, r.N, r.A, r.D, r.R);
+        return (map, file?.Version);
+    }
 }

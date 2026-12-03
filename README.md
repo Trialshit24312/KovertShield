@@ -40,12 +40,23 @@ Downloaded .zip files are opened (never run) and every program/script inside is 
 password-protected archives with programs inside — the usual way fake cheats dodge antivirus — are flagged. Browser
 extensions installed outside a web store ("Load unpacked", `--load-extension`) are listed with the permissions they hold.
 
-### Kovert Intel research vault + MITRE ATT&CK
-1,100+ notes you can browse and search in the app (Research page) — Kovert's own technique and malware-family notes plus the
-[SCOUT/CIPHER](https://github.com/kcyerrid/SCOUT) vault (MIT): every ATT&CK technique, 160 malware families and tools,
-118 threat actors and 56 campaigns. Every scan finding and Kovert Guard alert is tagged with the ATT&CK techniques it
-matches (click a chip to read how attackers use it), and Defender/Kovert detections show a short "What is …?" explainer
-for the malware family.
+### Kovert Intel research vault + MITRE ATT&CK and D3FEND
+2,400+ notes you can browse and search in the app (Research page) — Kovert's own technique and malware-family notes plus
+the full official MITRE ATT&CK® data (699 techniques, 178 groups, 842 malware/tools, 57 campaigns): every technique
+note says how to spot it on Windows and which MITRE D3FEND countermeasures defend against it. Every scan finding and
+Kovert Guard alert is tagged with the ATT&CK techniques it matches (click a chip to read how attackers use it), and
+Defender/Kovert detections show a short "What is …?" explainer for the malware family.
+
+### Detection engines and threat feeds (built in, updated automatically)
+- **YARA:** 2,650 rules from YARA Forge (signature-base, ESET, Mandiant, Volexity, CAPE, Google GCTI and more) run on every
+  untrusted program and script, in a built-in engine verified rule-for-rule against the official YARA engine.
+- **Sigma:** 2,350 SigmaHQ Windows rules — high/critical ones checked live on every process start, all of them over the
+  Windows event logs (Sysmon, process creation, PowerShell, service installs, Defender…) in the Threat Hunt scan.
+- **Big feeds:** ~1.7 million malware/phishing/scam domains, ~37,000 malicious IPs and a growing malware-hash list
+  (HaGeZi TIF, Phishing.Database, Scam-Blocklist, IPsum, abuse.ch, signature-base) checked against DNS lookups,
+  live connections and file hashes.
+- **App vulnerabilities:** ~7,900 high-severity CVEs for 58 commonly attacked apps (browsers, archivers, PDF readers,
+  remote-access and dev tools), with exact vulnerable versions, CISA "exploited in the wild" flags and EPSS scores.
 
 ### Kovert Guard (real-time protection)
 Runs alongside Microsoft Defender, in the window or quietly in the notification area (optionally from sign-in):
@@ -136,3 +147,8 @@ src/KovertShield/
   Views/ Themes/    Dark WPF UI
 knowledge/knowledge.json   Tuning research rules (downloaded by the app's "Update rules")
 ```
+
+## Licence
+Kovert Shield by kovert7554 is free software, licensed under the **GNU General Public License v3.0** — see [LICENSE](LICENSE).
+You can use, study, share and change it; if you share a changed version, share its source under the same licence.
+The threat data it ships keeps each source's own licence — see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

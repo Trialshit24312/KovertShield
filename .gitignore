@@ -6,5 +6,7 @@ publish/
 *.suo
 tools/__pycache__/
 
+# Kovert Intel big feeds - published as release assets, not committed
+intel/big/
 # built in CI from tools/elevator
 /elevator/

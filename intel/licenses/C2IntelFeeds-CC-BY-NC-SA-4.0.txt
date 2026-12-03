@@ -1,0 +1,14 @@
+C2IntelFeeds by drb-ra — https://github.com/drb-ra/C2IntelFeeds
+
+The repository has no LICENSE file. Its README (checked 2026-12-02) states:
+
+  "This project is licensed under: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)
+   - Attribution required
+   - Non-commercial use only"
+
+Full licence: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+What this means for Kovert Shield:
+- Attribution: credited in THIRD_PARTY_NOTICES.md and in the "source" field of intel/build/network.json.
+- NonCommercial: allowed while Kovert Shield stays free and non-commercial. Remove this feed before any paid/commercial release.
+- ShareAlike: the C2IntelFeeds entries inside network.json (src = "c2intel") are adapted material and are shared under CC BY-NC-SA 4.0.

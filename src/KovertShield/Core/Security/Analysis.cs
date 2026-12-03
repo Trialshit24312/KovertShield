@@ -509,7 +509,7 @@ public static class ThreatIntel
     private static HashSet<string> _bad = new(StringComparer.OrdinalIgnoreCase) { Eicar };
     private static readonly Regex HashRx = new("^[A-Fa-f0-9]{64}$", RegexOptions.Compiled);
 
-    public static int Count => _bad.Count;
+    public static int Count => _bad.Count + BigIntel.HashCount;
     public static DateTime? LastUpdated { get; private set; }
 
     public static void Load()
@@ -534,7 +534,7 @@ public static class ThreatIntel
         _bad = set;
     }
 
-    public static bool IsKnownBad(string? sha256) => sha256 is not null && _bad.Contains(sha256);
+    public static bool IsKnownBad(string? sha256) => sha256 is not null && (_bad.Contains(sha256) || BigIntel.KnownBadHash(sha256));
 
     /// <summary>Hash feeds now come from the Kovert Intel vault (built daily from abuse.ch by the repo's workflow).</summary>
     public static async Task<int> UpdateAsync(CancellationToken ct)

@@ -137,7 +137,11 @@ public static class FileAnalyzer
             {
                 var pe = PeAnalyzer.Analyze(path);
                 AddIndicatorSignals(ev, pe.Indicators);
-                if (pe.Data is not null) KovertIntel.AddSignals(ev, pe.Data, "pe", false, userWritable);
+                if (pe.Data is not null)
+                {
+                    KovertIntel.AddSignals(ev, pe.Data, "pe", false, userWritable);
+                    YaraIntel.AddSignals(ev, pe.Data);
+                }
                 if (pe.Packager is not null && userWritable)
                     ev.Add(new Signal(SignalKind.PackagedScript, pe.Packager.StartsWith("AutoIt") || pe.Packager.StartsWith("Bat") ? 14 : 4,
                         $"A script bundled into an .exe with {pe.Packager} — the usual format of token stealers and fake cheats"));
@@ -162,14 +166,18 @@ public static class FileAnalyzer
                         "Script behaviour: " + string.Join("; ", reasons)));
                 }
                 AddIndicatorSignals(ev, IndicatorCatalog.MatchText(text));
-                KovertIntel.AddSignals(ev, File.ReadAllBytes(path), "script", false, userWritable);
+                var bytes = File.ReadAllBytes(path);
+                KovertIntel.AddSignals(ev, bytes, "script", false, userWritable);
+                YaraIntel.AddSignals(ev, bytes);
             }
             catch { }
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
         }
 
         if (ThreatIntel.IsKnownBad(ev.Sha256))
-            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
+            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, BigIntel.HashName(ev.Sha256) is { } named
+                ? $"SHA-256 matches a known malware sample: {named} (signature-base)"
+                : "SHA-256 matches a known malware sample (threat-intel feed)"));
 
         // Drivers are checked against LOLDrivers even when validly signed — vulnerable drivers are signed by design.
         if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase))

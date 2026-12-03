@@ -1,0 +1,15 @@
+SCOUT / CIPHER vault by kcyerrid — https://github.com/kcyerrid/SCOUT
+Used for: intel/notes/attack/{techniques,software,actors,campaigns} (imported by tools/import_scout.py)
+
+Licence status (checked 2026-12-02):
+- The README shows an "MIT" badge, but its License section says: "Stay Tuned... in the meantime, don't sell my stuff.
+  See the LICENSE file for details."
+- The repository contains NO LICENSE file.
+
+So no licence has actually been granted yet. The author's only stated condition — don't sell it — is met, because
+Kovert Shield is free. Options:
+1. Ask the author to add the MIT LICENSE file the badge refers to (best).
+2. Regenerate the ATT&CK notes from MITRE's official STIX data instead: python tools/import_attack.py
+   (MITRE ATT&CK Terms of Use — royalty-free with attribution). This loses SCOUT's own analyst write-ups.
+
+ATT&CK ids, names and relationships in these notes are © The MITRE Corporation (see MITRE-ATTACK-Terms.txt).

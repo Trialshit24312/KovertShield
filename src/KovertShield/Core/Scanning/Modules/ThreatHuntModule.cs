@@ -13,7 +13,7 @@ namespace KovertShield.Core.Scanning.Modules;
 public sealed class ThreatHuntModule : IScanModule
 {
     public string Name => "Paste-and-run attacks";
-    public string Description => "ClickFix-style pasted commands, remote-access tools, DLL sideloading, fake game downloads";
+    public string Description => "ClickFix-style pasted commands, event logs (Sigma rules), bad domains and servers, remote-access tools, DLL sideloading, fake game downloads";
 
     public const string RunMruKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU";
     public const string TypedPathsKey = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths";
@@ -36,6 +36,24 @@ public sealed class ThreatHuntModule : IScanModule
                 ctx.Add(C2Finding(conn, server));
         }
         catch (Exception ex) { Log.Info("Connection check skipped: " + ex.Message); }
+        try
+        {
+            foreach (var (conn, rep) in TcpTable.FindListed())
+                ctx.Add(ListedConnectionFinding(conn, rep));
+        }
+        catch (Exception ex) { Log.Info("Reputation check skipped: " + ex.Message); }
+
+        if (ctx.Options.Mode != ScanMode.Custom)
+        {
+            ctx.Report("Windows event logs (Sigma rules)");
+            try
+            {
+                EventLogHunt.Days = ctx.Options.Mode == ScanMode.Full ? 14 : 3;
+                foreach (var d in await EventLogHunt.RunAsync(s => ctx.Report(s), ctx.Token))
+                    ctx.Add(EventLogHunt.ToFinding(d));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("Event log hunt skipped: " + ex.Message); }
+        }
 
         ctx.Report("Run box history");
         foreach (var f in CheckRegistryList(RunMruKey, "the Run box (Win+R)", "ClickFix")) ctx.Add(f);
@@ -59,7 +77,7 @@ public sealed class ThreatHuntModule : IScanModule
         var name = exe is null ? $"Process {conn.Pid}" : Path.GetFileName(exe);
         var canRemove = exe is not null && !SafeOps.IsProtectedSystemFile(exe);
         // C2IntelFeeds finds servers by internet scanning (mostly Cobalt Strike), so a match is strong but not certain.
-        var scanned = server.Source == "c2intel";
+        var scanned = server.Source is "c2intel" or "bigintel"; // scanner finds and older IOC lists: strong, not certain
         return new Finding
         {
             Key = $"hunt:c2:{server.Ip}:{exe}".ToLowerInvariant(), Area = ScanArea.Memory,
@@ -82,7 +100,22 @@ public sealed class ThreatHuntModule : IScanModule
         };
     }
 
-    public static Finding BadLookupFinding(BadLookup bad) => new()
+    public static Finding ListedConnectionFinding(TcpTable.Connection conn, Reputation rep)
+    {
+        var exe = Native.ProcessUtil.ImagePath(conn.Pid);
+        var name = exe is null ? $"Process {conn.Pid}" : Path.GetFileName(exe);
+        return new Finding
+        {
+            Key = $"hunt:iprep:{rep.Value}:{exe}".ToLowerInvariant(), Area = ScanArea.Memory, Severity = Severity.Medium, Score = 45,
+            Title = $"{name} is connected to an address on threat block lists ({rep.Value})",
+            Detail = $"{rep.Value} is {rep.Describe()}. Addresses like this belong to scanners, botnets and attack infrastructure, " +
+                     "but shared hosting can also land there, so check that the program is one you trust. If you don't recognise it, run a Full scan.",
+            Location = exe,
+            Reasons = new[] { $"Remote address {rep.Value}:{conn.RemotePort} — {rep.Describe()}", $"Process ID {conn.Pid}" + (exe is null ? "" : $" — {exe}") },
+        };
+    }
+
+    public static Finding BadLookupFinding(BadLookup bad) => bad.Big is { } rep ? BigLookupFinding(bad, rep) : new()
     {
         Key = $"hunt:dns:{bad.Name}".ToLowerInvariant(), Area = ScanArea.Memory, Severity = Severity.High, Score = 70,
         Title = $"This PC recently contacted a known malware/phishing domain: {bad.Name}",
@@ -93,6 +126,22 @@ public sealed class ThreatHuntModule : IScanModule
         Reasons = new List<string>
         {
             bad.ListedAs.Equals(bad.Name, StringComparison.OrdinalIgnoreCase) ? "On the Kovert Intel malware/phishing block list" : $"Part of {bad.ListedAs}, which is on the malware/phishing block list",
+            $"Resolved to {bad.Address}",
+        },
+    };
+
+    /// <summary>A DNS lookup that matched the big reputation list (1–2 million domains) rather than the curated block list.</summary>
+    private static Finding BigLookupFinding(BadLookup bad, Reputation rep) => new()
+    {
+        Key = $"hunt:dns:{bad.Name}".ToLowerInvariant(), Area = ScanArea.Memory,
+        Severity = rep.Confirmed ? Severity.High : Severity.Medium, Score = rep.Confirmed ? 65 : 45,
+        Title = $"This PC recently contacted a {(rep.Category == 't' ? "blocklisted" : rep.CategoryText)} domain: {bad.Name}",
+        Detail = "Windows looked this name up a short while ago, so a browser tab or a program on this PC talked to it. " +
+                 $"{rep.Value} is {rep.Describe()}. If it was a page you opened, close it and don't enter anything there; otherwise run a Full scan.",
+        Location = bad.Name,
+        Reasons = new List<string>
+        {
+            bad.Name.Equals(rep.Value, StringComparison.OrdinalIgnoreCase) ? $"On Kovert Intel's big block list: {rep.Describe()}" : $"Part of {rep.Value}: {rep.Describe()}",
             $"Resolved to {bad.Address}",
         },
     };
