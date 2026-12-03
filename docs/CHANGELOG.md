@@ -2,6 +2,7 @@
 
 ## Unreleased (main, 2026-12-02)
 ### Security
+- **Kovert Shield runs without administrator rights** when the Kovert Service is installed: the service does the privileged work, and anything that lowers protection (restoring from the vault, unblocking, turning Web Shield or Guard off) asks for administrator once. Without the service it asks for administrator at startup, as before.
 - **Fake antivirus registrations are caught.** Tools like defendnot register a fake antivirus so Windows quietly switches Microsoft Defender off. Kovert Shield now trusts only a validly signed antivirus from a known vendor. It flags anything else (Critical while Defender is off) and can remove it.
 - **New checks from the research vault:** script-scanning (AMSI) providers, Secure Boot / TPM 2.0 / Memory Integrity (with which installed games need them), remote-access tools that are running, DLL sideloading next to trusted programs, and known fake game downloads (fake GTA 6 PC installers, RevStealer mod-menu archives).
 - **Kovert Service:**
@@ -31,6 +32,7 @@
 - **ZIP inspection:** extracts into the locked folder instead of `%TEMP%`.
 - **PowerShell literals:** escape typographic quotes. Registry keys containing `"` are refused for reg.exe export.
 ### Fixed
+- Kovert Service: standard users couldn't connect (pipe access, and the service check needed rights a user doesn't have); a restricted token could pass as "administrator"; saving settings through the service would have reset them to defaults. All found by the new run-as-a-standard-user CI step before release.
 - Kovert Guard's check for lookups of known-bad domains never worked: its data was JSON-encoded twice ("Kovert Guard watch failed").
 - Kovert Service: requests no longer leave impersonation tokens on worker threads, which broke later scans and logging.
 - Log lines from the service and the app could be lost when both wrote at once. The service now logs to `kovert-service-*.log`, and errors include the exception type and stack.

@@ -30,12 +30,9 @@ public static class Elevation
         Directory.CreateDirectory(ResultDir);
         var argsFile = Path.Combine(ResultDir, token + ".args.json");
         await File.WriteAllBytesAsync(argsFile, JsonSerializer.SerializeToUtf8Bytes(args, IpcProtocol.Json));
-        var psi = new ProcessStartInfo(Installer.InstalledExe, $"--elevated-call {cmd} {token}")
-        {
-            UseShellExecute = true, Verb = "runas", WorkingDirectory = Installer.InstallDir,
-        };
+        var helper = Helper(Installer.InstallDir) ?? throw new IpcException("The elevation helper is missing; repair Kovert Shield from the Protection page.");
         Process? p;
-        try { p = Process.Start(psi); }
+        try { p = Process.Start(new ProcessStartInfo(helper, $"call {cmd} {token}") { UseShellExecute = true, WorkingDirectory = Installer.InstallDir }); }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             try { File.Delete(argsFile); } catch { }
@@ -110,13 +107,47 @@ public static class Elevation
         catch { return false; }
     }
 
-    /// <summary>Raised to restart the app as administrator (the app shuts down only if the new copy actually started).</summary>
-    public static event Func<ProcessStartInfo, bool>? RestartRequested;
+    public const string HelperName = "KovertShield.Elevate.exe";
+
+    /// <summary>The elevation helper shipped inside this exe (built in CI from tools/elevator), or null in a dev build.</summary>
+    public static byte[]? HelperBytes()
+    {
+        using var s = typeof(Elevation).Assembly.GetManifestResourceStream("KovertShield.elevate.exe");
+        if (s is null) return null;
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return ms.ToArray();
+    }
+
+    /// <summary>
+    /// KovertShield.Elevate.exe in <paramref name="dir"/>, put there (or refreshed) from this exe if possible. Its manifest
+    /// asks for administrator rights, so starting it shows the UAC prompt; it only ever starts the KovertShield.exe next to it.
+    /// </summary>
+    public static string? Helper(string dir)
+    {
+        var path = Path.Combine(dir, HelperName);
+        var bytes = HelperBytes();
+        if (bytes is null) return File.Exists(path) ? path : null;
+        try
+        {
+            if (File.Exists(path) && File.ReadAllBytes(path).AsSpan().SequenceEqual(bytes)) return path;
+            File.WriteAllBytes(path, bytes);
+            return path;
+        }
+        catch { return File.Exists(path) ? path : null; } // e.g. Program Files without administrator rights: keep the admin-placed copy
+    }
+
+    /// <summary>Starts this app again as administrator through the helper (UAC prompt). Throws Win32Exception 1223 on "No".</summary>
+    public static void StartElevatedCopy(string arguments)
+    {
+        var dir = Path.GetDirectoryName(Environment.ProcessPath!)!;
+        var helper = Helper(dir) ?? throw new FileNotFoundException("The elevation helper is missing.");
+        using var _ = Process.Start(new ProcessStartInfo(helper, "restart " + arguments) { UseShellExecute = true, WorkingDirectory = dir });
+    }
+
+    /// <summary>Raised to restart the app as administrator; the handler starts it (UAC prompt) and closes this window if it did.</summary>
+    public static event Func<bool>? RestartRequested;
 
     /// <summary>Restarts the app elevated. False if the user said no to the prompt (or nothing handled the request).</summary>
-    public static bool RestartAsAdmin() =>
-        Environment.ProcessPath is { } exe && RestartRequested?.Invoke(new ProcessStartInfo(exe, "--elevated-restart")
-        {
-            UseShellExecute = true, Verb = "runas", WorkingDirectory = Path.GetDirectoryName(exe)!,
-        }) == true;
+    public static bool RestartAsAdmin() => RestartRequested?.Invoke() == true;
 }

@@ -151,7 +151,7 @@ public static class Installer
         var self = Environment.ProcessPath;
         if (self is null || !self.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             return (false, self ?? "", "This copy isn't running as KovertShield.exe, so it can't be installed.");
-        if (IsInstalledCopy) return (true, self, $"Running from {InstallDir} already.");
+        if (IsInstalledCopy) { Elevation.Helper(InstallDir); return (true, self, $"Running from {InstallDir} already."); }
         try
         {
             if (Prepare(InstallDir, fresh: !IsInstalled) is { } problem) return (false, self, problem);
@@ -159,7 +159,7 @@ public static class Installer
             {
                 if (Version.TryParse(FileVersionInfo.GetVersionInfo(InstalledExe).FileVersion, out var installed) && installed > AppInfo.Version)
                     return (true, InstalledExe, $"{InstallDir} already has a newer copy ({installed}).");
-                if (Hash(InstalledExe) == Hash(self)) return (true, InstalledExe, $"The copy in {InstallDir} is up to date.");
+                if (Hash(InstalledExe) == Hash(self)) { Elevation.Helper(InstallDir); return (true, InstalledExe, $"The copy in {InstallDir} is up to date."); }
             }
             var staged = InstalledExe + ".new";
             File.Copy(self, staged, true);
@@ -172,6 +172,7 @@ public static class Installer
                 File.Move(InstalledExe, old);
             }
             File.Move(staged, InstalledExe);
+            Elevation.Helper(InstallDir); // the UAC helper the app uses when it runs without administrator rights
             Log.Info($"Installed Kovert Shield {AppInfo.VersionText} to {InstallDir}");
             return (true, InstalledExe, $"Installed to {InstallDir}.");
         }
@@ -236,7 +237,7 @@ public static class Installer
         return null;
     }
 
-    private static readonly string[] OurFiles = { ExeName, "KovertShield.old.exe", ExeName + ".new" };
+    private static readonly string[] OurFiles = { ExeName, "KovertShield.old.exe", ExeName + ".new", Elevation.HelperName };
 
     private static string? ExistingFolderProblem(string dir)
     {

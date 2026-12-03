@@ -51,4 +51,7 @@ running as the user can simply kill it.
   - Per-user/session work stays in the app: mouse, display, NVIDIA and HKCU tweaks, Store app and program removal.
   - Command tiers: Read (any verified copy), Change (installed copy), Reduce (installed copy running as administrator).
   - Restores write with the caller's token.
-- **2.5:** UI manifest switches to `asInvoker`. Elevation is only needed for first install and uninstall.
+- **2.5** (done 2026-12-03, verified in CI with a basic-user token):
+  - The UI manifest is `asInvoker`. With the service installed the app runs as the user; without it, it asks for administrator rights at startup.
+  - Protection-lowering commands from a non-elevated caller go through a manifest-elevated helper (`KovertShield.Elevate.exe`).
+  - Session-bound features that still need administrator offer to restart elevated.

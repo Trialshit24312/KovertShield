@@ -28,6 +28,7 @@ public sealed class ServiceCore : IDisposable
     {
         AppPaths.Ensure();
         AppUpdater.InService = true;
+        try { Elevation.Helper(Installer.InstallDir); } catch { } // keep the UAC helper in step with this version
         _started = DateTime.Now;
         Log.Info($"Kovert Service {AppInfo.VersionText} starting (data folder: {AppPaths.HardenReport}).");
         AuditLog.Write("service.start", "service", "info", $"Kovert Service {AppInfo.VersionText} started");
@@ -84,7 +85,7 @@ public sealed class ServiceCore : IDisposable
     private Task<object?> SetSettings(JsonElement? args, IpcCaller caller)
     {
         var next = args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty("settings", out var s) && s.ValueKind == JsonValueKind.Object
-            ? s.Deserialize<AppSettings>() ?? throw new ArgumentException("Bad settings.")
+            ? s.Deserialize<AppSettings>(IpcProtocol.Json) ?? throw new ArgumentException("Bad settings.") // same (camelCase) options the app sent with
             : throw new ArgumentException("settings.set needs the settings.");
         next.VaultRetentionDays = Math.Clamp(next.VaultRetentionDays, 1, 3650);
         var current = AppSettings.Load();

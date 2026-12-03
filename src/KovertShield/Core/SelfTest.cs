@@ -1357,7 +1357,13 @@ public static class SelfTest
             Check(!AppInfo.IsAdmin, $"running without administrator rights: {!AppInfo.IsAdmin}");
             Check(Installer.IsInstalledCopy, $"installed copy: {Installer.IsInstalledCopy}");
             var available = await Core.Ipc.ServiceClient.IsAvailableAsync(5000);
-            if (!available) Check(false, "service reachable: False");
+            if (!available)
+            {
+                string why;
+                try { await Core.Ipc.ServiceClient.CallDirectAsync("ping", null, 5000); why = "ping answered on retry"; }
+                catch (Exception ex) { why = ex.GetType().Name + ": " + ex.Message; }
+                Check(false, "service reachable: False (" + why + ")");
+            }
             else
             {
                 Check(true, "service reachable: True");
@@ -1375,8 +1381,13 @@ public static class SelfTest
 
                 var current = Tuning.AppSettings.Load();
                 Check(true, $"settings readable: GuardOn={current.GuardOn}");
-                var same = await Core.Ipc.ServiceClient.CallDirectAsync("settings.set", new { settings = current });
-                Check(same is not null, "saving unchanged settings through the service: ok");
+                var changed = current.Clone();
+                changed.VaultRetentionDays = current.VaultRetentionDays == 29 ? 31 : 29;
+                await Core.Ipc.ServiceClient.CallDirectAsync("settings.set", new { settings = changed });
+                var saved = Tuning.AppSettings.Load();
+                Check(saved.VaultRetentionDays == changed.VaultRetentionDays && saved.GuardOn == current.GuardOn && saved.OnboardingDone == current.OnboardingDone,
+                    $"a harmless change saved through the service (retention {saved.VaultRetentionDays} days, other settings kept)");
+                await Core.Ipc.ServiceClient.CallDirectAsync("settings.set", new { settings = current });
                 var off = current.Clone();
                 off.GuardOn = false;
                 var offRefused = false;

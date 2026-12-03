@@ -48,18 +48,27 @@ public static class IpcProtocol
     /// </summary>
     internal static (string? Sid, string? Name, bool Elevated) UserOf(uint pid)
     {
-        const uint QueryLimited = 0x1000, TokenQuery = 0x0008;
+        const uint QueryLimited = 0x1000, TokenQuery = 0x0008, TokenDuplicate = 0x0002;
         var proc = OpenProcess(QueryLimited, false, pid);
         if (proc == IntPtr.Zero) return (null, null, false);
         try
         {
-            if (!OpenProcessToken(proc, TokenQuery, out var token)) return (null, null, false);
+            // TOKEN_DUPLICATE too: the Administrators check below works on a duplicate of this token.
+            if (!OpenProcessToken(proc, TokenQuery | TokenDuplicate, out var token)) return (null, null, false);
             try
             {
                 using var id = new System.Security.Principal.WindowsIdentity(token);
                 string? name = null;
                 try { name = id.Name; } catch { }
-                var elevated = GetTokenInformation(token, 20 /* TokenElevation */, out var e, 4, out _) && e != 0;
+                // Elevated AND the Administrators group really active: a restricted token made from an elevated one (basic
+                // user, sandboxes) still says "elevated" but has Administrators as deny-only.
+                var elevated = false;
+                try
+                {
+                    elevated = GetTokenInformation(token, 20 /* TokenElevation */, out var e, 4, out _) && e != 0
+                               && new System.Security.Principal.WindowsPrincipal(id).IsInRole(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+                }
+                catch { elevated = false; } // can't tell → treat as not elevated
                 return (id.User?.Value, name, elevated);
             }
             finally { CloseHandle(token); }
@@ -72,6 +81,9 @@ public static class IpcProtocol
 
     [DllImport("kernel32.dll", SetLastError = true)]
     internal static extern bool GetNamedPipeClientSessionId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint session);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern bool GetNamedPipeServerSessionId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint session);
 
     /// <summary>
     /// A duplicate of the client process's own token for impersonation, so a SYSTEM write on the caller's behalf (vault
@@ -280,7 +292,8 @@ public sealed class IpcServer : IDisposable
         sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
         sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
         sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
-        sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
+        // Synchronize too: every client opens a pipe with GENERIC_READ|WRITE, which includes SYNCHRONIZE.
+        sec.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.InteractiveSid, null), PipeAccessRights.ReadWrite | PipeAccessRights.Synchronize, AccessControlType.Allow));
         return sec;
     }
 
@@ -435,11 +448,22 @@ public static class ServiceClient
     private static void VerifyServer(NamedPipeClientStream pipe)
     {
         if (!IpcProtocol.GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pid)) throw new IpcException("Can't identify the service.");
-        if (!IpcProtocol.ProcessIdToSessionId(pid, out var session) || session != 0)
+        // From the pipe itself: works without opening the service's process (which a program running as the user can't).
+        if (!IpcProtocol.GetNamedPipeServerSessionId(pipe.SafePipeHandle, out var session) || session != 0)
             throw new IpcException("The pipe isn't owned by a Windows service — refusing to talk to it.");
         var image = Native.ProcessUtil.ImagePath((int)pid);
-        if (!string.Equals(image, Installer.InstalledExe, StringComparison.OrdinalIgnoreCase))
-            throw new IpcException($"The pipe is served by {image ?? "an unknown program"}, not Kovert Shield's service.");
+        if (image is not null)
+        {
+            if (!string.Equals(image, Installer.InstalledExe, StringComparison.OrdinalIgnoreCase))
+                throw new IpcException($"The pipe is served by {image}, not Kovert Shield's service.");
+            return;
+        }
+        // Running as the user we may not look inside a SYSTEM process. Then the pipe must belong to SYSTEM or the
+        // Administrators group: a program running as the user can't create a pipe owned like that.
+        SecurityIdentifier? owner = null;
+        try { owner = pipe.GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier; } catch { }
+        if (owner is null || !(owner.IsWellKnown(WellKnownSidType.LocalSystemSid) || owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)))
+            throw new IpcException($"The pipe belongs to {owner?.Value ?? "an unknown account"}, not to Windows — refusing to talk to it.");
     }
 
     /// <summary>True if the service answers (and is the genuine one). Never throws.</summary>
