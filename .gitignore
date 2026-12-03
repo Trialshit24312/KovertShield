@@ -7,4 +7,4 @@ publish/
 tools/__pycache__/
 
 # built in CI from tools/elevator
-elevator/
+/elevator/
