@@ -1,10 +1,11 @@
 # Known issues
 
-- **Kovert Service, stage 2.5 still to do.**
-  - The app still asks for administrator rights. Per-user tweaks and Store app/program removal stay in the app by design (they need the user's session), as does the paste/Run-box check.
-  - The Dashboard and vault list still read the vault folder directly. That works only while the app is elevated, so it moves to the service in 2.5.
-  - Without the service installed, everything runs in the app as before.
-  - Reduce-tier commands need an elevated caller. Once the app runs as the user (2.5) it will need a small elevated helper for restores, unblocking and turning Web Shield off.
+- **Still elevated in the app (offers to restart as administrator when running as the user):** Store app and program removal, Defender settings on the Protection page, duplicate-file removal, mouse/display/NVIDIA/FiveM tweaks, installing or moving the app, and installing or removing the Kovert Service. Moving those to the service or the helper is follow-up work.
+- **Without the Kovert Service** the app asks for administrator rights at every start, like before.
+- **If the service stops while the app runs as the user,** the app can't take over its privileged work until it's restarted (it then asks for administrator rights).
+- **The vault list through the service shows every user's backups.** Only the files' owners and administrators can restore them, but the list itself isn't filtered per user yet.
+- **Defender false positives:** Defender's ML engine flags this unsigned app when its own code requests elevation (`runas`), so elevation goes through the separate helper. Code signing (milestone 5) is the lasting fix.
+- **Moved data:** Guard's alert list and the service relay state moved to `%LOCALAPPDATA%\KovertShield\State`, so alerts from before this version aren't shown again.
 - **Updating through the service** is verified in CI only up to "already up to date". The swap-and-restart path (`sc failureflag`) runs on real updates; the end-to-end update test still covers the in-app path.
 - **Remote-access tools** are reported only while running, and installed copies only as Low. LOLRMM includes tools many people use on purpose (AnyDesk, Parsec, TeamViewer).
 - **Anti-cheat detection** knows Vanguard, RICOCHET, EA Javelin and FACEIT install locations. EA's `C:\Program Files\EA\AC` path is unverified on a real install.

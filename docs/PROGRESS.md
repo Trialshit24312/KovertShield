@@ -1,5 +1,20 @@
 # Progress
 
+## 2026-12-03 — Milestone 2, stage 2.5: the app runs without administrator rights
+- **When.** The installed copy runs as the user whenever the Kovert Service is installed and answering. Otherwise it asks for administrator rights at startup, as before. A sign-in start never prompts.
+- **What the service does for the app.** Settings saves (switching Guard off needs administrator), the vault list, the intel refresh every 6 h, and per-user registry tweaks (written into the caller's own hive).
+- **Elevation.** Protection-lowering commands refused for a non-elevated caller are re-sent once through `KovertShield.Elevate.exe`, which shows one UAC prompt. Features not yet moved offer to restart as administrator: app removal, Defender toggles, session tweaks, installing or moving the app, and the service itself.
+- **The elevation helper** is a ~40-line .NET Framework program. Its manifest requires administrator, and it only ever starts the `KovertShield.exe` next to it, in "call" or "restart" mode. It's built in CI with Windows' `csc`, embedded in the exe, installed next to it, and scanned by Defender in CI.
+  - Why a separate helper: Defender's ML engine flagged the app (`Trojan:MSIL/AgentTesla.JMX!MTB`, a false positive) whenever its own code asked for elevation, through `Process.Start` or `ShellExecuteEx` with the `runas` verb. A four-way bisect in CI pinned it down.
+- **Sign-in task** runs at user level when the service is installed, and at highest level only without it.
+- **Per-user files.** The log and UI state are per user. The audit log stays admin-only, and the Temp folder is now locked too.
+- **Bugs the new basic-user CI step found:**
+  - Interactive users couldn't open the service pipe: .NET's `ReadWrite` right omits `SYNCHRONIZE`.
+  - The client verified the service by opening its SYSTEM process, which a user can't do. It now uses the pipe's session and its SYSTEM/Administrators owner.
+  - A restricted token made from an elevated one counted as "elevated". The check now requires the Administrators group to be active.
+  - `settings.set` read the app's camelCase JSON case-sensitively and would have reset settings to defaults.
+- **CI.** A workflow step starts the installed copy with a basic-user token (`runas /trustlevel:0x20000`) against the running service. It must read status, run ordinary commands, list the vault and save a harmless setting. It must be refused for `vault.purge` and for switching Guard off, and must be unable to read the vault folder. 42 self-tests and 55 unit tests pass, and Defender scans every binary clean.
+
 ## 2026-12-02 — Milestone 2, stage 2.4 + research-vault update
 Driven by the research vault's project review (2026-12-02).
 - **Runtime.** Moved to .NET 10 LTS, because .NET 8 support ended on 2026-11-10. CI's end-to-end update test still updates an old build to the new one.
