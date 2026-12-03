@@ -1315,7 +1315,13 @@ public static class SelfTest
             Check(!AppInfo.IsAdmin, $"running without administrator rights: {!AppInfo.IsAdmin}");
             Check(Installer.IsInstalledCopy, $"installed copy: {Installer.IsInstalledCopy}");
             var available = await Core.Ipc.ServiceClient.IsAvailableAsync(5000);
-            if (!available) Check(false, "service reachable: False");
+            if (!available)
+            {
+                string why;
+                try { await Core.Ipc.ServiceClient.CallDirectAsync("ping", null, 5000); why = "ping answered on retry"; }
+                catch (Exception ex) { why = ex.GetType().Name + ": " + ex.Message; }
+                Check(false, "service reachable: False (" + why + ")");
+            }
             else
             {
                 Check(true, "service reachable: True");
