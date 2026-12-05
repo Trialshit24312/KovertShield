@@ -29674,6 +29674,24 @@
    "backlinks": []
   },
   {
+   "id": "wannacry",
+   "title": "WannaCry",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/wannacry.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# WannaCry\n\n> Auto-created by the intel pipeline: seen 45 times in abuse.ch feeds (first 2026-12-02, last 2026-12-05). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "wannacryptor",
    "title": "WannaCryptor",
    "type": "family",
@@ -30139,6 +30157,7 @@
     "venus-stealer",
     "vidar",
     "vshell",
+    "wannacry",
     "wannacryptor",
     "wardenstealer"
    ]
