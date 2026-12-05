@@ -28963,6 +28963,24 @@
    "backlinks": []
   },
   {
+   "id": "gafgyt",
+   "title": "Gafgyt",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/gafgyt.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Gafgyt\n\n> Auto-created by the intel pipeline: seen 57 times in abuse.ch feeds (first 2026-12-02, last 2026-12-05). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "guloader",
    "title": "GuLoader",
    "type": "family",
@@ -29656,6 +29674,24 @@
    "backlinks": []
   },
   {
+   "id": "wannacryptor",
+   "title": "WannaCryptor",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/wannacryptor.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# WannaCryptor\n\n> Auto-created by the intel pipeline: seen 39 times in abuse.ch feeds (first 2026-12-02, last 2026-12-04). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "wardenstealer",
    "title": "WARDENStealer",
    "type": "family",
@@ -30067,6 +30103,7 @@
     "drifter",
     "fakeupdates",
     "formbook",
+    "gafgyt",
     "guloader",
     "hajime",
     "iclickfix",
@@ -30102,6 +30139,7 @@
     "venus-stealer",
     "vidar",
     "vshell",
+    "wannacryptor",
     "wardenstealer"
    ]
   },
