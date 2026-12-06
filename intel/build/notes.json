@@ -29019,6 +29019,24 @@
    "backlinks": []
   },
   {
+   "id": "hermes-stealer",
+   "title": "Hermes (Stealer)",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/hermes-stealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Hermes (Stealer)\n\n> Auto-created by the intel pipeline: seen 49 times in abuse.ch feeds (first 2026-12-04, last 2026-12-05). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "iclickfix",
    "title": "IClickFix",
    "type": "family",
@@ -29200,6 +29218,24 @@
     "malware-families"
    ],
    "body": "# Mozi\n\n> Auto-created by the intel pipeline: seen 32 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "needlehdrat",
+   "title": "NeedleHDRAT",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/needlehdrat.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# NeedleHDRAT\n\n> Auto-created by the intel pipeline: seen 103 times in abuse.ch feeds (first 2026-12-05, last 2026-12-05). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -30124,6 +30160,7 @@
     "gafgyt",
     "guloader",
     "hajime",
+    "hermes-stealer",
     "iclickfix",
     "jackskid",
     "jalapeno",
@@ -30134,6 +30171,7 @@
     "mirai",
     "mopsstealer",
     "mozi",
+    "needlehdrat",
     "netwire-rc",
     "phorpiex",
     "prometei",
