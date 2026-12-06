@@ -19,6 +19,8 @@ Used by Windows to execute html applications. (.hta)
   `mshta.exe "{PATH_ABSOLUTE}:file.hta"`
 - **Download** (T1105): It will download a remote payload and place it in INetCache.
   `mshta.exe {REMOTEURL}`
+- **Execute** (T1218.005): Reads the default value of `HKCU\Software\Classes\CLSID\{25336920-03F9-11CF-8FD0-00AA00686F13}\InProcServer32` and passes it to LoadLibrary, loading that DLL in-process. Pointing this user-writable value at an attacker DLL side-loads it through the signed mshta.exe with an empty command line.
+  `mshta.exe`
 
 ## Normal locations
 - `C:\Windows\System32\mshta.exe`
