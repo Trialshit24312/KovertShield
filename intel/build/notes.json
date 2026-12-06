@@ -28650,6 +28650,29 @@
    "backlinks": []
   },
   {
+   "id": "aisuru",
+   "title": "Aisuru",
+   "type": "family",
+   "tags": [
+    "auto",
+    "AISURU",
+    "DDoS",
+    "Mirai",
+    "airashi",
+    "botnet"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/aisuru.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Aisuru\n\n> Auto-created by the intel pipeline: seen 61 times in abuse.ch feeds (first 2026-12-02, last 2026-12-06). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "amos",
    "title": "AMOS",
    "type": "family",
@@ -29379,6 +29402,24 @@
    "backlinks": []
   },
   {
+   "id": "remusstealer",
+   "title": "RemusStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/remusstealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# RemusStealer\n\n> Auto-created by the intel pipeline: seen 69 times in abuse.ch feeds (first 2026-12-02, last 2026-12-06). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "revstealer",
    "title": "RevStealer",
    "type": "family",
@@ -29417,6 +29458,24 @@
     "malware-families"
    ],
    "body": "# RustyStealer\n\n> Auto-created by the intel pipeline: seen 6 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "saberloader",
+   "title": "SaberLoader",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/saberloader.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# SaberLoader\n\n> Auto-created by the intel pipeline: seen 102 times in abuse.ch feeds (first 2026-12-05, last 2026-12-06). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -29538,6 +29597,25 @@
     "malware-families"
    ],
    "body": "# stealler\n\n> Auto-created by the intel pipeline: seen 194 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "strelastealer",
+   "title": "StrelaStealer",
+   "type": "family",
+   "tags": [
+    "auto",
+    "StrelaStealer"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/strelastealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# StrelaStealer\n\n> Auto-created by the intel pipeline: seen 259 times in abuse.ch feeds (first 2026-12-03, last 2026-12-06). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -30142,6 +30220,7 @@
     "acr-stealer",
     "adaptixc2",
     "agenttesla",
+    "aisuru",
     "amos",
     "btmob-rat",
     "btmobrat",
@@ -30179,14 +30258,17 @@
     "raven-stealer",
     "remcos",
     "remcosrat",
+    "remusstealer",
     "revstealer",
     "rustystealer",
+    "saberloader",
     "salatstealer",
     "sliver",
     "smartloader",
     "snappyclient",
     "snowlight",
     "stealler",
+    "strelastealer",
     "tofsee",
     "unknown-loader",
     "unknown-rat",
