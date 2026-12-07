@@ -28673,6 +28673,30 @@
    "backlinks": []
   },
   {
+   "id": "amadey",
+   "title": "Amadey",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Amadey",
+    "ClickFix",
+    "FakeCaptcha",
+    "SkinFrame",
+    "WIN",
+    "c2"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/amadey.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Amadey\n\n> Auto-created by the intel pipeline: seen 261 times in abuse.ch feeds (first 2026-12-02, last 2026-12-07). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "amos",
    "title": "AMOS",
    "type": "family",
@@ -29323,6 +29347,30 @@
     "malware-families"
    ],
    "body": "# Phorpiex\n\n> Auto-created by the intel pipeline: seen 7 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "php-shin-webshell",
+   "title": "php.shin_webshell",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Cloudflare",
+    "PHP",
+    "WordPress",
+    "gif",
+    "webshell",
+    "workers.dev"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/php-shin-webshell.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# php.shin_webshell\n\n> Auto-created by the intel pipeline: seen 198 times in abuse.ch feeds (first 2026-12-06, last 2026-12-07). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -30269,6 +30317,7 @@
     "adaptixc2",
     "agenttesla",
     "aisuru",
+    "amadey",
     "amos",
     "btmob-rat",
     "btmobrat",
@@ -30302,6 +30351,7 @@
     "needlehdrat",
     "netwire-rc",
     "phorpiex",
+    "php-shin-webshell",
     "prometei",
     "purerat",
     "raven-stealer",
