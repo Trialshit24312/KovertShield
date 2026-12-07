@@ -1,6 +1,9 @@
 # Known issues
 
-- **Still elevated in the app (offers to restart as administrator when running as the user):** Store app and program removal, Defender settings on the Protection page, duplicate-file removal, mouse/display/NVIDIA/FiveM tweaks, installing or moving the app, and installing or removing the Kovert Service. Moving those to the service or the helper is follow-up work.
+- **Still needs administrator when running as the user (offers to restart as administrator):** installing or moving the app, installing or removing the Kovert Service, and turning the weekly scheduled scan on or off. They change the PC itself, like any installer.
+- **NVIDIA tweaks as the user:** they run in the app without administrator rights. If a driver version needs administrator to save the profile, the tweak reports the failure; restart as administrator to apply it.
+- **Session tweaks applied as the user** keep their undo data in `%LOCALAPPDATA%\KovertShield\State\tweaks.json` and log their notes, but aren't listed in the Recovery Vault (the admin-only vault isn't writable without administrator). Revert works the same.
+- **Duplicates removed as the user** go to the Windows Recycle Bin instead of the Recovery Vault.
 - **Without the Kovert Service** the app asks for administrator rights at every start, like before.
 - **If the service stops while the app runs as the user,** the app can't take over its privileged work until it's restarted (it then asks for administrator rights).
 - **The vault list through the service shows every user's backups.** Only the files' owners and administrators can restore them, but the list itself isn't filtered per user yet.

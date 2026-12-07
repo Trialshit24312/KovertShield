@@ -2,6 +2,7 @@
 
 ## Unreleased (main, 2026-12-02)
 ### Security
+- **More of Kovert Shield works without administrator rights** when the Kovert Service is installed: Defender switches and exclusions (turning protection off still asks once), removing apps (backed up by the service first), mouse/display/NVIDIA/FiveM tweaks, and removing duplicate files (to the Recycle Bin).
 - **Kovert Shield runs without administrator rights** when the Kovert Service is installed: the service does the privileged work, and anything that lowers protection (restoring from the vault, unblocking, turning Web Shield or Guard off) asks for administrator once. Without the service it asks for administrator at startup, as before.
 - **Fake antivirus registrations are caught.** Tools like defendnot register a fake antivirus so Windows quietly switches Microsoft Defender off. Kovert Shield now trusts only a validly signed antivirus from a known vendor. It flags anything else (Critical while Defender is off) and can remove it.
 - **New checks from the research vault:** script-scanning (AMSI) providers, Secure Boot / TPM 2.0 / Memory Integrity (with which installed games need them), remote-access tools that are running, DLL sideloading next to trusted programs, and known fake game downloads (fake GTA 6 PC installers, RevStealer mod-menu archives).
