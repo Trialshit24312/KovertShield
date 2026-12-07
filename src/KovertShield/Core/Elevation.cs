@@ -18,7 +18,7 @@ namespace KovertShield.Core;
 public static class Elevation
 {
     /// <summary>The only commands the elevated helper will send.</summary>
-    public static readonly string[] HelperCommands = { "vault.restore", "vault.delete", "vault.purge", "webshield.off", "firewall.unblock", "settings.set" };
+    public static readonly string[] HelperCommands = { "vault.restore", "vault.delete", "vault.purge", "webshield.off", "firewall.unblock", "settings.set", "defender.off" };
 
     public static string ResultDir => Path.Combine(AppPaths.UserData, "Elevated");
 

@@ -122,8 +122,10 @@ public static class PasswordCheck
 
 public static class InstalledApps
 {
-    public static async Task<List<BloatItem>> ListAsync(CancellationToken ct = default)
+    /// <param name="userSid">The user whose Store apps to list (the Kovert Service lists them for the app's user).</param>
+    public static async Task<List<BloatItem>> ListAsync(CancellationToken ct = default, string? userSid = null)
     {
+        var who = userSid is not null && System.Text.RegularExpressions.Regex.IsMatch(userSid, @"^S-1-5-21(-\d+){4}$") ? $" -User {PowerShell.Q(userSid)}" : "";
         var items = new List<BloatItem>();
         foreach (var root in new[]
                  {
@@ -149,7 +151,7 @@ public static class InstalledApps
             }
 
         var json = await PowerShell.JsonAsync(
-            "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' } | Select-Object Name,PackageFullName,PackageFamilyName,InstallLocation,Publisher,Version",
+            $"Get-AppxPackage{who} | Where-Object {{ -not $_.IsFramework -and -not $_.NonRemovable -and $_.SignatureKind -ne 'System' }} | Select-Object Name,PackageFullName,PackageFamilyName,InstallLocation,Publisher,Version",
             TimeSpan.FromMinutes(1), ct);
         foreach (var p in json.Items())
         {
@@ -238,6 +240,44 @@ public static class DuplicateFinder
         }
         catch { return null; }
     }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct ShFileOp
+    {
+        public IntPtr Window;
+        public uint Func;
+        public string From;
+        public string? To;
+        public ushort Flags;
+        public bool Aborted;
+        public IntPtr NameMappings;
+        public string? Title;
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHFileOperationW(ref ShFileOp op);
+
+    /// <summary>
+    /// Running as the user: moves the duplicates to the Windows Recycle Bin (they're the user's own files, so no
+    /// administrator and no admin-only vault is needed; Restore in the Recycle Bin puts them back).
+    /// </summary>
+    public static Task<FixResult> RecycleAsync(IReadOnlyList<DuplicateFile> files) => Task.Run(() =>
+    {
+        int moved = 0;
+        var failed = new List<string>();
+        foreach (var f in files)
+        {
+            const uint Delete = 3;
+            const ushort AllowUndo = 0x40, NoConfirmation = 0x10, Silent = 0x4, NoErrorUi = 0x400;
+            var op = new ShFileOp { Func = Delete, From = f.Path + "\0\0", Flags = AllowUndo | NoConfirmation | Silent | NoErrorUi };
+            if (File.Exists(f.Path) && SHFileOperationW(ref op) == 0 && !op.Aborted && !File.Exists(f.Path)) moved++;
+            else failed.Add(System.IO.Path.GetFileName(f.Path));
+        }
+        Log.Info($"Duplicates: {moved} moved to the Recycle Bin.");
+        return failed.Count == 0
+            ? FixResult.Ok($"Moved {moved} duplicate file(s) to the Recycle Bin.")
+            : FixResult.Fail($"Moved {moved} to the Recycle Bin; couldn't move {string.Join(", ", failed.Take(5))}.");
+    });
 
     public static Task<FixResult> RemoveAsync(IReadOnlyList<DuplicateFile> files) =>
         SafeOps.WithVaultAsync($"Duplicates: {files.Count} file(s)", "Junk", "Duplicate files", async tx =>

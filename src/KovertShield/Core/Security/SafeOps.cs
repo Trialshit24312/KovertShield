@@ -126,6 +126,17 @@ public static class SafeOps
         return result;
     }
 
+    /// <summary>Like <see cref="WithVaultAsync"/> for the user's own session while the app runs as the user (notes only).</summary>
+    public static async Task<FixResult> WithNotesOnlyAsync(string label, string category, string reason, Func<VaultTransaction, Task<FixResult>> action)
+    {
+        await using var tx = RecoveryVault.BeginNotesOnly(label, category, reason);
+        FixResult result;
+        try { result = await action(tx); }
+        catch (Exception ex) { result = FixResult.Fail(ex.Message); }
+        if (tx.Count > 0) await tx.CommitAsync();
+        return result;
+    }
+
     public static FixResult Merge(IEnumerable<FixResult> results)
     {
         var list = results.ToList();

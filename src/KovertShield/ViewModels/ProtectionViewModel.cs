@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using KovertShield.Core;
+using KovertShield.Core.Ipc;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Scanning.Modules;
@@ -18,8 +19,7 @@ public sealed class ProtectionToggle : ObservableBase
     public string Description { get; init; } = "";
     public string Glyph { get; init; } = "";
     public bool Recommended { get; init; } = true;
-    public string OnScript { get; init; } = "";
-    public string OffScript { get; init; } = "";
+    public string Id { get; init; } = "";
 
     public bool IsOn { get => _isOn; set { if (Set(ref _isOn, value)) OnPropertyChanged(nameof(StateText)); } }
     public bool Busy { get => _busy; set => Set(ref _busy, value); }
@@ -59,9 +59,11 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         UpdateCommand = new AsyncRelayCommand(async () =>
         {
-            if (!Admin.Require("Updating Microsoft Defender")) return;
+            if (!ServiceActions.InUse && !Admin.Require("Updating Microsoft Defender")) return;
             Message = "Updating Microsoft Defender definitions…";
-            var r = await Task.Run(() => Defender.UpdateSignaturesAsync());
+            var r = ServiceActions.InUse
+                ? await ServiceActions.ActAsync("defender.update", null, 600_000)
+                : await Task.Run(() => Defender.UpdateSignaturesAsync());
             Message = r.Message;
             await RefreshAsync();
         });
@@ -103,33 +105,21 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
                 ? $"Microsoft Defender · definitions {status.SignatureVersion} ({status.SignatureAgeDays} day(s) old)"
                 : "Microsoft Defender isn't responding" + (av.Count > 0 ? $" — active antivirus: {string.Join(", ", av.Where(a => a.Enabled).Select(a => a.Name))}" : "");
 
-            var toggles = new List<ProtectionToggle>
+            bool? StateOf(string id) => id switch
             {
-                new() { Name = "Real-time protection", Glyph = "", IsOn = status.RealTime,
-                    Description = "Scans every file as it's downloaded, opened or run.",
-                    OnScript = "Set-MpPreference -DisableRealtimeMonitoring $false", OffScript = "Set-MpPreference -DisableRealtimeMonitoring $true" },
-                new() { Name = "Block malicious websites", Glyph = "", IsOn = prefs.NetworkProtection == 1,
-                    Description = "Network Protection stops every browser and app from reaching known malware, phishing and scam sites.",
-                    OnScript = "Set-MpPreference -EnableNetworkProtection Enabled", OffScript = "Set-MpPreference -EnableNetworkProtection Disabled" },
-                new() { Name = "Block harmful downloads & apps", Glyph = "", IsOn = prefs.PuaProtection == 1,
-                    Description = "Stops adware, bundleware, crypto-miners and junk installers before they run.",
-                    OnScript = "Set-MpPreference -PUAProtection Enabled", OffScript = "Set-MpPreference -PUAProtection Disabled" },
-                new() { Name = "Cloud-delivered protection", Glyph = "", IsOn = prefs.MapsReporting > 0,
-                    Description = "Checks brand-new files with Microsoft's cloud in seconds.",
-                    OnScript = "Set-MpPreference -MAPSReporting Advanced", OffScript = "Set-MpPreference -MAPSReporting Disabled" },
-                new() { Name = "Scan downloads (IOAV)", Glyph = "", IsOn = status.Ioav,
-                    Description = "Scans files and attachments downloaded from the internet.",
-                    OnScript = "Set-MpPreference -DisableIOAVProtection $false", OffScript = "Set-MpPreference -DisableIOAVProtection $true" },
-                new() { Name = "Behavior monitoring", Glyph = "", IsOn = status.Behavior,
-                    Description = "Watches running programs for malicious actions (stops malicious operations even from unknown files).",
-                    OnScript = "Set-MpPreference -DisableBehaviorMonitoring $false", OffScript = "Set-MpPreference -DisableBehaviorMonitoring $true" },
-                new() { Name = "Ransomware protection", Glyph = "", IsOn = prefs.ControlledFolderAccess == 1, Recommended = false,
-                    Description = "Controlled Folder Access stops unknown apps changing Documents, Pictures and Desktop. Some games may need to be allowed in Windows Security.",
-                    OnScript = "Set-MpPreference -EnableControlledFolderAccess Enabled", OffScript = "Set-MpPreference -EnableControlledFolderAccess Disabled" },
-                new() { Name = "Windows Firewall", Glyph = "", IsOn = fwOn,
-                    Description = "Blocks unsolicited incoming connections on every network type.",
-                    OnScript = "Set-NetFirewallProfile -All -Enabled True", OffScript = "Set-NetFirewallProfile -All -Enabled False" },
+                "realtime" => status.RealTime, "network" => prefs.NetworkProtection == 1, "pua" => prefs.PuaProtection == 1,
+                "cloud" => prefs.MapsReporting > 0, "ioav" => status.Ioav, "behavior" => status.Behavior,
+                "cfa" => prefs.ControlledFolderAccess == 1, "firewall" => fwOn, _ => null,
             };
+            string GlyphOf(string id) => id switch
+            {
+                "realtime" => "\uEA18", "network" => "\uE774", "pua" => "\uE896", "cloud" => "\uE753", "ioav" => "\uE896",
+                "behavior" => "\uE7B3", "cfa" => "\uE72E", "firewall" => "\uE968", _ => "\uEA18",
+            };
+            var toggles = DefenderControls.Switches.Select(sw => new ProtectionToggle
+            {
+                Id = sw.Id, Name = sw.Name, Description = sw.Description, Recommended = sw.Recommended, Glyph = GlyphOf(sw.Id), IsOn = StateOf(sw.Id) == true,
+            }).ToList();
             foreach (var t in toggles)
             {
                 var toggle = t;
@@ -161,7 +151,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
     private async Task ToggleAsync(ProtectionToggle t)
     {
         var turningOff = t.IsOn;
-        if (!Admin.Require($"Changing {t.Name}")) { t.Sync(); return; }
+        if (!ServiceActions.InUse && !Admin.Require($"Changing {t.Name}")) { t.Sync(); return; }
         if (turningOff && !Dialogs.Confirm($"Turn off {t.Name}?", $"{t.Description}\n\nTurning this off makes your PC easier to attack. Continue?"))
         {
             t.Sync();
@@ -170,13 +160,10 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
         t.Busy = true;
         try
         {
-            var script = turningOff ? t.OffScript : t.OnScript;
-            var undo = turningOff ? t.OnScript : t.OffScript;
-            var r = await SafeOps.WithVaultAsync($"{t.Name} {(turningOff ? "off" : "on")}", "Security", t.Description, async tx =>
-            {
-                tx.AddRestoreScript($"Undo {t.Name}", undo);
-                return await Defender.RunAsync(script, $"{t.Name} turned {(turningOff ? "off" : "on")}.");
-            });
+            // Running as the user: the Kovert Service switches it (turning protection off asks for administrator once).
+            var r = ServiceActions.InUse
+                ? await ServiceActions.ActAsync(turningOff ? "defender.off" : "defender.on", new { id = t.Id }, 300_000)
+                : DefenderControls.Get(t.Id) is { } sw ? await DefenderControls.SetAsync(sw, !turningOff) : FixResult.Fail("Unknown switch.");
             Message = r.Message;
             if (r.Success) t.IsOn = !turningOff;
             (r.Success ? (Action<string>)Log.Success : Log.Warn)(r.Message);
@@ -190,10 +177,12 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
 
     private async Task RemoveExclusionAsync(ExclusionModule.ExclusionRating r)
     {
-        if (!Admin.Require("Removing a Defender exclusion")) return;
+        if (!ServiceActions.InUse && !Admin.Require("Removing a Defender exclusion")) return;
         if (!Dialogs.Confirm("Remove exclusion?", $"{r.Kind}: {r.Value}\n\n{r.Reason}\n\nIt will be saved in the Recovery Vault so you can add it back."))
             return;
-        var res = await ExclusionModule.RemoveAsync(r);
+        var res = ServiceActions.InUse
+            ? await ServiceActions.ActAsync("defender.exclusion.remove", new { kind = r.Kind, value = r.Value }, 300_000)
+            : await ExclusionModule.RemoveAsync(r);
         Message = res.Message;
         (res.Success ? (Action<string>)Log.Success : Log.Warn)(res.Message);
         await RefreshAsync();

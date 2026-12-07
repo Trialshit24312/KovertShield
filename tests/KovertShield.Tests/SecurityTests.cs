@@ -389,6 +389,38 @@ public class Stage25Tests
 
     [Fact]
     public void ElevatedHelperOnlySendsProtectionLoweringCommands() =>
-        Assert.Equal(new[] { "firewall.unblock", "settings.set", "vault.delete", "vault.purge", "vault.restore", "webshield.off" },
+        Assert.Equal(new[] { "defender.off", "firewall.unblock", "settings.set", "vault.delete", "vault.purge", "vault.restore", "webshield.off" },
             Elevation.HelperCommands.OrderBy(c => c).ToArray());
+}
+
+
+public class AdminFreeFeatureTests
+{
+    [Fact]
+    public void DefenderSwitchesHaveUniqueIdsAndBothCommands()
+    {
+        Assert.Equal(DefenderControls.Switches.Length, DefenderControls.Switches.Select(s => s.Id).Distinct().Count());
+        Assert.DoesNotContain(DefenderControls.Switches, s => string.IsNullOrWhiteSpace(s.OnScript) || string.IsNullOrWhiteSpace(s.OffScript) || s.OnScript == s.OffScript);
+        Assert.Null(DefenderControls.Get("Set-MpPreference -DisableRealtimeMonitoring $true"));
+    }
+
+    [Fact]
+    public async Task NotesOnlyTransactionWritesNothingToTheVault()
+    {
+        await using var tx = RecoveryVault.BeginNotesOnly("test", "Tweak", "test");
+        Assert.True(tx.IsNotesOnly);
+        Assert.Null(await tx.AddFileAsync(typeof(AdminFreeFeatureTests).Assembly.Location));
+        Assert.False(await tx.AddRegistryKeyAsync(@"HKCU\Software"));
+        tx.AddNote("was 1");
+        Assert.Equal(1, tx.Count);
+    }
+
+    [Fact]
+    public void SessionTweaksAreFlagged()
+    {
+        var all = Core.Tuning.Tweaks.TweakCatalog.CreateAll();
+        foreach (var id in new[] { "mouse-accel-off", "mouse-speed-1to1", "refresh-max" })
+            Assert.True(all.Single(t => t.Id == id).SessionTweak, id);
+        Assert.DoesNotContain(all, t => t.SessionTweak && t.ServiceCanApply);
+    }
 }

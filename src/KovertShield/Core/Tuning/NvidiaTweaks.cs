@@ -9,6 +9,7 @@ namespace KovertShield.Core.Tuning.Tweaks;
 /// </summary>
 public sealed class NvidiaSettingTweak : Tweak
 {
+    public override bool SessionTweak => true;
     private readonly string _id, _name, _description, _impact;
     private readonly uint _settingId, _value;
     private readonly TuningGoal[] _goals;

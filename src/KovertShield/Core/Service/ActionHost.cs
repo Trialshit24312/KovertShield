@@ -51,6 +51,37 @@ public sealed class ActionHost
         ipc.Handle("tweak.revert", (a, c) => TweakAsync(a, c, apply: false));
 
         ipc.Handle("update.install", UpdateAsync);
+
+        // App removal, running as the user: the service only backs the app up (found in its own list for this user, by ID).
+        ipc.Handle("apps.backup", async (a, c) =>
+        {
+            var kind = Str(a, "kind");
+            var identity = Str(a, "identity");
+            if (string.IsNullOrWhiteSpace(identity) || identity.Length > 300) throw new ArgumentException("An app is needed.");
+            using var _ = UserContext.Use(ScanHost.ProfileOf(c));
+            BloatItem? Find(IEnumerable<BloatItem> list) => list.FirstOrDefault(i => i.Identity == identity && i.Kind.ToString() == kind);
+            var item = Find(await BloatCatalog.ScanAsync(userSid: c.UserSid)) ?? Find(await InstalledApps.ListAsync(userSid: c.UserSid))
+                       ?? throw new KeyNotFoundException("That app isn't installed for you.");
+            if (item.Name.Contains("Kovert Shield", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Uninstall Kovert Shield from Windows Settings.");
+            return await Run("apps.backup", c, () => SafeOps.WithVaultAsync($"Bloatware: {item.Name}", "Bloatware", item.Note, async tx =>
+            {
+                await BloatCatalog.BackupAsync(item, tx);
+                return FixResult.Ok($"Backed up {item.Name}.");
+            }), item.Name);
+        });
+
+        // Protection page: Defender switches by ID (turning one off lowers protection) and exclusion removal.
+        ipc.Handle("defender.on", (a, c) => Run("defender.on", c, () => DefenderControls.SetAsync(Switch(a), true), Switch(a).Id));
+        ipc.Handle("defender.off", (a, c) => Run("defender.off", c, () => DefenderControls.SetAsync(Switch(a), false), Switch(a).Id), CommandTier.Reduce);
+        ipc.Handle("defender.update", (_, c) => Run("defender.update", c, () => Defender.UpdateSignaturesAsync()));
+        ipc.Handle("defender.exclusion.remove", (a, c) =>
+        {
+            var kind = Str(a, "kind");
+            var value = Str(a, "value");
+            if (kind is not ("Path" or "Process" or "Extension" or "IpAddress") || string.IsNullOrWhiteSpace(value) || value.Length > 1024)
+                throw new ArgumentException("An exclusion kind and value are needed.");
+            return Run("defender.exclusion.remove", c, () => DefenderControls.RemoveExclusionAsync(kind, value), $"{kind}: {value}");
+        });
         ipc.Handle("restorepoint.create", async (a, c) =>
         {
             var what = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("description", out var d) && d.GetString() is { Length: > 0 and <= 80 } s
@@ -79,6 +110,12 @@ public sealed class ActionHost
         if (string.Equals(p, Installer.InstalledExe, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Kovert Shield can't block itself.");
         return p;
     }
+
+    private static string? Str(JsonElement? args, string name) =>
+        args is { ValueKind: JsonValueKind.Object } a && a.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private static DefenderSwitch Switch(JsonElement? args) =>
+        DefenderControls.Get(Str(args, "id")) ?? throw new KeyNotFoundException("No such protection switch.");
 
     private static IEnumerable<string> Names(JsonElement? args)
     {

@@ -91,6 +91,13 @@ public static class RecoveryVault
     public static VaultTransaction Begin(string label, string category, string reason) =>
         new(label, category, reason);
 
+    /// <summary>
+    /// For changes to the user's own session made while the app runs as the user (mouse, display, NVIDIA, FiveM): the
+    /// admin-only vault isn't writable, and the tweak keeps its own exact undo data, so only the notes are kept (in the log).
+    /// </summary>
+    public static VaultTransaction BeginNotesOnly(string label, string category, string reason) =>
+        new(label, category, reason, notesOnly: true);
+
     /// <summary>Set by the app when it runs as the user (the vault folder is administrators-only): lists via the Kovert Service.</summary>
     public static Func<List<VaultEntry>>? ListHook { get; set; }
 
@@ -377,10 +384,22 @@ public sealed class VaultTransaction : IAsyncDisposable
     private int _counter;
     private bool _committed;
 
-    internal VaultTransaction(string label, string category, string reason)
+    /// <summary>Records notes only; files, registry keys and tasks aren't backed up (see <see cref="RecoveryVault.BeginNotesOnly"/>).</summary>
+    public bool IsNotesOnly { get; }
+
+    internal VaultTransaction(string label, string category, string reason, bool notesOnly = false)
     {
-        AppPaths.Ensure();
+        IsNotesOnly = notesOnly;
         var id = $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}";
+        if (notesOnly)
+        {
+            _entry = new VaultEntry { Id = id, CreatedAt = DateTime.Now, Label = label, Category = category, Reason = reason };
+            _tmpPath = "";
+            _stream = null!;
+            _zip = null!;
+            return;
+        }
+        AppPaths.Ensure();
         _entry = new VaultEntry
         {
             Id = id,
@@ -420,6 +439,7 @@ public sealed class VaultTransaction : IAsyncDisposable
     /// </summary>
     public async Task<VaultRecord?> AddFileAsync(string path, Native.SecureFile.Verified? verified, CancellationToken ct = default)
     {
+        if (IsNotesOnly) return null;
         try
         {
             var fi = new FileInfo(path);
@@ -453,6 +473,7 @@ public sealed class VaultTransaction : IAsyncDisposable
     /// <summary>Exports a registry key (with all values and subkeys) into the vault.</summary>
     public async Task<bool> AddRegistryKeyAsync(string fullKey, CancellationToken ct = default)
     {
+        if (IsNotesOnly) return false;
         if (fullKey.Contains('"')) return false; // would break out of reg.exe's quoted argument
         fullKey = Reg.Physical(fullKey); // the user's own hive when the service works for them
         var tmp = Path.Combine(AppPaths.Temp, Guid.NewGuid().ToString("N") + ".reg");
@@ -473,6 +494,7 @@ public sealed class VaultTransaction : IAsyncDisposable
 
     public async Task<bool> AddScheduledTaskAsync(string taskName, string xmlFile, CancellationToken ct = default)
     {
+        if (IsNotesOnly) return false;
         try
         {
             await using var src = File.OpenRead(xmlFile);
@@ -507,6 +529,12 @@ public sealed class VaultTransaction : IAsyncDisposable
 
     public async Task<string> CommitAsync()
     {
+        if (IsNotesOnly)
+        {
+            foreach (var r in _entry.Records) Log.Info($"{_entry.Label}: {r.Original}");
+            _committed = true;
+            return _entry.Id;
+        }
         var manifest = _zip.CreateEntry("manifest.json", CompressionLevel.Optimal);
         await using (var w = new StreamWriter(manifest.Open()))
             await w.WriteAsync(JsonSerializer.Serialize(_entry, new JsonSerializerOptions { WriteIndented = true }));
@@ -524,7 +552,7 @@ public sealed class VaultTransaction : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_committed) return;
+        if (_committed || IsNotesOnly) return;
         try { _zip.Dispose(); } catch { }
         try { await _stream.DisposeAsync(); } catch { }
         try { File.Delete(_tmpPath); } catch { }

@@ -1285,12 +1285,50 @@ public static class SelfTest
             await tweak.RefreshAsync(hw);
             var reverted = rv?.Ok == true && tweak.Current == before;
             var userRefused = false;
-            try { await Act("tweak.apply", new { id = "mouse-accel" }); }
+            try { await Act("tweak.apply", new { id = "mouse-accel-off" }); }
             catch (Core.Ipc.IpcException) { userRefused = true; }
             ok &= applied && reverted && userRefused;
             notes.Add($"tweak \"{tweak.Name}\" via service: applied {applied}, reverted to \"{before}\" {reverted}; per-user tweak refused by the service: {userRefused}");
         }
         else notes.Add("tweak via service: no machine-wide tweak available on this PC (skipped)");
+
+        // Defender switch through the service: PUA protection on, back to how it was (off needs admin: this copy is elevated).
+        var prefs0 = await Defender.GetPrefsAsync();
+        var puaWasOn = prefs0.PuaProtection == 1;
+        var dOn = await Act("defender.on", new { id = "pua" });
+        var puaOn = (await Defender.GetPrefsAsync()).PuaProtection == 1;
+        if (!puaWasOn) await Act("defender.off", new { id = "pua" });
+        var unknownRefused = false;
+        try { await Act("defender.on", new { id = "Set-MpPreference -DisableRealtimeMonitoring $true" }); }
+        catch (Core.Ipc.IpcException) { unknownRefused = true; }
+        ok &= dOn?.Ok == true && puaOn && unknownRefused;
+        notes.Add($"Defender switch via service: PUA on {(puaOn ? "ok" : "FAILED " + dOn?.Message)}, restored to {(puaWasOn ? "on" : "off")}; a script instead of an ID refused: {unknownRefused}");
+
+        // A planted exclusion removed through the service (looked up again by the service).
+        var exPath = @"C:\KovertExclusionTest";
+        await PowerShell.RunAsync($"Add-MpPreference -ExclusionPath {PowerShell.Q(exPath)}", TimeSpan.FromSeconds(60));
+        var exRemoved = await Act("defender.exclusion.remove", new { kind = "Path", value = exPath });
+        var exGone = !(await Defender.GetPrefsAsync()).ExclusionPath.Contains(exPath, StringComparer.OrdinalIgnoreCase);
+        var fakeRefused = (await Act("defender.exclusion.remove", new { kind = "Path", value = @"C:\NotAnExclusion" }))?.Ok == false;
+        ok &= exRemoved?.Ok == true && exGone && fakeRefused;
+        notes.Add($"exclusion removal via service: {(exGone ? "removed" : "FAILED " + exRemoved?.Message)}; one that isn't set refused: {fakeRefused}");
+
+        // App removal, running as the user: the service backs an app up from its own list (no uninstall here).
+        var apps = await InstalledApps.ListAsync();
+        var app = apps.FirstOrDefault(a => a.Kind == Tuning.BloatKind.Program && string.IsNullOrWhiteSpace(a.InstallLocation) && !a.Name.Contains("Kovert"));
+        if (app is not null)
+        {
+            var before = RecoveryVault.List().Select(v => v.Id).ToHashSet();
+            var bk = await Act("apps.backup", new { kind = app.Kind.ToString(), identity = app.Identity });
+            var added = RecoveryVault.List().FirstOrDefault(v => !before.Contains(v.Id));
+            var bogusRefused = false;
+            try { await Act("apps.backup", new { kind = "Program", identity = "not-an-installed-app" }); }
+            catch (Core.Ipc.IpcException) { bogusRefused = true; }
+            ok &= bk?.Ok == true && added is not null && bogusRefused;
+            notes.Add($"app backup via service ({app.Name}): {(added is not null ? "in the vault" : "FAILED " + bk?.Message)}; an app that isn't installed refused: {bogusRefused}");
+            if (added is not null) await Act("vault.delete", new { id = added.Id });
+        }
+        else notes.Add("app backup via service: no small program on this PC (skipped)");
 
         // Updates: the command answers (this build is newer than the live release, so nothing to install).
         var up = await Core.Ipc.ServiceClient.CallAsync("update.install", null, 300_000);
@@ -1353,6 +1391,37 @@ public static class SelfTest
                 catch (Core.Ipc.IpcException ex) { offRefused = ex.Message == Core.Ipc.IpcServer.NeedsAdmin; }
                 Check(offRefused && Tuning.AppSettings.Load().GuardOn == current.GuardOn, $"switching Kovert Guard off refused without administrator: {offRefused}");
             }
+
+            if (available)
+            {
+                var defOffRefused = false;
+                try { await Core.Ipc.ServiceClient.CallDirectAsync("defender.off", new { id = "realtime" }); }
+                catch (Core.Ipc.IpcException ex) { defOffRefused = ex.Message == Core.Ipc.IpcServer.NeedsAdmin; }
+                Check(defOffRefused, $"turning a Defender protection off refused without administrator: {defOffRefused}");
+            }
+
+            // A session tweak as the user: applied and reverted without administrator, undo data in the user's folder.
+            var hw = await Tuning.HardwareProfile.DetectAsync();
+            var mouse = Tuning.Tweaks.TweakCatalog.CreateAll().First(t => t.Id == "mouse-accel-off");
+            await mouse.RefreshAsync(hw);
+            var mouseBefore = mouse.Current;
+            var ap = await mouse.ApplyAsync(hw);
+            var userStore = Path.Combine(AppPaths.UserState, "tweaks.json");
+            var stored = File.Exists(userStore) && (await File.ReadAllTextAsync(userStore)).Contains("mouse-accel-off");
+            var rv = await mouse.RevertAsync(hw);
+            await mouse.RefreshAsync(hw);
+            Check(ap.Success && stored && rv.Success && mouse.Current == mouseBefore,
+                $"session tweak as the user: applied {ap.Success} ({ap.Message}), undo data in the user's folder {stored}, reverted to \"{mouseBefore}\" {rv.Success && mouse.Current == mouseBefore}");
+
+            // A duplicate goes to the Recycle Bin.
+            var dupDir = Path.Combine(KnownLocations.Temp, "KovertDupTest");
+            Directory.CreateDirectory(dupDir);
+            var dupB = Path.Combine(dupDir, "copy (2).txt");
+            await File.WriteAllTextAsync(Path.Combine(dupDir, "copy.txt"), "same");
+            await File.WriteAllTextAsync(dupB, "same");
+            var rec = await DuplicateFinder.RecycleAsync(new[] { new DuplicateFile { Path = dupB } });
+            Check(rec.Success && !File.Exists(dupB), $"duplicate to the Recycle Bin: {rec.Message}");
+            try { Directory.Delete(dupDir, true); } catch { }
 
             Log.Info("user-mode self-test log line");
             var userLog = AppPaths.LogFile;
