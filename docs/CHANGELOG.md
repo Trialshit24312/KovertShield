@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### Detection
+- **Faster repeat scans:** files that haven't changed aren't hashed or signature-checked again (300 system files: 26 s → 0.01 s). A file swapped for another, even with its timestamps put back, is always checked again.
+- **Fixed:** a signed program replaced by a different file at the same path could keep its "signed" result until Kovert Shield restarted.
+- **Every alert shows how sure Kovert Shield is** (low, medium, high, confirmed match) and which engine/intel version decided it.
+- **Kovert Guard shows how fast it reacts** (new files, new programs) and merges repeated alerts. It reports when a burst of files is too large to check, instead of silently falling behind.
+- **Connection history** (IPv4 and IPv6, 30 days) on the Network activity card. When a server is added to the attack-server lists later, Kovert Shield checks whether anything on the PC already talked to it.
+- **Safer quarantine:** each backed-up item is written and verified on disk before the original is deleted. If Kovert Shield is interrupted, the backup is finished at the next start.
+
 ### Security
 - **More of Kovert Shield works without administrator rights** when the Kovert Service is installed: Defender switches and exclusions (turning protection off still asks once), removing apps (backed up by the service first), mouse/display/NVIDIA/FiveM tweaks, and removing duplicate files (to the Recycle Bin).
 - **Kovert Shield runs without administrator rights** when the Kovert Service is installed: the service does the privileged work, and anything that lowers protection (restoring from the vault, unblocking, turning Web Shield or Guard off) asks for administrator once. Without the service it asks for administrator at startup, as before.

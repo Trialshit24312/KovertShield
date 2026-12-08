@@ -171,8 +171,8 @@ watchers fail, `ProcessMode = "(unavailable)"` but the headline still says "watc
 ### F-12 · Low · Fixed — reg.exe argument injection
 Registry key names may contain `"`. `AddRegistryKeyAsync` now refuses them, so the fix that needs the backup is refused too.
 
-### F-13 · Low · Open — IPv4-only connection table
-`TcpTable` uses `AF_INET` only, so C2 over IPv6 isn't seen. Add the `AF_INET6` table (`MIB_TCP6ROW_OWNER_PID`). **Complexity:** S.
+### F-13 · Low · Fixed — IPv4-only connection table
+`TcpTable` reads the `AF_INET6` table too (`MIB_TCP6ROW_OWNER_PID`). The last IPv4-only reader (`NetTable`, used by the memory scan) now uses it as well (milestone 3).
 
 ### F-14 · Low · Open — silent exception swallowing
 There are 79 empty `catch { }` blocks (215 `catch` total). Many are deliberate best-effort probes, but they hide failures
@@ -230,3 +230,21 @@ F-11, and an xUnit project running in CI. The service split (F-10) is milestone 
 | F-09 | AES-256-GCM chunked encryption bound to backup + entry name, DPAPI-wrapped master key, HKDF subkeys, SHA-256 checked before restore, HMAC-signed index; old XOR backups still restore | Unit tests (round-trip, bit flip, swap, truncation); self-test tampers a real backup and the restore is refused |
 | F-11 | Per-part health every 30 s, watcher/WMI auto-restart, stalled-loop restart, headline says "only partly working" with the reason | Self-test simulates a failed watcher |
 | Tests | `tests/KovertShield.Tests` (xUnit, 30 tests) runs in CI | CI |
+
+## 9. Milestone 3 results (2026-12-07)
+
+| Item | What changed | Verified by |
+|---|---|---|
+| Detection result type | `Detection` record (id, source, category, severity, score, **confidence**, evidence, **engine version**, action, time, latency) built from both `Finding` and `GuardEvent`. Confidence is Confirmed for matches (known sample, known server, Defender's verdict, LOLDrivers) and from the score otherwise. Every medium-and-up result is appended to `detections.jsonl` (2 MB, one rotation) | Unit tests; self-test reads the Guard alert back from the log with the current engine version |
+| Hash/result cache | `FileCache` keys each file's SHA-256 and signature result on a `FileStamp`: size, write and change times, NTFS file ID and **USN**. A program can't put the USN back, so a swapped file is always rechecked. No change journal means no caching. Signature results expire after 7 days (revocation). The cache is saved only in the admin-only state folder | Unit tests; self-test swaps a signed copy for a changed copy of the same size with its timestamps restored: Signed → Unsigned, new hash |
+| Fixed: stale signature verdicts | `FileTrust` used to remember results by path alone, so a signed file replaced at the same path stayed "trusted" until restart | Same self-test |
+| Bounded queues, duplicate suppression | Guard's file queue is capped at 5,000; drops are counted and shown as a health problem. Identical alerts within 10 minutes are merged. The C2/DNS "already seen" sets are bounded (24 h, 10,000) | Unit tests; self-test: the same pasted command twice raises once, merged = 1 |
+| Detection-latency metrics | Median, 95th percentile and worst time to verdict for new files (from the first file event) and new programs (from Windows' process-start time), in the service status, `guard.metrics` and the Guard page | Self-test: download verdict 2.2 s (includes the 1.5 s write-settle wait); new programs 23 ms median, 227 ms p95 on the CI runner |
+| Benchmarks | Signature check + SHA-256 of 300 System32 DLLs: **26,001 ms cold, 11 ms warm** (600 cache hits) on the GitHub runner | Self-test "File cache" |
+| IPv6 | See F-13 | Self-tests "Live TCP table sees IPv6 connections", "Network history" |
+| Network event history | `NetworkHistory`: program → remote address:port, first/last seen, count; 30 days, 5,000 rows, IPv4 and IPv6. **Retro-hunt:** after each intel update (and every 30 min) past connections are checked against the attack-server lists, and each new match raises one alert. Shown on the Network activity card | Unit tests; self-test: a connection recorded, then its server listed: one alert, not repeated |
+| Vault commit timing | Each item is written to its own journal file, flushed and decrypted again to check it before the original is deleted. The commit packs the journal into the zip. Interrupted backups are finished at the next start (service or elevated app), and journals still in use are skipped | Self-test: a transaction stopped right after deleting a file; recovery packs it, restore gives back the same bytes |
+
+Still open from the performance notes: Guard still runs several polling loops instead of one scheduler. The result cache covers
+hashes and signatures; scores are recomputed each time because they depend on the current intel.
+

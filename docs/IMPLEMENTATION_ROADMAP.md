@@ -14,11 +14,11 @@ with `docs/PROGRESS.md` updated.
 5. **F-11** Guard component health + restart + honest headline.
 6. `tests/Kovert.Tests` (xUnit) for scoring, intel parsing, vault crypto round-trip, manifest verification; run in CI.
 
-## Milestone 2 — Privilege separation (P0)
+## Milestone 2 — Privilege separation (P0) — ✅ done 2026-12-07
 Service host, named-pipe IPC with allow-listed typed commands and caller validation. Move Guard, remediation, vault, updates into
 the service. The UI runs unelevated. Untrusted-file parsing goes into a low-privilege worker.
 
-## Milestone 3 — Detection & monitoring quality (P1)
+## Milestone 3 — Detection & monitoring quality (P1) — ✅ done 2026-12-07 (results in `AUDIT_REPORT.md` §9)
 - Standardized `Detection` result type with confidence and engine version.
 - Hash/result cache.
 - Bounded event queues with duplicate suppression.

@@ -16,7 +16,10 @@
 - **AV vendor signer list** (`posture.json`) is a seed from the vault. An antivirus signed by a vendor not on it is reported as "unrecognized" (Medium), not trusted.
 - **Open security findings:** F-10 (privilege separation, in progress) and F-14 (empty catches). See `AUDIT_REPORT.md`.
 - **New releases need the `UPDATE_SIGNING_KEY` secret.** Without it CI refuses to publish, and the app ignores unsigned updates and unsigned intel.
-- **Vault commit timing:** a quarantined file is deleted once its encrypted copy is written into the backup zip. The zip itself is finalised when the action finishes, so a crash in between could lose that backup. Writing each item as a standalone verified file is planned (milestone 3).
+- **File cache needs the NTFS change journal.** Hashes and signature results are reused only on drives that keep a change journal (C: on Windows 10/11 does). On other drives, such as FAT32/exFAT USB sticks or volumes with the journal off, every file is checked from scratch each time. That's slower, never less safe.
+- **Guard's time-to-verdict for new files includes a deliberate 1.5-second wait** for downloads to finish writing, so about 2 s is the expected median.
+- **Connection history is sampled every 30 seconds**, so a connection that opens and closes between samples isn't recorded. Live C2 checks run on the same schedule.
+- **Session tweaks and Defender switch changes made as the user** are not part of the detection log or connection history; they're settings changes, not detections.
 - **Program Files copy stays after turning "Start with Windows" off.** It's harmless, and it updates itself while it runs.
 - **Vault key:** if `C:\ProgramData\KovertShield\State\vault.key` is deleted, encrypted backups can't be restored. Backups made before this version are unaffected.
 - **Builds about v1.0.22 – v1.0.29** crashed on launch (update-banner binding). Users on those builds must download the latest release once by hand.

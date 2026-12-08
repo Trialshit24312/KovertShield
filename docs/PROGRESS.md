@@ -1,5 +1,19 @@
 # Progress
 
+## 2026-12-07 — Milestone 3: detection and monitoring quality
+- **One result shape.** Scan findings and Kovert Guard alerts both map to `Detection`, with a confidence level (Low, Medium, High, Confirmed) and the engine and intel version. Medium and up go to `detections.jsonl` for history and reports (milestone 4).
+- **File cache.** Hashes and signature results are reused while a file is provably unchanged (NTFS USN). This also fixes a real gap: signature results used to be remembered by path alone. Benchmark on the CI runner: 300 System32 DLLs in 26.0 s cold, 11 ms warm.
+- **Kovert Guard queue and alerts.**
+  - The file queue is capped at 5,000, and drops are counted and reported.
+  - Repeats within 10 minutes are merged.
+  - Time-to-verdict is measured (median, p95, worst) and shown on the Guard page.
+  - The service exposes it as `guard.metrics`.
+- **Network.** IPv6 everywhere. A 30-day connection history appears on the Network activity card and is available from the service as `network.history`. Retro-hunt alerts when a server listed after the fact was contacted earlier.
+- **Recovery Vault.** Items are journaled, flushed and verified before anything is deleted. An interrupted backup is finished at the next start.
+- **CI.**
+  - 5 new self-tests; the Guard, ransomware, service and user-mode tests also check the metrics, the detection log and the new commands.
+  - All self-tests and 92 unit tests pass.
+
 ## 2026-12-07 — Running as the user: the rest of the app
 - **Defender switches and exclusions.** The switches and exclusion removal on the Protection page are a shared list by ID (`DefenderControls`), and the service runs them. Turning a switch off is protection-lowering, so it gets one UAC prompt through the helper. Exclusions are looked up again by the service, and scripts never cross the pipe.
 - **App removal.** The service backs the app up from its own list for the calling user (`apps.backup`, by ID). The app then removes it as the user, the way Windows' Apps page does.
