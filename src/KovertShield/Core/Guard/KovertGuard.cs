@@ -555,7 +555,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         try
         {
             if (!Directory.Exists(item.Key)) return;
-            var opts = new EnumerationOptions
+            var opts = new System.IO.EnumerationOptions
             {
                 RecurseSubdirectories = c.Recursive, IgnoreInaccessible = true,
                 AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Offline | (FileAttributes)0x400000 | (FileAttributes)0x40000,
