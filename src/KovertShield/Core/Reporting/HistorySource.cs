@@ -27,7 +27,8 @@ public static class HistorySource
         GuardMetricsDto? metrics = null;
         var days = (int)Math.Ceiling(Math.Max(1, (DateTime.UtcNow - fromUtc).TotalDays));
 
-        if (ServiceActions.InUse)
+        // Without administrator rights the state and log folders aren't readable: the service is the only source.
+        if (ServiceActions.InUse || !AppInfo.IsAdmin)
         {
             try { detections.AddRange(await ServiceClient.CallAsync<List<Detection>>("detections.list", new { max = MaxDetections }, 15000, ct) ?? new()); }
             catch (Exception ex) { problems.Add("Detections from the Kovert Service: " + ex.Message); }
