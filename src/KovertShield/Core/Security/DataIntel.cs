@@ -55,21 +55,36 @@ public static class ExtensionIntel
         string.IsNullOrWhiteSpace(threat) || threat == "unknown" ? "malicious" : threat.Replace(",", ", ").Replace('-', ' ');
 }
 
-public sealed record C2Server(string Ip, int Port, string Family, string Source);
+/// <param name="Seen">When the source last confirmed it (UTC date); null for entries without one.</param>
+public sealed record C2Server(string Ip, int Port, string Family, string Source, DateTime? Seen = null)
+{
+    /// <summary>Not confirmed for longer than <see cref="IntelSources.IndicatorLifetime"/>: the address may belong to someone else now.</summary>
+    public bool Expired => Seen is { } s && DateTime.UtcNow - s > IntelSources.IndicatorLifetime;
+}
 
 /// <summary>Botnet command-and-control servers (abuse.ch Feodo Tracker, ThreatFox), kept for 30 days after last sighting.</summary>
 public static class NetworkIntel
 {
     private sealed class DataFile { public List<Row> Servers { get; set; } = new(); }
-    private sealed class Row { public string Ip { get; set; } = ""; public int Port { get; set; } public string F { get; set; } = ""; public string Src { get; set; } = ""; }
+    private sealed class Row { public string Ip { get; set; } = ""; public int Port { get; set; } public string F { get; set; } = ""; public string Src { get; set; } = ""; public string? Seen { get; set; } }
 
     private static Lazy<Dictionary<string, List<C2Server>>> _map = new(Load);
     public static void Reset() => _map = new(Load);
     public static int Count => _map.Value.Values.Sum(v => v.Count);
 
-    /// <summary>Feodo and C2IntelFeeds list dedicated C2 machines, so any port counts; ThreatFox entries must match the port too.</summary>
-    public static C2Server? Match(string ip, int port) =>
-        _map.Value.TryGetValue(ip, out var list) ? list.FirstOrDefault(s => s.Port == port) ?? list.FirstOrDefault(s => s.Source != "threatfox") : null;
+    /// <summary>
+    /// Feodo and C2IntelFeeds list dedicated C2 machines, so any port counts; ThreatFox entries must match the port too.
+    /// Expired entries (local intel older than the source's lifetime) never match: the address may have moved on.
+    /// </summary>
+    public static C2Server? Match(string ip, int port)
+    {
+        if (!_map.Value.TryGetValue(ip, out var all)) return null;
+        var list = all.Where(s => !s.Expired).ToList();
+        return list.FirstOrDefault(s => s.Port == port) ?? list.FirstOrDefault(s => s.Source != "threatfox");
+    }
+
+    /// <summary>Every server in the local list, expired ones included (for the Intel sources view).</summary>
+    public static List<C2Server> All() => _map.Value.Values.SelectMany(v => v).ToList();
 
     public static string SourceName(string source) => source switch
     {
@@ -90,7 +105,8 @@ public static class NetworkIntel
         {
             if (!IPAddress.TryParse(r.Ip, out _)) continue;
             if (!map.TryGetValue(r.Ip, out var list)) map[r.Ip] = list = new();
-            list.Add(new C2Server(r.Ip, r.Port, r.F, r.Src));
+            DateTime? seen = DateTime.TryParse(r.Seen, null, System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, out var d) ? d : null;
+            list.Add(new C2Server(r.Ip, r.Port, r.F, r.Src, seen));
         }
         return map;
     }

@@ -64,13 +64,15 @@ public sealed class ThreatHuntModule : IScanModule
         {
             Key = $"hunt:c2:{server.Ip}:{exe}".ToLowerInvariant(), Area = ScanArea.Memory,
             Severity = scanned ? Severity.High : Severity.Critical, Score = scanned ? 75 : 95,
-            ConfidenceOverride = scanned ? Confidence.High : Confidence.Confirmed,
+            ConfidenceOverride = IntelSources.ConfidenceFor(server.Source), // how reliable the list is
+
             Title = $"{name} is connected to a known {server.Family} command server",
             Detail = $"It has an open connection to {server.Ip}:{conn.RemotePort}, which {NetworkIntel.SourceName(server.Source)} lists as a {server.Family} command-and-control server. " +
                      "Programs only talk to these when they're infected or are the malware. Stop it, then run a Full scan and change your passwords from another device.",
             Location = exe, Reasons = new[]
             {
                 $"Remote address {server.Ip}:{conn.RemotePort} ({NetworkIntel.SourceName(server.Source)})",
+                $"Source reliability: {IntelSources.Find(server.Source)?.Reliability.ToString() ?? "unknown"}" + (server.Seen is { } seen ? $"; last confirmed {seen:yyyy-MM-dd}" : ""),
                 $"Process ID {conn.Pid}" + (exe is null ? "" : $" — {exe}"),
             },
             Fix = canRemove

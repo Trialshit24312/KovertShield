@@ -156,6 +156,13 @@ public partial class App : Application
             return dlg.ShowDialog(MainWindow) == true ? dlg.FolderName : null;
         };
         Dialogs.PickFolder = () => Dialogs.PickFolderTitled("Choose a folder to scan");
+        Dialogs.SaveFile = (title, name, filter) =>
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Kovert Shield Reports");
+            try { Directory.CreateDirectory(folder); } catch { }
+            var dlg = new Microsoft.Win32.SaveFileDialog { Title = title, FileName = name, Filter = filter, InitialDirectory = folder, AddExtension = true, OverwritePrompt = true };
+            return dlg.ShowDialog(MainWindow) == true ? dlg.FileName : null;
+        };
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;

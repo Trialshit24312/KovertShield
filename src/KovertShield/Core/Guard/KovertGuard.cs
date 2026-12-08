@@ -1119,7 +1119,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             var e = new GuardEvent
             {
                 Kind = GuardKind.Process, Severity = server.Source == "c2intel" ? Severity.Medium : Severity.High,
-                Score = server.Source == "c2intel" ? 55 : 75, Confidence = Confidence.High,
+                Score = server.Source == "c2intel" ? 55 : 75, Confidence = IntelSources.ConfidenceFor(server.Source),
                 Path = r.Program.Contains('\\') ? r.Program : null,
                 Title = $"{name} talked to a server now listed as {server.Family} command-and-control",
                 Detail = $"{r.RemoteIp}:{r.RemotePort}, first seen {r.FirstSeenUtc.ToLocalTime():MMM d, h:mm tt}, last seen {r.LastSeenUtc.ToLocalTime():MMM d, h:mm tt}. " +

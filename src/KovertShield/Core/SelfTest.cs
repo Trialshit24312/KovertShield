@@ -635,6 +635,49 @@ public static class SelfTest
             finally { guard.Stop(); }
         });
 
+        await Run("History: incidents, timeline and reports from this run's detections", async () =>
+        {
+            var from = DateTime.UtcNow.AddHours(-2);
+            var snap = await Reporting.HistorySource.LoadAsync(from);
+            var incidents = Reporting.IncidentBuilder.Build(snap.Detections, snap.Vault, snap.Network, snap.Audit);
+            var download = incidents.FirstOrDefault(i => i.Paths.Any(p => p.EndsWith("invoice.pdf.exe", StringComparison.OrdinalIgnoreCase)));
+            var data = Reporting.HistorySource.Report(snap, from, "self-test");
+            var dir = Path.Combine(KnownLocations.Temp, "kovert-report-test");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var html = Reporting.ReportWriter.Html(data);
+                var csv = Reporting.ReportWriter.Csv(data);
+                var json = Reporting.ReportWriter.Json(data);
+                await File.WriteAllTextAsync(Path.Combine(dir, "report.html"), html);
+                using var doc = JsonDocument.Parse(json);
+                var csvRows = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries).Length - 1;
+                var ok = download is not null && download.Status == Reporting.IncidentStatus.Contained
+                         && download.Timeline.Any(t => t.Kind == Reporting.TimelineKind.Detection)
+                         && html.Contains(System.Net.WebUtility.HtmlEncode(download.Title)) && !html.Contains("<script", StringComparison.OrdinalIgnoreCase)
+                         && csvRows == data.Detections.Count && doc.RootElement.GetProperty("incidents").GetArrayLength() == incidents.Count
+                         && snap.Problems.Count == 0;
+                return (ok, $"{snap.Detections.Count} detections → {incidents.Count} incidents; download incident: {download?.SummaryText} " +
+                            $"[{string.Join(" → ", download?.Timeline.Select(t => t.KindText) ?? Array.Empty<string>())}]; report: {html.Length / 1024} KB HTML, {csvRows} CSV rows" +
+                            (snap.Problems.Count > 0 ? "; problems: " + string.Join("; ", snap.Problems) : ""));
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        });
+
+        await Run("Intel sources: reliability, freshness and expiry", async () =>
+        {
+            await Task.CompletedTask;
+            var status = IntelSources.Status();
+            var net = status.Where(s => s.Source.Id is "feodo" or "threatfox" or "c2intel").ToList();
+            var all = NetworkIntel.All();
+            var expired = all.FirstOrDefault(s => s.Expired);
+            var expiredIgnored = expired is null || NetworkIntel.Match(expired.Ip, expired.Port) != expired;
+            var ok = status.Count == IntelSources.All.Count && net.Sum(s => s.Indicators) == all.Count && expiredIgnored
+                     && status.All(s => s.ReliabilityText.Length > 0);
+            return (ok, string.Join(" | ", status.Select(s => $"{s.Source.Name}: {s.Source.Reliability}, {s.FreshnessText}")) +
+                        $"; expired entries ignored: {expiredIgnored}");
+        });
+
         await Run("Network history: IPv4 and IPv6 recorded; a server listed later is found (retro-hunt)", async () =>
         {
             const string ip = "198.51.100.77";
@@ -1304,12 +1347,16 @@ public static class SelfTest
             else restoreText = "no vault entry";
         }
         try { Directory.Delete(scanDir, true); } catch { }
+        var svcDetections = await Core.Ipc.ServiceClient.CallAsync<List<Scanning.Detection>>("detections.list", new { max = 200 });
+        var svcAudit = await Core.Ipc.ServiceClient.CallAsync<List<AuditItem>>("audit.list", new { days = 1 });
+        var historyOk = hit is null || (svcDetections?.Any(d => d.Title == hit.Title && d.Source == "scan") == true && svcAudit?.Any(a => a.Type == "scan.fix") == true);
         var metrics = await Core.Ipc.ServiceClient.CallAsync<Guard.GuardMetricsDto>("guard.metrics");
         var history = await Core.Ipc.ServiceClient.CallAsync<List<Core.Service.NetRecordDto>>("network.history");
         var metricsOk = metrics is not null && metrics.QueueLimit == Guard.GuardMetrics.QueueLimit && history is not null;
-        return (hit is not null && fixedOk && restoredOk && metricsOk,
+        return (hit is not null && fixedOk && restoredOk && metricsOk && historyOk,
             $"service scan: {scanText}; fix by id: {(fixedOk ? "removed" : "FAILED")} ({fixText}); restore through service (as the caller): {(restoredOk ? "file back" : "FAILED")} ({restoreText}); " +
-            $"service Guard metrics: {(metrics is null ? "none" : Guard.GuardMetrics.Describe(metrics) + $" [files {metrics.Files.Total}, queue peak {metrics.QueuePeak}, cache {metrics.CacheHits} reused/{metrics.CacheMisses} checked]")}; network history rows: {history?.Count}");
+            $"service Guard metrics: {(metrics is null ? "none" : Guard.GuardMetrics.Describe(metrics) + $" [files {metrics.Files.Total}, queue peak {metrics.QueuePeak}, cache {metrics.CacheHits} reused/{metrics.CacheMisses} checked]")}; network history rows: {history?.Count}; " +
+            $"history through the service: {svcDetections?.Count} detections (scan finding logged: {historyOk}), {svcAudit?.Count} audit entries");
     }
 
     private static async Task<(bool Ok, string Text)> InstalledInlineAsync()
@@ -1504,6 +1551,12 @@ public static class SelfTest
                 var metrics = await Core.Ipc.ServiceClient.CallDirectAsync("guard.metrics");
                 Check(history?.ValueKind == JsonValueKind.Array && metrics?.TryGetProperty("queueLimit", out _) == true,
                     $"network history ({history?.GetArrayLength()} rows) and Guard metrics through the service: {metrics}");
+                var snap = await Reporting.HistorySource.LoadAsync(DateTime.UtcNow.AddDays(-1));
+                var incidents = Reporting.IncidentBuilder.Build(snap.Detections, snap.Vault, snap.Network, snap.Audit);
+                var report = Reporting.ReportWriter.Html(Reporting.HistorySource.Report(snap, DateTime.UtcNow.AddDays(-1), "user-mode self-test"));
+                Check(snap.Problems.Count == 0 && snap.Detections.Count > 0 && snap.Audit.Count > 0 && report.Length > 0,
+                    $"History page as the user: {snap.Detections.Count} detections, {snap.Audit.Count} audit entries, {incidents.Count} incidents, report {report.Length / 1024} KB" +
+                    (snap.Problems.Count > 0 ? " — problems: " + string.Join("; ", snap.Problems) : ""));
 
                 var purgeRefused = false;
                 try { await Core.Ipc.ServiceClient.CallDirectAsync("vault.purge", new { days = 3650 }); }

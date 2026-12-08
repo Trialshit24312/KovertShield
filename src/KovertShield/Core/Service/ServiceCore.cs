@@ -52,6 +52,17 @@ public sealed class ServiceCore : IDisposable
         _ipc.Handle("status", (_, _) => Task.FromResult<object?>(Status()), CommandTier.Read);
         _ipc.Handle("events.list", (args, _) => Task.FromResult<object?>(List(args)), CommandTier.Read);
         _ipc.Handle("events.act", ActAsync);
+        // History page and reports (milestone 4). Read-only; routine pipe traffic (ipc.command) is left out of the audit list.
+        _ipc.Handle("detections.list", (a, _) =>
+        {
+            var max = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("max", out var m) && m.TryGetInt32(out var n) ? Math.Clamp(n, 1, 5000) : 500;
+            return Task.FromResult<object?>(Scanning.DetectionLog.Read(max));
+        }, CommandTier.Read);
+        _ipc.Handle("audit.list", (a, _) =>
+        {
+            var days = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("days", out var d) && d.TryGetInt32(out var n) ? Math.Clamp(n, 1, 365) : 30;
+            return Task.FromResult<object?>(AuditLog.Read(days).Where(e => e.Type != "ipc.command").Take(2000).ToList());
+        }, CommandTier.Read);
         _ipc.Handle("guard.metrics", (_, _) => Task.FromResult<object?>(KovertGuard.Instance.Metrics.Snapshot(KovertGuard.Instance.QueueDepth)), CommandTier.Read);
         _ipc.Handle("network.history", (_, _) => Task.FromResult<object?>(NetworkHistory.Recent(200)
             .Select(r => new NetRecordDto(r.Program, r.RemoteIp, r.RemotePort, r.FirstSeenUtc, r.LastSeenUtc, r.Seen, r.Flag)).ToList()), CommandTier.Read);

@@ -83,11 +83,14 @@ public static class DetectionLog
     }
 
     /// <summary>The newest detections first (both files), up to <paramref name="max"/>. Unreadable lines are skipped.</summary>
-    public static List<Detection> Read(int max = 500)
+    public static List<Detection> Read(int max = 500) => ReadFrom(Folder, max);
+
+    /// <summary>Same, from another folder (the user's own log when the app also reads the service's).</summary>
+    public static List<Detection> ReadFrom(string folder, int max = 500)
     {
         var list = new List<Detection>();
         lock (Gate)
-            foreach (var file in new[] { FilePath, Path.Combine(Folder, "detections.1.jsonl") })
+            foreach (var file in new[] { Path.Combine(folder, "detections.jsonl"), Path.Combine(folder, "detections.1.jsonl") })
             {
                 if (list.Count >= max || !File.Exists(file)) continue;
                 try
