@@ -22,13 +22,19 @@ public static class SafeOps
     /// link swapped in mid-way can't redirect the delete to a system file. Running programs that can't be deleted are
     /// moved into Kovert Shield's locked folder and deleted on the next restart.
     /// </summary>
-    public static async Task<FixResult> RemoveFileAsync(VaultTransaction tx, string path, CancellationToken ct = default)
+    public static Task<FixResult> RemoveFileAsync(VaultTransaction tx, string path, CancellationToken ct = default) =>
+        RemoveFileAsync(tx, path, ct, stopRunning: true);
+
+    private static readonly HashSet<string> RunnableImages = new(StringComparer.OrdinalIgnoreCase) { ".exe", ".scr", ".com", ".pif", ".cpl" };
+
+    private static async Task<FixResult> RemoveFileAsync(VaultTransaction tx, string path, CancellationToken ct, bool stopRunning)
     {
         if (!File.Exists(path)) return FixResult.Ok("Already gone.");
         if (IsProtectedSystemFile(path)) return FixResult.Fail("Refused: this is a Microsoft-signed Windows file.");
         var name = Path.GetFileName(path);
 
-        ProcessUtil.KillByImage(path);
+        // Only a program can be a running process's image; checking every process for other files only costs time.
+        if (stopRunning && RunnableImages.Contains(Path.GetExtension(path))) ProcessUtil.KillByImage(path);
         using var v = SecureFile.OpenForRemoval(path, out var why);
         if (v is null)
         {
@@ -57,6 +63,39 @@ public static class SafeOps
         return ProcessUtil.DeleteOnReboot(v.FinalPath)
             ? FixResult.Ok($"{name} is locked; it will be removed on the next restart (already backed up).")
             : FixResult.Fail($"Could not delete {name} (error {System.Runtime.InteropServices.Marshal.GetLastWin32Error()}).");
+    }
+
+    /// <summary>
+    /// Backs up and removes every file in a folder (any number of files), then removes the folders that are left empty.
+    /// Folder links inside are left alone (their targets aren't part of the folder). Nothing is deleted without its
+    /// backup: a folder is only removed once it's empty, so a file that couldn't be backed up keeps its folder too.
+    /// </summary>
+    public static async Task<FixResult> RemoveFolderAsync(VaultTransaction tx, string dir, CancellationToken ct = default, IProgress<int>? progress = null)
+    {
+        if (!Directory.Exists(dir)) return FixResult.Ok("Already gone.");
+        if (!SecureFile.IsDirectFolder(dir, out var final))
+            return FixResult.Fail($"Left the folder untouched: it's redirected through a folder link ({final ?? "unknown target"}).");
+        var opts = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = FileAttributes.ReparsePoint };
+        List<string> files;
+        try { files = Directory.EnumerateFiles(dir, "*", opts).ToList(); }
+        catch (Exception ex) { return FixResult.Fail("Couldn't list the folder: " + ex.Message); }
+        int removed = 0, failed = 0;
+        string? firstError = null;
+        ProcessUtil.KillUnder(dir); // once for the whole folder
+        foreach (var f in files)
+        {
+            ct.ThrowIfCancellationRequested();
+            var r = await RemoveFileAsync(tx, f, ct, stopRunning: false);
+            if (r.Success) removed++;
+            else { failed++; firstError ??= $"{Path.GetFileName(f)}: {r.Message}"; }
+            progress?.Report(removed + failed);
+        }
+        // Deepest first; only folders that are now empty (Directory.Delete without recursion refuses otherwise).
+        foreach (var d in Directory.EnumerateDirectories(dir, "*", opts).OrderByDescending(d => d.Length).Append(dir))
+            try { if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0) Directory.Delete(d, false); } catch { }
+        return failed == 0
+            ? FixResult.Ok($"Removed {removed:N0} file(s), all backed up in the vault.")
+            : FixResult.Fail($"Removed {removed:N0} of {files.Count:N0} files; {failed:N0} couldn't be removed (first: {firstError}). Close the program using them and try again.");
     }
 
     /// <summary>Backs up and deletes a junk file through a verified handle. Returns false (and leaves it) if locked or redirected.</summary>

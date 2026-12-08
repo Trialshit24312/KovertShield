@@ -11,9 +11,8 @@ namespace KovertShield.Core.Scanning;
 /// </summary>
 public static class ArchiveInspector
 {
-    private const long MaxArchive = 400L * 1024 * 1024;
-    private const long MaxEntry = 80L * 1024 * 1024;
-    private const int MaxExecutables = 25;
+    /// <summary>Keep this much disk free when extracting a program to look at it.</summary>
+    private const long KeepFreeBytes = 2L * 1024 * 1024 * 1024;
 
     private static readonly HashSet<string> RunnableExts = new(StringComparer.OrdinalIgnoreCase)
         { ".exe", ".scr", ".com", ".pif", ".msi", ".dll", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".hta", ".lnk", ".jar", ".cpl" };
@@ -31,7 +30,7 @@ public static class ArchiveInspector
 
     public static void Analyze(ScanContext ctx, FileEvidence zipEv, FileInfo fi)
     {
-        if (fi.Length > MaxArchive || fi.Length < 22) return;
+        if (fi.Length < 22) return;
         var executables = new List<(string Name, long Size, bool Encrypted)>();
         try
         {
@@ -42,16 +41,18 @@ public static class ArchiveInspector
                 var ext = Path.GetExtension(e.Name);
                 if (!RunnableExts.Contains(ext)) continue;
                 executables.Add((e.FullName, e.Length, IsEncrypted(e)));
-                if (executables.Count >= MaxExecutables) break;
             }
             if (executables.Count == 0) return;
 
             int worst = 0;
             string? worstName = null;
             List<string> worstReasons = new();
+            var skippedForSpace = new List<string>();
             foreach (var (name, size, encrypted) in executables)
             {
-                if (encrypted || size > MaxEntry) continue;
+                ctx.Token.ThrowIfCancellationRequested();
+                if (encrypted) continue;
+                if (!RoomFor(size)) { skippedForSpace.Add(Path.GetFileName(name)); continue; }
                 var entry = zip.GetEntry(name);
                 if (entry is null) continue;
                 var (score, reasons) = ScoreEntry(ctx, entry);
@@ -67,10 +68,24 @@ public static class ArchiveInspector
                     $"Contains {Path.GetFileName(worstName)} (scores {worst}): {string.Join("; ", worstReasons.Take(3))}"));
             else
                 zipEv.Add(new Signal(SignalKind.ArchiveContent, 2, $"Contains a program ({shown})"));
+            if (skippedForSpace.Count > 0)
+                zipEv.Add(new Signal(SignalKind.ArchiveContent, 10,
+                    $"Not enough free disk space to look inside {string.Join(", ", skippedForSpace.Take(3))}{(skippedForSpace.Count > 3 ? $" +{skippedForSpace.Count - 3} more" : "")} — free up space and scan again"));
         }
         catch (InvalidDataException) { }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    private static bool RoomFor(long size)
+    {
+        try
+        {
+            Directory.CreateDirectory(ScanFolder);
+            var root = Path.GetPathRoot(Path.GetFullPath(ScanFolder));
+            return root is null || new DriveInfo(root).AvailableFreeSpace - size > KeepFreeBytes;
+        }
+        catch { return true; }
     }
 
     /// <summary>Bit 0 of the ZIP general-purpose flag = encrypted. .NET doesn't expose it, so read the local header.</summary>

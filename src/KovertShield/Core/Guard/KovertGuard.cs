@@ -211,8 +211,8 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             foreach (var (dir, why) in _failedDirs) problems.Add($"Not watching {dir} ({why})");
             if (_watchers.Count == 0) problems.Add("File watching couldn't start");
         }
-        if (Options.Files && Metrics.Dropped > 0 && now - Metrics.LastDropUtc < TimeSpan.FromMinutes(10))
-            problems.Add($"Too many new files arrived at once: {Metrics.Dropped:N0} weren't checked — run a Quick scan");
+        if (Options.Files && !_catchUp.IsEmpty && _catchUp.Values.Min(c => c.Since) < now - TimeSpan.FromMinutes(15))
+            problems.Add($"Still catching up on {_catchUp.Count:N0} busy folder(s) after a burst of new files");
         if (now - _lastStateSave > TimeSpan.FromMinutes(10))
         {
             _lastStateSave = now;
@@ -316,6 +316,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         try { _procWatcher?.Stop(); _procWatcher?.Dispose(); } catch { }
         _procWatcher = null;
         _pending.Clear();
+        _catchUp.Clear();
         _raised.Clear();
         FileCache.Save();
         NetworkHistory.Save();
@@ -460,11 +461,14 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     {
         if (ex is InternalBufferOverflowException)
         {
-            Log.Warn($"Kovert Guard missed some file events in {dir} (very heavy disk activity).");
+            // Windows dropped events: look at what changed in that folder since a little before, once there's room.
+            NeedCatchUp(dir, recursive, DateTime.UtcNow - TimeSpan.FromMinutes(2));
+            Log.Warn($"Kovert Guard missed some file events in {dir} (very heavy disk activity) — it will check what changed there.");
             return;
         }
         Log.Warn($"Kovert Guard file watcher failed in {dir}: {ex.Message} — restarting it.");
         _failedDirs[dir] = ex.Message;
+        var failedAt = DateTime.UtcNow - TimeSpan.FromMinutes(1);
         var token = _cts?.Token ?? CancellationToken.None;
         _ = Task.Run(async () =>
         {
@@ -487,6 +491,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                     nw.EnableRaisingEvents = true;
                     lock (_watchers) _watchers.Add(nw);
                     _failedDirs.TryRemove(dir, out _);
+                    NeedCatchUp(dir, recursive, failedAt); // whatever arrived while it was down
                     Log.Info($"Kovert Guard is watching {dir} again.");
                     return;
                 }
@@ -516,11 +521,63 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                       || System.IO.Path.GetFileName(path).Equals("app.asar", StringComparison.OrdinalIgnoreCase);
             if (!exe && !(IsDropZone(path) && FileAnalyzer.IsCandidate(path, true))) return;
             var now = DateTime.UtcNow;
-            if (_pending.Count >= GuardMetrics.QueueLimit && !_pending.ContainsKey(path)) { Metrics.Drop(); return; }
+            if (_pending.Count >= GuardMetrics.QueueLimit && !_pending.ContainsKey(path))
+            {
+                // Full (a burst of thousands of files): note the folder and check it once there's room, instead of losing it.
+                Metrics.Drop();
+                if (System.IO.Path.GetDirectoryName(path) is { } dir) NeedCatchUp(dir, false, now - TimeSpan.FromMinutes(1));
+                return;
+            }
             _pending.AddOrUpdate(path, _ => new PendingFile(now, now, pid), (_, old) => old with { LastEvent = now, Pid = pid ?? old.Pid });
             Metrics.QueueSize(_pending.Count);
         }
         catch { }
+    }
+
+    /// <summary>Folders to look through again (events dropped by Windows, a full queue, a watcher restart), and since when.</summary>
+    private readonly ConcurrentDictionary<string, (DateTime Since, bool Recursive)> _catchUp = new(StringComparer.OrdinalIgnoreCase);
+
+    public int CatchUpPending => _catchUp.Count;
+
+    /// <summary>For the self-test: as if Windows had dropped the events for this folder.</summary>
+    internal void CatchUpForTest(string dir, DateTime sinceUtc) => NeedCatchUp(dir, true, sinceUtc);
+
+    private void NeedCatchUp(string dir, bool recursive, DateTime sinceUtc) =>
+        _catchUp.AddOrUpdate(dir, (sinceUtc, recursive), (_, o) => (o.Since < sinceUtc ? o.Since : sinceUtc, o.Recursive || recursive));
+
+    /// <summary>One folder from the catch-up list: queue every file written or created since the miss.</summary>
+    private void CatchUpOne()
+    {
+        var item = _catchUp.OrderBy(x => x.Value.Since).FirstOrDefault();
+        if (item.Key is null || !_catchUp.TryRemove(item.Key, out var c)) return;
+        var since = c.Since;
+        int queued = 0;
+        try
+        {
+            if (!Directory.Exists(item.Key)) return;
+            var opts = new EnumerationOptions
+            {
+                RecurseSubdirectories = c.Recursive, IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.Offline | (FileAttributes)0x400000 | (FileAttributes)0x40000,
+            };
+            foreach (var f in new DirectoryInfo(item.Key).EnumerateFiles("*", opts))
+            {
+                if (f.LastWriteTimeUtc < since && f.CreationTimeUtc < since) continue;
+                if (_pending.Count >= GuardMetrics.QueueLimit)
+                {
+                    NeedCatchUp(item.Key, c.Recursive, since); // still busy: come back to this folder
+                    break;
+                }
+                Queue(f.FullName);
+                queued++;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        if (queued > 0)
+        {
+            Metrics.CaughtUp(queued);
+            Log.Info($"Kovert Guard caught up on {queued:N0} file(s) in {item.Key} changed since {since.ToLocalTime():t}.");
+        }
     }
 
     private async Task FileLoopAsync(CancellationToken ct)
@@ -529,6 +586,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         {
             try { await Task.Delay(700, ct); } catch { return; }
             Beat("files");
+            if (!_catchUp.IsEmpty && _pending.Count < GuardMetrics.QueueLimit / 2) CatchUpOne();
             var now = DateTime.UtcNow;
             foreach (var (path, p) in _pending.ToArray())
             {
@@ -559,7 +617,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     {
         var started = firstSeenUtc ?? DateTime.UtcNow;
         FileInfo fi;
-        try { fi = new FileInfo(path); if (!fi.Exists || fi.Length > 150L * 1024 * 1024) return null; }
+        try { fi = new FileInfo(path); if (!fi.Exists) return null; } // any size: large files are read in chunks
         catch { return null; }
         // Skip a file checked before only if it's provably the same file (a changed file always gets a new stamp).
         var stamp = FileStamp.Read(path);

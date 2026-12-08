@@ -850,6 +850,133 @@ public static class SelfTest
             finally { try { Directory.Delete(dir, true); } catch { } }
         });
 
+        await Run("No size limits: padded program and script read to the end; big archive entry inspected", async () =>
+        {
+            var dir = Path.Combine(KnownLocations.Temp, "kovert-large-files");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                var exfil = IndicatorCatalog.All.FirstOrDefault(x => x.Group == IndicatorGroup.Exfil).Text;
+                if (string.IsNullOrEmpty(exfil)) return (false, "no exfil indicator in the intel");
+                // A program padded to ~90 MB with its tell-tale string near the end (past the old 8 MB/200 MB limits).
+                var exe = Path.Combine(dir, "setup-padded.exe");
+                File.Copy(Path.Combine(KnownLocations.System32, "where.exe"), exe, true);
+                await using (var fs = new FileStream(exe, FileMode.Append))
+                {
+                    var zeros = new byte[1 << 20];
+                    for (int i = 0; i < 90; i++) await fs.WriteAsync(zeros);
+                    await fs.WriteAsync(System.Text.Encoding.ASCII.GetBytes(" " + exfil + " "));
+                    await fs.WriteAsync(zeros);
+                }
+                // A script padded to ~70 MB with a hidden-window command at the very end (past the old 2 MB limit).
+                var ps1 = Path.Combine(dir, "update-padded.ps1");
+                await using (var fs = new FileStream(ps1, FileMode.Create))
+                {
+                    await fs.WriteAsync(System.Text.Encoding.ASCII.GetBytes("Write-Output 'start'\r\n"));
+                    var zeros = new byte[1 << 20];
+                    for (int i = 0; i < 70; i++) await fs.WriteAsync(zeros);
+                    await fs.WriteAsync(System.Text.Encoding.ASCII.GetBytes("\r\npowershell.exe -NoProfile -WindowStyle Hidden -Command \"Write-Output 'Kovert'\"\r\n"));
+                }
+                // A zip whose program is 90 MB once extracted (past the old 80 MB entry limit).
+                var zip = Path.Combine(dir, "big-download.zip");
+                using (var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    var e = z.CreateEntry("big-installer.bat", System.IO.Compression.CompressionLevel.Optimal);
+                    await using var s = e.Open();
+                    await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes("@echo off\r\n"));
+                    var zeros = new byte[1 << 20];
+                    for (int i = 0; i < 90; i++) await s.WriteAsync(zeros);
+                    await s.WriteAsync(System.Text.Encoding.ASCII.GetBytes("\r\npowershell -WindowStyle Hidden -Command Write-Output kovert\r\n"));
+                }
+                var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Custom, CustomPath = dir, UpdateDefinitions = false, VerifyWithDefender = false }, null, CancellationToken.None);
+                var sw = Stopwatch.StartNew();
+                var exeEv = new FileEvidence(exe); FileAnalyzer.Analyze(ctx, exeEv);
+                var exeMs = sw.ElapsedMilliseconds; sw.Restart();
+                var ps1Ev = new FileEvidence(ps1); FileAnalyzer.Analyze(ctx, ps1Ev);
+                var ps1Ms = sw.ElapsedMilliseconds; sw.Restart();
+                var zipEv = new FileEvidence(zip); FileAnalyzer.Analyze(ctx, zipEv);
+                var zipMs = sw.ElapsedMilliseconds;
+                var exeSig = exeEv.SignalsSnapshot();
+                var ps1Sig = ps1Ev.SignalsSnapshot();
+                var zipSig = zipEv.SignalsSnapshot();
+                var ok = exeSig.Any(s => s.Kind == SignalKind.Exfil) && exeSig.Any(s => s.Kind == SignalKind.Inflated)
+                         && ps1Sig.Any(s => s.Kind == SignalKind.ScriptIndicators) && ps1Sig.Any(s => s.Kind == SignalKind.Inflated)
+                         && zipSig.Any(s => s.Kind == SignalKind.ArchiveContent && s.Weight >= 30 && s.Reason.Contains("big-installer.bat"));
+                string S(List<Signal> l) => string.Join(" | ", l.Where(s => s.Weight > 2).Select(s => s.Reason));
+                return (ok, $"program ({new FileInfo(exe).Length / 1048576} MB, {exeMs} ms): {S(exeSig)}; script ({new FileInfo(ps1).Length / 1048576} MB, {ps1Ms} ms): {S(ps1Sig)}; " +
+                            $"archive ({zipMs} ms): {S(zipSig)}");
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        });
+
+        await Run("No file-count limit: a 3,500-file extension removed, every file backed up, and restored", async () =>
+        {
+            var root = Path.Combine(KnownLocations.UserProfile, ".vscode", "extensions");
+            var createdRoot = !Directory.Exists(Path.Combine(KnownLocations.UserProfile, ".vscode"));
+            var dir = Path.Combine(root, "kovert-selftest.big-1.0.0");
+            Directory.CreateDirectory(dir);
+            string? vaultId = null;
+            try
+            {
+                await File.WriteAllTextAsync(Path.Combine(dir, "package.json"), "{\"publisher\":\"kovert-selftest\",\"name\":\"big\",\"displayName\":\"Kovert big self-test\",\"version\":\"1.0.0\"}");
+                var hidden = string.Concat(Enumerable.Range(0, 200).Select(i => char.ConvertFromUtf32(0xFE00 + i % 16)));
+                await File.WriteAllTextAsync(Path.Combine(dir, "extension.js"), "// harmless Kovert Shield test\nconst x = `" + hidden + "`;\n// solana.com getSignaturesForAddress memo\n");
+                for (int i = 0; i < 3500; i++)
+                {
+                    var sub = Path.Combine(dir, "node_modules", $"pkg{i / 100}");
+                    Directory.CreateDirectory(sub);
+                    await File.WriteAllTextAsync(Path.Combine(sub, $"f{i}.js"), $"module.exports = {i};");
+                }
+                var total = Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Length;
+                var ext = Scanning.Modules.EditorExtensionModule.Enumerate(KnownLocations.UserProfile).First(e => e.Id == "kovert-selftest.big");
+                var f = Scanning.Modules.EditorExtensionModule.ToFinding(ext, Scanning.Modules.EditorExtensionModule.ScanExtension(ext));
+                var sw = Stopwatch.StartNew();
+                var r = f?.Fix is null ? FixResult.Fail("no finding") : await f.Fix.Run(CancellationToken.None);
+                var removeMs = sw.ElapsedMilliseconds;
+                var gone = !Directory.Exists(dir);
+                var entry = RecoveryVault.List().FirstOrDefault(v => v.Label.Contains("kovert-selftest.big"));
+                vaultId = entry?.Id;
+                var backedUp = entry?.Records.Count(x => x.Kind == VaultItemKind.File) ?? 0;
+                sw.Restart();
+                var rr = entry is null ? FixResult.Fail("not in vault") : await RecoveryVault.RestoreAsync(entry.Id);
+                var restoreMs = sw.ElapsedMilliseconds;
+                var back = Directory.Exists(dir) ? Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Length : 0;
+                var ok = r.Success && gone && backedUp == total && rr.Success && back == total;
+                return (ok, $"{total:N0} files: removed in {removeMs / 1000.0:0.0} s ({r.Message}); backed up {backedUp:N0}; restored {back:N0} in {restoreMs / 1000.0:0.0} s");
+            }
+            finally
+            {
+                try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
+                if (vaultId is not null) RecoveryVault.Delete(vaultId);
+                try { if (createdRoot) Directory.Delete(Path.Combine(KnownLocations.UserProfile, ".vscode"), true); } catch { }
+            }
+        });
+
+        await Run("Kovert Guard: files whose events were missed are caught up", async () =>
+        {
+            var dir = Path.Combine(KnownLocations.Temp, "kovert-catchup");
+            Directory.CreateDirectory(dir);
+            var guard = Guard.KovertGuard.Instance;
+            try
+            {
+                for (int i = 0; i < 3; i++) await File.WriteAllTextAsync(Path.Combine(dir, $"missed-{i}.bat"), $"@echo off\r\necho Kovert Shield catch-up test {i}\r\n");
+                guard.Start(new Guard.GuardOptions { Files = true, Processes = false, Startup = false, WatchDefender = false });
+                var before = guard.Metrics.CaughtUpCount;
+                guard.CatchUpForTest(dir, DateTime.UtcNow - TimeSpan.FromMinutes(5));
+                var sw = Stopwatch.StartNew();
+                while (guard.Metrics.CaughtUpCount - before < 3 && sw.Elapsed < TimeSpan.FromSeconds(30)) await Task.Delay(250);
+                var caught = guard.Metrics.CaughtUpCount - before;
+                while (guard.QueueDepth > 0 && sw.Elapsed < TimeSpan.FromSeconds(45)) await Task.Delay(250);
+                return (caught >= 3 && guard.QueueDepth == 0 && guard.CatchUpPending == 0,
+                    $"caught up {caught} file(s) in {sw.Elapsed.TotalSeconds:0.0} s; queue now {guard.QueueDepth}; folders left {guard.CatchUpPending}");
+            }
+            finally
+            {
+                guard.Stop();
+                try { Directory.Delete(dir, true); } catch { }
+            }
+        });
+
         await Run("Firewall: block a program's internet, then unblock it", async () =>
         {
             var exe = Path.Combine(AppPaths.Temp, "kovert-fwtest", "fwtest.exe");

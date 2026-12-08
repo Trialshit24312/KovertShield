@@ -31,7 +31,8 @@ public sealed class FileSystemModule : IScanModule
                 Add(ctx.Options.CustomPath, int.MaxValue);
                 break;
             case ScanMode.Full:
-                foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
+                // Every local disk, USB drives and SD cards included (malware spreads on them too).
+                foreach (var d in DriveInfo.GetDrives().Where(d => d.DriveType is DriveType.Fixed or DriveType.Removable && d.IsReady))
                     Add(d.RootDirectory.FullName, int.MaxValue);
                 break;
             default:
@@ -69,6 +70,7 @@ public sealed class FileSystemModule : IScanModule
         var candidates = new ConcurrentQueue<string>();
         var seen = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
+        var full = ctx.Options.Mode == ScanMode.Full;
         ctx.Report("Enumerating files (including hidden folders)");
         foreach (var target in targets)
         {
@@ -92,9 +94,10 @@ public sealed class FileSystemModule : IScanModule
                 foreach (var f in files)
                 {
                     ctx.Token.ThrowIfCancellationRequested();
-                    if (SkipDirs.Any(s => f.Contains(s, StringComparison.OrdinalIgnoreCase))) continue;
+                    // A Full scan looks everywhere except the vault (encrypted backups); Quick skips Windows' component stores.
+                    if (full ? f.Contains(@"\KovertShield\Vault", StringComparison.OrdinalIgnoreCase) : SkipDirs.Any(s => f.Contains(s, StringComparison.OrdinalIgnoreCase))) continue;
                     var uw = KnownLocations.IsUserWritable(f);
-                    if (!FileAnalyzer.IsCandidate(f, uw)) continue;
+                    if (!FileAnalyzer.IsCandidate(f, uw, allDrivers: full)) continue;
                     if (seen.TryAdd(f, 0)) candidates.Enqueue(f);
                     if (candidates.Count % 500 == 0) ctx.Report($"Found {candidates.Count:N0} files to inspect… {target.Path}");
                 }
@@ -155,14 +158,16 @@ public sealed class HeuristicsModule : IScanModule
 
         if (ctx.Options.VerifyWithDefender && ctx.MpCmdRun is not null && ctx.Defender.Available)
         {
-            // Ask Defender's engine about the strongest suspects (a few at a time, each with a time limit).
-            var toVerify = suspects.Take(15).Select(x => x.ev).ToList();
+            // Ask Defender's engine about every suspect (three at a time; the time limit grows with the file's size).
+            var toVerify = suspects.Select(x => x.ev).ToList();
             int n = 0;
             await Parallel.ForEachAsync(toVerify, new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = ctx.Token }, async (ev, ct) =>
             {
                 ctx.Report("Asking Microsoft Defender about " + Path.GetFileName(ev.Path), 50 + Interlocked.Increment(ref n) * 50.0 / toVerify.Count);
                 using var one = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                one.CancelAfter(TimeSpan.FromSeconds(60));
+                long size = 0;
+                try { size = new FileInfo(ev.Path).Length; } catch { }
+                one.CancelAfter(TimeSpan.FromSeconds(60 + 30 * (size / (100L * 1024 * 1024))));
                 try
                 {
                     var (detected, threat) = await Defender.ScanFileAsync(ctx.MpCmdRun, ev.Path, one.Token);

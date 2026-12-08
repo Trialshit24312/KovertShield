@@ -84,11 +84,14 @@ public sealed record LatencyStats(long Total, int Samples, int P50Ms, int P95Ms,
 /// <summary>How fast Kovert Guard reaches a verdict, and what it had to drop or merge to keep up.</summary>
 public sealed record GuardMetricsDto(
     LatencyStats Files, LatencyStats Processes, LatencyStats Detections,
-    int QueueDepth, int QueuePeak, int QueueLimit, long Dropped, long Suppressed, long CacheHits, long CacheMisses);
+    int QueueDepth, int QueuePeak, int QueueLimit, long Dropped, long Suppressed, long CacheHits, long CacheMisses, long CaughtUp = 0);
 
 public sealed class GuardMetrics
 {
-    /// <summary>Files waiting for a check; beyond this, new ones are dropped (and counted) instead of using unbounded memory.</summary>
+    /// <summary>
+    /// Files waiting for a check. Beyond this, the file's folder goes on a catch-up list and is looked through once
+    /// there's room, so nothing is lost and memory stays bounded.
+    /// </summary>
     public const int QueueLimit = 5000;
 
     /// <summary>From the first sign of a new file (or a program starting) to the verdict, for every check.</summary>
@@ -97,9 +100,10 @@ public sealed class GuardMetrics
     /// <summary>Same, only for checks that raised an alert.</summary>
     public LatencyWindow Detections { get; } = new();
 
-    private long _dropped, _suppressed, _lastDropTicks;
+    private long _dropped, _suppressed, _lastDropTicks, _caughtUp;
     private int _queuePeak;
 
+    /// <summary>Files that arrived while the queue was full (checked later by the catch-up pass).</summary>
     public long Dropped => Interlocked.Read(ref _dropped);
     public long Suppressed => Interlocked.Read(ref _suppressed);
     /// <summary>When a file was last dropped because the queue was full (for the health check).</summary>
@@ -113,6 +117,10 @@ public sealed class GuardMetrics
 
     public void Suppress() => Interlocked.Increment(ref _suppressed);
 
+    /// <summary>Files found again by the catch-up pass (after a full queue or events Windows dropped).</summary>
+    public void CaughtUp(int n) => Interlocked.Add(ref _caughtUp, n);
+    public long CaughtUpCount => Interlocked.Read(ref _caughtUp);
+
     public void QueueSize(int depth)
     {
         int peak;
@@ -121,7 +129,7 @@ public sealed class GuardMetrics
 
     public GuardMetricsDto Snapshot(int depth) => new(
         Files.Stats(), Processes.Stats(), Detections.Stats(), depth, Volatile.Read(ref _queuePeak), QueueLimit, Dropped, Suppressed,
-        Scanning.FileCache.Hits, Scanning.FileCache.Misses);
+        Scanning.FileCache.Hits, Scanning.FileCache.Misses, CaughtUpCount);
 
     /// <summary>One line for the Guard page, e.g. "New files checked in 0.4 s (95% within 1.2 s)".</summary>
     public static string Describe(GuardMetricsDto? m)
@@ -130,7 +138,7 @@ public sealed class GuardMetrics
         static string S(int ms) => ms < 1000 ? $"{ms} ms" : $"{ms / 1000.0:0.0} s";
         var text = $"New files checked in {S(m.Files.P50Ms)} on average (95% within {S(m.Files.P95Ms)})";
         if (m.Processes.Samples > 0) text += $" · new programs in {S(m.Processes.P50Ms)}";
-        if (m.Dropped > 0) text += $" · {m.Dropped:N0} skipped during bursts";
+        if (m.Dropped > 0) text += $" · {m.Dropped:N0} deferred during bursts and checked afterwards";
         return text;
     }
 }

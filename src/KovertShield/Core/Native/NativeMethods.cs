@@ -50,6 +50,29 @@ public static class ProcessUtil
         return killed;
     }
 
+    /// <summary>Stops every process started from a file inside <paramref name="dir"/> (one pass over the process list).</summary>
+    public static int KillUnder(string dir)
+    {
+        int killed = 0;
+        var prefix = dir.TrimEnd('\\') + "\\";
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                if (p.Id <= 4 || p.Id == Environment.ProcessId) continue;
+                if (ImagePath(p.Id) is { } img && img.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    p.Kill(true);
+                    p.WaitForExit(3000);
+                    killed++;
+                }
+            }
+            catch { }
+            finally { p.Dispose(); }
+        }
+        return killed;
+    }
+
     public static int KillByImage(string path)
     {
         int killed = 0;

@@ -264,6 +264,19 @@ public static class RecoveryVault
                     }
                     var entryFile = Path.Combine(dir, "entry.json");
                     var entry = File.Exists(entryFile) ? JsonSerializer.Deserialize<VaultEntry>(File.ReadAllBytes(entryFile), JournalJson) : null;
+                    var lines = Path.Combine(dir, "records.jsonl");
+                    if (entry is not null && File.Exists(lines))
+                    {
+                        // Items were appended one per line; entry.json only has them all if the commit got that far.
+                        var appended = new List<VaultRecord>();
+                        foreach (var line in File.ReadLines(lines))
+                        {
+                            if (line.Length == 0) continue;
+                            try { if (JsonSerializer.Deserialize<VaultRecord>(line, JournalJson) is { } rec) appended.Add(rec); }
+                            catch (JsonException) { } // a line cut off by the crash: its file was never deleted
+                        }
+                        if (appended.Count > entry.Records.Count) entry.Records = appended;
+                    }
                     if (entry is null || string.IsNullOrEmpty(entry.Id))
                     {
                         if (!Directory.EnumerateFiles(dir, "*.kvault").Any()) DeleteJournal(dir);
@@ -520,7 +533,20 @@ public sealed class VaultTransaction : IAsyncDisposable
     private void Add(VaultRecord rec)
     {
         _entry.Records.Add(rec);
-        if (!IsNotesOnly) SaveJournal();
+        if (!IsNotesOnly) AppendJournal(rec);
+    }
+
+    /// <summary>
+    /// One line per item in records.jsonl, flushed before the caller can delete the original. Appending keeps a backup
+    /// of tens of thousands of files linear (rewriting the whole list each time grew with the square of the count).
+    /// </summary>
+    private void AppendJournal(VaultRecord rec)
+    {
+        var line = JsonSerializer.SerializeToUtf8Bytes(rec, RecoveryVault.JournalJson);
+        using var fs = new FileStream(Path.Combine(_journal, "records.jsonl"), FileMode.Append, FileAccess.Write, FileShare.Read, 1 << 12, FileOptions.WriteThrough);
+        fs.Write(line);
+        fs.WriteByte((byte)'\n');
+        fs.Flush(true);
     }
 
     /// <summary>The list of items so far, flushed to disk (recovery rebuilds the backup from it).</summary>

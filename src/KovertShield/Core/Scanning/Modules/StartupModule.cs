@@ -222,11 +222,17 @@ public sealed class StartupModule : IScanModule
             try
             {
                 var fi = new FileInfo(payload);
-                if (fi.Exists && fi.Length < 4 * 1024 * 1024)
+                if (fi.Exists)
                 {
-                    var bytes = File.ReadAllBytes(payload);
-                    KovertIntel.AddSignals(ev, bytes, "script", false, true);
-                    var reasons = CommandLine.Suspicious(System.Text.Encoding.UTF8.GetString(bytes));
+                    // Any size, in chunks: payloads padded to get past size limits are read all the way through.
+                    var reasons = new HashSet<string>();
+                    var scratch = new FileEvidence(payload);
+                    foreach (var w in Chunked.Windows(payload, 0, fi.Length, withHeader: false))
+                    {
+                        KovertIntel.AddSignals(scratch, w.Buffer, "script", false, true);
+                        foreach (var r in CommandLine.Suspicious(System.Text.Encoding.UTF8.GetString(w.Buffer))) reasons.Add(r);
+                    }
+                    foreach (var s in Chunked.OnePerRule(scratch.SignalsSnapshot())) ev.Add(s);
                     if (reasons.Count > 0) ev.Add(new Signal(SignalKind.ScriptIndicators, Math.Min(10 + reasons.Count * 6, 30), "Script behaviour: " + string.Join("; ", reasons)));
                 }
             }

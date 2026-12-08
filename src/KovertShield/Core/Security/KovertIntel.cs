@@ -82,6 +82,12 @@ public static class KovertIntel
     }
     public static int Version { get; private set; }
     /// <summary>Changes only when the detection rules change (not with every hash-list update): keys cached file verdicts.</summary>
+    private static List<string> SafeIndicators()
+    {
+        try { return LoadIndicators().Select(x => $"{x.Group}:{x.Text}").ToList(); }
+        catch { return new(); }
+    }
+
     public static string RulesFingerprint { get; private set; } = "";
     public static string Updated { get; private set; } = "built-in";
 
@@ -90,7 +96,9 @@ public static class KovertIntel
     public static void Load()
     {
         _rules = LoadJson<RulesFile>("rules.json")?.Rules ?? new();
-        RulesFingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(_rules)))[..16];
+        // Rules and indicator strings: both decide what reading a file finds, so both key the content cache.
+        RulesFingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            new { rules = _rules, indicators = SafeIndicators() })))[..16];
         IndicatorCatalog.Reload();
         foreach (var r in _rules) Compile(r);
         _notes = new(LoadNotes);

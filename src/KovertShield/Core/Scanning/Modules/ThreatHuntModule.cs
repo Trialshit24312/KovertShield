@@ -48,7 +48,7 @@ public sealed class ThreatHuntModule : IScanModule
             ctx.Report("Windows event logs (Sigma rules)");
             try
             {
-                EventLogHunt.Days = ctx.Options.Mode == ScanMode.Full ? 14 : 3;
+                EventLogHunt.Days = ctx.Options.Mode == ScanMode.Full ? 0 : 3; // Full: as far back as Windows keeps them
                 foreach (var d in await EventLogHunt.RunAsync(s => ctx.Report(s), ctx.Token))
                     ctx.Add(EventLogHunt.ToFinding(d));
             }

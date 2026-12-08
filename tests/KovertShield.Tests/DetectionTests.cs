@@ -161,7 +161,7 @@ public class GuardQueueTests
         Assert.Equal(1, s.Dropped);
         Assert.Equal(1, s.Suppressed);
         Assert.Contains("400 ms", GuardMetrics.Describe(s));
-        Assert.Contains("skipped", GuardMetrics.Describe(s));
+        Assert.Contains("deferred", GuardMetrics.Describe(s));
         Assert.Equal("", GuardMetrics.Describe(new GuardMetrics().Snapshot(0)));
     }
 }

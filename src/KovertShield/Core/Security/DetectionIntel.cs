@@ -12,7 +12,6 @@ namespace KovertShield.Core.Security;
 /// </summary>
 public static class YaraIntel
 {
-    public const int MaxBytes = 32 * 1024 * 1024;
     private static Lazy<YaraLite?> _engine = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
 
     public static void Reset() => _engine = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -33,16 +32,17 @@ public static class YaraIntel
         }
     }
 
-    public static List<YaraLite.Hit> Scan(byte[] data) =>
-        data.Length == 0 || data.Length > MaxBytes || _engine.Value is not { } y ? new() : y.Scan(data);
+    /// <summary>One buffer at a time (callers split large files with <see cref="Scanning.Chunked"/>); <paramref name="fileSize"/> is the whole file's.</summary>
+    public static List<YaraLite.Hit> Scan(byte[] data, long? fileSize = null) =>
+        data.Length == 0 || _engine.Value is not { } y ? new() : y.Scan(data, fileSize);
 
     /// <summary>YARA Forge scores run 0–100 (most malware rules 70–80, "suspicious" hunting rules lower).</summary>
     public static int WeightFor(int score) => score switch { >= 85 => 75, >= 75 => 55, >= 65 => 40, >= 50 => 25, _ => 12 };
 
-    public static void AddSignals(FileEvidence ev, byte[] data)
+    public static void AddSignals(FileEvidence ev, byte[] data, long? fileSize = null)
     {
         List<YaraLite.Hit> hits;
-        try { hits = Scan(data); }
+        try { hits = Scan(data, fileSize); }
         catch (Exception ex) { Log.Warn($"YARA scan of {ev.Path} failed: {ex.Message}"); return; }
         foreach (var h in hits.OrderByDescending(h => h.Score).Take(5))
         {
@@ -135,6 +135,7 @@ public static class SigmaIntel
 public static class EventLogHunt
 {
     public const int MaxEventsPerQuery = 4000;
+    /// <summary>How far back to read; 0 = everything Windows still keeps (Full scan).</summary>
     public static int Days { get; set; } = 7;
 
     private static readonly Dictionary<string, string> ServiceChannels = new(StringComparer.OrdinalIgnoreCase)
@@ -178,7 +179,7 @@ public static class EventLogHunt
     {
         var results = new Dictionary<string, Detection>();
         if (SigmaIntel.Engine is not { } sigma) return new();
-        var since = $"*[System[TimeCreated[timediff(@SystemTime) <= {(long)TimeSpan.FromDays(Days).TotalMilliseconds}]]]";
+        var since = Days <= 0 ? "*" : $"*[System[TimeCreated[timediff(@SystemTime) <= {(long)TimeSpan.FromDays(Days).TotalMilliseconds}]]]";
 
         void Hit(SigmaLite.Rule r, Dictionary<string, string?> ev, DateTime when, string source)
         {

@@ -31,13 +31,14 @@ public static class FileAnalyzer
     private static readonly HashSet<string> SystemRootFiles = new(StringComparer.OrdinalIgnoreCase)
         { "pagefile.sys", "hiberfil.sys", "swapfile.sys", "DumpStack.log", "DumpStack.log.tmp" };
 
-    public static bool IsCandidate(string path, bool userWritable)
+    /// <param name="allDrivers">Full scan: every .sys file, not only those in user folders (loaded drivers are checked via services anyway).</param>
+    public static bool IsCandidate(string path, bool userWritable, bool allDrivers = false)
     {
         if (SystemRootFiles.Contains(Path.GetFileName(path)) || KnownLocations.IsSelf(path)) return false;
         // Store apps: admin-only folder, signed at the package level (files inside carry no signature of their own)
         if (path.Contains(@"\Program Files\WindowsApps\", StringComparison.OrdinalIgnoreCase)) return false;
         var ext = Path.GetExtension(path);
-        if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase) && !userWritable) return false; // drivers are checked via services
+        if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase) && !userWritable && !allDrivers) return false; // drivers are checked via services
         if (PeExts.Contains(ext) || ScriptExts.Contains(ext)) return true;
         // Electron apps keep their JavaScript in resources\app.asar — where Electron-based stealers hide (Leet, RMC, Sniffer…)
         if (userWritable && ext.Equals(".asar", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(path).Equals("app.asar", StringComparison.OrdinalIgnoreCase)) return true;
@@ -88,7 +89,7 @@ public static class FileAnalyzer
         bool isPe = isPeExt;
         if (!isPeExt && !isScript)
         {
-            if (fi.Length < 1024 || fi.Length > 150L * 1024 * 1024 || !PeAnalyzer.HasMzHeader(path)) return;
+            if (fi.Length < 1024 || !PeAnalyzer.HasMzHeader(path)) return; // any size: checking the header reads two bytes
             isPe = true;
             ev.Add(ext.Length == 0
                 ? new Signal(SignalKind.DisguisedExecutable, 8, "A program with no file extension")
@@ -133,14 +134,14 @@ public static class FileAnalyzer
             else if (sig.State == TrustState.Untrusted)
                 ev.Add(new Signal(SignalKind.BadSignature, 6, $"Signed by {sig.Signer ?? "an unknown publisher"}, but the certificate can't be verified (expired or unknown issuer)"));
 
-            if (!sig.IsTrusted && fi.Length <= 200L * 1024 * 1024)
+            if (!sig.IsTrusted)
             {
                 // Reading and pattern-matching the program is the slow part: reuse it while the file and rules are unchanged.
                 foreach (var s in FileCache.Content(path, ContentKey(userWritable), () => PeContent(path, userWritable))) ev.Add(s);
                 ev.Sha256 ??= PeAnalyzer.Sha256(path);
             }
         }
-        else if (isScript && fi.Length < 2 * 1024 * 1024)
+        else if (isScript)
         {
             foreach (var s in FileCache.Content(path, ContentKey(userWritable), () => ScriptContent(path, userWritable))) ev.Add(s);
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
@@ -185,11 +186,43 @@ public static class FileAnalyzer
         if (pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4)
             scratch.Add(new Signal(SignalKind.Packed, W.Packed,
                 pe.PackerHints.Count > 0 ? $"Packed/obfuscated ({string.Join(", ", pe.PackerHints)})" : $"Highly compressed/encrypted code (entropy {pe.MaxEntropy:0.0})"));
-        return scratch.SignalsSnapshot();
+
+        // The first 8 MB and last 4 MB are read above; for bigger programs read the rest too, in chunks.
+        long length;
+        try { length = new FileInfo(path).Length; } catch { return scratch.SignalsSnapshot(); }
+        if (length > PeAnalyzer.HeadBytes + PeAnalyzer.TailBytes)
+        {
+            var indicators = new Dictionary<IndicatorGroup, List<string>>();
+            long filler = 0;
+            try
+            {
+                foreach (var w in Chunked.Windows(path, PeAnalyzer.HeadBytes - Chunked.Overlap, length - PeAnalyzer.TailBytes + Chunked.Overlap, withHeader: true))
+                {
+                    var body = w.Buffer.AsSpan(w.HeaderLength);
+                    filler += Chunked.FillerBytes(body);
+                    foreach (var (g, hits) in IndicatorCatalog.Match(body))
+                        (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
+                    KovertIntel.AddSignals(scratch, w.Buffer, "pe", false, userWritable);
+                    YaraIntel.AddSignals(scratch, w.Buffer, length);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
+            AddIndicatorSignals(scratch, indicators);
+            if (length >= Chunked.InflatedThreshold && filler * 10 >= length * 6)
+                scratch.Add(Chunked.Inflated(length, filler));
+        }
+        return Chunked.OnePerRule(scratch.SignalsSnapshot());
     }
+
+    /// <summary>Scripts up to this size are read in one go; bigger ones (obfuscated or padded) in chunks.</summary>
+    private const long WholeScriptBytes = 8L * 1024 * 1024;
 
     private static IReadOnlyList<Signal> ScriptContent(string path, bool userWritable)
     {
+        long length;
+        try { length = new FileInfo(path).Length; } catch { return Array.Empty<Signal>(); }
+        if (length > WholeScriptBytes) return LargeScriptContent(path, length, userWritable);
         var scratch = new FileEvidence(path);
         try
         {
@@ -212,6 +245,48 @@ public static class FileAnalyzer
         }
         catch { }
         return scratch.SignalsSnapshot();
+    }
+
+    private static IReadOnlyList<Signal> LargeScriptContent(string path, long length, bool userWritable)
+    {
+        var scratch = new FileEvidence(path);
+        var reasons = new HashSet<string>();
+        var indicators = new Dictionary<IndicatorGroup, List<string>>();
+        System.Text.Encoding? encoding = null;
+        long filler = 0;
+        try
+        {
+            foreach (var w in Chunked.Windows(path, 0, length, withHeader: false))
+            {
+                if (encoding is null)
+                {
+                    // Same detection as File.ReadAllText: a byte-order mark decides; UTF-8 otherwise.
+                    using var r = new StreamReader(new MemoryStream(w.Buffer, 0, Math.Min(4, w.Buffer.Length)), System.Text.Encoding.UTF8, true);
+                    r.Peek();
+                    encoding = r.CurrentEncoding;
+                }
+                var text = encoding.GetString(w.Buffer);
+                foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
+                foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
+                    (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
+                filler += Chunked.FillerBytes(w.Buffer);
+                KovertIntel.AddSignals(scratch, w.Buffer, "script", false, userWritable);
+                YaraIntel.AddSignals(scratch, w.Buffer, length);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        if (reasons.Count > 0)
+        {
+            var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
+                                            || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
+            scratch.Add(new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
+                "Script behaviour: " + string.Join("; ", reasons)));
+        }
+        foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
+        AddIndicatorSignals(scratch, indicators);
+        if (length >= Chunked.InflatedThreshold && filler * 10 >= length * 6)
+            scratch.Add(Chunked.Inflated(length, filler));
+        return Chunked.OnePerRule(scratch.SignalsSnapshot());
     }
 
     private static readonly string[] ArchiveTempMarkers = { @"\Rar$EX", @"\Rar$DI", @"\7zO", @"\Temp1_", @"\wz", @"\BNZ." };
@@ -237,15 +312,15 @@ public static class FileAnalyzer
     /// <summary>Electron app bundle: the app's JavaScript in one uncompressed archive. Only Kovert Intel rules apply here.</summary>
     private static void AnalyzeAsar(FileEvidence ev, FileInfo fi, bool userWritable)
     {
-        if (fi.Length > 96L * 1024 * 1024) return;
         try
         {
-            // Discord, VS Code and friends ship bundles of tens of MB: read them again only when they change.
+            // Discord, VS Code and friends ship bundles of tens of MB: read them in chunks, and again only when they change.
             var found = FileCache.Content(fi.FullName, ContentKey(userWritable) + "|asar", () =>
             {
                 var scratch = new FileEvidence(fi.FullName);
-                KovertIntel.AddSignals(scratch, File.ReadAllBytes(fi.FullName), "script", false, userWritable);
-                return scratch.SignalsSnapshot();
+                foreach (var w in Chunked.Windows(fi.FullName, 0, fi.Length, withHeader: false))
+                    KovertIntel.AddSignals(scratch, w.Buffer, "script", false, userWritable);
+                return Chunked.OnePerRule(scratch.SignalsSnapshot());
             });
             foreach (var s in found) ev.Add(s);
             if (found.Count > 0)

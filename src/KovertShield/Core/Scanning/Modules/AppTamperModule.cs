@@ -232,14 +232,10 @@ public sealed class AppTamperModule : IScanModule
                                     ? new FixAction("Remove extension files", ct => SafeOps.WithVaultAsync($"{browser} extension {name}", "Threat", "Sideloaded browser extension", async tx =>
                                     {
                                         foreach (var proc in new[] { "chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe" }) Native.ProcessUtil.KillByName(proc);
-                                        var files = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Take(2000).ToList();
-                                        foreach (var f in files)
-                                        {
-                                            var r = await SafeOps.RemoveFileAsync(tx, f, ct);
-                                            if (!r.Success) return r;
-                                        }
-                                        try { if (Native.SecureFile.IsDirectFolder(dir, out _)) Directory.Delete(dir, true); } catch { }
-                                        return FixResult.Ok($"Removed {name}. Open {browser} → Extensions and remove its leftover entry, then sign out of important sites everywhere.");
+                                        // Every file is backed up first; previously only the first 2,000 were, then the whole folder was deleted.
+                                        var r = await SafeOps.RemoveFolderAsync(tx, dir, ct);
+                                        if (!r.Success) return r;
+                                        return FixResult.Ok($"Removed {name}. {r.Message} Open {browser} → Extensions and remove its leftover entry, then sign out of important sites everywhere.");
                                     }))
                                     : null,
                             });

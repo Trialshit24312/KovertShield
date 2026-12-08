@@ -160,7 +160,13 @@ public sealed class YaraLite
 
     public List<Hit> Scan(ReadOnlySpan<byte> data) => Scan(data.ToArray());
 
-    public List<Hit> Scan(byte[] arr)
+    public List<Hit> Scan(byte[] arr) => Scan(arr, null);
+
+    /// <summary>
+    /// <paramref name="fileSize"/>: the whole file's size when <paramref name="arr"/> is one chunk of a large file, so
+    /// "filesize" conditions see the real size, not the chunk's.
+    /// </summary>
+    public List<Hit> Scan(byte[] arr, long? fileSize)
     {
         var hits = new List<Hit>();
         if (_rules.Count == 0) return hits;
@@ -174,7 +180,7 @@ public sealed class YaraLite
             for (int i = list.Count - 1; i > 0; i--) if (list[i] == list[i - 1]) list.RemoveAt(i);
         }
 
-        var ctx = new EvalContext(arr);
+        var ctx = new EvalContext(arr) { FileSize = fileSize ?? arr.Length };
         var candidates = new SortedSet<int>(_always);
         foreach (var (ri, _) in st.Matches.Keys) candidates.Add(ri);
         foreach (var ri in candidates)
@@ -289,6 +295,7 @@ public sealed class YaraLite
     {
         public readonly byte[] Data;
         public Func<int, List<int>> Matches = _ => EmptyList;
+        public long FileSize;
         public EvalContext(byte[] data) => Data = data;
     }
 
@@ -306,7 +313,7 @@ public sealed class YaraLite
                 case "or": return new Bin(Parse(e[1]), Parse(e[2]), (a, b) => (a != Undefined && a != 0) || (b != Undefined && b != 0) ? 1 : 0, shortOr: true);
                 case "not": { var x = Parse(e[1]); return new Fn(c => x.Eval(c) is var v && v != Undefined && v != 0 ? 0 : 1); }
                 case "n": { var n = e[1].ValueKind == JsonValueKind.Number && e[1].TryGetInt64(out var i) ? i : (long)e[1].GetDouble(); return new Fn(_ => n); }
-                case "fs": return new Fn(c => c.Data.Length);
+                case "fs": return new Fn(c => c.FileSize);
                 case "s": { var i = e[1].GetInt32(); return new Fn(c => c.Matches(i).Count > 0 ? 1 : 0); }
                 case "cnt": { var i = e[1].GetInt32(); return new Fn(c => c.Matches(i).Count); }
                 case "off":

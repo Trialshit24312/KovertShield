@@ -25,10 +25,6 @@ public sealed class EditorExtensionModule : IScanModule
 
     private static string RootOf(string profile, string rel) => Path.Combine(profile, rel.Replace('\\', Path.DirectorySeparatorChar));
 
-    public const long MaxFileBytes = 12L * 1024 * 1024;
-    public const long MaxExtensionBytes = 96L * 1024 * 1024;
-    /// <summary>Above this many files an extension is removed from the editor instead (vault copies of thousands of files).</summary>
-    public const int MaxFilesToQuarantine = 3000;
 
     private static readonly string[] CodeExts = { ".js", ".cjs", ".mjs" };
 
@@ -108,7 +104,6 @@ public sealed class EditorExtensionModule : IScanModule
     public static List<Trait> ScanExtension(ExtensionInfo e, CancellationToken ct = default)
     {
         var traits = new Dictionary<string, Trait>();
-        long total = 0;
         IEnumerable<string> files;
         try
         {
@@ -121,13 +116,9 @@ public sealed class EditorExtensionModule : IScanModule
         foreach (var f in files)
         {
             ct.ThrowIfCancellationRequested();
-            long len;
-            try { len = new FileInfo(f).Length; } catch { continue; }
-            if (len > MaxFileBytes) continue;
-            if ((total += len) > MaxExtensionBytes) break;
             var found = FileCache.Content(f, FileAnalyzer.ContentKey(true) + "|editor-ext", () =>
             {
-                try { return AnalyzeCode(File.ReadAllBytes(f)).Select(t => new Signal(SignalKind.ScriptIndicators, t.Weight, t.Kind + "\u001f" + t.Reason)).ToList(); }
+                try { return AnalyzeFile(f).Select(t => new Signal(SignalKind.ScriptIndicators, t.Weight, t.Kind + "\u001f" + t.Reason)).ToList(); }
                 catch { return new List<Signal>(); }
             });
             foreach (var s in found)
@@ -152,13 +143,41 @@ public sealed class EditorExtensionModule : IScanModule
         "ibnejdfjmmkpcnlpebklmnkoeoihofec", // TronLink
     };
 
-    /// <summary>The checks for one file's contents. Pure, so it can be unit-tested.</summary>
-    public static List<Trait> AnalyzeCode(byte[] data)
+    /// <summary>
+    /// A file of any size: read in chunks (bundled extensions reach hundreds of MB). The invisible-character run is
+    /// carried across chunk boundaries; the text checks see each chunk with an overlap.
+    /// </summary>
+    public static List<Trait> AnalyzeFile(string path)
+    {
+        var length = new FileInfo(path).Length;
+        if (length <= Chunked.ChunkBytes) return AnalyzeCode(File.ReadAllBytes(path));
+        var all = new Dictionary<string, Trait>();
+        int longest = 0, carry = 0;
+        foreach (var w in Chunked.Windows(path, 0, length, withHeader: false))
+        {
+            // The overlap was already counted at the end of the previous window: count only the new part for the run.
+            var fresh = w.Offset == 0 ? w.Buffer.AsSpan() : w.Buffer.AsSpan(Math.Min(Chunked.Overlap, w.Buffer.Length));
+            var (best, lead, trail, whole) = InvisibleRuns(fresh);
+            longest = Math.Max(longest, Math.Max(best, carry + lead));
+            carry = whole ? carry + trail : trail; // a window that's entirely invisible continues the run
+            foreach (var t in AnalyzeCode(w.Buffer, skipInvisible: true))
+                if (!all.TryGetValue(t.Kind, out var have) || have.Weight < t.Weight) all[t.Kind] = t;
+        }
+        if (longest >= 32) all["invisible"] = InvisibleTrait(longest);
+        return all.Values.ToList();
+    }
+
+    private static Trait InvisibleTrait(int run) =>
+        new("invisible", 70, $"{run:N0} invisible Unicode characters in a row — how GlassWorm hid its code from reviewers");
+
+    /// <summary>The checks for one buffer. Pure, so it can be unit-tested.</summary>
+    public static List<Trait> AnalyzeCode(byte[] data) => AnalyzeCode(data, skipInvisible: false);
+
+    private static List<Trait> AnalyzeCode(byte[] data, bool skipInvisible)
     {
         var traits = new List<Trait>();
-        var run = LongestInvisibleRun(data);
-        if (run >= 32)
-            traits.Add(new Trait("invisible", 70, $"{run:N0} invisible Unicode characters in a row — how GlassWorm hid its code from reviewers"));
+        var run = skipInvisible ? 0 : LongestInvisibleRun(data);
+        if (run >= 32) traits.Add(InvisibleTrait(run));
 
         var text = Encoding.UTF8.GetString(data);
         bool Has(string s) => text.Contains(s, StringComparison.OrdinalIgnoreCase);
@@ -195,9 +214,12 @@ public sealed class EditorExtensionModule : IScanModule
     /// characters (U+E0000–E007F) and the Private Use Area (U+E000–F8FF), counted on the UTF-8 bytes.
     /// An emoji uses one variation selector; a hidden payload uses thousands.
     /// </summary>
-    public static int LongestInvisibleRun(ReadOnlySpan<byte> d)
+    public static int LongestInvisibleRun(ReadOnlySpan<byte> d) => InvisibleRuns(d).Longest;
+
+    /// <summary>Longest run, the run at the very start and at the very end, and whether it's all invisible (to join runs across chunks).</summary>
+    public static (int Longest, int Leading, int Trailing, bool All) InvisibleRuns(ReadOnlySpan<byte> d)
     {
-        int best = 0, cur = 0, i = 0;
+        int best = 0, cur = 0, i = 0, leading = -1;
         while (i < d.Length)
         {
             int len = 0;
@@ -214,11 +236,12 @@ public sealed class EditorExtensionModule : IScanModule
             }
             else
             {
+                if (leading < 0) leading = cur;
                 cur = 0;
                 i++;
             }
         }
-        return best;
+        return (best, leading < 0 ? cur : leading, cur, leading < 0 && d.Length > 0);
     }
 
     public static Finding? ToFinding(ExtensionInfo e, IReadOnlyList<Trait> traits)
@@ -256,26 +279,12 @@ public sealed class EditorExtensionModule : IScanModule
         var profile = KnownLocations.UserProfile;
         if (!Roots.Any(r => KnownLocations.IsUnder(e.Folder, RootOf(profile, r.Folder))))
             return FixResult.Fail("That folder isn't an editor extension folder.");
-        List<string> files;
-        try
-        {
-            files = Directory.EnumerateFiles(e.Folder, "*", new EnumerationOptions
-            {
-                RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
-            }).ToList();
-        }
-        catch (Exception ex) { return FixResult.Fail(ex.Message); }
-        if (files.Count > MaxFilesToQuarantine)
-            return FixResult.Fail($"It has {files.Count:N0} files — uninstall it from {e.Editor}'s Extensions view instead, then run a scan again.");
         return await SafeOps.WithVaultAsync($"{e.Editor} extension {e.Id}", "Threat", "Suspicious editor extension", async tx =>
         {
-            foreach (var f in files)
-            {
-                var r = await SafeOps.RemoveFileAsync(tx, f, ct);
-                if (!r.Success) return FixResult.Fail($"Stopped at {Path.GetFileName(f)}: {r.Message}. Close {e.Editor} and try again.");
-            }
-            try { Directory.Delete(e.Folder, true); } catch { }
-            return FixResult.Ok($"Removed {e.DisplayName} ({files.Count} files, backed up in the Recovery Vault). Restart {e.Editor}.");
+            var r = await SafeOps.RemoveFolderAsync(tx, e.Folder, ct);
+            return r.Success
+                ? FixResult.Ok($"Removed {e.DisplayName}. {r.Message} Restart {e.Editor}.")
+                : FixResult.Fail($"{r.Message} (close {e.Editor} first)");
         });
     }
 }

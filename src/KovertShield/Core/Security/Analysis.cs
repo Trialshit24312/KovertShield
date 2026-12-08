@@ -101,7 +101,10 @@ public static class PeAnalyzer
         catch { return false; }
     }
 
-    public static PeReport Analyze(string path, int maxBytes = 8 * 1024 * 1024)
+    /// <summary>How much of a program <see cref="Analyze"/> reads from the start and the end; the middle is read in chunks.</summary>
+    public const int HeadBytes = 8 * 1024 * 1024, TailBytes = 4 * 1024 * 1024;
+
+    public static PeReport Analyze(string path, int maxBytes = HeadBytes)
     {
         var report = new PeReport();
         byte[] data;
@@ -109,7 +112,7 @@ public static class PeAnalyzer
         {
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var len = (int)Math.Min(fs.Length, maxBytes);
-            const int tail = 4 * 1024 * 1024;
+            const int tail = TailBytes;
             // Bundled scripts (PyInstaller, pkg) keep their table of contents at the END of the file — read that too.
             var extra = fs.Length > maxBytes ? (int)Math.Min(tail, fs.Length - maxBytes) : 0;
             data = new byte[len + extra];

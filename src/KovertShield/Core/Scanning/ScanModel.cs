@@ -106,6 +106,8 @@ public enum SignalKind
     RtlOverride, DisguisedExecutable, Packed, Keylogger, Injection, Stealer, Exfil, DefenderTamper, Ransom, AntiAnalysis,
     Downloader, KnownBad, DefenderDetection, ExcludedFromDefender, SuspiciousCommandLine, Recent, SideloadedDll,
     Network, ScriptIndicators, NoFileOnDisk, IntelRule, WebDownload, PackagedScript, ArchiveTemp, LureName, InterpreterPersistence, EncryptedArchive, ArchiveContent, VulnerableDriver,
+    // Append only: the file cache stores these as numbers.
+    Inflated,
 }
 
 public sealed record Signal(SignalKind Kind, int Weight, string Reason);
