@@ -51,6 +51,8 @@ public sealed class DriverModule : IScanModule
         ctx.Report("Kernel drivers");
         var drivers = Enumerate();
         var running = RunningDrivers();
+        bool? hvci = null;
+        try { hvci = PlatformSecurity.Read().Hvci; } catch { }
         foreach (var d in drivers)
         {
             ctx.Token.ThrowIfCancellationRequested();
@@ -58,7 +60,7 @@ public sealed class DriverModule : IScanModule
             if (DriverIntel.Lookup(sha) is null) continue;
             // Only for matches: which app it came with, and whether it's loaded now.
             var detail = d with { Loaded = d.Service is null ? false : running?.Contains(d.Service), Vendor = VendorOf(d.Path) };
-            if (Check(detail, sha) is { } f) ctx.Add(f);
+            if (Check(detail, sha, hvci) is { } f) ctx.Add(f);
         }
         Log.Info($"Drivers: checked {drivers.Count} against {DriverIntel.Count:N0} LOLDrivers hashes.");
 
@@ -107,7 +109,8 @@ public sealed class DriverModule : IScanModule
         return Path.IsPathRooted(p) && p.Length > 3 ? p : null;
     }
 
-    public static Finding? Check(DriverFile d, string? sha256)
+    /// <param name="memoryIntegrity">Whether Memory integrity (HVCI) is on, if known: it's what stops exploitable drivers being abused.</param>
+    public static Finding? Check(DriverFile d, string? sha256, bool? memoryIntegrity = null)
     {
         if (DriverIntel.Lookup(sha256) is not { } hit) return null;
         var file = Path.GetFileName(d.Path);
@@ -121,6 +124,8 @@ public sealed class DriverModule : IScanModule
         if (product is not null) reasons.Add("Ships with: " + product);
         if (d.Vendor is not null) reasons.Add("Made by: " + d.Vendor + " — update or uninstall that app to remove it");
         if (d.Loaded is { } loaded) reasons.Add(loaded ? "Loaded right now" : "Installed but not loaded right now");
+        if (memoryIntegrity == false && !hit.Malicious)
+            reasons.Add("Memory integrity is off, so Windows won't stop this driver being abused — and drivers like this are often what keeps Memory integrity from turning on");
         if (KnownLocations.IsUserWritable(d.Path)) reasons.Add("Loaded from a user-writable folder — normal drivers live in System32\\drivers or Program Files");
 
         if (hit.Malicious)

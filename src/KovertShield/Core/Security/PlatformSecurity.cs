@@ -5,10 +5,11 @@ using KovertShield.Core.Util;
 namespace KovertShield.Core.Security;
 
 /// <summary>What the firmware and Windows report about boot and memory protection. Null = couldn't tell.</summary>
-public sealed record PlatformState(bool? Uefi, bool? SecureBoot, bool? Tpm2, bool? TpmPresent, bool? Vbs, bool? Hvci, bool? DmaProtection, int Build)
+/// <param name="LsaProtection">LSA runs as a protected process (RunAsPPL), so other programs can't read its memory.</param>
+public sealed record PlatformState(bool? Uefi, bool? SecureBoot, bool? Tpm2, bool? TpmPresent, bool? Vbs, bool? Hvci, bool? DmaProtection, int Build, bool? LsaProtection = null)
 {
     public string Describe() =>
-        $"UEFI {F(Uefi)}, Secure Boot {F(SecureBoot)}, TPM 2.0 {F(Tpm2)}, VBS {F(Vbs)}, Memory Integrity {F(Hvci)}, DMA protection {F(DmaProtection)}, build {Build}";
+        $"UEFI {F(Uefi)}, Secure Boot {F(SecureBoot)}, TPM 2.0 {F(Tpm2)}, VBS {F(Vbs)}, Memory Integrity {F(Hvci)}, DMA protection {F(DmaProtection)}, LSA protection {F(LsaProtection)}, build {Build}";
     private static string F(bool? b) => b switch { true => "on", false => "off", null => "unknown" };
 }
 
@@ -71,12 +72,54 @@ public static class PlatformSecurity
             }
         }
         catch { }
-        return new PlatformState(uefi, secureBoot, tpm2, tpmPresent, vbs, hvci, dma, Environment.OSVersion.Version.Build);
+        return new PlatformState(uefi, secureBoot, tpm2, tpmPresent, vbs, hvci, dma, Environment.OSVersion.Version.Build, ReadLsaProtection());
     }
 
     private static List<long> Numbers(object? o) => o is Array a ? a.Cast<object>().Select(x => Convert.ToInt64(x)).ToList() : new();
 
     /// <summary>Security findings for the platform, worded for the anti-cheats actually installed.</summary>
+    public const string LsaKey = @"HKLM\SYSTEM\CurrentControlSet\Control\Lsa";
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetProcessInformation(IntPtr process, int infoClass, out uint info, int size);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool CloseHandle(IntPtr h);
+
+    /// <summary>
+    /// Whether LSA is actually running protected: asks Windows for lsass.exe's protection level (Windows 11 can turn it
+    /// on by default without any registry value). Falls back to RunAsPPL / RunAsPPLBoot (1 or 2 = on).
+    /// </summary>
+    public static bool? ReadLsaProtection()
+    {
+        try
+        {
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName("lsass"))
+            {
+                using (p)
+                {
+                    var h = OpenProcess(0x1000 /* PROCESS_QUERY_LIMITED_INFORMATION */, false, p.Id);
+                    if (h == IntPtr.Zero) continue;
+                    try
+                    {
+                        // ProcessProtectionLevelInfo (7): PROTECTION_LEVEL_NONE (0xFFFFFFFE) means unprotected.
+                        if (GetProcessInformation(h, 7, out var level, 4)) return level != 0xFFFFFFFE;
+                    }
+                    finally { CloseHandle(h); }
+                }
+            }
+        }
+        catch { }
+        try
+        {
+            var ppl = Reg.GetLong(LsaKey, "RunAsPPL");
+            var boot = Reg.GetLong(LsaKey, "RunAsPPLBoot");
+            return ppl is 1 or 2 || boot is 1 or 2;
+        }
+        catch { return null; }
+    }
+
     public static List<Finding> Check(PlatformState s, IReadOnlyList<PostureIntel.AntiCheat> installed)
     {
         var findings = new List<Finding>();
@@ -124,6 +167,20 @@ public static class PlatformSecurity
                 Fix = new FixAction("Open Core isolation", _ => Scanning.Modules.SettingsModule.OpenUri("windowsdefender://coreisolation")),
             });
         }
+
+        if (s.LsaProtection == false)
+            findings.Add(new Finding
+            {
+                Key = "set:platform:lsa-ppl", Area = ScanArea.Settings, Severity = Severity.Low, Score = 30,
+                Title = "LSA protection is off",
+                Detail = "Windows keeps sign-in secrets (password hashes, Kerberos tickets, saved credentials) in the LSA process. With LSA protection off, " +
+                         "a program running as administrator can read them straight out of memory — what Mimikatz-style credential stealers do. " +
+                         "Turn it on in Windows Security → Device security → Core isolation → Local Security Authority protection, then restart. " +
+                         "Old smart-card or password-filter plugins can stop loading; Windows shows a notice if one is blocked.",
+                Location = LsaKey + @"\RunAsPPL",
+                Reasons = new[] { "lsass.exe isn't running as a protected process", s.Describe() },
+                Fix = new FixAction("Open Core isolation", _ => Scanning.Modules.SettingsModule.OpenUri("windowsdefender://coreisolation")),
+            });
         return findings;
     }
 

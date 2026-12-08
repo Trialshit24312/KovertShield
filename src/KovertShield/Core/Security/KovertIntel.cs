@@ -81,6 +81,8 @@ public static class KovertIntel
         return (list, byId);
     }
     public static int Version { get; private set; }
+    /// <summary>Changes only when the detection rules change (not with every hash-list update): keys cached file verdicts.</summary>
+    public static string RulesFingerprint { get; private set; } = "";
     public static string Updated { get; private set; } = "built-in";
 
     public static string LocalDir => Path.Combine(AppPaths.Intel, "vault");
@@ -88,6 +90,7 @@ public static class KovertIntel
     public static void Load()
     {
         _rules = LoadJson<RulesFile>("rules.json")?.Rules ?? new();
+        RulesFingerprint = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(_rules)))[..16];
         IndicatorCatalog.Reload();
         foreach (var r in _rules) Compile(r);
         _notes = new(LoadNotes);

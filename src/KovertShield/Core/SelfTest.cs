@@ -764,6 +764,92 @@ public static class SelfTest
             }
         });
 
+        await Run("Code editor extensions: hidden-code extension found and removed to the vault", async () =>
+        {
+            var root = Path.Combine(KnownLocations.UserProfile, ".vscode", "extensions");
+            var createdRoot = !Directory.Exists(root);
+            var dir = Path.Combine(root, "kovert-selftest.glass-1.0.0");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                await File.WriteAllTextAsync(Path.Combine(dir, "package.json"),
+                    "{\"publisher\":\"kovert-selftest\",\"name\":\"glass\",\"displayName\":\"Kovert self-test\",\"version\":\"1.0.0\",\"activationEvents\":[\"onStartupFinished\"]}");
+                var hidden = string.Concat(Enumerable.Range(0, 300).Select(i => char.ConvertFromUtf32(0xFE00 + i % 16)));
+                await File.WriteAllTextAsync(Path.Combine(dir, "extension.js"),
+                    "// harmless Kovert Shield test file\nconst x = `" + hidden + "`;\n// api.mainnet-beta.solana.com getSignaturesForAddress memo\n");
+                var ext = Scanning.Modules.EditorExtensionModule.Enumerate(KnownLocations.UserProfile).FirstOrDefault(e => e.Id == "kovert-selftest.glass");
+                if (ext is null) return (false, "planted extension not found");
+                var sw = Stopwatch.StartNew();
+                var all = Scanning.Modules.EditorExtensionModule.Enumerate(KnownLocations.UserProfile);
+                var traits = Scanning.Modules.EditorExtensionModule.ScanExtension(ext);
+                var f = Scanning.Modules.EditorExtensionModule.ToFinding(ext, traits);
+                var r = f?.Fix is null ? FixResult.Fail("no fix") : await f.Fix.Run(CancellationToken.None);
+                var gone = !Directory.Exists(dir);
+                var entry = RecoveryVault.List().FirstOrDefault(v => v.Label.Contains("kovert-selftest.glass"));
+                if (entry is not null) RecoveryVault.Delete(entry.Id);
+                return (f?.Severity == Severity.Critical && r.Success && gone && entry is not null,
+                    $"{all.Count} extension(s) on this PC; planted: {f?.Severity} {f?.Confidence} — {string.Join(" | ", traits.Select(t => t.Reason))}; " +
+                    $"removed: {r.Message}; folder gone {gone}; in vault {entry is not null}; {sw.ElapsedMilliseconds} ms");
+            }
+            finally
+            {
+                try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
+                try { if (createdRoot) Directory.Delete(Path.Combine(KnownLocations.UserProfile, ".vscode"), true); } catch { }
+            }
+        });
+
+        await Run("Hardening: LSA protection and Memory integrity, linked to exploitable drivers", () =>
+        {
+            var state = PlatformSecurity.Read();
+            var lsa = PlatformSecurity.ReadLsaProtection();
+            const string vuln = "19BF0D0F55D2AD33EF2D105520BDE8FB4286F00E9D7A721E3C9587B9408A0775"; // iqvw64e.sys (LOLDrivers, vulnerable)
+            var withHvciOff = Scanning.Modules.DriverModule.Check(new(Path.Combine(KnownLocations.System32, @"drivers\kvt-test.sys"), "KovertTestDriver", 3), vuln, memoryIntegrity: false);
+            var withHvciOn = Scanning.Modules.DriverModule.Check(new(Path.Combine(KnownLocations.System32, @"drivers\kvt-test.sys"), "KovertTestDriver", 3), vuln, memoryIntegrity: true);
+            var linked = withHvciOff?.Reasons.Any(r => r.StartsWith("Memory integrity is off", StringComparison.Ordinal)) == true
+                         && withHvciOn?.Reasons.Any(r => r.StartsWith("Memory integrity is off", StringComparison.Ordinal)) == false;
+            var lsaFinding = PlatformSecurity.Check(state with { LsaProtection = false }, Array.Empty<PostureIntel.AntiCheat>()).Any(f => f.Key == "set:platform:lsa-ppl");
+            return Task.FromResult((lsa is not null && linked && lsaFinding, $"this PC: {state.Describe()}; LSA protection read as {lsa}; driver finding links Memory integrity: {linked}"));
+        });
+
+        await Run("Content cache: unchanged scripts aren't read again, same verdict", async () =>
+        {
+            var dir = Path.Combine(KnownLocations.Temp, "kovert-content-cache");
+            Directory.CreateDirectory(dir);
+            try
+            {
+                for (int i = 0; i < 150; i++)
+                    await File.WriteAllTextAsync(Path.Combine(dir, $"build-{i}.js"), $"// generated helper {i}\nmodule.exports = function add(a, b) {{ return a + b + {i}; }};\n");
+                var bad = Path.Combine(dir, "update.ps1");
+                await File.WriteAllTextAsync(bad, "powershell.exe -NoProfile -WindowStyle Hidden -Command \"Write-Output 'Kovert Shield self-test'\"\r\n");
+                var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Custom, CustomPath = dir, UpdateDefinitions = false, VerifyWithDefender = false }, null, CancellationToken.None);
+                var files = Directory.GetFiles(dir);
+                List<Signal> Pass()
+                {
+                    List<Signal> badSignals = new();
+                    foreach (var f in files)
+                    {
+                        var ev = new FileEvidence(f);
+                        FileAnalyzer.Analyze(ctx, ev);
+                        if (f == bad) badSignals = ev.SignalsSnapshot();
+                    }
+                    return badSignals;
+                }
+                long h0 = FileCache.ContentHits;
+                var sw = Stopwatch.StartNew();
+                var first = Pass();
+                var cold = sw.ElapsedMilliseconds;
+                sw.Restart();
+                var second = Pass();
+                var warm = sw.ElapsedMilliseconds;
+                var reused = FileCache.ContentHits - h0;
+                var strong = Scanning.FileStamp.Read(bad) is { Strong: true };
+                var same = first.Select(s => s.Reason).SequenceEqual(second.Select(s => s.Reason)) && first.Any(s => s.Kind == SignalKind.ScriptIndicators);
+                var ok = same && (strong ? reused >= files.Length : reused == 0);
+                return (ok, $"{files.Length} files: first pass {cold} ms, second {warm} ms, {reused} reused (change journal: {strong}); suspicious script signals identical: {same} — {string.Join(" | ", second.Select(s => s.Reason))}");
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        });
+
         await Run("Firewall: block a program's internet, then unblock it", async () =>
         {
             var exe = Path.Combine(AppPaths.Temp, "kovert-fwtest", "fwtest.exe");

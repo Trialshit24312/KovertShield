@@ -135,42 +135,14 @@ public static class FileAnalyzer
 
             if (!sig.IsTrusted && fi.Length <= 200L * 1024 * 1024)
             {
-                var pe = PeAnalyzer.Analyze(path);
-                AddIndicatorSignals(ev, pe.Indicators);
-                if (pe.Data is not null)
-                {
-                    KovertIntel.AddSignals(ev, pe.Data, "pe", false, userWritable);
-                    YaraIntel.AddSignals(ev, pe.Data);
-                }
-                if (pe.Packager is not null && userWritable)
-                    ev.Add(new Signal(SignalKind.PackagedScript, pe.Packager.StartsWith("AutoIt") || pe.Packager.StartsWith("Bat") ? 14 : 4,
-                        $"A script bundled into an .exe with {pe.Packager} — the usual format of token stealers and fake cheats"));
-                if (pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4)
-                    ev.Add(new Signal(SignalKind.Packed, W.Packed,
-                        pe.PackerHints.Count > 0 ? $"Packed/obfuscated ({string.Join(", ", pe.PackerHints)})" : $"Highly compressed/encrypted code (entropy {pe.MaxEntropy:0.0})"));
+                // Reading and pattern-matching the program is the slow part: reuse it while the file and rules are unchanged.
+                foreach (var s in FileCache.Content(path, ContentKey(userWritable), () => PeContent(path, userWritable))) ev.Add(s);
                 ev.Sha256 ??= PeAnalyzer.Sha256(path);
             }
         }
         else if (isScript && fi.Length < 2 * 1024 * 1024)
         {
-            try
-            {
-                var text = File.ReadAllText(path);
-                var reasons = CommandLine.Suspicious(text);
-                if (reasons.Count > 0)
-                {
-                    // Admin/dev scripts download files all the time; hidden/encoded execution is what's rare.
-                    var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
-                                                    || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
-                    ev.Add(new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
-                        "Script behaviour: " + string.Join("; ", reasons)));
-                }
-                AddIndicatorSignals(ev, IndicatorCatalog.MatchText(text));
-                var bytes = File.ReadAllBytes(path);
-                KovertIntel.AddSignals(ev, bytes, "script", false, userWritable);
-                YaraIntel.AddSignals(ev, bytes);
-            }
-            catch { }
+            foreach (var s in FileCache.Content(path, ContentKey(userWritable), () => ScriptContent(path, userWritable))) ev.Add(s);
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
         }
 
@@ -188,6 +160,58 @@ public static class FileAnalyzer
                     ? new Signal(SignalKind.KnownBad, W.KnownBad, $"SHA-256 matches a known malicious driver ({drv.Name}, LOLDrivers)")
                     : new Signal(SignalKind.VulnerableDriver, 45, $"A known exploitable driver ({drv.Name}) — game cheats and ransomware load drivers like this to get kernel access and switch off antivirus (LOLDrivers)"));
         }
+    }
+
+    /// <summary>
+    /// Everything a content verdict depends on besides the file itself: this build's analyzers, the Kovert rules and the
+    /// YARA set. Hash lists aren't part of it (they change several times a day and are checked with the cached hash).
+    /// </summary>
+    public static string ContentKey(bool userWritable) =>
+        $"{AppInfo.Version}|{KovertIntel.RulesFingerprint}|{YaraIntel.Version}|{(userWritable ? 1 : 0)}";
+
+    private static IReadOnlyList<Signal> PeContent(string path, bool userWritable)
+    {
+        var scratch = new FileEvidence(path);
+        var pe = PeAnalyzer.Analyze(path);
+        AddIndicatorSignals(scratch, pe.Indicators);
+        if (pe.Data is not null)
+        {
+            KovertIntel.AddSignals(scratch, pe.Data, "pe", false, userWritable);
+            YaraIntel.AddSignals(scratch, pe.Data);
+        }
+        if (pe.Packager is not null && userWritable)
+            scratch.Add(new Signal(SignalKind.PackagedScript, pe.Packager.StartsWith("AutoIt") || pe.Packager.StartsWith("Bat") ? 14 : 4,
+                $"A script bundled into an .exe with {pe.Packager} — the usual format of token stealers and fake cheats"));
+        if (pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4)
+            scratch.Add(new Signal(SignalKind.Packed, W.Packed,
+                pe.PackerHints.Count > 0 ? $"Packed/obfuscated ({string.Join(", ", pe.PackerHints)})" : $"Highly compressed/encrypted code (entropy {pe.MaxEntropy:0.0})"));
+        return scratch.SignalsSnapshot();
+    }
+
+    private static IReadOnlyList<Signal> ScriptContent(string path, bool userWritable)
+    {
+        var scratch = new FileEvidence(path);
+        try
+        {
+            var bytes = File.ReadAllBytes(path);
+            string text; // same decoding as File.ReadAllText: UTF-16 PowerShell scripts keep their byte-order mark
+            using (var reader = new StreamReader(new MemoryStream(bytes), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
+                text = reader.ReadToEnd();
+            var reasons = CommandLine.Suspicious(text);
+            if (reasons.Count > 0)
+            {
+                // Admin/dev scripts download files all the time; hidden/encoded execution is what's rare.
+                var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
+                                                || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
+                scratch.Add(new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
+                    "Script behaviour: " + string.Join("; ", reasons)));
+            }
+            AddIndicatorSignals(scratch, IndicatorCatalog.MatchText(text));
+            KovertIntel.AddSignals(scratch, bytes, "script", false, userWritable);
+            YaraIntel.AddSignals(scratch, bytes);
+        }
+        catch { }
+        return scratch.SignalsSnapshot();
     }
 
     private static readonly string[] ArchiveTempMarkers = { @"\Rar$EX", @"\Rar$DI", @"\7zO", @"\Temp1_", @"\wz", @"\BNZ." };
@@ -216,10 +240,15 @@ public static class FileAnalyzer
         if (fi.Length > 96L * 1024 * 1024) return;
         try
         {
-            var data = File.ReadAllBytes(fi.FullName);
-            var before = ev.Signals.Count;
-            KovertIntel.AddSignals(ev, data, "script", false, userWritable);
-            if (ev.Signals.Count > before)
+            // Discord, VS Code and friends ship bundles of tens of MB: read them again only when they change.
+            var found = FileCache.Content(fi.FullName, ContentKey(userWritable) + "|asar", () =>
+            {
+                var scratch = new FileEvidence(fi.FullName);
+                KovertIntel.AddSignals(scratch, File.ReadAllBytes(fi.FullName), "script", false, userWritable);
+                return scratch.SignalsSnapshot();
+            });
+            foreach (var s in found) ev.Add(s);
+            if (found.Count > 0)
             {
                 ev.Add(new Signal(SignalKind.UserWritable, W.UserWritable, "Electron app installed in a user folder"));
                 ev.Sha256 ??= PeAnalyzer.Sha256(fi.FullName);

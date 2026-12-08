@@ -132,6 +132,12 @@ public sealed class FileEvidence
             return DefenderThreat is not null || Signals.Any(s => s.Kind == SignalKind.KnownBad) ? Confidence.Confirmed : EngineInfo.FromScore(score);
     }
 
+    /// <summary>A copy of the signals so far (thread-safe).</summary>
+    public List<Signal> SignalsSnapshot()
+    {
+        lock (_lock) return Signals.ToList();
+    }
+
     public void Add(Signal s)
     {
         lock (_lock)

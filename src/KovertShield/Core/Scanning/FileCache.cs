@@ -58,16 +58,19 @@ public readonly record struct FileStamp(long Size, long LastWrite, long ChangeTi
 /// </summary>
 public static class FileCache
 {
-    public sealed record Entry(FileStamp Stamp, string? Sha256, SignatureInfo? Signature, long SignatureCheckedUtcTicks);
+    /// <param name="ContentKey">Analyzer and rules version the <paramref name="Content"/> signals were worked out with.</param>
+    /// <param name="Content">What reading the file found (rule, YARA and behaviour signals); empty for a clean file.</param>
+    public sealed record Entry(FileStamp Stamp, string? Sha256, SignatureInfo? Signature, long SignatureCheckedUtcTicks,
+        string? ContentKey = null, IReadOnlyList<Signal>? Content = null);
 
     /// <summary>Bump to throw away every saved entry (a change to how signatures or hashes are worked out).</summary>
-    public const int FormatVersion = 1;
+    public const int FormatVersion = 2;
     public const int MaxEntries = 60_000;
     /// <summary>Certificates can be revoked after the fact: signature results are re-checked after a week.</summary>
     public static readonly TimeSpan SignatureLifetime = TimeSpan.FromDays(7);
 
     private static readonly ConcurrentDictionary<string, Entry> Map = new(StringComparer.OrdinalIgnoreCase);
-    private static long _hits, _misses, _uncacheable;
+    private static long _hits, _misses, _uncacheable, _contentHits, _contentMisses;
     private static int _dirty;
     private static bool _loaded;
     private static readonly object LoadLock = new();
@@ -77,6 +80,9 @@ public static class FileCache
     /// <summary>Files on volumes without a change journal (or unreadable): always checked from scratch.</summary>
     public static long Uncacheable => Interlocked.Read(ref _uncacheable);
     public static int Count => Map.Count;
+    /// <summary>Files whose contents didn't need reading again (unchanged since the last scan with the same rules).</summary>
+    public static long ContentHits => Interlocked.Read(ref _contentHits);
+    public static long ContentMisses => Interlocked.Read(ref _contentMisses);
 
     /// <summary>Swapped out by unit tests.</summary>
     internal static Func<string, FileStamp?> StampOf = FileStamp.Read;
@@ -92,6 +98,8 @@ public static class FileCache
         Interlocked.Exchange(ref _hits, 0);
         Interlocked.Exchange(ref _misses, 0);
         Interlocked.Exchange(ref _uncacheable, 0);
+        Interlocked.Exchange(ref _contentHits, 0);
+        Interlocked.Exchange(ref _contentMisses, 0);
         Interlocked.Exchange(ref _dirty, 1);
     }
 
@@ -131,6 +139,31 @@ public static class FileCache
         if (sig.State != TrustState.Unknown && StampOf(path) == s)
             Put(path, s, e is not null && e.Stamp == s ? e with { Signature = sig, SignatureCheckedUtcTicks = now } : new Entry(s, null, sig, now));
         return sig;
+    }
+
+    /// <summary>
+    /// What reading the file's contents found, from the cache when the file hasn't changed and the analyzer and rules
+    /// (<paramref name="key"/>) are the same as last time. Hash-list matches aren't part of this: they're checked on
+    /// every scan with the cached hash, because those lists change several times a day.
+    /// </summary>
+    public static IReadOnlyList<Signal> Content(string path, string key, Func<IReadOnlyList<Signal>> analyze)
+    {
+        EnsureLoaded();
+        var before = StampOf(path);
+        if (before is not { Strong: true } s) return analyze();
+        if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.ContentKey == key && e.Content is not null)
+        {
+            Interlocked.Increment(ref _contentHits);
+            return e.Content;
+        }
+        Interlocked.Increment(ref _contentMisses);
+        var result = analyze();
+        if (StampOf(path) == s)
+        {
+            var list = result.ToList();
+            Put(path, s, e is not null && e.Stamp == s ? e with { ContentKey = key, Content = list } : new Entry(s, null, null, 0, key, list));
+        }
+        return result;
     }
 
     private static void Put(string path, FileStamp s, Entry e)
@@ -195,6 +228,10 @@ public static class FileCache
                 w.Write((int)sig.State); w.Write(sig.Signer ?? ""); w.Write(sig.IsMicrosoft); w.Write(sig.ViaCatalog);
                 w.Write(e.SignatureCheckedUtcTicks);
             }
+            w.Write(e.ContentKey ?? "");
+            var content = e.Content ?? Array.Empty<Signal>();
+            w.Write(e.Content is null ? -1 : content.Count);
+            foreach (var c in content) { w.Write((int)c.Kind); w.Write(c.Weight); w.Write(c.Reason); }
         }
     }
 
@@ -219,7 +256,16 @@ public static class FileCache
                 sig = new SignatureInfo(state, signer.Length == 0 ? null : signer, r.ReadBoolean(), r.ReadBoolean());
                 checkedAt = r.ReadInt64();
             }
-            list.Add(new(path, new Entry(stamp, sha.Length == 0 ? null : sha, sig, checkedAt)));
+            var contentKey = r.ReadString();
+            var n = r.ReadInt32();
+            List<Signal>? content = null;
+            if (n >= 0)
+            {
+                if (n > 200) return new(); // not something this code wrote
+                content = new List<Signal>(n);
+                for (int j = 0; j < n; j++) content.Add(new Signal((SignalKind)r.ReadInt32(), r.ReadInt32(), r.ReadString()));
+            }
+            list.Add(new(path, new Entry(stamp, sha.Length == 0 ? null : sha, sig, checkedAt, contentKey.Length == 0 ? null : contentKey, content)));
         }
         return list;
     }

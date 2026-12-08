@@ -23,6 +23,9 @@ public sealed class ScanSummary
     public string Engine { get; set; } = EngineInfo.Version;
     public long CacheHits { get; set; }
     public long CacheMisses { get; set; }
+    /// <summary>Files whose contents weren't read again because they're unchanged since a scan with the same rules.</summary>
+    public long ContentReused { get; set; }
+    public long ContentRead { get; set; }
     public int Threats => Critical + High;
 
     public static ScanSummary? LoadLast()
@@ -61,6 +64,7 @@ public sealed class ScanEngine
         new StartupModule(),
         new RegistryModule(),
         new AppTamperModule(),
+        new EditorExtensionModule(),
         new ThreatHuntModule(),
         new FileSystemModule(),
         new HeuristicsModule(),
@@ -75,7 +79,7 @@ public sealed class ScanEngine
     {
         var started = DateTime.Now;
         var summary = new ScanSummary { Mode = ctx.Options.Mode };
-        long hits0 = FileCache.Hits, misses0 = FileCache.Misses, weak0 = FileCache.Uncacheable;
+        long hits0 = FileCache.Hits, misses0 = FileCache.Misses, weak0 = FileCache.Uncacheable, content0 = FileCache.ContentHits, contentMiss0 = FileCache.ContentMisses;
         var timings = new List<string>();
         Log.Info($"{ctx.Options.Mode} scan started.");
         try
@@ -126,11 +130,13 @@ public sealed class ScanEngine
         summary.CacheHits = FileCache.Hits - hits0;
         summary.CacheMisses = FileCache.Misses - misses0;
         var weak = FileCache.Uncacheable - weak0;
+        summary.ContentReused = FileCache.ContentHits - content0;
+        summary.ContentRead = FileCache.ContentMisses - contentMiss0;
         if (!summary.Cancelled) summary.Save(); // after every field is filled in
         FileCache.Save();
         foreach (var d in f.Where(x => x.Severity >= Severity.Medium).ToList()) DetectionLog.Append(Detection.From(d, summary.FinishedAt, summary.Engine));
         Log.Info($"Scan finished in {summary.Duration:mm\\:ss}: {summary.Critical} critical, {summary.High} high, {summary.Medium} medium, {summary.Low} low " +
-                 $"(engine {summary.Engine}; file cache {summary.CacheHits} reused, {summary.CacheMisses} checked, {weak} on drives without a change journal).");
+                 $"(engine {summary.Engine}; hashes/signatures {summary.CacheHits} reused, {summary.CacheMisses} checked; contents {summary.ContentReused} reused, {summary.ContentRead} read; {weak} on drives without a change journal).");
         Log.Info("Scan phases: " + string.Join(", ", timings));
         return summary;
     }
