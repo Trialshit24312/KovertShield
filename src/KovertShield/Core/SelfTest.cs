@@ -206,12 +206,18 @@ public static class SelfTest
                 var summary = await engine.RunAsync(ctx, modules);
                 var caught = ctx.Findings.FirstOrDefault(f => f.Location?.Equals(plant, StringComparison.OrdinalIgnoreCase) == true);
                 var caught2 = ctx.Findings.FirstOrDefault(f => f.Location?.Equals(grabber, StringComparison.OrdinalIgnoreCase) == true);
-                var detail = $"files={summary.FilesScanned} time={summary.Duration:mm\\:ss} C/H/M/L/I={summary.Critical}/{summary.High}/{summary.Medium}/{summary.Low}/{summary.Info} " +
+                // The saved summary has the cache numbers and one engine stamp; the planted file's detection has its hash.
+                var saved = ScanSummary.LoadLast();
+                var logged = DetectionLog.Read(200).FirstOrDefault(d => d.Path?.Equals(plant, StringComparison.OrdinalIgnoreCase) == true);
+                var savedOk = saved is not null && saved.CacheHits + saved.CacheMisses > 0 && saved.Engine == summary.Engine
+                              && logged is not null && logged.Engine == summary.Engine && !string.IsNullOrEmpty(logged.Sha256);
+                var detail = $"saved summary: cache {saved?.CacheHits}/{saved?.CacheMisses}, engine {saved?.Engine} (scan {summary.Engine}); planted detection hash {logged?.Sha256?[..Math.Min(12, logged.Sha256.Length)]} engine {logged?.Engine}; " +
+                             $"files={summary.FilesScanned} time={summary.Duration:mm\\:ss} C/H/M/L/I={summary.Critical}/{summary.High}/{summary.Medium}/{summary.Low}/{summary.Info} " +
                              $"failedPhases=[{string.Join("; ", failed)}] planted={(caught is null ? "MISSED" : $"{caught.Severity} score {caught.Score}: {caught.Title}")} " +
                              $"grabber={(caught2 is null ? "MISSED" : $"{caught2.Severity} score {caught2.Score}: {caught2.Title}")}\n" +
                              string.Join("\n", ctx.Findings.OrderByDescending(f => f.Severity).ThenByDescending(f => f.Score).Take(40)
                                  .Select(f => $"  [{f.Severity} {f.Score}] {f.Area}: {f.Title} — {f.Location} :: {string.Join(" | ", f.Reasons)}"));
-                return (failed.Count == 0 && caught is not null && caught.Severity >= Severity.High && caught2 is not null && caught2.Severity >= Severity.High, detail);
+                return (failed.Count == 0 && caught is not null && caught.Severity >= Severity.High && caught2 is not null && caught2.Severity >= Severity.High && savedOk, detail);
             }
             finally { try { File.Delete(plant); File.Delete(grabber); } catch { } }
         });
@@ -517,11 +523,16 @@ public static class SelfTest
             var inSystem = Scanning.Modules.DriverModule.Check(new(Path.Combine(KnownLocations.System32, @"drivers\iqvw64.sys"), "KovertTestDriver", 3), vuln);
             var inTemp = Scanning.Modules.DriverModule.Check(new(Path.Combine(Path.GetTempPath(), "iqvw64e.sys"), "KovertTestDriver", 3), vuln);
             var clean = Scanning.Modules.DriverModule.Check(new(Path.Combine(KnownLocations.System32, @"drivers\null.sys"), "Null", 1), new string('0', 64));
+            // Which app a driver came with, and whether it's loaded: a disabled service that's still loaded counts as active.
+            var vendor = Scanning.Modules.DriverModule.VendorOf(Path.Combine(KnownLocations.System32, @"drivers\ntfs.sys"));
+            var loaded = Scanning.Modules.DriverModule.Check(new(Path.Combine(KnownLocations.System32, @"drivers\iqvw64.sys"), "KovertTestDriver", 4, Loaded: true, Vendor: vendor), vuln);
+            var contextOk = vendor?.Contains("Microsoft") == true && loaded?.Severity == Severity.Medium && loaded.Sha256 == vuln
+                            && loaded.Reasons.Contains("Loaded right now") && loaded.Reasons.Any(r => r.StartsWith("Made by: Microsoft", StringComparison.Ordinal));
             var sw = Stopwatch.StartNew();
             var all = Scanning.Modules.DriverModule.Enumerate();
             var hits = all.Select(d => Scanning.Modules.DriverModule.Check(d, PeAnalyzer.Sha256(d.Path))).Where(f => f is not null).ToList();
-            var ok = pathsOk && inSystem?.Severity == Severity.Medium && inTemp?.Severity == Severity.High && clean is null && all.Count > 100;
-            return Task.FromResult((ok, $"paths: {string.Join(" | ", paths)}; planted: {inSystem?.Severity} / {inTemp?.Severity}; " +
+            var ok = pathsOk && inSystem?.Severity == Severity.Medium && inTemp?.Severity == Severity.High && clean is null && all.Count > 100 && contextOk;
+            return Task.FromResult((ok, $"paths: {string.Join(" | ", paths)}; planted: {inSystem?.Severity} / {inTemp?.Severity}; vendor of ntfs.sys: {vendor}; loaded+disabled: {loaded?.Severity}; " +
                                         $"this PC: {all.Count} drivers hashed in {sw.Elapsed.TotalSeconds:0.0}s, {hits.Count} LOLDrivers match(es): " +
                                         string.Join("; ", hits.Select(h => h!.Title))));
         });

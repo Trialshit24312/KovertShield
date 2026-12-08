@@ -75,7 +75,8 @@ public sealed class ScanEngine
     {
         var started = DateTime.Now;
         var summary = new ScanSummary { Mode = ctx.Options.Mode };
-        long hits0 = FileCache.Hits, misses0 = FileCache.Misses;
+        long hits0 = FileCache.Hits, misses0 = FileCache.Misses, weak0 = FileCache.Uncacheable;
+        var timings = new List<string>();
         Log.Info($"{ctx.Options.Mode} scan started.");
         try
         {
@@ -86,9 +87,11 @@ public sealed class ScanEngine
                 ctx.SetPhase(m.Name);
                 PhaseChanged?.Invoke(i, PhaseStatus.Running, null);
                 var before = ctx.Findings.Count;
+                var sw = System.Diagnostics.Stopwatch.StartNew();
                 try
                 {
                     await Task.Run(() => m.RunAsync(ctx), ctx.Token);
+                    timings.Add($"{m.Name} {sw.Elapsed.TotalSeconds:0.0}s");
                     var added = ctx.Findings.Count - before;
                     PhaseChanged?.Invoke(i, PhaseStatus.Done, added == 0 ? "No issues" : $"{added} found");
                 }
@@ -118,13 +121,17 @@ public sealed class ScanEngine
         summary.Info = f.Count(x => x.Severity == Severity.Info);
         summary.Outdated = f.Count(x => x.Key.StartsWith("vuln:app:") && x.Severity < Severity.Medium);
         summary.OutdatedRisky = f.Count(x => x.Key.StartsWith("vuln:app:") && x.Severity >= Severity.Medium);
-        if (!summary.Cancelled) summary.Save();
+        // Intel can update while a scan runs: stamp the whole scan, and every detection from it, with the version at the end.
+        summary.Engine = EngineInfo.Version;
         summary.CacheHits = FileCache.Hits - hits0;
         summary.CacheMisses = FileCache.Misses - misses0;
+        var weak = FileCache.Uncacheable - weak0;
+        if (!summary.Cancelled) summary.Save(); // after every field is filled in
         FileCache.Save();
-        foreach (var d in f.Where(x => x.Severity >= Severity.Medium).ToList()) DetectionLog.Append(Detection.From(d, summary.FinishedAt));
+        foreach (var d in f.Where(x => x.Severity >= Severity.Medium).ToList()) DetectionLog.Append(Detection.From(d, summary.FinishedAt, summary.Engine));
         Log.Info($"Scan finished in {summary.Duration:mm\\:ss}: {summary.Critical} critical, {summary.High} high, {summary.Medium} medium, {summary.Low} low " +
-                 $"(engine {summary.Engine}; file cache {summary.CacheHits} reused, {summary.CacheMisses} checked).");
+                 $"(engine {summary.Engine}; file cache {summary.CacheHits} reused, {summary.CacheMisses} checked, {weak} on drives without a change journal).");
+        Log.Info("Scan phases: " + string.Join(", ", timings));
         return summary;
     }
 }

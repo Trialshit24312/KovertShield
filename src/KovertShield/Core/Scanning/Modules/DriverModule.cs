@@ -17,16 +17,48 @@ public sealed class DriverModule : IScanModule
     public const string ServicesKey = @"HKLM\SYSTEM\CurrentControlSet\Services";
     public const string CiConfigKey = @"HKLM\SYSTEM\CurrentControlSet\Control\CI\Config";
 
-    public sealed record DriverFile(string Path, string? Service, int Start);
+    /// <param name="Loaded">Running right now (null if unknown).</param>
+    /// <param name="Vendor">Company and product from the file's version information, to say which app it came with.</param>
+    public sealed record DriverFile(string Path, string? Service, int Start, bool? Loaded = null, string? Vendor = null);
+
+    /// <summary>Names of driver services that are running now (null if Windows wouldn't say).</summary>
+    private static HashSet<string>? RunningDrivers()
+    {
+        try
+        {
+            return System.ServiceProcess.ServiceController.GetDevices()
+                .Where(s => { try { return s.Status == System.ServiceProcess.ServiceControllerStatus.Running; } catch { return false; } })
+                .Select(s => s.ServiceName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>"ENE Technology Inc. · ENE RGB HID" from the driver's version resource.</summary>
+    public static string? VendorOf(string path)
+    {
+        try
+        {
+            var v = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+            var parts = new[] { v.CompanyName, v.ProductName ?? v.FileDescription }
+                .Select(x => x?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return parts.Count == 0 ? null : string.Join(" · ", parts);
+        }
+        catch { return null; }
+    }
 
     public Task RunAsync(ScanContext ctx) => Task.Run(() =>
     {
         ctx.Report("Kernel drivers");
         var drivers = Enumerate();
+        var running = RunningDrivers();
         foreach (var d in drivers)
         {
             ctx.Token.ThrowIfCancellationRequested();
-            if (Check(d, PeAnalyzer.Sha256(d.Path)) is { } f) ctx.Add(f);
+            var sha = PeAnalyzer.Sha256(d.Path);
+            if (DriverIntel.Lookup(sha) is null) continue;
+            // Only for matches: which app it came with, and whether it's loaded now.
+            var detail = d with { Loaded = d.Service is null ? false : running?.Contains(d.Service), Vendor = VendorOf(d.Path) };
+            if (Check(detail, sha) is { } f) ctx.Add(f);
         }
         Log.Info($"Drivers: checked {drivers.Count} against {DriverIntel.Count:N0} LOLDrivers hashes.");
 
@@ -87,6 +119,8 @@ public sealed class DriverModule : IScanModule
             d.Service is null ? "Not registered as a service (not loaded)" : $"Service \"{d.Service}\" — {StartText(d.Start)}",
         };
         if (product is not null) reasons.Add("Ships with: " + product);
+        if (d.Vendor is not null) reasons.Add("Made by: " + d.Vendor + " — update or uninstall that app to remove it");
+        if (d.Loaded is { } loaded) reasons.Add(loaded ? "Loaded right now" : "Installed but not loaded right now");
         if (KnownLocations.IsUserWritable(d.Path)) reasons.Add("Loaded from a user-writable folder — normal drivers live in System32\\drivers or Program Files");
 
         if (hit.Malicious)
@@ -94,6 +128,7 @@ public sealed class DriverModule : IScanModule
             {
                 Key = $"driver:{sha256}".ToLowerInvariant(), Area = ScanArea.Startup, Severity = Severity.Critical, Score = 100,
                 ConfidenceOverride = Confidence.Confirmed,
+                Sha256 = sha256,
                 Title = $"Known malicious driver: {file}",
                 Detail = "This kernel driver matches a sample catalogued as malware. Drivers run with full control of Windows, so it can hide files, " +
                          "switch off security tools and survive reboots. Disable it, restart the PC, then run a Full scan.",
@@ -101,13 +136,15 @@ public sealed class DriverModule : IScanModule
             };
 
         var userPath = KnownLocations.IsUserWritable(d.Path);
-        var sev = userPath ? Severity.High : active ? Severity.Medium : Severity.Low;
+        // Loaded now beats "would load at start"; installed but never loaded matters less.
+        var sev = userPath ? Severity.High : active || d.Loaded == true ? Severity.Medium : Severity.Low;
         return new Finding
         {
             Key = $"driver:{sha256}".ToLowerInvariant(), Area = ScanArea.Startup, Severity = sev, Score = sev switch { Severity.High => 70, Severity.Medium => 45, _ => 30 },
             ConfidenceOverride = Confidence.Confirmed, // certain it's that driver; the severity says how much it matters
             Title = $"Exploitable driver installed: {file}",
-            Detail = $"{(product ?? "An app on this PC")} installed a driver with known security holes. Malware and game cheats load drivers like this to get " +
+            Sha256 = sha256,
+            Detail = $"{(product ?? d.Vendor ?? "An app on this PC")} installed a driver with known security holes. Malware and game cheats load drivers like this to get " +
                      "kernel access and switch off antivirus (\"bring your own vulnerable driver\"). If you still use that app, update it — newer versions usually " +
                      "ship a fixed driver. If you don't recognise it, disable it.",
             Location = d.Path, Reasons = reasons, Fix = active || d.Service is null ? DisableFix(d, file, quarantine: d.Service is null) : null,

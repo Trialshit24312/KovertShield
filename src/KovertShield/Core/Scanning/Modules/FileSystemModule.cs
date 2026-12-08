@@ -200,6 +200,7 @@ public sealed class HeuristicsModule : IScanModule
             {
                 Key = "file:" + ev.Path.ToLowerInvariant(), Area = ScanArea.Heuristics, Severity = sev.Value, Score = score,
                 ConfidenceOverride = ev.ConfidenceFor(score),
+                Sha256 = ev.Sha256 ?? PeAnalyzer.Sha256(ev.Path), // findings are few; the cache makes this cheap
                 Title = title,
                 Detail = $"Threat score {score}/100. {ev.Signature?.Describe() ?? ""}".Trim(),
                 Location = ev.Path,

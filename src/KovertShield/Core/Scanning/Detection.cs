@@ -40,9 +40,9 @@ public sealed record Detection(
     string Title, string Detail, string? Path, string? Sha256, IReadOnlyList<string> Evidence,
     string Engine, string Action, DateTime Time, int? LatencyMs)
 {
-    public static Detection From(Finding f, DateTime time) => new(
-        f.Key, "scan", f.Area.ToString(), f.Severity, f.Score, f.Confidence, f.Title, f.Detail, f.Location, null,
-        f.Reasons, EngineInfo.Version, f.Status.ToString(), time, null);
+    public static Detection From(Finding f, DateTime time, string? engine = null) => new(
+        f.Key, "scan", f.Area.ToString(), f.Severity, f.Score, f.Confidence, f.Title, f.Detail, f.Location, f.Sha256,
+        f.Reasons, engine ?? EngineInfo.Version, f.Status.ToString(), time, null);
 
     public static Detection From(GuardEvent e) => new(
         $"guard:{e.Kind}:{e.Path ?? e.Title}", "guard", e.Kind.ToString(), e.Severity, e.Score, e.Confidence, e.Title, e.Detail, e.Path, e.Sha256,

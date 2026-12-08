@@ -41,6 +41,8 @@ public sealed class Finding : ObservableBase
     public FixAction? Fix { get; init; }
     /// <summary>Set when the result rests on a match (known sample, known server, Defender's verdict); otherwise from the score.</summary>
     public Confidence? ConfidenceOverride { get; init; }
+    /// <summary>SHA-256 of the file the finding is about, when there is one (joins copies of a file into one incident).</summary>
+    public string? Sha256 { get; init; }
     public Confidence Confidence => ConfidenceOverride ?? (Score > 0 ? EngineInfo.FromScore(Score) : Severity >= Severity.High ? Confidence.Medium : Confidence.Low);
 
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }

@@ -306,26 +306,48 @@ public static class EventLogHunt
         }
     }
 
+    /// <summary>"\Device\HarddiskVolume3\Windows\gdrv2.sys" or "\??\C:\x.sys" → something readable.</summary>
+    internal static string? CleanNtPath(string? p)
+    {
+        if (string.IsNullOrWhiteSpace(p)) return null;
+        p = p.Trim().TrimEnd('\0');
+        if (p.StartsWith(@"\??\", StringComparison.Ordinal)) p = p[4..];
+        var m = System.Text.RegularExpressions.Regex.Match(p, @"^\\Device\\HarddiskVolume\d+(\\.*)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success ? m.Groups[1].Value : p;
+    }
+
     public static Finding ToFinding(Detection d)
     {
         var r = d.Rule;
         var (sev, score) = r.LevelRank switch { 3 => (Severity.High, 72), 2 => (Severity.Medium, 52), _ => (Severity.Low, 32) };
-        var sample = new[] { "CommandLine", "ScriptBlockText", "ImagePath", "Image", "TargetFilename", "TargetObject", "QueryName", "DestinationIp", "ServiceName", "TaskName", "Payload" }
+        var sample = new[] { "CommandLine", "ScriptBlockText", "ImagePath", "Image", "TargetFilename", "TargetObject", "QueryName", "DestinationIp", "ServiceName", "TaskName", "Payload", "FileNameBuffer", "FileName" }
             .Select(f => d.Sample.GetValueOrDefault(f)).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        // Code Integrity events name the file Windows refused to load and the program that tried to load it.
+        var blocked = d.Source.Contains("CodeIntegrity", StringComparison.OrdinalIgnoreCase) ? CleanNtPath(d.Sample.GetValueOrDefault("FileNameBuffer") ?? d.Sample.GetValueOrDefault("FileName")) : null;
+        var loader = blocked is null ? null : CleanNtPath(d.Sample.GetValueOrDefault("ProcessNameBuffer") ?? d.Sample.GetValueOrDefault("ProcessName"));
         var reasons = new List<string>
         {
             $"{d.Count} event(s) in the {d.Source} log, last at {d.Last.ToLocalTime():g}",
             $"Sigma rule by {r.Author} (SigmaHQ, DRL 1.1), id {r.Id}",
         };
-        if (sample is not null) reasons.Add("Example: " + (sample.Length > 300 ? sample[..300] + "…" : sample));
+        if (blocked is not null)
+        {
+            reasons.Add($"Blocked: {blocked}" + (loader is null ? "" : $" (load attempted by {Path.GetFileName(loader)})"));
+        }
+        else if (sample is not null) reasons.Add("Example: " + (sample.Length > 300 ? sample[..300] + "…" : sample));
         if (r.Attack.Count > 0) reasons.Add("MITRE ATT&CK: " + string.Join(", ", r.Attack));
-        if (r.FalsePositives.Count > 0) reasons.Add("Can also be: " + string.Join("; ", r.FalsePositives.Take(2)));
+        var fp = r.FalsePositives.Where(x => !x.Equals("Unknown", StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+        if (fp.Count > 0) reasons.Add("Can also be: " + string.Join("; ", fp));
+        var blockedDriver = blocked is not null && blocked.EndsWith(".sys", StringComparison.OrdinalIgnoreCase);
         return new Finding
         {
             Key = $"hunt:sigma:{r.Id}", Area = ScanArea.Memory, Severity = sev, Score = score,
-            Title = $"Event log: {r.Title}",
-            Detail = (string.IsNullOrWhiteSpace(r.Description) ? r.Title : r.Description) +
-                     " Windows recorded this on this PC recently. If you (or a program you trust) did this on purpose, you can ignore it; otherwise run a Full scan.",
+            Title = blocked is null ? $"Event log: {r.Title}" : $"Windows blocked {Path.GetFileName(blocked)} from loading",
+            Detail = blockedDriver
+                ? $"Windows refused to load the driver {Path.GetFileName(blocked)} because it's on Microsoft's list of exploitable or revoked drivers — the protection worked. " +
+                  "Find the app it belongs to (see Drivers in this scan) and update or uninstall it, so nothing keeps trying to load it."
+                : (string.IsNullOrWhiteSpace(r.Description) ? r.Title : r.Description) +
+                  " Windows recorded this on this PC recently. If you (or a program you trust) did this on purpose, you can ignore it; otherwise run a Full scan.",
             Reasons = reasons,
         };
     }
