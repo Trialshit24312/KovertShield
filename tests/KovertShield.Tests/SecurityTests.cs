@@ -143,6 +143,7 @@ public class ScoringTests
         Assert.True(ScoreOf(new Signal(SignalKind.KnownBad, W.KnownBad, "hash")) >= 85);
 }
 
+[Collection("network-intel")] // shares NetworkIntel's static list with IntelSourceTests
 public class NetworkIntelTests
 {
     [Fact]

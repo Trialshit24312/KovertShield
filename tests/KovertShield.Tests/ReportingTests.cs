@@ -149,6 +149,7 @@ public class ReportTests
     }
 }
 
+[Collection("network-intel")]
 public class IntelSourceTests
 {
     [Fact]
