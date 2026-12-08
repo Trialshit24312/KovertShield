@@ -136940,6 +136940,24 @@
    "backlinks": []
   },
   {
+   "id": "gammaload",
+   "title": "GammaLoad",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/gammaload.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# GammaLoad\n\n> Auto-created by the intel pipeline: seen 498 times in abuse.ch feeds (first 2026-12-07, last 2026-12-08). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "guloader",
    "title": "GuLoader",
    "type": "family",
@@ -137442,6 +137460,27 @@
     "malware-families"
    ],
    "body": "# RN Stealer\n\n> Auto-created by the intel pipeline: seen 40 times in abuse.ch feeds (first 2026-12-02, last 2026-12-03). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "rozena",
+   "title": "Rozena",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Loader",
+    "exe",
+    "rozena"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/rozena.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Rozena\n\n> Auto-created by the intel pipeline: seen 88 times in abuse.ch feeds (first 2026-12-05, last 2026-12-08). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -138264,6 +138303,7 @@
     "fakeupdates",
     "formbook",
     "gafgyt",
+    "gammaload",
     "guloader",
     "hajime",
     "hermes-stealer",
@@ -138290,6 +138330,7 @@
     "remusstealer",
     "revstealer",
     "rn-stealer",
+    "rozena",
     "rustystealer",
     "saberloader",
     "salatstealer",
