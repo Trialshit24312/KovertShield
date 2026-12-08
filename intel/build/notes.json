@@ -137404,6 +137404,30 @@
    "backlinks": []
   },
   {
+   "id": "remus",
+   "title": "Remus",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Discord",
+    "Github",
+    "Remus",
+    "RemusStealer",
+    "alore",
+    "chacha20"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/remus.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Remus\n\n> Auto-created by the intel pipeline: seen 83 times in abuse.ch feeds (first 2026-12-03, last 2026-12-08). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "remusstealer",
    "title": "RemusStealer",
    "type": "family",
@@ -138327,6 +138351,7 @@
     "raven-stealer",
     "remcos",
     "remcosrat",
+    "remus",
     "remusstealer",
     "revstealer",
     "rn-stealer",
