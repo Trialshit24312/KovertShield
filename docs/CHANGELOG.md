@@ -1,6 +1,25 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### No more scan limits
+- **Large files are read to the end:**
+  - programs, scripts, Electron bundles, archive contents, editor extensions and startup payloads, at any size, in overlapping 16 MB chunks;
+  - files padded with filler to slip past scanners are flagged as **inflated**.
+
+  YARA rules still see the file's real header and real size.
+- **Every program inside an archive is inspected,** whatever the archive's or the program's size. The only thing that stops it is a disk with less than 2 GB free.
+- **Every suspect is double-checked with Microsoft Defender** (it used to be the top 15). The time limit grows with the file's size.
+- **The Full scan now covers:**
+  - USB drives and SD cards;
+  - Windows' component store;
+  - every driver file on disk;
+  - the whole event log history Windows keeps.
+- **Kovert Guard never skips a new file:**
+  - no size limit;
+  - when thousands arrive at once, or Windows drops file events during heavy disk activity, it catches up on those folders afterwards.
+- **Removing an extension or folder backs up every file,** however many there are. This also fixes a bug: removing a browser extension with more than 2,000 files deleted the rest without a backup.
+- **Removals are faster:** files are backed up in batches with one disk flush per batch, and an original is never deleted before its backup is on disk.
+
 ### Scan coverage and speed
 - **Code editor extensions are scanned** (VS Code, Insiders, VSCodium, Cursor, Windsurf). It looks for:
   - code hidden in invisible Unicode characters (the GlassWorm technique);

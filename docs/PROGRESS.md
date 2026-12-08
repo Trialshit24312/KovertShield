@@ -1,5 +1,25 @@
 # Progress
 
+## 2026-12-08 — Scan limits removed
+- `Chunked.Windows`: 16 MB windows with 256 KB overlap and the file's 64 KB header in front (for YARA offset conditions). YARA gets the real file size (`fs` op).
+  - Used for unsigned programs beyond the 8 MB head / 4 MB tail, scripts over 8 MB, `app.asar`, editor-extension JavaScript and interpreter startup payloads.
+  - The same rule in several chunks counts once.
+  - New `SignalKind.Inflated` for files of 64 MB or more that are at least 60% filler (T1027.001).
+- **Archives:** no archive, entry or count limits; extraction keeps 2 GB of the disk free.
+- **Defender:** verification covers every suspect, with a time limit that grows with size.
+- **Full scan:** removable drives, `WinSxS`/`servicing` included (only the vault is skipped), every `.sys` file, all retained event logs.
+- **Kovert Guard:** no size limit. A full queue, a watcher-buffer overflow or a watcher restart adds the folder to a catch-up list. Once the queue has room, files changed since then are queued; the metrics show deferred and caught-up counts.
+- **Vault:**
+  - The journal appends one record per line (linear, any number of files).
+  - `SafeOps.RemoveFolderAsync` backs up every file in batches of 256 with one volume flush per batch before deleting through the verified handles. Processes running from the folder are stopped once.
+  - Fixed: browser-extension removal backed up only the first 2,000 files, then deleted the folder.
+- The content-cache key now includes the indicator strings as well as the rules.
+- **CI:**
+  - A padded 91 MB program and a 70 MB script are found by markers at their ends, and a 90 MB archive entry is inspected.
+  - A 3,502-file extension is removed and restored with every file.
+  - Guard catches up on a missed folder in 3 seconds. Removing 3,502 files went from 114 s to 8.4 s with batched flushing.
+  - 153 unit tests pass.
+
 ## 2026-12-08 — Scan coverage: editor extensions, LSA protection, content cache
 - New `EditorExtensionModule`. It checks each extension's JavaScript (cached per file) for:
   - invisible-Unicode runs of 32 or more characters;
