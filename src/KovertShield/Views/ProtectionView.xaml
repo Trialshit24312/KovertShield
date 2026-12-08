@@ -50,6 +50,8 @@
                             <TextBlock Text="{Binding Engine.HealthText}" Foreground="{StaticResource Warn}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding Engine.HasProblems, Converter={StaticResource BoolVis}}" />
                             <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding MetricsText}" Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap"
+                                       Visibility="{Binding MetricsText, Converter={StaticResource HasValueVis}}" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
                                        Text="Real-time protection that runs alongside Microsoft Defender: it checks every program and script that lands on your PC, stops ransomware commands and hijacked Windows tools, catches commands pasted from fake &quot;verify you are human&quot; pages, warns when Defender is switched off or given an exclusion, and flags anything that adds itself to startup. Anything it removes is kept in the Recovery Vault." />
                         </StackPanel>
@@ -240,6 +242,7 @@
                                                 </Border>
                                                 <TextBlock Text="{Binding KindText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding TimeText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding ConfidenceText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" ToolTip="{Binding EngineText}" />
                                             </StackPanel>
                                             <TextBlock Text="{Binding Title}" Style="{StaticResource H3}" Margin="0,6,0,0" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Action}" Foreground="{StaticResource Accent2}" FontSize="12.5" Margin="0,2,0,0" />
@@ -359,6 +362,32 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <StackPanel Margin="0,16,0,0">
+                        <TextBlock Text="Connection history" Style="{StaticResource H3}" />
+                        <StackPanel Margin="0,4,0,0">
+                            <TextBlock Text="{Binding HistoryText}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding History}" Margin="0,8,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="180" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Name}" ToolTip="{Binding Program}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Grid.Column="1" Margin="10,0">
+                                                <TextBlock Text="{Binding Remote}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding FlagText}" Foreground="{StaticResource Bad}" FontSize="11.5" FontWeight="SemiBold"
+                                                           Visibility="{Binding Flagged, Converter={StaticResource BoolVis}}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{Binding When}" Style="{StaticResource Caption}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

@@ -199,6 +199,7 @@ public sealed class HeuristicsModule : IScanModule
             ctx.Add(new Finding
             {
                 Key = "file:" + ev.Path.ToLowerInvariant(), Area = ScanArea.Heuristics, Severity = sev.Value, Score = score,
+                ConfidenceOverride = ev.ConfidenceFor(score),
                 Title = title,
                 Detail = $"Threat score {score}/100. {ev.Signature?.Describe() ?? ""}".Trim(),
                 Location = ev.Path,

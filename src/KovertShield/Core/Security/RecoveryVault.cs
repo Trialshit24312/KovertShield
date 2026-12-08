@@ -191,6 +191,103 @@ public static class RecoveryVault
 
     // ---------------------------------------------------------------- restore
 
+    internal static readonly JsonSerializerOptions JournalJson = new() { Converters = { new JsonStringEnumConverter() } };
+
+    internal static string JournalDir(string id) => Path.Combine(AppPaths.Vault, id + ".journal");
+    internal static string JournalItem(string journal, string zipEntry) => Path.Combine(journal, zipEntry.Replace('/', '_'));
+
+    internal static void DeleteJournal(string journal)
+    {
+        try { if (Directory.Exists(journal)) Directory.Delete(journal, true); }
+        catch (Exception ex) { Log.Warn($"Couldn't remove vault journal {journal}: {ex.Message}"); }
+    }
+
+    /// <summary>Packs a journal into the backup zip and adds it to the index (or replaces a half-written zip).</summary>
+    internal static async Task PackAsync(VaultEntry entry, string journal)
+    {
+        var tmp = Path.Combine(AppPaths.Vault, entry.ZipFile + ".tmp");
+        await using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+        {
+            using (var zip = new ZipArchive(fs, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                foreach (var rec in entry.Records.Where(r => r.ZipEntry is not null))
+                {
+                    var ze = zip.CreateEntry(rec.ZipEntry!, CompressionLevel.NoCompression); // ciphertext doesn't compress
+                    await using var dst = ze.Open();
+                    await using var src = File.OpenRead(JournalItem(journal, rec.ZipEntry!));
+                    await src.CopyToAsync(dst);
+                }
+                var manifest = zip.CreateEntry("manifest.json", CompressionLevel.Optimal);
+                await using (var w = new StreamWriter(manifest.Open()))
+                    await w.WriteAsync(JsonSerializer.Serialize(entry, new JsonSerializerOptions { WriteIndented = true }));
+                var readme = zip.CreateEntry("README.txt");
+                await using (var w = new StreamWriter(readme.Open()))
+                    await w.WriteAsync("Kovert Shield Recovery Vault backup.\r\nFiles in this archive are encrypted (*.kvault) and cannot run.\r\nOpen Kovert Shield > Recovery Vault > Restore to put them back.\r\n");
+            }
+            fs.Flush(true);
+        }
+        File.Move(tmp, entry.ZipPath, true);
+        Save(l =>
+        {
+            l.RemoveAll(e => e.Id == entry.Id);
+            l.Insert(0, entry);
+            return l;
+        });
+    }
+
+    /// <summary>
+    /// Finishes backups that were interrupted (Kovert Shield stopped between backing up and packing). Run at start by
+    /// the Kovert Service and by the app when it's elevated. Journals still in use by a live transaction are skipped.
+    /// Returns how many were recovered.
+    /// </summary>
+    public static int RecoverInterrupted()
+    {
+        if (!AppInfo.IsAdmin || !Directory.Exists(AppPaths.Vault)) return 0;
+        using var mutex = new Mutex(false, @"Global\KovertShieldVaultRecovery");
+        try { if (!mutex.WaitOne(TimeSpan.FromSeconds(30))) return 0; }
+        catch (AbandonedMutexException) { }
+        try
+        {
+            foreach (var tmp in Directory.EnumerateFiles(AppPaths.Vault, "*.kvz.tmp"))
+                try { if (DateTime.UtcNow - File.GetLastWriteTimeUtc(tmp) > TimeSpan.FromMinutes(10)) File.Delete(tmp); } catch { }
+            int recovered = 0;
+            var known = List().Select(e => e.Id).ToHashSet();
+            foreach (var dir in Directory.EnumerateDirectories(AppPaths.Vault, "*.journal").ToList())
+            {
+                try
+                {
+                    var lockFile = Path.Combine(dir, "lock");
+                    if (File.Exists(lockFile))
+                    {
+                        try { using var probe = new FileStream(lockFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None); }
+                        catch (IOException) { continue; } // a transaction is still running
+                    }
+                    var entryFile = Path.Combine(dir, "entry.json");
+                    var entry = File.Exists(entryFile) ? JsonSerializer.Deserialize<VaultEntry>(File.ReadAllBytes(entryFile), JournalJson) : null;
+                    if (entry is null || string.IsNullOrEmpty(entry.Id))
+                    {
+                        if (!Directory.EnumerateFiles(dir, "*.kvault").Any()) DeleteJournal(dir);
+                        else Log.Error($"Recovery Vault: {dir} has backed-up items but no item list; left in place for manual recovery.");
+                        continue;
+                    }
+                    if (known.Contains(entry.Id)) { DeleteJournal(dir); continue; } // packed; only the clean-up was missed
+                    entry.Records = entry.Records.Where(r => r.ZipEntry is null || File.Exists(JournalItem(dir, r.ZipEntry))).ToList();
+                    if (entry.Records.Count == 0) { DeleteJournal(dir); continue; }
+                    if (string.IsNullOrEmpty(entry.ZipFile)) entry.ZipFile = entry.Id + ".kvz";
+                    entry.Label += " (recovered after an interruption)";
+                    PackAsync(entry, dir).GetAwaiter().GetResult();
+                    DeleteJournal(dir);
+                    recovered++;
+                    Log.Warn($"Recovery Vault: finished an interrupted backup \"{entry.Label}\" ({entry.Summary}).");
+                    AuditLog.Write("vault.recovered", "system", "warning", entry.Label, new Dictionary<string, string?> { ["id"] = entry.Id });
+                }
+                catch (Exception ex) { Log.Error($"Recovery Vault: couldn't recover {dir}", ex); }
+            }
+            return recovered;
+        }
+        finally { mutex.ReleaseMutex(); }
+    }
+
     public static async Task<FixResult> RestoreAsync(string id, CancellationToken ct = default)
     {
         var entry = List().FirstOrDefault(e => e.Id == id);
@@ -374,13 +471,18 @@ if ($done) {{ 'OK' }} else {{ 'STORE' }}";
     }
 }
 
-/// <summary>Builds one vault zip. Dispose without Commit discards it.</summary>
+/// <summary>
+/// Builds one vault backup. Each item is first written to its own file in a journal folder
+/// (<c>Vault\&lt;id&gt;.journal</c>), flushed to disk and read back, together with the list of items so far, before the
+/// caller is allowed to delete the original. Commit packs the journal into the backup zip. If Kovert Shield stops
+/// half-way (crash, power cut), <see cref="RecoveryVault.RecoverInterrupted"/> finishes the backup on the next start, so
+/// a deleted file always has a copy. Dispose without Commit discards it, unless an original is already gone.
+/// </summary>
 public sealed class VaultTransaction : IAsyncDisposable
 {
     private readonly VaultEntry _entry;
-    private readonly string _tmpPath;
-    private readonly FileStream _stream;
-    private readonly ZipArchive _zip;
+    private readonly string _journal = "";
+    private readonly FileStream? _lock;
     private int _counter;
     private bool _committed;
 
@@ -391,42 +493,70 @@ public sealed class VaultTransaction : IAsyncDisposable
     {
         IsNotesOnly = notesOnly;
         var id = $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}";
-        if (notesOnly)
-        {
-            _entry = new VaultEntry { Id = id, CreatedAt = DateTime.Now, Label = label, Category = category, Reason = reason };
-            _tmpPath = "";
-            _stream = null!;
-            _zip = null!;
-            return;
-        }
+        _entry = new VaultEntry { Id = id, CreatedAt = DateTime.Now, Label = label, Category = category, Reason = reason };
+        if (notesOnly) return;
         AppPaths.Ensure();
-        _entry = new VaultEntry
-        {
-            Id = id,
-            CreatedAt = DateTime.Now,
-            Label = label,
-            Category = category,
-            Reason = reason,
-            ZipFile = id + ".kvz",
-        };
-        _tmpPath = Path.Combine(AppPaths.Vault, _entry.ZipFile + ".tmp");
-        _stream = new FileStream(_tmpPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
-        _zip = new ZipArchive(_stream, ZipArchiveMode.Create, leaveOpen: true);
+        _entry.ZipFile = id + ".kvz";
+        _journal = RecoveryVault.JournalDir(id);
+        Directory.CreateDirectory(_journal);
+        // Held open while this transaction is alive, so recovery never mistakes it for an interrupted one.
+        _lock = new FileStream(Path.Combine(_journal, "lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        SaveJournal();
     }
 
     public string Id => _entry.Id;
     public int Count => _entry.Records.Count;
     public IReadOnlyList<VaultRecord> Records => _entry.Records;
 
+    /// <summary>For the self-test: stop as if the process died here (journal left behind, nothing packed).</summary>
+    internal void AbandonForTest()
+    {
+        _committed = true;
+        _lock?.Dispose();
+    }
+
     private string NextEntryName(string folder) => $"{folder}/{Interlocked.Increment(ref _counter):D5}.kvault";
 
-    /// <summary>Encrypts one payload into the zip (AES-256-GCM, bound to this backup and entry name).</summary>
+    private void Add(VaultRecord rec)
+    {
+        _entry.Records.Add(rec);
+        if (!IsNotesOnly) SaveJournal();
+    }
+
+    /// <summary>The list of items so far, flushed to disk (recovery rebuilds the backup from it).</summary>
+    private void SaveJournal()
+    {
+        var path = Path.Combine(_journal, "entry.json");
+        var tmp = path + ".tmp";
+        using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 12, FileOptions.WriteThrough))
+        {
+            fs.Write(JsonSerializer.SerializeToUtf8Bytes(_entry, RecoveryVault.JournalJson));
+            fs.Flush(true);
+        }
+        File.Move(tmp, path, true);
+    }
+
+    /// <summary>
+    /// Encrypts one payload into its own journal file (AES-256-GCM, bound to this backup and entry name), flushes it and
+    /// decrypts it again to check it before returning: nothing is deleted on the strength of an unverified copy.
+    /// </summary>
     private async Task<(string name, long bytes, string sha)> WriteScrambledAsync(string folder, Stream source, CancellationToken ct)
     {
         var name = NextEntryName(folder);
-        var ze = _zip.CreateEntry(name, CompressionLevel.NoCompression); // ciphertext doesn't compress
-        await using var dst = ze.Open();
-        var (bytes, sha) = await VaultCrypto.EncryptAsync(source, dst, _entry.Id + "/" + name, ct);
+        var path = RecoveryVault.JournalItem(_journal, name);
+        long bytes;
+        string sha;
+        await using (var dst = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+        {
+            (bytes, sha) = await VaultCrypto.EncryptAsync(source, dst, _entry.Id + "/" + name, ct);
+            dst.Flush(true);
+        }
+        await using (var check = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan))
+        {
+            var back = await VaultCrypto.DecryptAsync(check, Stream.Null, _entry.Id + "/" + name, ct);
+            if (!back.Equals(sha, StringComparison.OrdinalIgnoreCase))
+                throw new System.Security.Cryptography.CryptographicException("The vault copy didn't read back correctly.");
+        }
         return (name, bytes, sha);
     }
 
@@ -461,7 +591,7 @@ public sealed class VaultTransaction : IAsyncDisposable
                     ["modified"] = fi.LastWriteTime.ToString("o"),
                 },
             };
-            _entry.Records.Add(rec);
+            Add(rec);
             return rec;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -483,7 +613,7 @@ public sealed class VaultTransaction : IAsyncDisposable
             if (!r.Ok || !File.Exists(tmp)) return false;
             await using var src = File.OpenRead(tmp);
             var (name, bytes, sha) = await WriteScrambledAsync("registry", src, ct);
-            _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.RegistryKey, Original = fullKey, ZipEntry = name, Format = VaultCrypto.Format, Bytes = bytes, Sha256 = sha });
+            Add(new VaultRecord { Kind = VaultItemKind.RegistryKey, Original = fullKey, ZipEntry = name, Format = VaultCrypto.Format, Bytes = bytes, Sha256 = sha });
             return true;
         }
         finally
@@ -499,7 +629,7 @@ public sealed class VaultTransaction : IAsyncDisposable
         {
             await using var src = File.OpenRead(xmlFile);
             var (name, bytes, sha) = await WriteScrambledAsync("tasks", src, ct);
-            _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.ScheduledTask, Original = taskName, ZipEntry = name, Format = VaultCrypto.Format, Bytes = bytes, Sha256 = sha });
+            Add(new VaultRecord { Kind = VaultItemKind.ScheduledTask, Original = taskName, ZipEntry = name, Format = VaultCrypto.Format, Bytes = bytes, Sha256 = sha });
             return true;
         }
         catch { return false; }
@@ -507,7 +637,7 @@ public sealed class VaultTransaction : IAsyncDisposable
 
     public void AddAppx(string packageName, string? familyName, string? installLocation, string? fullName)
     {
-        _entry.Records.Add(new VaultRecord
+        Add(new VaultRecord
         {
             Kind = VaultItemKind.AppxPackage,
             Original = packageName,
@@ -522,10 +652,10 @@ public sealed class VaultTransaction : IAsyncDisposable
 
     /// <summary>Records a PowerShell script that undoes a change (Defender setting, service mode...).</summary>
     public void AddRestoreScript(string description, string script) =>
-        _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.RestoreScript, Original = description, Data = { ["script"] = script } });
+        Add(new VaultRecord { Kind = VaultItemKind.RestoreScript, Original = description, Data = { ["script"] = script } });
 
     public void AddNote(string note) =>
-        _entry.Records.Add(new VaultRecord { Kind = VaultItemKind.Note, Original = note });
+        Add(new VaultRecord { Kind = VaultItemKind.Note, Original = note });
 
     public async Task<string> CommitAsync()
     {
@@ -535,17 +665,11 @@ public sealed class VaultTransaction : IAsyncDisposable
             _committed = true;
             return _entry.Id;
         }
-        var manifest = _zip.CreateEntry("manifest.json", CompressionLevel.Optimal);
-        await using (var w = new StreamWriter(manifest.Open()))
-            await w.WriteAsync(JsonSerializer.Serialize(_entry, new JsonSerializerOptions { WriteIndented = true }));
-        var readme = _zip.CreateEntry("README.txt");
-        await using (var w = new StreamWriter(readme.Open()))
-            await w.WriteAsync("Kovert Shield Recovery Vault backup.\r\nFiles in this archive are encrypted (*.kvault) and cannot run.\r\nOpen Kovert Shield > Recovery Vault > Restore to put them back.\r\n");
-        _zip.Dispose();
-        await _stream.DisposeAsync();
-        File.Move(_tmpPath, _entry.ZipPath, true);
+        SaveJournal(); // flags set after an item was added (StillPresent) go into the backup too
+        await RecoveryVault.PackAsync(_entry, _journal);
         _committed = true;
-        RecoveryVault.Save(l => { l.Insert(0, _entry); return l; });
+        _lock?.Dispose();
+        RecoveryVault.DeleteJournal(_journal);
         Log.Info($"Recovery Vault: saved \"{_entry.Label}\" ({_entry.Summary}).");
         return _entry.Id;
     }
@@ -553,9 +677,22 @@ public sealed class VaultTransaction : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (_committed || IsNotesOnly) return;
-        try { _zip.Dispose(); } catch { }
-        try { await _stream.DisposeAsync(); } catch { }
-        try { File.Delete(_tmpPath); } catch { }
+        _lock?.Dispose();
+        // Never throw away the only copy of something that's already been deleted.
+        if (_entry.Records.Any(r => r.Kind == VaultItemKind.File && !File.Exists(r.Original)))
+        {
+            try
+            {
+                SaveJournal();
+                _entry.Label += " (saved after an error)";
+                await RecoveryVault.PackAsync(_entry, _journal);
+                RecoveryVault.DeleteJournal(_journal);
+                Log.Warn($"Recovery Vault: kept \"{_entry.Label}\" because files were already removed.");
+            }
+            catch (Exception ex) { Log.Error("Recovery Vault: couldn't save an unfinished backup; it will be recovered at the next start", ex); }
+            return;
+        }
+        RecoveryVault.DeleteJournal(_journal);
     }
 }
 

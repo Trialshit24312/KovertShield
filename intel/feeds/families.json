@@ -27,7 +27,7 @@
   ]
  },
  "Mirai": {
-  "total": 6670,
+  "total": 6671,
   "firstSeen": "2026-12-02",
   "lastSeen": "2026-12-08",
   "tags": [
@@ -169,7 +169,7 @@
   "tags": []
  },
  "AMOS": {
-  "total": 1003,
+  "total": 998,
   "firstSeen": "2026-12-02",
   "lastSeen": "2026-12-08",
   "tags": [
@@ -216,7 +216,7 @@
   ]
  },
  "StrelaStealer": {
-  "total": 725,
+  "total": 726,
   "firstSeen": "2026-12-03",
   "lastSeen": "2026-12-08",
   "tags": [
@@ -405,7 +405,7 @@
   ]
  },
  "Amadey": {
-  "total": 394,
+  "total": 395,
   "firstSeen": "2026-12-02",
   "lastSeen": "2026-12-08",
   "tags": [
@@ -2591,6 +2591,12 @@
    "ZeroAccess",
    "exe"
   ]
+ },
+ "Blackmoon": {
+  "total": 1,
+  "firstSeen": "2026-12-08",
+  "lastSeen": "2026-12-08",
+  "tags": []
  },
  "Neshta": {
   "total": 1,

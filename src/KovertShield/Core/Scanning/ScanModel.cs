@@ -39,6 +39,9 @@ public sealed class Finding : ObservableBase
     public int Score { get; init; }
     public IReadOnlyList<string> Reasons { get; init; } = Array.Empty<string>();
     public FixAction? Fix { get; init; }
+    /// <summary>Set when the result rests on a match (known sample, known server, Defender's verdict); otherwise from the score.</summary>
+    public Confidence? ConfidenceOverride { get; init; }
+    public Confidence Confidence => ConfidenceOverride ?? (Score > 0 ? EngineInfo.FromScore(Score) : Severity >= Severity.High ? Confidence.Medium : Confidence.Low);
 
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
 
@@ -119,6 +122,13 @@ public sealed class FileEvidence
     public SignatureInfo? Signature { get; set; }
     public string? Sha256 { get; set; }
     public string? DefenderThreat { get; set; }
+
+    /// <summary>Confirmed when the hash is a known sample or Defender named it; otherwise from the score.</summary>
+    public Confidence ConfidenceFor(int score)
+    {
+        lock (_lock)
+            return DefenderThreat is not null || Signals.Any(s => s.Kind == SignalKind.KnownBad) ? Confidence.Confirmed : EngineInfo.FromScore(score);
+    }
 
     public void Add(Signal s)
     {

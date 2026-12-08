@@ -156,6 +156,13 @@ public partial class App : Application
             return dlg.ShowDialog(MainWindow) == true ? dlg.FolderName : null;
         };
         Dialogs.PickFolder = () => Dialogs.PickFolderTitled("Choose a folder to scan");
+        Dialogs.SaveFile = (title, name, filter) =>
+        {
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Kovert Shield Reports");
+            try { Directory.CreateDirectory(folder); } catch { }
+            var dlg = new Microsoft.Win32.SaveFileDialog { Title = title, FileName = name, Filter = filter, InitialDirectory = folder, AddExtension = true, OverwritePrompt = true };
+            return dlg.ShowDialog(MainWindow) == true ? dlg.FileName : null;
+        };
 
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -253,8 +260,10 @@ public partial class App : Application
             if (AppInfo.IsAdmin) // running as the user, the Kovert Service refreshes the data folder itself
                 _ = Task.Run(async () =>
                 {
+                    try { KovertShield.Core.Security.RecoveryVault.RecoverInterrupted(); } catch (Exception ex) { Log.Warn("Vault recovery: " + ex.Message); }
                     var (ok, msg) = await KovertShield.Core.Security.KovertIntel.UpdateAsync();
                     (ok ? (Action<string>)Log.Info : Log.Warn)("Background intel refresh: " + msg);
+                    if (ok && Core.Guard.KovertGuard.Instance.Running) Core.Guard.KovertGuard.Instance.RetroHunt();
                 });
             var info = await AppUpdater.Instance.CheckAsync();
             if (info is null) return;
@@ -342,6 +351,13 @@ public partial class App : Application
                 var wait = item.Title is "Performance" or "Optimizer" or "Tools" or "Protection" ? 12000 : 5000;
                 await Shot($"{i++:00}-{item.Title.Replace(' ', '-').ToLowerInvariant()}", wait);
             }
+
+            // History's second tab: intel sources with reliability and expiry
+            vm.Navigate(vm.History);
+            await Task.Delay(1500);
+            vm.History.Tab = "Intel sources";
+            await Shot("13-history-intel-sources", 2500);
+            vm.History.Tab = "Incidents";
 
             // a research note opened the way a finding's ATT&CK chip opens it
             ResearchViewModel.Opener?.Invoke("S0013");

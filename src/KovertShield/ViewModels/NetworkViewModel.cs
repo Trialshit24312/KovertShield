@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using KovertShield.Core;
 using KovertShield.Core.Ipc;
 using KovertShield.Core.Mvvm;
 using KovertShield.Core.Security;
@@ -25,6 +26,13 @@ public sealed class NetApp : ObservableBase
     public ICommand? ToggleBlockCommand { get; set; }
 }
 
+/// <summary>One row of the network history (a program and one internet address it talked to).</summary>
+public sealed record NetHistoryRow(string Name, string Program, string Remote, string When, string? Flag)
+{
+    public bool Flagged => Flag is not null;
+    public string FlagText => Flag is null ? "" : "Now listed as " + Flag;
+}
+
 /// <summary>Live view of which programs are talking to the internet, checked against known command-and-control servers.</summary>
 public sealed class NetworkViewModel : ObservableBase
 {
@@ -38,16 +46,16 @@ public sealed class NetworkViewModel : ObservableBase
     }
 
     public ObservableCollection<NetApp> Apps { get; } = new();
+    /// <summary>Recent history from Kovert Guard (IPv4 and IPv6), newest and flagged first.</summary>
+    public ObservableCollection<NetHistoryRow> History { get; } = new();
+    private string _historyText = "";
+    public string HistoryText { get => _historyText; set => Set(ref _historyText, value); }
     public ICommand RefreshCommand { get; }
     public bool Loading { get => _loading; set => Set(ref _loading, value); }
     public string Summary { get => _summary; set => Set(ref _summary, value); }
     public string Message { get => _message; set => Set(ref _message, value); }
 
-    private static bool IsLocal(string ip) =>
-        ip is "::" or "::1" || ip.StartsWith("fe80:", StringComparison.OrdinalIgnoreCase)
-        || ip.StartsWith("fc", StringComparison.OrdinalIgnoreCase) || ip.StartsWith("fd", StringComparison.OrdinalIgnoreCase) ||
-        ip is "0.0.0.0" or "127.0.0.1" || ip.StartsWith("127.") || ip.StartsWith("10.") || ip.StartsWith("192.168.") || ip.StartsWith("169.254.")
-        || (ip.StartsWith("172.") && int.TryParse(ip.Split('.')[1], out var b) && b is >= 16 and <= 31);
+    private static bool IsLocal(string ip) => !TcpTable.IsPublic(ip);
 
     public async Task RefreshAsync()
     {
@@ -57,6 +65,12 @@ public sealed class NetworkViewModel : ObservableBase
             var apps = await Task.Run(Collect);
             Apps.Clear();
             foreach (var a in apps) Apps.Add(a);
+            var history = await LoadHistoryAsync();
+            History.Clear();
+            foreach (var h in history.Take(12)) History.Add(h);
+            HistoryText = history.Count == 0
+                ? "No history yet — Kovert Guard records connections every 30 seconds while it's on."
+                : $"The {Math.Min(12, history.Count)} most recent of {history.Count} program-to-server connections Kovert Guard saw (kept 30 days, IPv4 and IPv6). They are checked again whenever the attack-server lists update.";
             var online = apps.Count(a => a.Connections > 0);
             var flagged = apps.Count(a => a.Flagged);
             Summary = $"{online} program{(online == 1 ? "" : "s")} online" + (flagged > 0 ? $" · {flagged} talking to a known attack server" : " · nothing talking to known attack servers") +
@@ -64,6 +78,29 @@ public sealed class NetworkViewModel : ObservableBase
         }
         catch (Exception ex) { Summary = "Couldn't read connections: " + ex.Message; }
         finally { Loading = false; }
+    }
+
+    private static async Task<List<NetHistoryRow>> LoadHistoryAsync()
+    {
+        try
+        {
+            var records = ServiceActions.InUse
+                ? (await ServiceClient.CallAsync<List<Core.Service.NetRecordDto>>("network.history", null, 5000) ?? new())
+                    .Select(r => new NetRecord(r.Program, r.RemoteIp, r.RemotePort, r.FirstSeenUtc, r.LastSeenUtc, r.Seen, r.Flag)).ToList()
+                : await Task.Run(() => NetworkHistory.Recent(200));
+            return records.Select(r => new NetHistoryRow(
+                r.Program.Contains('\\') ? System.IO.Path.GetFileName(r.Program) : r.Program, r.Program,
+                r.RemoteIp.Contains(':') ? $"[{r.RemoteIp}]:{r.RemotePort}" : $"{r.RemoteIp}:{r.RemotePort}",
+                r.FirstSeenUtc.Date == r.LastSeenUtc.Date
+                    ? $"{r.LastSeenUtc.ToLocalTime():MMM d, h:mm tt}"
+                    : $"{r.FirstSeenUtc.ToLocalTime():MMM d} – {r.LastSeenUtc.ToLocalTime():MMM d, h:mm tt}",
+                r.Flag)).ToList();
+        }
+        catch (Exception ex)
+        {
+            Log.Info("Network history unavailable: " + ex.Message);
+            return new();
+        }
     }
 
     private List<NetApp> Collect()

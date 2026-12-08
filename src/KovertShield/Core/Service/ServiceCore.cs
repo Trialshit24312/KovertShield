@@ -8,7 +8,11 @@ namespace KovertShield.Core.Service;
 
 /// <summary>What the UI sees of one service-side Kovert Guard event. Acting on it is by <see cref="Id"/> only.</summary>
 public sealed record ServiceEventDto(long Id, DateTime Time, string Kind, string Severity, int Score, string Title, string Detail,
-    string? Path, IReadOnlyList<string> Reasons, string ActionLabel, bool CanAct, bool Resolved, string Action, string? VaultId);
+    string? Path, IReadOnlyList<string> Reasons, string ActionLabel, bool CanAct, bool Resolved, string Action, string? VaultId,
+    string Confidence = "Low", string Engine = "", int? LatencyMs = null);
+
+/// <summary>One row of the network history, for the Network activity card.</summary>
+public sealed record NetRecordDto(string Program, string RemoteIp, int RemotePort, DateTime FirstSeenUtc, DateTime LastSeenUtc, int Seen, string? Flag);
 
 /// <summary>
 /// The Kovert Service itself (runs as LocalSystem, see ADR 0001). Hosts the system half of Kovert Guard and a small,
@@ -34,6 +38,11 @@ public sealed class ServiceCore : IDisposable
         AuditLog.Write("service.start", "service", "info", $"Kovert Service {AppInfo.VersionText} started");
         KovertIntel.Load();
         ThreatIntel.Load();
+        _ = Task.Run(() =>
+        {
+            var n = RecoveryVault.RecoverInterrupted();
+            if (n > 0) Log.Warn($"Recovery Vault: {n} interrupted backup(s) finished at start.");
+        });
 
         KovertGuard.Instance.Detected += OnDetected;
         ApplySettings();
@@ -43,6 +52,20 @@ public sealed class ServiceCore : IDisposable
         _ipc.Handle("status", (_, _) => Task.FromResult<object?>(Status()), CommandTier.Read);
         _ipc.Handle("events.list", (args, _) => Task.FromResult<object?>(List(args)), CommandTier.Read);
         _ipc.Handle("events.act", ActAsync);
+        // History page and reports (milestone 4). Read-only; routine pipe traffic (ipc.command) is left out of the audit list.
+        _ipc.Handle("detections.list", (a, _) =>
+        {
+            var max = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("max", out var m) && m.TryGetInt32(out var n) ? Math.Clamp(n, 1, 5000) : 500;
+            return Task.FromResult<object?>(Scanning.DetectionLog.Read(max));
+        }, CommandTier.Read);
+        _ipc.Handle("audit.list", (a, _) =>
+        {
+            var days = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("days", out var d) && d.TryGetInt32(out var n) ? Math.Clamp(n, 1, 365) : 30;
+            return Task.FromResult<object?>(AuditLog.Read(days).Where(e => e.Type != "ipc.command").Take(2000).ToList());
+        }, CommandTier.Read);
+        _ipc.Handle("guard.metrics", (_, _) => Task.FromResult<object?>(KovertGuard.Instance.Metrics.Snapshot(KovertGuard.Instance.QueueDepth)), CommandTier.Read);
+        _ipc.Handle("network.history", (_, _) => Task.FromResult<object?>(NetworkHistory.Recent(200)
+            .Select(r => new NetRecordDto(r.Program, r.RemoteIp, r.RemotePort, r.FirstSeenUtc, r.LastSeenUtc, r.Seen, r.Flag)).ToList()), CommandTier.Read);
         _ipc.Handle("guard.reload", (_, _) => { ApplySettings(); return Task.FromResult<object?>(Status()); });
         _ipc.Handle("settings.set", SetSettings);
         new ScanHost().Register(_ipc);
@@ -63,6 +86,7 @@ public sealed class ServiceCore : IDisposable
             {
                 var (ok, msg) = await KovertIntel.UpdateAsync();
                 (ok ? (Action<string>)Log.Info : Log.Warn)("Service intel refresh: " + msg);
+                if (ok && KovertGuard.Instance.Running) KovertGuard.Instance.RetroHunt(); // servers listed since: did anything here talk to one?
             }
             catch (Exception ex) { Log.Warn("Service intel refresh failed: " + ex.Message); }
             try { await Task.Delay(TimeSpan.FromHours(6), _stop.Token); } catch { return; }
@@ -125,7 +149,7 @@ public sealed class ServiceCore : IDisposable
     }
 
     private static ServiceEventDto Dto(long id, GuardEvent e) => new(id, e.Time, e.Kind.ToString(), e.Severity.ToString(), e.Score, e.Title,
-        e.Detail, e.Path, e.Reasons, e.ActionLabel, e.CanAct, e.Resolved, e.Action, e.VaultId);
+        e.Detail, e.Path, e.Reasons, e.ActionLabel, e.CanAct, e.Resolved, e.Action, e.VaultId, e.Confidence.ToString(), e.Engine, e.LatencyMs);
 
     private object Status()
     {
@@ -142,6 +166,9 @@ public sealed class ServiceCore : IDisposable
             scope = g.Options.Scope.ToString(),
             profiles = g.Profiles.Select(p => new { p.UserName, p.HiveLoaded }).ToList(),
             filesChecked = g.FilesChecked,
+            engine = Scanning.EngineInfo.Version,
+            metrics = g.Metrics.Snapshot(g.QueueDepth),
+            networkHistory = NetworkHistory.Count,
             events = _events.Count,
             logFile = AppPaths.LogFile,
             logWriteError = Log.LastWriteError,

@@ -30,6 +30,13 @@ public sealed class GuardEvent : ObservableBase
     public string? Sha256 { get; init; }
     public IReadOnlyList<string> Reasons { get; init; } = Array.Empty<string>();
 
+    private Confidence? _confidence;
+    /// <summary>Confirmed for matches (known sample, known server, Defender's verdict); otherwise from the score.</summary>
+    public Confidence Confidence { get => _confidence ?? EngineInfo.FromScore(Score); init => _confidence = value; }
+    /// <summary>From the first sign of the file or program to this verdict, when known.</summary>
+    public int? LatencyMs { get; set; }
+    public string Engine { get; init; } = EngineInfo.Version;
+
     /// <summary>For startup entries: the registry value or shortcut that was added.</summary>
     public string? StartupKey { get; init; }
     public string? StartupValue { get; init; }
@@ -50,6 +57,14 @@ public sealed class GuardEvent : ObservableBase
     public bool CanRestore => VaultId is not null;
     public string TimeText => Time.Date == DateTime.Today ? Time.ToString("h:mm tt") : Time.ToString("MMM d, h:mm tt");
     public string SeverityText => Severity.ToString().ToUpperInvariant();
+    public string ConfidenceText => Confidence switch
+    {
+        Confidence.Confirmed => "· confirmed match",
+        Confidence.High => "· high confidence",
+        Confidence.Medium => "· medium confidence",
+        _ => "· low confidence",
+    };
+    public string EngineText => LatencyMs is { } ms ? $"Engine {Engine} · verdict in {ms:N0} ms" : $"Engine {Engine}";
     public int Level => Severity >= Severity.High ? 3 : Severity == Severity.Medium ? 2 : 1;
     public string KindText => Kind switch
     {
@@ -121,7 +136,14 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
     private readonly List<FileSystemWatcher> _watchers = new();
     private readonly ConcurrentDictionary<string, PendingFile> _pending = new(StringComparer.OrdinalIgnoreCase);
-    private readonly ConcurrentDictionary<string, (long Len, DateTime Mtime)> _seen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, FileStamp> _seen = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The same alert within 10 minutes is merged into the first one.</summary>
+    private readonly RecentKeys _raised = new(TimeSpan.FromMinutes(10), 2000);
+    private DateTime _lastStateSave = DateTime.UtcNow;
+
+    /// <summary>Time to verdict, queue depth and what was dropped or merged (see milestone 3 in the roadmap).</summary>
+    public GuardMetrics Metrics { get; } = new();
+    public int QueueDepth => _pending.Count;
     private readonly ConcurrentDictionary<int, byte> _ownTree = new();
     private readonly SemaphoreSlim _analyzeGate = new(1, 1);
     private ManagementEventWatcher? _procWatcher;
@@ -188,6 +210,14 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         {
             foreach (var (dir, why) in _failedDirs) problems.Add($"Not watching {dir} ({why})");
             if (_watchers.Count == 0) problems.Add("File watching couldn't start");
+        }
+        if (Options.Files && Metrics.Dropped > 0 && now - Metrics.LastDropUtc < TimeSpan.FromMinutes(10))
+            problems.Add($"Too many new files arrived at once: {Metrics.Dropped:N0} weren't checked — run a Quick scan");
+        if (now - _lastStateSave > TimeSpan.FromMinutes(10))
+        {
+            _lastStateSave = now;
+            FileCache.Save();
+            NetworkHistory.Save();
         }
         if (Options.Processes && ProcessMode == "(unavailable)") problems.Add("New programs aren't being checked (Windows Management Instrumentation unavailable)");
         var limits = new List<(string Loop, TimeSpan Max, bool On, string Name)>
@@ -286,6 +316,9 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         try { _procWatcher?.Stop(); _procWatcher?.Dispose(); } catch { }
         _procWatcher = null;
         _pending.Clear();
+        _raised.Clear();
+        FileCache.Save();
+        NetworkHistory.Save();
         if (Running) Log.Info("Kovert Guard stopped.");
         Running = false;
     }
@@ -300,6 +333,14 @@ public sealed class KovertGuard : ObservableBase, IDisposable
 
     private void Raise(GuardEvent e)
     {
+        if (!_raised.TryAdd($"{e.Kind}|{e.Path}|{e.Sha256}|{e.Title}|{e.Detail}"))
+        {
+            Metrics.Suppress();
+            Log.Info($"Kovert Guard: repeat of \"{e.Title}\" within 10 minutes — merged into the earlier alert.");
+            return;
+        }
+        if (e.LatencyMs is { } ms) Metrics.Detections.Add(TimeSpan.FromMilliseconds(ms));
+        DetectionLog.Append(Detection.From(e));
         if (e.Severity >= Severity.High && e.VaultId is not null) Bump(ref _blocked, nameof(ThreatsBlocked));
         Log.Warn($"Kovert Guard: {e.Title} — {e.Action} ({e.Path})");
         try { Detected?.Invoke(e); } catch (Exception ex) { Log.Error("Guard event handler failed", ex); }
@@ -475,7 +516,9 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                       || System.IO.Path.GetFileName(path).Equals("app.asar", StringComparison.OrdinalIgnoreCase);
             if (!exe && !(IsDropZone(path) && FileAnalyzer.IsCandidate(path, true))) return;
             var now = DateTime.UtcNow;
+            if (_pending.Count >= GuardMetrics.QueueLimit && !_pending.ContainsKey(path)) { Metrics.Drop(); return; }
             _pending.AddOrUpdate(path, _ => new PendingFile(now, now, pid), (_, old) => old with { LastEvent = now, Pid = pid ?? old.Pid });
+            Metrics.QueueSize(_pending.Count);
         }
         catch { }
     }
@@ -495,7 +538,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 if (!File.Exists(path)) { _pending.TryRemove(path, out _); continue; }
                 if (!CanRead(path) && (now - p.FirstSeen).TotalSeconds < 120) continue;
                 _pending.TryRemove(path, out _);
-                try { await CheckFileAsync(path, p.Pid, ct); }
+                try { await CheckFileAsync(path, p.Pid, ct, p.FirstSeen); }
                 catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn($"Kovert Guard couldn't check {path}: {ex.Message}"); }
             }
         }
@@ -512,13 +555,16 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     }
 
     /// <summary>Scores one file and blocks it if it's dangerous. Returns the event raised, if any.</summary>
-    public async Task<GuardEvent?> CheckFileAsync(string path, int? pid = null, CancellationToken ct = default)
+    public async Task<GuardEvent?> CheckFileAsync(string path, int? pid = null, CancellationToken ct = default, DateTime? firstSeenUtc = null)
     {
+        var started = firstSeenUtc ?? DateTime.UtcNow;
         FileInfo fi;
         try { fi = new FileInfo(path); if (!fi.Exists || fi.Length > 150L * 1024 * 1024) return null; }
         catch { return null; }
-        if (_seen.TryGetValue(path, out var seen) && seen.Len == fi.Length && seen.Mtime == fi.LastWriteTimeUtc) return null;
-        _seen[path] = (fi.Length, fi.LastWriteTimeUtc);
+        // Skip a file checked before only if it's provably the same file (a changed file always gets a new stamp).
+        var stamp = FileStamp.Read(path);
+        if (stamp is { } st && _seen.TryGetValue(path, out var seen) && seen == st) return null;
+        if (stamp is { } st2) _seen[path] = st2;
         if (_seen.Count > 20000) _seen.Clear();
 
         await _analyzeGate.WaitAsync(ct);
@@ -547,6 +593,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             var e = new GuardEvent
             {
                 Kind = GuardKind.File, Severity = sev.Value, Score = score, Path = path, Sha256 = ev.Sha256, Reasons = reasons,
+                Confidence = threat is not null ? Confidence.Confirmed : ev.ConfidenceFor(score),
                 Title = threat is not null ? $"{threat} found in {name0}" : $"Dangerous file: {name0}",
                 Detail = $"Appeared in {System.IO.Path.GetDirectoryName(path)}",
             };
@@ -554,10 +601,15 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 await QuarantineAsync(e);
             else
                 e.Action = "Waiting for your decision";
+            e.LatencyMs = (int)(DateTime.UtcNow - started).TotalMilliseconds;
             Raise(e);
             return e;
         }
-        finally { _analyzeGate.Release(); }
+        finally
+        {
+            _analyzeGate.Release();
+            Metrics.Files.Add(DateTime.UtcNow - started);
+        }
     }
 
     // ------------------------------------------------------------------ processes
@@ -569,7 +621,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         {
             var w = new ManagementEventWatcher(new WqlEventQuery("SELECT * FROM Win32_ProcessStartTrace"));
             w.EventArrived += (_, e) => OnProcessStarted(
-                Convert.ToInt32(e.NewEvent["ProcessID"]), Convert.ToInt32(e.NewEvent["ParentProcessID"]), null, null);
+                Convert.ToInt32(e.NewEvent["ProcessID"]), Convert.ToInt32(e.NewEvent["ParentProcessID"]), null, null, EventTime(e.NewEvent));
             w.Stopped += (_, _) => OnProcessWatcherStopped(w);
             w.Start();
             _procWatcher = w;
@@ -583,7 +635,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             w.EventArrived += (_, e) =>
             {
                 var ti = (ManagementBaseObject)e.NewEvent["TargetInstance"];
-                OnProcessStarted(Convert.ToInt32(ti["ProcessId"]), Convert.ToInt32(ti["ParentProcessId"]), ti["ExecutablePath"] as string, ti["CommandLine"] as string);
+                OnProcessStarted(Convert.ToInt32(ti["ProcessId"]), Convert.ToInt32(ti["ParentProcessId"]), ti["ExecutablePath"] as string, ti["CommandLine"] as string, EventTime(e.NewEvent));
             };
             w.Stopped += (_, _) => OnProcessWatcherStopped(w);
             w.Start();
@@ -613,7 +665,18 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         });
     }
 
-    private void OnProcessStarted(int pid, int parent, string? image, string? cmd)
+    /// <summary>When Windows saw the process start (the event's TIME_CREATED), for the time-to-verdict metric.</summary>
+    private static DateTime EventTime(ManagementBaseObject ev)
+    {
+        try
+        {
+            if (ev["TIME_CREATED"] is ulong ft && ft > 0) return DateTime.FromFileTimeUtc((long)ft);
+        }
+        catch { }
+        return DateTime.UtcNow;
+    }
+
+    private void OnProcessStarted(int pid, int parent, string? image, string? cmd, DateTime startedUtc)
     {
         Bump(ref _procs, nameof(ProcessesChecked));
         if (_ownTree.ContainsKey(parent)) { _ownTree[pid] = 0; return; } // our own PowerShell/schtasks helpers
@@ -623,7 +686,9 @@ public sealed class KovertGuard : ObservableBase, IDisposable
             {
                 image ??= ProcessUtil.ImagePath(pid);
                 cmd ??= QueryCommandLine(pid);
-                EvaluateProcess(pid, image, cmd, parent);
+                EvaluateProcess(pid, image, cmd, parent, startedUtc);
+                var took = DateTime.UtcNow - startedUtc;
+                if (took >= TimeSpan.Zero && took < TimeSpan.FromMinutes(5)) Metrics.Processes.Add(took);
             }
             catch (Exception ex) { Log.Warn($"Kovert Guard process check failed for {pid}: {ex.Message}"); }
         });
@@ -674,8 +739,9 @@ public sealed class KovertGuard : ObservableBase, IDisposable
     }
 
     /// <summary>Decides what to do about a process that just started. Public so the self-test can drive it.</summary>
-    public GuardEvent? EvaluateProcess(int pid, string? image, string? cmd, int parentPid = 0)
+    public GuardEvent? EvaluateProcess(int pid, string? image, string? cmd, int parentPid = 0, DateTime? startedUtc = null)
     {
+        int? Latency() => startedUtc is { } t ? (int)Math.Max(0, (DateTime.UtcNow - t).TotalMilliseconds) : null;
         if (image is not null && KnownLocations.IsSelf(image)) return null;
 
         // Process hollowing: a .NET Framework tool started bare by a program from a user folder.
@@ -710,6 +776,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 he.Resolved = true;
             }
             else he.Action = "Allowed — review it";
+            he.LatencyMs = Latency();
             Raise(he);
             return he;
         }
@@ -744,6 +811,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 if (killed) Bump(ref _blocked, nameof(ThreatsBlocked));
             }
             else e.Action = "Allowed — review it";
+            e.LatencyMs = Latency();
             Raise(e);
             return e;
         }
@@ -894,9 +962,11 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         bool? realtime = null;
         var lastDefender = DateTime.MinValue;
         var lastDns = DateTime.MinValue;
-        HashSet<string>? dnsSeen = null;
+        // Re-alert after a day if it's still happening; bounded so a busy PC can't grow these forever.
+        var dnsSeen = new RecentKeys(TimeSpan.FromHours(24), 10_000);
         var lastNet = DateTime.MinValue;
-        var c2Seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var lastHunt = DateTime.UtcNow;
+        var c2Seen = new RecentKeys(TimeSpan.FromHours(24), 10_000);
         var lastExt = DateTime.MinValue;
         HashSet<string>? extSeen = null;
         var lastDrivers = DateTime.MinValue;
@@ -922,17 +992,26 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 {
                     lastDns = DateTime.UtcNow;
                     var bad = await DnsHistory.FindAsync(ct);
-                    if (dnsSeen is null) dnsSeen = new(StringComparer.OrdinalIgnoreCase);
-                    foreach (var b in bad.Where(b => dnsSeen.Add(b.Name)))
+                    foreach (var b in bad.Where(b => dnsSeen.TryAdd(b.Name)))
                         OnBadLookup(b);
                 }
 
                 if (Options.Processes && system && (DateTime.UtcNow - lastNet).TotalSeconds >= 30)
                 {
                     lastNet = DateTime.UtcNow;
-                    foreach (var (conn, server) in TcpTable.FindC2())
-                        if (conn.Pid != Environment.ProcessId && c2Seen.Add($"{conn.Pid}|{server.Ip}"))
+                    var conns = TcpTable.Get();
+                    NetworkHistory.Record(conns, ProcessUtil.ImagePath);
+                    foreach (var conn in conns)
+                        if (conn.IsActive && conn.Pid != Environment.ProcessId && NetworkIntel.Match(conn.RemoteIp, conn.RemotePort) is { } server
+                            && c2Seen.TryAdd($"{conn.Pid}|{server.Ip}"))
                             await OnC2ConnectionAsync(conn, server);
+                }
+
+                // Servers added to the lists since: did anything here already talk to one? (Every 30 minutes and after intel updates.)
+                if (Options.Processes && system && (DateTime.UtcNow - lastHunt).TotalMinutes >= 30)
+                {
+                    lastHunt = DateTime.UtcNow;
+                    RetroHunt();
                 }
 
                 if (system && (DateTime.UtcNow - lastExt).TotalMinutes >= 10)
@@ -1038,6 +1117,37 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         Raise(e);
     }
 
+    /// <summary>
+    /// Checks the network history against the current attack-server lists and alerts once for each program that
+    /// talked to a server listed since. Public so the self-test and the intel refresh can run it.
+    /// </summary>
+    public List<GuardEvent> RetroHunt()
+    {
+        var events = new List<GuardEvent>();
+        foreach (var (r, server) in NetworkHistory.RetroHunt())
+        {
+            var name = r.Program.Contains('\\') ? System.IO.Path.GetFileName(r.Program) : r.Program;
+            var e = new GuardEvent
+            {
+                Kind = GuardKind.Process, Severity = server.Source == "c2intel" ? Severity.Medium : Severity.High,
+                Score = server.Source == "c2intel" ? 55 : 75, Confidence = IntelSources.ConfidenceFor(server.Source),
+                Path = r.Program.Contains('\\') ? r.Program : null,
+                Title = $"{name} talked to a server now listed as {server.Family} command-and-control",
+                Detail = $"{r.RemoteIp}:{r.RemotePort}, first seen {r.FirstSeenUtc.ToLocalTime():MMM d, h:mm tt}, last seen {r.LastSeenUtc.ToLocalTime():MMM d, h:mm tt}. " +
+                         $"{NetworkIntel.SourceName(server.Source)} listed this server after that.",
+                Reasons = new[]
+                {
+                    $"Remote address {r.RemoteIp}:{r.RemotePort} is now on {NetworkIntel.SourceName(server.Source)}'s list ({server.Family})",
+                    $"Seen {r.Seen:N0} time(s) in the network history",
+                },
+                Action = "Run a Full scan; if it found something, change your passwords from another device",
+            };
+            Raise(e);
+            events.Add(e);
+        }
+        return events;
+    }
+
     /// <summary>A program on this PC has a live connection to a botnet command server.</summary>
     public async Task<GuardEvent> OnC2ConnectionAsync(TcpTable.Connection conn, C2Server server)
     {
@@ -1056,6 +1166,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         var e = new GuardEvent
         {
             Kind = kind, Severity = f.Severity, Score = f.Score, Title = f.Title, Detail = f.Detail, Reasons = f.Reasons,
+            Confidence = f.Confidence,
             UndoLabel = f.Fix?.Label,
             UndoAction = f.Fix is null ? null : () => f.Fix.Run(CancellationToken.None),
         };

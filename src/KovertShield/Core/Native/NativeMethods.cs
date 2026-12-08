@@ -75,41 +75,17 @@ public static class ProcessUtil
     public static bool DeleteOnReboot(string path) => Kernel32.MoveFileEx(path, null, Kernel32.MOVEFILE_DELAY_UNTIL_REBOOT);
 }
 
-/// <summary>Maps process IDs to active internet (non-loopback) TCP connections.</summary>
+/// <summary>Maps process IDs to active non-loopback TCP connections (IPv4 and IPv6).</summary>
 public static class NetTable
 {
-    [DllImport("iphlpapi.dll", SetLastError = true)]
-    private static extern uint GetExtendedTcpTable(IntPtr table, ref int size, bool sort, int af, int tableClass, uint reserved);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MIB_TCPROW_OWNER_PID
-    {
-        public uint state, localAddr, localPort, remoteAddr, remotePort, owningPid;
-    }
-
     public static Dictionary<int, int> ActiveInternetConnectionsByPid()
     {
         var result = new Dictionary<int, int>();
-        int size = 0;
-        GetExtendedTcpTable(IntPtr.Zero, ref size, false, 2, 5, 0);
-        if (size <= 0) return result;
-        var buf = Marshal.AllocHGlobal(size);
-        try
+        foreach (var c in Security.TcpTable.Get())
         {
-            if (GetExtendedTcpTable(buf, ref size, false, 2, 5, 0) != 0) return result;
-            int count = Marshal.ReadInt32(buf);
-            int rowSize = Marshal.SizeOf<MIB_TCPROW_OWNER_PID>();
-            var ptr = buf + 4;
-            for (int i = 0; i < count; i++, ptr += rowSize)
-            {
-                var row = Marshal.PtrToStructure<MIB_TCPROW_OWNER_PID>(ptr);
-                bool established = row.state == 5;
-                bool loopback = (row.remoteAddr & 0xFF) == 127 || row.remoteAddr == 0;
-                if (!established || loopback) continue;
-                result[(int)row.owningPid] = result.GetValueOrDefault((int)row.owningPid) + 1;
-            }
+            if (c.State != 5 || Security.TcpTable.IsSelf(c.RemoteIp)) continue; // ESTABLISHED, to another machine
+            result[c.Pid] = result.GetValueOrDefault(c.Pid) + 1;
         }
-        finally { Marshal.FreeHGlobal(buf); }
         return result;
     }
 }

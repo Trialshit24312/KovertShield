@@ -33,7 +33,14 @@ public sealed class GuardViewModel : ObservableBase
         Engine.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(KovertGuard.FilesChecked) or nameof(KovertGuard.ThreatsBlocked) or nameof(KovertGuard.ProcessesChecked) or nameof(KovertGuard.Running))
+            {
                 OnPropertyChanged(nameof(Summary));
+                if (!ServiceMode && DateTime.UtcNow - _metricsAt > TimeSpan.FromSeconds(5))
+                {
+                    _metricsAt = DateTime.UtcNow;
+                    MetricsText = GuardMetrics.Describe(Engine.Metrics.Snapshot(Engine.QueueDepth));
+                }
+            }
         };
 
         QuarantineCommand = new AsyncRelayCommand(async p =>
@@ -277,6 +284,12 @@ public sealed class GuardViewModel : ObservableBase
                         state = state with { LastId = Math.Max(state.LastId, dto.Id) };
                     }
                     if (list.Count > 0) File.WriteAllText(RelayFile, JsonSerializer.Serialize(state));
+                    if (DateTime.UtcNow - _metricsAt > TimeSpan.FromSeconds(30))
+                    {
+                        _metricsAt = DateTime.UtcNow;
+                        var m = await ServiceClient.CallAsync<GuardMetricsDto>("guard.metrics", null, 5000, cts.Token);
+                        Ui.Post(() => MetricsText = GuardMetrics.Describe(m));
+                    }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("Kovert Service relay: " + ex.Message); }
                 try { await Task.Delay(TimeSpan.FromSeconds(5), cts.Token); } catch { return; }
@@ -297,6 +310,8 @@ public sealed class GuardViewModel : ObservableBase
             Detail = d.Detail,
             Path = d.Path,
             Reasons = d.Reasons,
+            Confidence = Enum.TryParse<Confidence>(d.Confidence, out var conf) ? conf : Confidence.Low,
+            Engine = d.Engine,
             UndoLabel = d.CanAct ? d.ActionLabel : null,
             UndoAction = d.CanAct ? async () =>
             {
@@ -309,6 +324,7 @@ public sealed class GuardViewModel : ObservableBase
             } : null,
         };
         e.Action = d.Action;
+        e.LatencyMs = d.LatencyMs;
         e.VaultId = d.VaultId;
         e.Resolved = d.Resolved;
         return e;
@@ -377,6 +393,11 @@ public sealed class GuardViewModel : ObservableBase
 
     public int OpenAlerts => Events.Count(e => !e.Resolved && e.Severity >= Severity.High);
     public bool HasEvents => Events.Count > 0;
+
+    private string _metricsText = "";
+    private DateTime _metricsAt = DateTime.MinValue;
+    /// <summary>How fast new files and programs get a verdict (from the service when it runs Kovert Guard).</summary>
+    public string MetricsText { get => _metricsText; private set => Set(ref _metricsText, value); }
 
     public string Summary => Engine.Running
         ? $"{Engine.FilesChecked:N0} files and {Engine.ProcessesChecked:N0} programs checked this session · {Engine.ThreatsBlocked:N0} threat(s) stopped"

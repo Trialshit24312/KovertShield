@@ -22,6 +22,7 @@
         <DataTemplate DataType="{x:Type vm:ActivityViewModel}"><v:ActivityView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ToolsViewModel}"><v:ToolsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ResearchViewModel}"><v:ResearchView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView /></DataTemplate>
     </Window.Resources>
 
     <Border x:Name="Root" BorderBrush="{StaticResource Line}" BorderThickness="1">

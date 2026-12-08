@@ -93,6 +93,7 @@ public sealed class DriverModule : IScanModule
             return new Finding
             {
                 Key = $"driver:{sha256}".ToLowerInvariant(), Area = ScanArea.Startup, Severity = Severity.Critical, Score = 100,
+                ConfidenceOverride = Confidence.Confirmed,
                 Title = $"Known malicious driver: {file}",
                 Detail = "This kernel driver matches a sample catalogued as malware. Drivers run with full control of Windows, so it can hide files, " +
                          "switch off security tools and survive reboots. Disable it, restart the PC, then run a Full scan.",
@@ -104,6 +105,7 @@ public sealed class DriverModule : IScanModule
         return new Finding
         {
             Key = $"driver:{sha256}".ToLowerInvariant(), Area = ScanArea.Startup, Severity = sev, Score = sev switch { Severity.High => 70, Severity.Medium => 45, _ => 30 },
+            ConfidenceOverride = Confidence.Confirmed, // certain it's that driver; the severity says how much it matters
             Title = $"Exploitable driver installed: {file}",
             Detail = $"{(product ?? "An app on this PC")} installed a driver with known security holes. Malware and game cheats load drivers like this to get " +
                      "kernel access and switch off antivirus (\"bring your own vulnerable driver\"). If you still use that app, update it — newer versions usually " +

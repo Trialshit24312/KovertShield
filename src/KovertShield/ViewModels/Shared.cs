@@ -28,6 +28,9 @@ public static class Dialogs
     public static Action<string, string> Info { get; set; } = (_, _) => { };
     public static Func<string?> PickFolder { get; set; } = () => null;
     public static Func<string, string?> PickFolderTitled { get; set; } = _ => null;
+    /// <summary>(title, suggested file name, filter) → chosen path, or null if cancelled. Without a window: the Documents folder.</summary>
+    public static Func<string, string, string, string?> SaveFile { get; set; } =
+        (_, name, _) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), name);
 
     public static void Open(string target)
     {

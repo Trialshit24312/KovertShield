@@ -26,6 +26,7 @@ public sealed class MainViewModel : ObservableBase
         Activity = new ActivityViewModel();
         Tools = new ToolsViewModel(State);
         Research = new ResearchViewModel();
+        History = new HistoryViewModel(State.Guard);
         Dashboard = new DashboardViewModel(this);
 
         _allNav = new List<(NavItem Item, bool AdvancedOnly)>
@@ -37,6 +38,7 @@ public sealed class MainViewModel : ObservableBase
             (new("Optimizer", "\uE74D", Optimizer), false),
             (new("Tools", "\uE90F", Tools), false),
             (new("Research", "\uE82D", Research), true),
+            (new("History", "\uE823", History), false), // Segoe MDL2 "Recent"
             (new("Recovery Vault", "\uE72E", Vault), false),
             (new("Activity", "\uE81C", Activity), true),
         };
@@ -72,6 +74,7 @@ public sealed class MainViewModel : ObservableBase
         // Start Kovert Guard just after the window has painted, so opening the app feels instant.
         _ = Task.Delay(350).ContinueWith(_ => State.Guard.StartAsync(), TaskScheduler.Default);
         ResearchViewModel.Opener = id => { Research.Open(id); Navigate(Research); };
+        HistoryViewModel.OpenVault = () => Navigate(Vault);
     }
 
     public SharedState State { get; }
@@ -98,6 +101,7 @@ public sealed class MainViewModel : ObservableBase
     public ActivityViewModel Activity { get; }
     public ToolsViewModel Tools { get; }
     public ResearchViewModel Research { get; }
+    public HistoryViewModel History { get; }
     public System.Windows.Input.ICommand ToggleModeCommand { get; }
     public System.Windows.Input.ICommand FinishOnboardingCommand { get; }
     private readonly List<(NavItem Item, bool AdvancedOnly)> _allNav;
