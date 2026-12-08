@@ -1,5 +1,18 @@
 # Progress
 
+## 2026-12-08 — Scan coverage: editor extensions, LSA protection, content cache
+- New `EditorExtensionModule`. It checks each extension's JavaScript (cached per file) for:
+  - invisible-Unicode runs of 32 or more characters;
+  - Solana or Google Calendar command channels;
+  - personal-data theft (browser passwords, wallets, Discord);
+  - decoding hidden code and running it.
+
+  Developer tokens add only a little to the score, so legitimate git and npm extensions aren't flagged. Removal goes through the vault, one file at a time, up to 3,000 files.
+- `PlatformSecurity` reads LSA protection from lsass.exe's protection level, falling back to RunAsPPL/RunAsPPLBoot. A new Low finding opens Core isolation.
+- Driver findings note when Memory integrity is off.
+- `FileCache.Content`: content signals cached by file stamp plus analyzer, Kovert-rules and YARA version. File cache format 2. The scan log reports contents reused and read.
+- CI: self-tests plant a GlassWorm-style extension (found as Critical, removed to the vault), check LSA protection and the Memory-integrity link, and confirm the content cache reuses 151/151 unchanged files with identical verdicts. 148 unit tests pass.
+
 ## 2026-12-08 — Fixes from a real Quick scan
 - Three bugs found in the user's own scan are fixed: cache numbers in the saved summary, one engine stamp per scan, and SHA-256 on file detections.
 - Code Integrity alerts name the blocked file; driver alerts name the vendor and say whether the driver is loaded; phase timings are in the log.

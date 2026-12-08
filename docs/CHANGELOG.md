@@ -1,6 +1,18 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### Scan coverage and speed
+- **Code editor extensions are scanned** (VS Code, Insiders, VSCodium, Cursor, Windsurf). It looks for:
+  - code hidden in invisible Unicode characters (the GlassWorm technique);
+  - command channels that can't be taken down (Solana blockchain memos, Google Calendar);
+  - reading browser passwords, crypto wallets or Discord tokens;
+  - decoding hidden code and running it.
+
+  A suspicious extension can be removed, backed up to the Recovery Vault first. Developer extensions that read the npm or GitHub tokens they need aren't flagged.
+- **LSA protection check:** warns when Windows' sign-in secrets can be read straight out of memory (how Mimikatz-style stealers work). It checks whether `lsass.exe` is actually protected, not just the registry.
+- **Exploitable-driver alerts now say when Memory integrity is off** and point out that drivers like it are often what keeps it from turning on.
+- **Faster repeat scans:** unchanged scripts, programs and Electron app bundles aren't read again until the file or the detection rules change. Hash-list matches are still checked on every scan.
+
 ### Scan fixes (from a real Quick scan)
 - **Fixed:** the saved scan summary always showed 0 for the file cache. It's now saved after every number is filled in.
 - **Fixed:** if intel updated during a scan, the summary and its detections could show different intel versions. A scan now uses one version throughout.

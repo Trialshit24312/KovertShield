@@ -16,6 +16,8 @@
 - **AV vendor signer list** (`posture.json`) is a seed from the vault. An antivirus signed by a vendor not on it is reported as "unrecognized" (Medium), not trusted.
 - **Open security findings:** F-10 (privilege separation, in progress) and F-14 (empty catches). See `AUDIT_REPORT.md`.
 - **New releases need the `UPDATE_SIGNING_KEY` secret.** Without it CI refuses to publish, and the app ignores unsigned updates and unsigned intel.
+- **Editor extensions with more than 3,000 files** can't be removed by Kovert Shield (the vault backs up file by file). The alert says to uninstall them from the editor.
+- **Editor extension checks read up to 96 MB of JavaScript per extension.** Anything beyond that, and single files over 12 MB, isn't checked.
 - **History starts with this version.** Detections from before v1.0.105 weren't logged, and the audit log covers actions taken through the Kovert Service. Guard alerts from a non-elevated app without the service aren't in the history.
 - **Incidents are grouped by file path, hash or the same alert.** Two different files from the same attack (say a dropper and what it downloaded, with different names and hashes) show as separate incidents.
 - **File cache needs the NTFS change journal.** Hashes and signature results are reused only on drives that keep a change journal (C: on Windows 10/11 does). On other drives, such as FAT32/exFAT USB sticks or volumes with the journal off, every file is checked from scratch each time. That's slower, never less safe.
