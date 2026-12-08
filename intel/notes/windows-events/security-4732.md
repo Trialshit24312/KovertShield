@@ -1,0 +1,59 @@
+---
+title: Security 4732 — A member was added to a security-enabled local group
+type: windows-event
+tags:
+- windows-event
+- security
+aliases:
+- '4732'
+- Security 4732
+- event 4732
+- event id 4732
+source: Windows 11 24H2 event manifests via nasbench/EVTX-ETW-Resources (MIT); field
+  notes from OTRF OSSEM-DD (MIT)
+---
+# Security 4732 — A member was added to a security-enabled local group
+
+**Log:** `Security` · **Provider:** Microsoft-Windows-Security-Auditing · **Level:** Information
+
+Windows' own audit log: logons, process creation (4688), account and policy changes, object access.
+
+This event generates every time a new member was added to a security-enabled (security) local group.
+
+**What Windows writes:**
+
+> A member was added to a security-enabled local group.
+> Subject:
+>  Security ID: {SubjectUserSid}
+>  Account Name: {SubjectUserName}
+>  Account Domain: {SubjectDomainName}
+>  Logon ID: {SubjectLogonId}
+> Member:
+>  Security ID: {MemberSid}
+>  Account Name: {MemberName}
+> Group:
+>  Security ID: {TargetSid}
+>  Group Name: {TargetUserName}
+>  Group Domain: {TargetDomainName}
+> Additional Information:
+>  Privileges: {PrivilegeList}
+>  Expiration time: {MembershipExpirationTime}
+
+| Field | Meaning |
+|---|---|
+| `MemberName` | distinguished name of account that was added to the group. For example: "CN=Auditor,CN=Users,DC=contoso,DC=local". For local groups this field typically has… |
+| `MemberSid` | SID of account that was added to the group. |
+| `TargetUserName` | the name of the group to which new member was added. |
+| `TargetDomainName` | domain or computer name of the group to which the new member was added. |
+| `TargetSid` | SID of the group to which new member was added. |
+| `SubjectUserSid` | SID of account that requested the "add member to the group" operation. |
+| `SubjectUserName` | the name of the account that requested the "add member to the group" operation. |
+| `SubjectDomainName` | subject's domain or computer name. |
+| `SubjectLogonId` | hexadecimal value that can help you correlate this event with recent events that might contain the same Logon ID, for example, "4624: An account was… |
+| `PrivilegeList` | the list of user privileges which were used during the operation, for example, SeBackupPrivilege. This parameter might not be captured in the event, and in… |
+| `MembershipExpirationTime` |  |
+
+**Rules that use it:** 1 SigmaHQ and 2 Hayabusa rules in the Kovert Intel vault. Kovert Shield reads this log in the Threat Hunt scan (event-log hunt).
+
+---
+*From Microsoft's event manifests (via EVTX-ETW-Resources, MIT) and OSSEM (MIT).*

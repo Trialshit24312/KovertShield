@@ -284,13 +284,20 @@ public static class EventLogHunt
                         {
                             var name = d.Attributes?["Name"]?.Value;
                             if (name is null) unnamed.Add(d.InnerText);
-                            else ev[name] = d.InnerText;
+                            else ev.TryAdd(name, d.InnerText); // never overwrite System fields (EventID, Channel, …)
                         }
                         if (unnamed.Count > 0) ev["Data"] = string.Join("\n", unnamed);
                     }
                     else if (n.LocalName == "UserData")
                     {
-                        foreach (XmlNode leaf in n.SelectNodes(".//*[not(*)]")!) ev[leaf.LocalName] = leaf.InnerText;
+                        // Leaf elements by name (never replacing System fields — e.g. Eventlog 104 has its own <Channel>),
+                        // plus the parent-prefixed and "UserData"-prefixed names Hayabusa rules use (LogFileClearedChannel, UserDataPossibleCause).
+                        foreach (XmlNode leaf in n.SelectNodes(".//*[not(*)]")!)
+                        {
+                            ev.TryAdd(leaf.LocalName, leaf.InnerText);
+                            if (leaf.ParentNode is { } parent && parent != n) ev.TryAdd(parent.LocalName + leaf.LocalName, leaf.InnerText);
+                            ev.TryAdd("UserData" + leaf.LocalName, leaf.InnerText);
+                        }
                     }
                 }
             }

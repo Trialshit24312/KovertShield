@@ -25,6 +25,10 @@ import yaml
 
 SIGMA_REPO = "https://github.com/SigmaHQ/sigma"
 FOLDERS = ["rules/windows", "rules-emerging-threats"]
+# Yamato Security's Hayabusa rules for Windows' built-in logs (Security, System, PowerShell, ...) - same Sigma syntax,
+# work without Sysmon. Detection Rule License 1.1. Correlation rules (several YAML documents) are skipped.
+HAYABUSA_REPO = "https://github.com/Yamato-Security/hayabusa-rules"
+HAYABUSA_FOLDER = "hayabusa/builtin"
 KEEP_STATUS = {"stable", "test"}
 KEEP_LEVEL = {"medium", "high", "critical"}
 
@@ -223,8 +227,11 @@ def attack_tags(tags):
     return out
 
 
-def convert_file(path):
-    d = yaml.safe_load(open(path, encoding="utf-8"))
+def convert_file(path, source="SigmaHQ"):
+    docs = [x for x in yaml.safe_load_all(open(path, encoding="utf-8")) if x is not None]
+    if len(docs) != 1:
+        raise Unsupported("correlation rule")
+    d = docs[0]
     if not isinstance(d, dict):
         raise Unsupported("not a rule")
     ls = d.get("logsource") or {}
@@ -257,12 +264,13 @@ def convert_file(path):
         "attack": attack_tags(d.get("tags")),
         "fp": [str(x)[:160] for x in (d.get("falsepositives") or [])][:4],
         "fields": fields_of(det),
+        "src": source,
         "det": det,
         "cond": ast,
     }
 
 
-def build(out_path, repo_dir=None):
+def build(out_path, repo_dir=None, hayabusa_dir=None):
     commit = ""
     if repo_dir is None:
         repo_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "sigma-src")
@@ -283,8 +291,28 @@ def build(out_path, repo_dir=None):
                 skipped[key] = skipped.get(key, 0) + 1
             except Exception as e:
                 skipped["parse error"] = skipped.get("parse error", 0) + 1
+    hb_dir = os.path.join(os.environ.get("TMPDIR", "/tmp"), "hayabusa-src") if hayabusa_dir is None else hayabusa_dir
+    try:
+        if hayabusa_dir is None and not os.path.isdir(hb_dir):
+            subprocess.run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", HAYABUSA_REPO, hb_dir], check=True)
+            subprocess.run(["git", "-C", hb_dir, "sparse-checkout", "set", HAYABUSA_FOLDER], check=True)
+        ids = {r["id"] for r in rules}
+        n0 = len(rules)
+        for path in sorted(glob.glob(os.path.join(hb_dir, HAYABUSA_FOLDER, "**", "*.yml"), recursive=True)):
+            try:
+                r = convert_file(path, "Hayabusa")
+                if r["id"] not in ids:
+                    rules.append(r)
+            except Unsupported as e:
+                key = "hayabusa: " + re.sub(r"\d+", "", str(e))[:30]
+                skipped[key] = skipped.get(key, 0) + 1
+            except Exception:
+                skipped["hayabusa: parse error"] = skipped.get("hayabusa: parse error", 0) + 1
+        print(f"Hayabusa built-in-log rules added: {len(rules) - n0}")
+    except Exception as e:
+        print("Hayabusa rules skipped:", e)
     rules.sort(key=lambda r: r["id"])
-    json.dump({"source": "SigmaHQ (Detection Rule License 1.1) - https://github.com/SigmaHQ/sigma", "commit": commit,
+    json.dump({"source": "SigmaHQ + Yamato Security Hayabusa built-in-log rules (Detection Rule License 1.1)", "commit": commit,
                "rules": rules}, open(out_path, "w"), separators=(",", ":"))
     by_level = {}
     for r in rules:
@@ -296,4 +324,5 @@ def build(out_path, repo_dir=None):
 
 if __name__ == "__main__":
     build(sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file__), "..", "intel", "build", "sigma.json"),
-          sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "-" else None)
+          sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "-" else None,
+          sys.argv[3] if len(sys.argv) > 3 else None)

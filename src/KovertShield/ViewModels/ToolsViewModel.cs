@@ -346,7 +346,7 @@ public sealed class ResearchViewModel : ObservableBase, IPage
 
     private bool Matches(IntelNote n) => Kind switch
     {
-        "Kovert" => n.Type is not ("attack-technique" or "attack-software" or "actor" or "campaign"),
+        "Kovert" => n.Type is not ("attack-technique" or "attack-software" or "actor" or "campaign" or "mitigation" or "defense"),
         "Malware" => n.Type is "family" or "attack-software",
         "Techniques" => n.Type is "technique" or "attack-technique",
         "Actors" => n.Type == "actor",
@@ -356,7 +356,8 @@ public sealed class ResearchViewModel : ObservableBase, IPage
 
     private static int Rank(IntelNote n) => n.Type switch
     {
-        "guide" => 0, "family" => 1, "technique" => 2, "attack-software" => 4, "attack-technique" => 5, "actor" => 6, "campaign" => 7, _ => 3,
+        "guide" => 0, "family" => 1, "technique" => 2, "windows-event" => 3, "attack-software" => 4, "attack-technique" => 5, "actor" => 6, "campaign" => 7,
+        "mitigation" => 8, "defense" => 8, _ => 3,
     };
 
     private void Filter()

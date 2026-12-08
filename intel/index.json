@@ -1,7 +1,7 @@
 {
- "version": 2026120313,
- "updated": "2026-12-03T13:40:47Z",
- "notes": 2490,
+ "version": 2026120801,
+ "updated": "2026-12-08T01:35:32Z",
+ "notes": 2613,
  "rules": 15,
  "files": [
   {
@@ -10,7 +10,7 @@
   },
   {
    "path": "build/notes.json",
-   "sha256": "5953ff9164e5b9179d43b488002d53d3cf7e2bd224d44f6a86a1b5ca016d37e0"
+   "sha256": "1d0fd51b145c9e2663f0d02016351bc1d6abe96390cca9ede53d7cbf44438ee5"
   },
   {
    "path": "build/indicators.json",
@@ -63,8 +63,8 @@
   },
   {
    "path": "build/sigma.json.gz",
-   "sha256": "80283d51af0049a6ff9deec249954fde28c0d7c6dc4cbca9ac292d8433b14f9f",
-   "items": 2362
+   "sha256": "564da0dc0d90b48ba87c3ed211b729e8ea9b0803463074b12ca6eaf702a7fc71",
+   "items": 2394
   },
   {
    "path": "build/vulns.json.gz",

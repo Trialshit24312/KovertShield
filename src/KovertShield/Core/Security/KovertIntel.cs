@@ -52,6 +52,7 @@ public sealed class IntelNote
     {
         "family" => "Malware family", "technique" => "Technique", "guide" => "Guide", "tool" => "Tool",
         "attack-technique" => "ATT&CK technique", "attack-software" => "Malware & tools (ATT&CK)", "actor" => "Threat actor", "campaign" => "Campaign",
+        "mitigation" => "Mitigation (ATT&CK)", "defense" => "Defence (MITRE D3FEND)", "windows-event" => "Windows event",
         _ => Type,
     };
     public string? Source { get; set; }

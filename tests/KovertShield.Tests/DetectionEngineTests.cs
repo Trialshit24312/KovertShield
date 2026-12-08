@@ -94,6 +94,24 @@ public class SigmaLiteTests
     }
 }
 
+public class EventLogParseTests
+{
+    [Fact]
+    public void UserDataNeverOverwritesSystemFieldsAndKeepsPrefixedNames()
+    {
+        // Eventlog 104 ("log cleared") carries its own <Channel> inside UserData; the System channel must win.
+        const string xml = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Eventlog'/>" +
+                           "<EventID>104</EventID><TimeCreated SystemTime='2026-12-01T10:00:00.000Z'/><Channel>System</Channel></System>" +
+                           "<UserData><LogFileCleared xmlns='http://manifests.microsoft.com/win/2004/08/windows/eventlog'><SubjectUserName>kovert</SubjectUserName>" +
+                           "<Channel>Microsoft-Windows-Sysmon/Operational</Channel></LogFileCleared></UserData></Event>";
+        var (ev, _) = EventLogHunt.ParseEvents(xml, "System").Single();
+        Assert.Equal("System", ev["Channel"]);
+        Assert.Equal("Microsoft-Windows-Sysmon/Operational", ev["LogFileClearedChannel"]);
+        Assert.Equal("kovert", ev["UserDataSubjectUserName"]);
+        Assert.Equal("kovert", ev["SubjectUserName"]);
+    }
+}
+
 public class BigIntelTests
 {
     [Fact]
