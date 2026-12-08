@@ -67,6 +67,7 @@ public sealed class MainViewModel : ObservableBase
             _ = Core.Security.DriverIntel.Count;
             _ = Core.Security.ExtensionIntel.Count;
             _ = Core.Security.NetworkIntel.Count;
+            _ = Core.Security.BigIntel.DomainCount + Core.Security.BigIntel.IpCount + Core.Security.BigIntel.HashCount;
             _intelWarm = true;
             Ui.Post(() => OnPropertyChanged(nameof(IntelText)));
         });
@@ -167,7 +168,7 @@ public sealed class MainViewModel : ObservableBase
     public int AdminLevel => IsAdmin ? 1 : 2;
     public string IntelText => _intelWarm
         ? $"{Core.Security.KovertIntel.Rules.Count} detection rules · {Core.Security.KovertIntel.Notes.Count:N0} research notes · " +
-          $"{Core.Security.DriverIntel.Count + Core.Security.ExtensionIntel.Count + Core.Security.NetworkIntel.Count:N0} threat signatures"
+          $"{Core.Security.DriverIntel.Count + Core.Security.ExtensionIntel.Count + Core.Security.NetworkIntel.Count + Core.Security.BigIntel.DomainCount + Core.Security.BigIntel.IpCount + Core.Security.BigIntel.HashCount:N0} threat signatures"
         : $"{Core.Security.KovertIntel.Rules.Count} detection rules · loading research…";
     private volatile bool _intelWarm;
     public System.Windows.Input.ICommand OpenResearchCommand => new RelayCommand(() => Navigate(Research));

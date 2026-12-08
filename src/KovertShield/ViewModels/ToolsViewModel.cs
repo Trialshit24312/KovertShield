@@ -261,7 +261,9 @@ public sealed class ResearchViewModel : ObservableBase, IPage
 
     public string Message { get => _message; set => Set(ref _message, value); }
     public string StatsText => $"{KovertIntel.Notes.Count} notes · {KovertIntel.Rules.Count} detection rules · {ThreatIntel.Count:N0} malware hashes · " +
-                               $"{DriverIntel.Count:N0} driver hashes · {ExtensionIntel.Count:N0} bad extensions · {NetworkIntel.Count:N0} C2 servers · updated {KovertIntel.Updated}";
+                               $"{DriverIntel.Count:N0} driver hashes · {ExtensionIntel.Count:N0} bad extensions · {NetworkIntel.Count:N0} C2 servers · " +
+                               $"{BigIntel.DomainCount:N0} bad domains · {BigIntel.IpCount:N0} bad IPs · {YaraIntel.Count:N0} YARA rules · {SigmaIntel.Count:N0} Sigma rules · " +
+                               $"updated {KovertIntel.Updated}";
 
     public string Search
     {
@@ -347,7 +349,7 @@ public sealed class ResearchViewModel : ObservableBase, IPage
 
     private bool Matches(IntelNote n) => Kind switch
     {
-        "Kovert" => n.Type is not ("attack-technique" or "attack-software" or "actor" or "campaign"),
+        "Kovert" => n.Type is not ("attack-technique" or "attack-software" or "actor" or "campaign" or "mitigation" or "defense"),
         "Malware" => n.Type is "family" or "attack-software",
         "Techniques" => n.Type is "technique" or "attack-technique",
         "Actors" => n.Type == "actor",
@@ -357,7 +359,8 @@ public sealed class ResearchViewModel : ObservableBase, IPage
 
     private static int Rank(IntelNote n) => n.Type switch
     {
-        "guide" => 0, "family" => 1, "technique" => 2, "attack-software" => 4, "attack-technique" => 5, "actor" => 6, "campaign" => 7, _ => 3,
+        "guide" => 0, "family" => 1, "technique" => 2, "windows-event" => 3, "attack-software" => 4, "attack-technique" => 5, "actor" => 6, "campaign" => 7,
+        "mitigation" => 8, "defense" => 8, _ => 3,
     };
 
     private void Filter()

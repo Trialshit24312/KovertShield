@@ -1,0 +1,332 @@
+using System.Diagnostics;
+using System.IO.Compression;
+using System.Xml;
+using KovertShield.Core.Scanning;
+using KovertShield.Core.Util;
+
+namespace KovertShield.Core.Security;
+
+/// <summary>
+/// YARA Forge rules (≈2,650 converted to the built-in engine) run on every untrusted program and script the scan or
+/// Kovert Guard inspects. Rule licences: DRL 1.1, BSD-2-Clause, Apache-2.0, MIT, GPL-3.0 (see THIRD_PARTY_NOTICES.md).
+/// </summary>
+public static class YaraIntel
+{
+    public const int MaxBytes = 32 * 1024 * 1024;
+    private static Lazy<YaraLite?> _engine = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    public static void Reset() => _engine = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
+    public static int Count => _engine.Value?.Count ?? 0;
+    public static string Version => _engine.Value?.Version ?? "";
+
+    private static YaraLite? Load()
+    {
+        try
+        {
+            using var s = KovertIntel.OpenData("yara.json");
+            return s is null ? null : YaraLite.Load(s);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("YARA rules unavailable: " + ex.Message);
+            return null;
+        }
+    }
+
+    public static List<YaraLite.Hit> Scan(byte[] data) =>
+        data.Length == 0 || data.Length > MaxBytes || _engine.Value is not { } y ? new() : y.Scan(data);
+
+    /// <summary>YARA Forge scores run 0–100 (most malware rules 70–80, "suspicious" hunting rules lower).</summary>
+    public static int WeightFor(int score) => score switch { >= 85 => 75, >= 75 => 55, >= 65 => 40, >= 50 => 25, _ => 12 };
+
+    public static void AddSignals(FileEvidence ev, byte[] data)
+    {
+        List<YaraLite.Hit> hits;
+        try { hits = Scan(data); }
+        catch (Exception ex) { Log.Warn($"YARA scan of {ev.Path} failed: {ex.Message}"); return; }
+        foreach (var h in hits.OrderByDescending(h => h.Score).Take(5))
+        {
+            var what = string.IsNullOrWhiteSpace(h.Description) ? h.Rule : h.Description.TrimEnd('.');
+            ev.Add(new Signal(SignalKind.IntelRule, WeightFor(h.Score),
+                $"YARA rule {h.Rule}: {what} (by {h.Author}, {h.Licence})" + (h.Strings.Count > 0 ? $" — matched {string.Join(", ", h.Strings.Take(2))}" : "")));
+        }
+    }
+}
+
+/// <summary>
+/// SigmaHQ's Windows rules (≈2,350, Detection Rule License 1.1): high and critical ones are checked live on every
+/// process start, and all of them over recent event logs in the Threat Hunt scan.
+/// </summary>
+public static class SigmaIntel
+{
+    private static Lazy<SigmaLite?> _engine = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
+    private static Lazy<List<SigmaLite.Rule>> _live = new(() => Prepare(), LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>What Kovert Guard knows about a new process without extra auditing (no user, integrity level or hashes).</summary>
+    public static readonly HashSet<string> LiveFields = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Image", "CommandLine", "ParentImage", "OriginalFileName", "Description", "Product", "Company", "FileVersion",
+    };
+
+    public static void Reset()
+    {
+        _engine = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
+        _live = new(() => Prepare(), LazyThreadSafetyMode.ExecutionAndPublication);
+    }
+
+    public static SigmaLite? Engine => _engine.Value;
+    public static int Count => _engine.Value?.Count ?? 0;
+    public static int LiveCount => _live.Value.Count;
+
+    private static List<SigmaLite.Rule> Prepare() =>
+        _engine.Value is { } s ? SigmaLite.Prepare(s.ForCategory("process_creation"), LiveFields, minLevel: 2) : new();
+
+    private static SigmaLite? Load()
+    {
+        try
+        {
+            using var s = KovertIntel.OpenData("sigma.json");
+            return s is null ? null : SigmaLite.Load(s);
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Sigma rules unavailable: " + ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>High/critical Sigma rules that match a process that just started.</summary>
+    public static List<SigmaLite.Rule> MatchProcess(string? image, string? cmd, string? parentImage)
+    {
+        var rules = _live.Value;
+        if (rules.Count == 0 || (image is null && cmd is null)) return new();
+        var ev = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Image"] = image ?? "", ["CommandLine"] = cmd ?? "", ["ParentImage"] = parentImage ?? "",
+        };
+        if (image is not null)
+        {
+            try
+            {
+                var vi = FileVersionInfo.GetVersionInfo(image);
+                ev["OriginalFileName"] = vi.OriginalFilename ?? "";
+                ev["Description"] = vi.FileDescription ?? "";
+                ev["Product"] = vi.ProductName ?? "";
+                ev["Company"] = vi.CompanyName ?? "";
+                ev["FileVersion"] = vi.FileVersion ?? "";
+            }
+            catch { foreach (var f in new[] { "OriginalFileName", "Description", "Product", "Company", "FileVersion" }) ev[f] = ""; }
+        }
+        return SigmaLite.MatchPrepared(ev, rules);
+    }
+
+    /// <summary>Score a live process gets from Sigma alone: an alert, never an automatic kill on its own.</summary>
+    public static int LiveScore(IReadOnlyCollection<SigmaLite.Rule> hits) =>
+        hits.Count == 0 ? 0 : hits.Max(h => h.LevelRank) >= 3 ? 75 : 62;
+
+    public static string Describe(SigmaLite.Rule r) => $"Sigma rule \"{r.Title}\" ({r.Level}, by {r.Author}, SigmaHQ DRL 1.1)" + (r.Attack.Count > 0 ? $" — ATT&CK {string.Join(", ", r.Attack.Take(3))}" : "");
+}
+
+/// <summary>
+/// Threat Hunt over the Windows event logs with SigmaHQ rules: Sysmon (when installed), Security 4688 process
+/// creation, PowerShell script blocks, service installs, Defender and other service logs from the last few days.
+/// Uses wevtutil (always present), reads newest events first and caps each log so a scan stays quick.
+/// </summary>
+public static class EventLogHunt
+{
+    public const int MaxEventsPerQuery = 4000;
+    public static int Days { get; set; } = 7;
+
+    private static readonly Dictionary<string, string> ServiceChannels = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["security"] = "Security", ["system"] = "System", ["application"] = "Application",
+        ["windefend"] = "Microsoft-Windows-Windows Defender/Operational",
+        ["taskscheduler"] = "Microsoft-Windows-TaskScheduler/Operational",
+        ["bits-client"] = "Microsoft-Windows-Bits-Client/Operational",
+        ["codeintegrity-operational"] = "Microsoft-Windows-CodeIntegrity/Operational",
+        ["dns-client"] = "Microsoft-Windows-DNS Client Events/Operational",
+        ["firewall-as"] = "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+        ["appxdeployment-server"] = "Microsoft-Windows-AppXDeploymentServer/Operational",
+        ["wmi"] = "Microsoft-Windows-WMI-Activity/Operational",
+        ["powershell"] = "Microsoft-Windows-PowerShell/Operational",
+        ["powershell-classic"] = "Windows PowerShell",
+        ["ntlm"] = "Microsoft-Windows-NTLM/Operational",
+        ["smbclient-security"] = "Microsoft-Windows-SmbClient/Security",
+        ["terminalservices-localsessionmanager"] = "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+        ["lsa-server"] = "Microsoft-Windows-LSA/Operational",
+        ["shell-core"] = "Microsoft-Windows-Shell-Core/Operational",
+        ["openssh"] = "OpenSSH/Operational",
+        ["diagnosis-scripted"] = "Microsoft-Windows-Diagnosis-Scripted/Operational",
+        ["capi2"] = "Microsoft-Windows-CAPI2/Operational",
+        ["msexchange-management"] = "MSExchange Management",
+        ["driver-framework"] = "Microsoft-Windows-DriverFrameworks-UserMode/Operational",
+    };
+
+    private const string Sysmon = "Microsoft-Windows-Sysmon/Operational";
+    private static readonly Dictionary<int, string> SysmonCategories = new()
+    {
+        [1] = "process_creation", [3] = "network_connection", [5] = "process_termination", [6] = "driver_load", [7] = "image_load",
+        [8] = "create_remote_thread", [9] = "raw_access_thread", [10] = "process_access", [11] = "file_event", [12] = "registry_event",
+        [13] = "registry_set", [14] = "registry_rename", [15] = "create_stream_hash", [17] = "pipe_created", [18] = "pipe_created",
+        [19] = "wmi_event", [20] = "wmi_event", [21] = "wmi_event", [22] = "dns_query", [23] = "file_delete", [25] = "process_tampering",
+        [26] = "file_delete", [29] = "file_executable_detected",
+    };
+
+    public sealed record Detection(SigmaLite.Rule Rule, int Count, DateTime Last, IReadOnlyDictionary<string, string?> Sample, string Source);
+
+    public static async Task<List<Detection>> RunAsync(Action<string>? report = null, CancellationToken ct = default)
+    {
+        var results = new Dictionary<string, Detection>();
+        if (SigmaIntel.Engine is not { } sigma) return new();
+        var since = $"*[System[TimeCreated[timediff(@SystemTime) <= {(long)TimeSpan.FromDays(Days).TotalMilliseconds}]]]";
+
+        void Hit(SigmaLite.Rule r, Dictionary<string, string?> ev, DateTime when, string source)
+        {
+            results[r.Id] = results.TryGetValue(r.Id, out var d)
+                ? d with { Count = d.Count + 1, Last = when > d.Last ? when : d.Last }
+                : new Detection(r, 1, when, ev, source);
+        }
+
+        // Sysmon: one query, rules picked by the event's category
+        report?.Invoke("Sysmon log (Sigma rules)");
+        var sysmonRules = SysmonCategories.Values.Distinct().ToDictionary(c => c, c => SigmaLite.Prepare(sigma.ForCategory(c), minLevel: 1));
+        foreach (var (ev, when) in await ReadAsync(Sysmon, since, ct))
+            if (int.TryParse(ev.GetValueOrDefault("EventID"), out var id) && SysmonCategories.TryGetValue(id, out var cat))
+                foreach (var r in SigmaLite.MatchPrepared(ev, sysmonRules[cat])) Hit(r, ev, when, "Sysmon");
+
+        // Security 4688 process creation (needs "Audit Process Creation"; command lines need the matching policy)
+        report?.Invoke("Process creation events (Sigma rules)");
+        var procRules = SigmaLite.Prepare(sigma.ForCategory("process_creation"),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Image", "CommandLine", "ParentImage", "User", "ProcessId", "ParentProcessId", "LogonId" }, minLevel: 1);
+        foreach (var (ev, when) in await ReadAsync("Security", "*[System[(EventID=4688)] and " + since[2..^1] + "]", ct))
+        {
+            ev["Image"] = ev.GetValueOrDefault("NewProcessName");
+            ev["ParentImage"] = ev.GetValueOrDefault("ParentProcessName");
+            ev["User"] = ev.GetValueOrDefault("SubjectUserName");
+            foreach (var r in SigmaLite.MatchPrepared(ev, procRules)) Hit(r, ev, when, "Security 4688");
+        }
+
+        // PowerShell script blocks and module logging
+        report?.Invoke("PowerShell logs (Sigma rules)");
+        var psScript = SigmaLite.Prepare(sigma.ForCategory("ps_script"), minLevel: 1);
+        var psModule = SigmaLite.Prepare(sigma.ForCategory("ps_module"), minLevel: 1);
+        foreach (var (ev, when) in await ReadAsync("Microsoft-Windows-PowerShell/Operational", "*[System[(EventID=4103 or EventID=4104)] and " + since[2..^1] + "]", ct))
+            foreach (var r in SigmaLite.MatchPrepared(ev, ev.GetValueOrDefault("EventID") == "4104" ? psScript : psModule)) Hit(r, ev, when, "PowerShell");
+        var psClassic = SigmaLite.Prepare(sigma.ForCategory("ps_classic_start").Concat(sigma.ForCategory("ps_classic_provider_start")), minLevel: 1);
+        foreach (var (ev, when) in await ReadAsync("Windows PowerShell", "*[System[(EventID=400 or EventID=600)] and " + since[2..^1] + "]", ct))
+            foreach (var r in SigmaLite.MatchPrepared(ev, psClassic)) Hit(r, ev, when, "Windows PowerShell");
+
+        // Service logs (System 7045 service installs, Defender, Task Scheduler, …)
+        foreach (var svc in sigma.Services)
+        {
+            if (!ServiceChannels.TryGetValue(svc, out var channel) || svc is "sysmon" or "powershell") continue;
+            var rules = SigmaLite.Prepare(sigma.ForService(svc), minLevel: 1);
+            if (rules.Count == 0) continue;
+            report?.Invoke($"{channel} log (Sigma rules)");
+            foreach (var (ev, when) in await ReadAsync(channel, since, ct))
+                foreach (var r in SigmaLite.MatchPrepared(ev, rules)) Hit(r, ev, when, channel);
+        }
+        return results.Values.OrderByDescending(d => d.Rule.LevelRank).ThenByDescending(d => d.Last).ToList();
+    }
+
+    /// <summary>Newest-first events of one log as field maps (System fields + EventData/UserData), via wevtutil.</summary>
+    internal static async Task<List<(Dictionary<string, string?> Event, DateTime When)>> ReadAsync(string channel, string query, CancellationToken ct)
+    {
+        var list = new List<(Dictionary<string, string?>, DateTime)>();
+        try
+        {
+            var res = await Proc.RunAsync(Proc.Sys("wevtutil.exe"),
+                $"qe \"{channel}\" /q:\"{query}\" /c:{MaxEventsPerQuery} /rd:true /f:xml", TimeSpan.FromSeconds(90), ct);
+            if (res.ExitCode != 0 || string.IsNullOrWhiteSpace(res.Output)) return list;
+            list.AddRange(ParseEvents(res.Output, channel));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info($"Event log {channel} not read: {ex.Message}"); }
+        return list;
+    }
+
+    /// <summary>Parses wevtutil's concatenated &lt;Event&gt; XML. Public for the unit tests.</summary>
+    public static IEnumerable<(Dictionary<string, string?> Event, DateTime When)> ParseEvents(string xml, string channel)
+    {
+        var settings = new XmlReaderSettings { ConformanceLevel = ConformanceLevel.Fragment, DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+        using var reader = XmlReader.Create(new StringReader(xml), settings);
+        while (reader.ReadToFollowing("Event"))
+        {
+            Dictionary<string, string?> ev;
+            DateTime when = default;
+            try
+            {
+                var doc = new XmlDocument { XmlResolver = null };
+                doc.Load(reader.ReadSubtree());
+                ev = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase) { ["Channel"] = channel };
+                var root = doc.DocumentElement!;
+                foreach (XmlNode n in root.ChildNodes)
+                {
+                    if (n.LocalName == "System")
+                    {
+                        foreach (XmlNode s in n.ChildNodes)
+                        {
+                            switch (s.LocalName)
+                            {
+                                case "EventID": ev["EventID"] = s.InnerText; break;
+                                case "Provider": ev["Provider_Name"] = s.Attributes?["Name"]?.Value; break;
+                                case "Computer": ev["Computer"] = s.InnerText; break;
+                                case "Channel": ev["Channel"] = s.InnerText; break;
+                                case "TimeCreated":
+                                    DateTime.TryParse(s.Attributes?["SystemTime"]?.Value, null, System.Globalization.DateTimeStyles.AdjustToUniversal, out when);
+                                    break;
+                            }
+                        }
+                    }
+                    else if (n.LocalName == "EventData")
+                    {
+                        var unnamed = new List<string>();
+                        foreach (XmlNode d in n.ChildNodes)
+                        {
+                            var name = d.Attributes?["Name"]?.Value;
+                            if (name is null) unnamed.Add(d.InnerText);
+                            else ev.TryAdd(name, d.InnerText); // never overwrite System fields (EventID, Channel, …)
+                        }
+                        if (unnamed.Count > 0) ev["Data"] = string.Join("\n", unnamed);
+                    }
+                    else if (n.LocalName == "UserData")
+                    {
+                        // Leaf elements by name (never replacing System fields — e.g. Eventlog 104 has its own <Channel>),
+                        // plus the parent-prefixed and "UserData"-prefixed names Hayabusa rules use (LogFileClearedChannel, UserDataPossibleCause).
+                        foreach (XmlNode leaf in n.SelectNodes(".//*[not(*)]")!)
+                        {
+                            ev.TryAdd(leaf.LocalName, leaf.InnerText);
+                            if (leaf.ParentNode is { } parent && parent != n) ev.TryAdd(parent.LocalName + leaf.LocalName, leaf.InnerText);
+                            ev.TryAdd("UserData" + leaf.LocalName, leaf.InnerText);
+                        }
+                    }
+                }
+            }
+            catch (XmlException) { continue; }
+            yield return (ev, when);
+        }
+    }
+
+    public static Finding ToFinding(Detection d)
+    {
+        var r = d.Rule;
+        var (sev, score) = r.LevelRank switch { 3 => (Severity.High, 72), 2 => (Severity.Medium, 52), _ => (Severity.Low, 32) };
+        var sample = new[] { "CommandLine", "ScriptBlockText", "ImagePath", "Image", "TargetFilename", "TargetObject", "QueryName", "DestinationIp", "ServiceName", "TaskName", "Payload" }
+            .Select(f => d.Sample.GetValueOrDefault(f)).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        var reasons = new List<string>
+        {
+            $"{d.Count} event(s) in the {d.Source} log, last at {d.Last.ToLocalTime():g}",
+            $"Sigma rule by {r.Author} (SigmaHQ, DRL 1.1), id {r.Id}",
+        };
+        if (sample is not null) reasons.Add("Example: " + (sample.Length > 300 ? sample[..300] + "…" : sample));
+        if (r.Attack.Count > 0) reasons.Add("MITRE ATT&CK: " + string.Join(", ", r.Attack));
+        if (r.FalsePositives.Count > 0) reasons.Add("Can also be: " + string.Join("; ", r.FalsePositives.Take(2)));
+        return new Finding
+        {
+            Key = $"hunt:sigma:{r.Id}", Area = ScanArea.Memory, Severity = sev, Score = score,
+            Title = $"Event log: {r.Title}",
+            Detail = (string.IsNullOrWhiteSpace(r.Description) ? r.Title : r.Description) +
+                     " Windows recorded this on this PC recently. If you (or a program you trust) did this on purpose, you can ignore it; otherwise run a Full scan.",
+            Reasons = reasons,
+        };
+    }
+}

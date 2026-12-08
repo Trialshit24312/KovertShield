@@ -31,12 +31,48 @@ jobs:
         with:
           python-version: '3.12'
 
-      - run: pip install pyyaml
+      - run: pip install pyyaml rdflib plyara
 
       - name: Fetch feeds and build the vault
         env:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
         run: python tools/intel_build.py --fetch
+
+      - name: Publish big feeds to the intel-feeds release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -d intel/big ] || { echo "No big feeds built this run."; exit 0; }
+          # A pre-release that is never "latest", so the app's own update check (releases/latest) ignores it.
+          gh release view intel-feeds -R "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create intel-feeds -R "${{ github.repository }}" --prerelease --latest=false \
+              --title "Kovert Intel feeds" --notes "Large threat-intel lists for Kovert Shield (domains, IPs, malware hashes). Rebuilt daily by the Kovert Intel workflow; see THIRD_PARTY_NOTICES.md for sources and licences."
+          python3 - <<'PY'
+          import json, os, shutil, subprocess
+          repo = os.environ.get("GITHUB_REPOSITORY")
+          man = json.load(open("intel/big-manifest.json"))
+          assets = lambda: json.loads(subprocess.check_output(["gh", "release", "view", "intel-feeds", "-R", repo, "--json", "assets"]))["assets"]
+          have = {a["name"] for a in assets()}
+          keep = set()
+          os.makedirs("/tmp/assets", exist_ok=True)
+          for f in man["files"]:
+              name = f["url"].rsplit("/", 1)[1]
+              keep.add(name)
+              if name in have:
+                  continue
+              dst = os.path.join("/tmp/assets", name)
+              shutil.copyfile(os.path.join("intel", f["path"]), dst)
+              subprocess.run(["gh", "release", "upload", "intel-feeds", dst, "-R", repo, "--clobber"], check=True)
+          # keep the two newest versions of each file so apps mid-update can still finish
+          by_stem = {}
+          for n in sorted(have - keep):
+              by_stem.setdefault(n.rsplit("-", 1)[0], []).append(n)
+          age = {a["name"]: a.get("updatedAt", "") for a in assets()}
+          for stem, names in by_stem.items():
+              for n in sorted(names, key=lambda x: age.get(x, ""), reverse=True)[1:]:
+                  subprocess.run(["gh", "release", "delete-asset", "intel-feeds", n, "-R", repo, "-y"], check=False)
+          PY
 
       - name: Sign the intel index (index.json.sig)
         env:

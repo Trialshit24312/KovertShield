@@ -74,7 +74,7 @@ public sealed class NetworkViewModel : ObservableBase
             var online = apps.Count(a => a.Connections > 0);
             var flagged = apps.Count(a => a.Flagged);
             Summary = $"{online} program{(online == 1 ? "" : "s")} online" + (flagged > 0 ? $" · {flagged} talking to a known attack server" : " · nothing talking to known attack servers") +
-                      $" · checked against {NetworkIntel.Count:N0} servers";
+                      $" · checked against {NetworkIntel.Count + BigIntel.IpCount:N0} servers";
         }
         catch (Exception ex) { Summary = "Couldn't read connections: " + ex.Message; }
         finally { Loading = false; }
@@ -122,6 +122,7 @@ public sealed class NetworkViewModel : ObservableBase
         foreach (var (key, g) in groups)
         {
             var threat = g.Conns.Select(c => NetworkIntel.Match(c.RemoteIp, c.RemotePort)).FirstOrDefault(s => s is not null);
+            var listed = threat is null ? g.Conns.Select(c => BigIntel.Ip(c.RemoteIp)).FirstOrDefault(r => r is not null) : null;
             var remotes = g.Conns.Select(c => $"{c.RemoteIp}:{c.RemotePort}").Distinct().ToList();
             var app = new NetApp
             {
@@ -129,7 +130,8 @@ public sealed class NetworkViewModel : ObservableBase
                 Path = g.Path,
                 Connections = g.Conns.Count,
                 Remotes = string.Join("   ", remotes.Take(4)) + (remotes.Count > 4 ? $"   +{remotes.Count - 4} more" : ""),
-                Threat = threat is null ? null : $"Known {threat.Family} server {threat.Ip} ({NetworkIntel.SourceName(threat.Source)})",
+                Threat = threat is not null ? $"Known {threat.Family} server {threat.Ip} ({NetworkIntel.SourceName(threat.Source)})"
+                       : listed is not null ? $"{listed.Value} is {listed.Describe()}" : null,
                 CanBlock = AppFirewall.CanBlock(g.Path),
                 Blocked = g.Path is not null && blocked.Contains(g.Path),
             };
