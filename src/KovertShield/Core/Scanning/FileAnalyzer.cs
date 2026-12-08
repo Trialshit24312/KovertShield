@@ -199,7 +199,7 @@ public static class FileAnalyzer
                 foreach (var w in Chunked.Windows(path, PeAnalyzer.HeadBytes - Chunked.Overlap, length - PeAnalyzer.TailBytes + Chunked.Overlap, withHeader: true))
                 {
                     var body = w.Buffer.AsSpan(w.HeaderLength);
-                    filler += Chunked.FillerBytes(body);
+                    filler += Chunked.FillerBytes(body[Math.Min(Chunked.Overlap, body.Length)..]); // the overlap was counted already
                     foreach (var (g, hits) in IndicatorCatalog.Match(body))
                         (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
                     KovertIntel.AddSignals(scratch, w.Buffer, "pe", false, userWritable);
@@ -269,7 +269,7 @@ public static class FileAnalyzer
                 foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
                 foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
                     (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
-                filler += Chunked.FillerBytes(w.Buffer);
+                filler += Chunked.FillerBytes(w.Offset == 0 ? w.Buffer : w.Buffer.AsSpan(Math.Min(Chunked.Overlap, w.Buffer.Length)));
                 KovertIntel.AddSignals(scratch, w.Buffer, "script", false, userWritable);
                 YaraIntel.AddSignals(scratch, w.Buffer, length);
             }

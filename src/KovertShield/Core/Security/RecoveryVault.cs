@@ -528,6 +528,40 @@ public sealed class VaultTransaction : IAsyncDisposable
         _lock?.Dispose();
     }
 
+    /// <summary>
+    /// While true, items are written without waiting for the disk after each one; <see cref="MakeDurable"/> then flushes
+    /// them all at once. Callers must call it before deleting any original (batched folder removal does).
+    /// </summary>
+    internal bool DeferDurability { get; set; }
+    private readonly List<string> _unflushed = new();
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr sa, uint disposition, uint flags, IntPtr template);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool FlushFileBuffers(Microsoft.Win32.SafeHandles.SafeFileHandle h);
+
+    /// <summary>
+    /// Puts everything written since the last call safely on disk: one flush of the whole volume (administrators can do
+    /// that), or each file in turn if the volume can't be opened.
+    /// </summary>
+    internal void MakeDurable()
+    {
+        List<string> files;
+        lock (_unflushed) { files = _unflushed.ToList(); _unflushed.Clear(); }
+        if (files.Count == 0) return;
+        var root = Path.GetPathRoot(Path.GetFullPath(_journal))?.TrimEnd('\\');
+        if (root is { Length: 2 })
+        {
+            using var vol = CreateFileW(@"\\.\" + root, 0x40000000 /* GENERIC_WRITE */, 3, IntPtr.Zero, 3 /* OPEN_EXISTING */, 0, IntPtr.Zero);
+            if (!vol.IsInvalid && FlushFileBuffers(vol)) return;
+        }
+        foreach (var f in files)
+        {
+            using var fs = new FileStream(f, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+            fs.Flush(true);
+        }
+    }
+
     private string NextEntryName(string folder) => $"{folder}/{Interlocked.Increment(ref _counter):D5}.kvault";
 
     private void Add(VaultRecord rec)
@@ -543,10 +577,13 @@ public sealed class VaultTransaction : IAsyncDisposable
     private void AppendJournal(VaultRecord rec)
     {
         var line = JsonSerializer.SerializeToUtf8Bytes(rec, RecoveryVault.JournalJson);
-        using var fs = new FileStream(Path.Combine(_journal, "records.jsonl"), FileMode.Append, FileAccess.Write, FileShare.Read, 1 << 12, FileOptions.WriteThrough);
+        var file = Path.Combine(_journal, "records.jsonl");
+        var deferred = DeferDurability;
+        using var fs = new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.Read, 1 << 12, deferred ? FileOptions.None : FileOptions.WriteThrough);
         fs.Write(line);
         fs.WriteByte((byte)'\n');
-        fs.Flush(true);
+        fs.Flush(!deferred);
+        if (deferred) lock (_unflushed) if (!_unflushed.Contains(file)) _unflushed.Add(file);
     }
 
     /// <summary>The list of items so far, flushed to disk (recovery rebuilds the backup from it).</summary>
@@ -572,11 +609,13 @@ public sealed class VaultTransaction : IAsyncDisposable
         var path = RecoveryVault.JournalItem(_journal, name);
         long bytes;
         string sha;
-        await using (var dst = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, FileOptions.WriteThrough))
+        var deferred = DeferDurability;
+        await using (var dst = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, deferred ? FileOptions.None : FileOptions.WriteThrough))
         {
             (bytes, sha) = await VaultCrypto.EncryptAsync(source, dst, _entry.Id + "/" + name, ct);
-            dst.Flush(true);
+            dst.Flush(!deferred);
         }
+        if (deferred) lock (_unflushed) _unflushed.Add(path);
         await using (var check = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan))
         {
             var back = await VaultCrypto.DecryptAsync(check, Stream.Null, _entry.Id + "/" + name, ct);

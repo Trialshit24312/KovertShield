@@ -45,7 +45,12 @@ public static class SafeOps
 
         var rec = await tx.AddFileAsync(path, v, ct);
         if (rec is null) return FixResult.Fail("Could not copy the file into the Recovery Vault, so it was left untouched.");
+        return FinishRemoval(v, rec, name);
+    }
 
+    /// <summary>Deletes a file already backed up through its verified handle; in use → moved aside or removed at restart.</summary>
+    private static FixResult FinishRemoval(SecureFile.Verified v, VaultRecord rec, string name)
+    {
         if (SecureFile.DeleteByHandle(v))
             return FixResult.Ok($"Removed {name} (backed up in the vault).");
 
@@ -82,12 +87,43 @@ public static class SafeOps
         int removed = 0, failed = 0;
         string? firstError = null;
         ProcessUtil.KillUnder(dir); // once for the whole folder
-        foreach (var f in files)
+        void Fail(string f, string why) { failed++; firstError ??= $"{Path.GetFileName(f)}: {why}"; }
+
+        // In batches: back up each file through its verified handle, put the whole batch on disk with one flush, then
+        // delete the originals through the same handles. Nothing is deleted before its backup is durable.
+        foreach (var batch in files.Chunk(256))
         {
             ct.ThrowIfCancellationRequested();
-            var r = await RemoveFileAsync(tx, f, ct, stopRunning: false);
-            if (r.Success) removed++;
-            else { failed++; firstError ??= $"{Path.GetFileName(f)}: {r.Message}"; }
+            var ready = new List<(string Path, SecureFile.Verified V, VaultRecord Rec)>();
+            tx.DeferDurability = true;
+            try
+            {
+                foreach (var f in batch)
+                {
+                    if (!File.Exists(f)) { removed++; continue; }
+                    if (IsProtectedSystemFile(f)) { Fail(f, "a Microsoft-signed Windows file"); continue; }
+                    var v = SecureFile.OpenForRemoval(f, out var why);
+                    if (v is null || IsProtectedSystemFile(v.FinalPath)) { v?.Dispose(); Fail(f, why ?? "a Microsoft-signed Windows file"); continue; }
+                    var rec = await tx.AddFileAsync(f, v, ct);
+                    if (rec is null) { v.Dispose(); Fail(f, "couldn't be copied into the vault"); continue; }
+                    ready.Add((f, v, rec));
+                }
+                tx.MakeDurable();
+            }
+            catch
+            {
+                foreach (var x in ready) x.V.Dispose(); // nothing in this batch is deleted
+                throw;
+            }
+            finally { tx.DeferDurability = false; }
+            foreach (var (f, v, rec) in ready)
+            {
+                using (v)
+                {
+                    var r = FinishRemoval(v, rec, Path.GetFileName(f));
+                    if (r.Success) removed++; else Fail(f, r.Message);
+                }
+            }
             progress?.Report(removed + failed);
         }
         // Deepest first; only folders that are now empty (Directory.Delete without recursion refuses otherwise).

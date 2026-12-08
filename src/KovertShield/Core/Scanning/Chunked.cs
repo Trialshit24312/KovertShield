@@ -73,6 +73,6 @@ public static class Chunked
     }
 
     public static Signal Inflated(long fileBytes, long fillerBytes) =>
-        new(SignalKind.Inflated, 25, $"Inflated to {fileBytes / (1024 * 1024):N0} MB, {fillerBytes * 100 / Math.Max(1, fileBytes)}% of it filler — " +
+        new(SignalKind.Inflated, 25, $"Inflated to {fileBytes / (1024 * 1024):N0} MB, {Math.Min(100, fillerBytes * 100 / Math.Max(1, fileBytes))}% of it filler — " +
                                      "a trick to make scanners with a size limit skip the file");
 }
