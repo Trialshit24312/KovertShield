@@ -73,6 +73,7 @@
 
             <Border Style="{StaticResource CardBorder}" Padding="12">
                 <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Search" Style="{StaticResource Caption}" Margin="2,0,0,4" />
                     <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=200}" Margin="0,0,0,10"
                              ToolTip="Search titles, file paths, hashes and reasons" />
                     <TextBlock DockPanel.Dock="Top" Text="No incidents" Style="{StaticResource Caption}" Margin="4,8"

@@ -29,8 +29,8 @@ public sealed class HistoryViewModel : ObservableBase, IPage
         _guard = guard;
         SetRangeCommand = new AsyncRelayCommand(async p => { if (p is string r && r != _range) { _range = r; OnPropertyChanged(nameof(Range)); await LoadAsync(); } });
         SetTabCommand = new RelayCommand(p => { if (p is string t) Tab = t; });
-        RefreshCommand = new AsyncRelayCommand(LoadAsync, () => !_busy);
-        ExportCommand = new AsyncRelayCommand(ExportAsync, () => !_busy);
+        _refresh = new AsyncRelayCommand(LoadAsync, () => !_busy);
+        _export = new AsyncRelayCommand(ExportAsync, () => !_busy);
         OpenVaultCommand = new RelayCommand(() => OpenVault?.Invoke());
         ShowFileCommand = new RelayCommand(p =>
         {
@@ -65,8 +65,17 @@ public sealed class HistoryViewModel : ObservableBase, IPage
 
     public ICommand SetRangeCommand { get; }
     public ICommand SetTabCommand { get; }
-    public ICommand RefreshCommand { get; }
-    public ICommand ExportCommand { get; }
+    private readonly AsyncRelayCommand _refresh, _export;
+    public ICommand RefreshCommand => _refresh;
+    public ICommand ExportCommand => _export;
+
+    /// <summary>The buttons check <c>_busy</c>; tell them when it changes (loading also starts when the page opens).</summary>
+    private void SetBusy(bool busy)
+    {
+        _busy = busy;
+        _refresh.RaiseCanExecuteChanged();
+        _export.RaiseCanExecuteChanged();
+    }
     public ICommand OpenVaultCommand { get; }
     public ICommand ShowFileCommand { get; }
     public ICommand OpenSourceCommand { get; }
@@ -84,7 +93,7 @@ public sealed class HistoryViewModel : ObservableBase, IPage
     public async Task LoadAsync()
     {
         if (_busy) return;
-        _busy = true;
+        SetBusy(true);
         try
         {
             StatsText = "Loading…";
@@ -97,7 +106,7 @@ public sealed class HistoryViewModel : ObservableBase, IPage
             foreach (var s in sources) Sources.Add(s);
             var review = _all.Count(i => i.Status == IncidentStatus.NeedsReview);
             StatsText = _all.Count == 0
-                ? $"Nothing found in the last {_range.ToLowerInvariant()}. Scans and Kovert Guard alerts of medium severity and up appear here."
+                ? $"No threats in the last {_range.ToLowerInvariant()}. Scan results and Kovert Guard alerts of medium severity and up appear here; settings findings stay on the Scan page."
                 : $"{_all.Count} incident{(_all.Count == 1 ? "" : "s")} from {snap.Detections.Count} detection{(snap.Detections.Count == 1 ? "" : "s")}" +
                   (_range == "All" ? "" : $" in the last {_range}") + (review > 0 ? $" · {review} need{(review == 1 ? "s" : "")} review" : " · all contained or informational");
             Message = snap.Problems.Count == 0 ? "" : "Some history couldn't be read: " + string.Join("; ", snap.Problems);
@@ -111,7 +120,7 @@ public sealed class HistoryViewModel : ObservableBase, IPage
         }
         finally
         {
-            _busy = false;
+            SetBusy(false);
             OnPropertyChanged(nameof(IsEmpty));
         }
     }

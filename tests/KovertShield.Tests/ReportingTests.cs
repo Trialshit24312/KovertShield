@@ -197,3 +197,21 @@ public class IntelSourceTests
         finally { NetworkIntel.Reset(); }
     }
 }
+
+public class ThreatFilterTests
+{
+    private static Detection D(string source, string category, Severity sev) =>
+        new("x", source, category, sev, 50, Confidence.Medium, "t", "", null, null, Array.Empty<string>(), "e", "Open", DateTime.UtcNow, null);
+
+    [Theory]
+    [InlineData("scan", "System", Severity.Medium, false)]     // "UAC never prompts administrators"
+    [InlineData("scan", "Settings", Severity.Medium, false)]
+    [InlineData("scan", "Updates", Severity.Medium, false)]
+    [InlineData("scan", "System", Severity.Critical, true)]    // fake antivirus registration with Defender off
+    [InlineData("scan", "Heuristics", Severity.Medium, true)]
+    [InlineData("scan", "Startup", Severity.Medium, true)]
+    [InlineData("guard", "Startup", Severity.Medium, true)]
+    [InlineData("guard", "File", Severity.Low, false)]
+    public void Settings_findings_stay_out_of_threat_history(string source, string category, Severity sev, bool expected) =>
+        Assert.Equal(expected, IncidentBuilder.IsThreat(D(source, category, sev)));
+}

@@ -78,13 +78,23 @@ public static class IncidentBuilder
     /// <summary>Repeats of the same detection further apart than this start a new incident.</summary>
     public static readonly TimeSpan Gap = TimeSpan.FromDays(3);
 
+    /// <summary>Scan areas about the PC's settings rather than threats (UAC, Defender options, updates, junk).</summary>
+    private static readonly HashSet<string> SettingsAreas = new(StringComparer.OrdinalIgnoreCase) { "Updates", "System", "Settings", "Cleanup" };
+
+    /// <summary>
+    /// Threats only: a settings finding (for example "UAC never prompts") belongs on the scan results, not in the threat
+    /// history, unless it's high severity or worse (a fake antivirus registration, Defender switched off).
+    /// </summary>
+    public static bool IsThreat(Detection d) => d.Severity >= Severity.Medium &&
+        (d.Source != "scan" || !SettingsAreas.Contains(d.Category) || d.Severity >= Severity.High);
+
     public static List<Incident> Build(
         IEnumerable<Detection> detections,
         IEnumerable<VaultEntry>? vault = null,
         IEnumerable<NetRecord>? network = null,
         IEnumerable<AuditItem>? audit = null)
     {
-        var dets = detections.Where(d => d.Severity >= Severity.Medium).OrderBy(d => d.Time).ToList();
+        var dets = detections.Where(IsThreat).OrderBy(d => d.Time).ToList();
 
         // Union detections that share a file path, a hash or the same alert id, when close enough in time.
         var parent = Enumerable.Range(0, dets.Count).ToArray();
