@@ -136633,6 +136633,24 @@
    "backlinks": []
   },
   {
+   "id": "amosstealer",
+   "title": "AmosStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/amosstealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# AmosStealer\n\n> Auto-created by the intel pipeline: seen 135 times in abuse.ch feeds (first 2026-12-04, last 2026-12-08). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "btmob-rat",
    "title": "BTMOB RAT",
    "type": "family",
@@ -136836,6 +136854,24 @@
     "malware-families"
    ],
    "body": "# DCRat\n\n> Auto-created by the intel pipeline: seen 13 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "ddosagent",
+   "title": "DDoSAgent",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/ddosagent.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# DDoSAgent\n\n> Auto-created by the intel pipeline: seen 200 times in abuse.ch feeds (first 2026-12-05, last 2026-12-08). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -138312,6 +138348,7 @@
     "aisuru",
     "amadey",
     "amos",
+    "amosstealer",
     "btmob-rat",
     "btmobrat",
     "clearfake",
@@ -138322,6 +138359,7 @@
     "crossrat",
     "darktortilla",
     "dcrat",
+    "ddosagent",
     "dostealer",
     "drifter",
     "fakeupdates",
