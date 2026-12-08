@@ -27,7 +27,7 @@ the service. The UI runs unelevated. Untrusted-file parsing goes into a low-priv
 - IPv6 connections.
 - Network event history.
 
-## Milestone 4 — Investigation & reporting (P2)
+## Milestone 4 — Investigation & reporting (P2) — ✅ done 2026-12-08 (results in `AUDIT_REPORT.md` §10)
 Threat history page, incident timeline, reports export, intel source reliability and indicator expiry in the UI.
 
 ## Milestone 5 — Public distribution (P4)

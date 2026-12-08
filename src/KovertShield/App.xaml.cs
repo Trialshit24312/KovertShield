@@ -352,6 +352,13 @@ public partial class App : Application
                 await Shot($"{i++:00}-{item.Title.Replace(' ', '-').ToLowerInvariant()}", wait);
             }
 
+            // History's second tab: intel sources with reliability and expiry
+            vm.Navigate(vm.History);
+            await Task.Delay(1500);
+            vm.History.Tab = "Intel sources";
+            await Shot("13-history-intel-sources", 2500);
+            vm.History.Tab = "Incidents";
+
             // a research note opened the way a finding's ATT&CK chip opens it
             ResearchViewModel.Opener?.Invoke("S0013");
             await Shot("12-research-plugx", 3000);

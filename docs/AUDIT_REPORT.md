@@ -248,3 +248,13 @@ F-11, and an xUnit project running in CI. The service split (F-10) is milestone 
 Still open from the performance notes: Guard still runs several polling loops instead of one scheduler. The result cache covers
 hashes and signatures; scores are recomputed each time because they depend on the current intel.
 
+## 10. Milestone 4 results (2026-12-08)
+
+| Item | What changed | Verified by |
+|---|---|---|
+| Threat history page | New **History** page: incidents from the detection log (scan + Kovert Guard, medium and up), with search and a range of 24 h / 7 / 30 days / all. Running as the user, everything is read through the Kovert Service (`detections.list`, `audit.list`; both read-only), because the state and log folders are admin-only | Self-tests as administrator (21 detections → 20 incidents) and as a basic user through the service (40 detections, 27 audit entries → 25 incidents) |
+| Incident timeline | `IncidentBuilder` joins detections that share a file path, hash or alert id within 3 days. It adds Recovery Vault backups of those files, the program's connections from the network history (flagged ones marked), and audit entries for actions on them (fixes, restores, deletions). Status: Contained / Needs review / For information | Unit tests (grouping, time gaps, order, status); self-test finds the quarantined download as one contained incident |
+| Reports export | HTML (self-contained, no scripts, CSP `default-src 'none'`, prints to PDF), JSON (incidents, timelines, detections, intel sources) and CSV (one row per detection). All text comes from file names and programs an attacker controls: HTML is encoded everywhere, and CSV cells that start with `= + - @` are made inert (formula injection) | Unit tests with `<script>`/`<img onerror>` titles and `=HYPERLINK`/`=cmd|` cells; self-test writes all three from real detections |
+| Intel source reliability | `IntelSources` describes each source (provides, licence, URL, reliability Curated / Community / Automated, why, expiry). A C2 match's confidence comes from its source: Feodo → Confirmed, ThreatFox → High, C2IntelFeeds → Medium. Shown on History → Intel sources and in reports | Unit tests; self-test lists live counts for all 11 sources |
+| Indicator expiry | Attack servers now keep their last-seen date. A server not confirmed for 30 days stops matching, even if the local intel is out of date, so an address reassigned to someone else isn't flagged. The Intel sources view shows indicators seen this week, expiring within 7 days and expired, for servers and Web Shield sites | Unit tests; self-test checks that an expired entry never matches |
+

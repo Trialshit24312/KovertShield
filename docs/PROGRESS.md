@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-08 — Milestone 4: investigation and reporting
+- **History page** (new in the sidebar):
+  - Incidents built from scan and Kovert Guard detections, each with a timeline of the detections, Recovery Vault backups, the program's network connections, and the actions taken (fixes, restores).
+  - Search, plus a 24 h / 7 d / 30 d / all filter.
+  - Running as the user, it reads through the Kovert Service.
+- **Export report…** saves HTML (prints to PDF), JSON or CSV. File names and titles are escaped, and CSV formulas are made inert.
+- **Intel sources** tab: reliability, freshness and expiry for each source. C2 match confidence now follows the source's reliability, and attack servers not confirmed for 30 days no longer match.
+- **CI.**
+  - New self-tests: history and reports from real detections, intel sources, `detections.list`/`audit.list` through the service, and the History page as a basic user.
+  - 110 unit tests and all self-tests pass.
+
 ## 2026-12-07 — Milestone 3: detection and monitoring quality
 - **One result shape.** Scan findings and Kovert Guard alerts both map to `Detection`, with a confidence level (Low, Medium, High, Confirmed) and the engine and intel version. Medium and up go to `detections.jsonl` for history and reports (milestone 4).
 - **File cache.** Hashes and signature results are reused while a file is provably unchanged (NTFS USN). This also fixes a real gap: signature results used to be remembered by path alone. Benchmark on the CI runner: 300 System32 DLLs in 26.0 s cold, 11 ms warm.
