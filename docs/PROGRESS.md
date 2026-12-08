@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-08 — Fixes from a real Quick scan
+- Three bugs found in the user's own scan are fixed: cache numbers in the saved summary, one engine stamp per scan, and SHA-256 on file detections.
+- Code Integrity alerts name the blocked file; driver alerts name the vendor and say whether the driver is loaded; phase timings are in the log.
+- CI: the scan self-test now checks the saved summary and the logged detection. The driver self-test checks vendor and loaded state. 140 unit tests pass.
+
 ## 2026-12-08 — Milestone 4: investigation and reporting
 - **History page** (new in the sidebar):
   - Incidents built from scan and Kovert Guard detections, each with a timeline of the detections, Recovery Vault backups, the program's network connections, and the actions taken (fixes, restores).

@@ -1,6 +1,15 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### Scan fixes (from a real Quick scan)
+- **Fixed:** the saved scan summary always showed 0 for the file cache. It's now saved after every number is filled in.
+- **Fixed:** if intel updated during a scan, the summary and its detections could show different intel versions. A scan now uses one version throughout.
+- **Fixed:** file detections didn't keep the file's SHA-256, so copies of the same file weren't joined into one History incident.
+- **Clearer alerts:**
+  - Windows' Code Integrity alerts now say which file Windows blocked and which program tried to load it ("Windows blocked gdrv2.sys from loading"). For a blocked driver they explain that the protection worked.
+  - Exploitable-driver alerts now name the company and product the driver came with, and say whether it's loaded right now.
+- The scan log records how long each phase took.
+
 ### Investigation and reports
 - **New History page:** every threat Kovert Shield found, grouped into incidents. Each incident has a timeline of what was detected, what was backed up and done, and which servers the program talked to.
 - **Export a report** as a web page (print it to PDF), JSON or a spreadsheet (CSV).
