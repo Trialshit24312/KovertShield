@@ -177,6 +177,26 @@ public static class TcpTable
         return list;
     }
 
+    /// <summary>An internet address: not loopback, unspecified, private (RFC 1918, IPv6 unique-local), link-local, CGNAT or multicast.</summary>
+    public static bool IsPublic(string ip)
+    {
+        if (!IPAddress.TryParse(ip, out var a)) return false;
+        if (a.IsIPv4MappedToIPv6) a = a.MapToIPv4();
+        if (IPAddress.IsLoopback(a) || a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any) || a.Equals(IPAddress.IPv6None)) return false;
+        if (a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6)
+        {
+            var b6 = a.GetAddressBytes();
+            return !(a.IsIPv6LinkLocal || a.IsIPv6SiteLocal || a.IsIPv6Multicast || (b6[0] & 0xFE) == 0xFC);
+        }
+        var b = a.GetAddressBytes();
+        return !(b[0] == 10 || b[0] == 0 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168) || (b[0] == 169 && b[1] == 254)
+                 || (b[0] == 100 && b[1] is >= 64 and <= 127) || b[0] >= 224);
+    }
+
+    /// <summary>Loopback or unspecified (the PC talking to itself).</summary>
+    public static bool IsSelf(string ip) =>
+        !IPAddress.TryParse(ip, out var a) || IPAddress.IsLoopback(a.IsIPv4MappedToIPv6 ? a.MapToIPv4() : a) || a.Equals(IPAddress.Any) || a.Equals(IPAddress.IPv6Any);
+
     private static string Text(IPAddress a) => a.IsIPv4MappedToIPv6 ? a.MapToIPv4().ToString() : new IPAddress(a.GetAddressBytes()).ToString();
 
     /// <summary>Active connections to known command-and-control servers.</summary>

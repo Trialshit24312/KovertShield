@@ -181,7 +181,10 @@ public static class PeAnalyzer
         return e;
     }
 
-    public static string? Sha256(string path)
+    /// <summary>SHA-256 of a file, reusing the last result while the file is unchanged (see <see cref="Scanning.FileCache"/>).</summary>
+    public static string? Sha256(string path) => Scanning.FileCache.Sha256(path, Sha256Uncached);
+
+    public static string? Sha256Uncached(string path)
     {
         try
         {

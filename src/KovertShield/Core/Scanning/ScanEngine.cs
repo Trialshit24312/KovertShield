@@ -19,6 +19,10 @@ public sealed class ScanSummary
     public bool Cancelled { get; set; }
     public int Outdated { get; set; }
     public int OutdatedRisky { get; set; }
+    /// <summary>Detection engine and intel version that produced this result.</summary>
+    public string Engine { get; set; } = EngineInfo.Version;
+    public long CacheHits { get; set; }
+    public long CacheMisses { get; set; }
     public int Threats => Critical + High;
 
     public static ScanSummary? LoadLast()
@@ -71,6 +75,7 @@ public sealed class ScanEngine
     {
         var started = DateTime.Now;
         var summary = new ScanSummary { Mode = ctx.Options.Mode };
+        long hits0 = FileCache.Hits, misses0 = FileCache.Misses;
         Log.Info($"{ctx.Options.Mode} scan started.");
         try
         {
@@ -114,7 +119,12 @@ public sealed class ScanEngine
         summary.Outdated = f.Count(x => x.Key.StartsWith("vuln:app:") && x.Severity < Severity.Medium);
         summary.OutdatedRisky = f.Count(x => x.Key.StartsWith("vuln:app:") && x.Severity >= Severity.Medium);
         if (!summary.Cancelled) summary.Save();
-        Log.Info($"Scan finished in {summary.Duration:mm\\:ss}: {summary.Critical} critical, {summary.High} high, {summary.Medium} medium, {summary.Low} low.");
+        summary.CacheHits = FileCache.Hits - hits0;
+        summary.CacheMisses = FileCache.Misses - misses0;
+        FileCache.Save();
+        foreach (var d in f.Where(x => x.Severity >= Severity.Medium).ToList()) DetectionLog.Append(Detection.From(d, summary.FinishedAt));
+        Log.Info($"Scan finished in {summary.Duration:mm\\:ss}: {summary.Critical} critical, {summary.High} high, {summary.Medium} medium, {summary.Low} low " +
+                 $"(engine {summary.Engine}; file cache {summary.CacheHits} reused, {summary.CacheMisses} checked).");
         return summary;
     }
 }

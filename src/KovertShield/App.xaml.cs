@@ -253,8 +253,10 @@ public partial class App : Application
             if (AppInfo.IsAdmin) // running as the user, the Kovert Service refreshes the data folder itself
                 _ = Task.Run(async () =>
                 {
+                    try { KovertShield.Core.Security.RecoveryVault.RecoverInterrupted(); } catch (Exception ex) { Log.Warn("Vault recovery: " + ex.Message); }
                     var (ok, msg) = await KovertShield.Core.Security.KovertIntel.UpdateAsync();
                     (ok ? (Action<string>)Log.Info : Log.Warn)("Background intel refresh: " + msg);
+                    if (ok && Core.Guard.KovertGuard.Instance.Running) Core.Guard.KovertGuard.Instance.RetroHunt();
                 });
             var info = await AppUpdater.Instance.CheckAsync();
             if (info is null) return;

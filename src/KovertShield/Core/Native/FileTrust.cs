@@ -32,7 +32,6 @@ public sealed record SignatureInfo(TrustState State, string? Signer, bool IsMicr
 /// <summary>Authenticode verification via WinVerifyTrust, including catalog-signed Windows files.</summary>
 public static class FileTrust
 {
-    private static readonly ConcurrentDictionary<string, SignatureInfo> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static Guid ActionGenericVerifyV2 = new("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
 
     private const uint WTD_UI_NONE = 2;
@@ -122,9 +121,15 @@ public static class FileTrust
     [DllImport("wintrust.dll", SetLastError = true)]
     private static extern bool CryptCATAdminReleaseContext(IntPtr hCatAdmin, uint flags);
 
-    public static SignatureInfo Check(string path) => Cache.GetOrAdd(path, CheckCore);
+    /// <summary>
+    /// Checks the signature, reusing the last result while the file is unchanged. Results used to be remembered by
+    /// path alone, so a signed file swapped for a different one at the same path kept its "trusted" result.
+    /// </summary>
+    public static SignatureInfo Check(string path) => Scanning.FileCache.Signature(path, CheckCore);
 
-    public static void ClearCache() => Cache.Clear();
+    public static SignatureInfo CheckUncached(string path) => CheckCore(path);
+
+    public static void ClearCache() => Scanning.FileCache.ClearSignatures();
 
     private static SignatureInfo CheckCore(string path)
     {

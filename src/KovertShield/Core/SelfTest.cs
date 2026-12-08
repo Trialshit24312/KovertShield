@@ -412,8 +412,12 @@ public static class SelfTest
                 var e = seen.Task.Result;
                 var gone = !File.Exists(plant);
                 if (e.VaultId is not null) RecoveryVault.Delete(e.VaultId);
-                var ok = e.Severity >= Severity.High && (e.Severity < Severity.Critical || (gone && e.VaultId is not null));
-                return (ok, $"{e.Severity} score {e.Score}: {e.Title} — {e.Action}; removed={gone}; files checked={guard.FilesChecked}; process watcher {guard.ProcessMode}; reasons: {string.Join(" | ", e.Reasons)}");
+                var logged = Scanning.DetectionLog.Read(50).Any(d => d.Title == e.Title && d.Source == "guard");
+                var m = guard.Metrics.Snapshot(guard.QueueDepth);
+                var ok = e.Severity >= Severity.High && (e.Severity < Severity.Critical || (gone && e.VaultId is not null))
+                         && e.LatencyMs > 0 && m.Files.Total > 0 && logged;
+                return (ok, $"{e.Severity} score {e.Score} ({e.Confidence}): {e.Title} — {e.Action}; removed={gone}; verdict {e.LatencyMs} ms after the file appeared; " +
+                            $"{Guard.GuardMetrics.Describe(m)}; in detection log: {logged}; files checked={guard.FilesChecked}; process watcher {guard.ProcessMode}; reasons: {string.Join(" | ", e.Reasons)}");
             }
             finally
             {
@@ -433,11 +437,11 @@ public static class SelfTest
                 using var p = Process.Start(new ProcessStartInfo(Path.Combine(KnownLocations.System32, "cmd.exe"), cmd) { CreateNoWindow = true, UseShellExecute = false })!;
                 await Task.Delay(1500);
                 var before = guard.ProcessesChecked;
-                var e = guard.EvaluateProcess(p.Id, p.MainModule?.FileName, "cmd.exe " + cmd);
+                var e = guard.EvaluateProcess(p.Id, p.MainModule?.FileName, "cmd.exe " + cmd, 0, p.StartTime.ToUniversalTime());
                 var exited = p.WaitForExit(10_000);
                 if (!exited) try { p.Kill(true); } catch { }
-                return (e is not null && e.Severity == Severity.Critical && exited,
-                    $"event={(e is null ? "none" : $"{e.Severity} {e.Score} {e.Action}")} exited={exited} processesSeen={before} mode={guard.ProcessMode}");
+                return (e is not null && e.Severity == Severity.Critical && exited && e.LatencyMs is not null,
+                    $"event={(e is null ? "none" : $"{e.Severity} {e.Score} {e.Action}, {e.LatencyMs} ms after start")} exited={exited} processesSeen={before} mode={guard.ProcessMode}");
             }
             finally { guard.Stop(); }
         });
@@ -539,6 +543,129 @@ public static class SelfTest
                 return Task.FromResult((ok, $"{table.Count} connections; ours: {mine}; finding: {f?.Title}"));
             }
             finally { NetworkIntel.Reset(); listener.Stop(); }
+        });
+
+        await Run("File cache: unchanged files reused, a swapped file is checked again (benchmark)", async () =>
+        {
+            var sys = Path.Combine(KnownLocations.System32, "kernel32.dll");
+            var stamp = Scanning.FileStamp.Read(sys);
+            var files = Directory.EnumerateFiles(KnownLocations.System32, "*.dll").Take(300).ToList();
+            Scanning.FileCache.Clear();
+            var sw = Stopwatch.StartNew();
+            foreach (var f in files) { FileTrust.Check(f); PeAnalyzer.Sha256(f); }
+            var cold = sw.ElapsedMilliseconds;
+            sw.Restart();
+            foreach (var f in files) { FileTrust.Check(f); PeAnalyzer.Sha256(f); }
+            var warm = sw.ElapsedMilliseconds;
+            var hits = Scanning.FileCache.Hits;
+            var strong = stamp is { Strong: true };
+
+            // A signed program swapped for a changed copy of the same size, with its timestamps put back.
+            var dir = Path.Combine(KnownLocations.Temp, "kovert-cache-test");
+            Directory.CreateDirectory(dir);
+            var target = Path.Combine(dir, "tool.exe");
+            try
+            {
+                File.Copy(Path.Combine(KnownLocations.System32, "where.exe"), target, true);
+                var before = FileTrust.Check(target);
+                var sha1 = PeAnalyzer.Sha256(target);
+                var created = File.GetCreationTimeUtc(target);
+                var written = File.GetLastWriteTimeUtc(target);
+                var bytes = await File.ReadAllBytesAsync(target);
+                bytes[bytes.Length / 2] ^= 0xFF;
+                await File.WriteAllBytesAsync(target, bytes);
+                File.SetCreationTimeUtc(target, created);
+                File.SetLastWriteTimeUtc(target, written);
+                var after = FileTrust.Check(target);
+                var sha2 = PeAnalyzer.Sha256(target);
+                var swapCaught = before.IsTrusted && !after.IsTrusted && sha1 != sha2;
+                var cacheOk = strong ? hits >= files.Count && warm < cold : hits == 0;
+                return (swapCaught && cacheOk,
+                    $"change journal on C: {(strong ? $"yes (USN {stamp!.Value.Usn})" : "no — caching off, as it should be")}; {files.Count} DLLs: cold {cold} ms, warm {warm} ms, " +
+                    $"{hits} reused; swapped signed file: before {before.State}, after {after.State}, hash changed {sha1 != sha2}");
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        });
+
+        await Run("Vault: an interrupted backup is finished at the next start", async () =>
+        {
+            var f = Path.Combine(KnownLocations.Temp, "kovert-interrupted.bin");
+            var data = new byte[200_000];
+            Random.Shared.NextBytes(data);
+            await File.WriteAllBytesAsync(f, data);
+            var tx = RecoveryVault.Begin("Self-test interrupted", "Test", "self test");
+            var id = tx.Id;
+            var journal = RecoveryVault.JournalDir(id);
+            var r = await SafeOps.RemoveFileAsync(tx, f);
+            var journalFiles = Directory.Exists(journal) ? Directory.GetFiles(journal).Length : 0;
+            tx.AbandonForTest(); // as if Kovert Shield stopped right after deleting the file
+            var gone = !File.Exists(f);
+            var listedBefore = RecoveryVault.List().Any(e => e.Id == id);
+            var n = RecoveryVault.RecoverInterrupted();
+            var entry = RecoveryVault.List().FirstOrDefault(e => e.Id == id);
+            var rr = entry is null ? FixResult.Fail("not in the vault") : await RecoveryVault.RestoreAsync(entry.Id);
+            var same = File.Exists(f) && (await File.ReadAllBytesAsync(f)).SequenceEqual(data);
+            try { File.Delete(f); } catch { }
+            if (entry is not null) RecoveryVault.Delete(entry.Id);
+            var ok = r.Success && gone && journalFiles >= 2 && !listedBefore && n >= 1 && entry?.Label.Contains("recovered") == true && rr.Success && same && !Directory.Exists(journal);
+            return (ok, $"removed: {r.Message}; journal files before the stop: {journalFiles}; in the vault before recovery: {listedBefore}; recovered {n}: \"{entry?.Label}\"; " +
+                        $"restore: {rr.Message}; same bytes: {same}; journal cleaned up: {!Directory.Exists(journal)}");
+        });
+
+        await Run("Kovert Guard: repeated alerts are merged; detections carry confidence and engine", async () =>
+        {
+            var guard = Guard.KovertGuard.Instance;
+            guard.Start(new Guard.GuardOptions { Files = false, Processes = false, Startup = false, WatchDefender = false });
+            try
+            {
+                var key = Scanning.Modules.ThreatHuntModule.RunMruKey;
+                var bad = Enc("cG93ZXJzaGVsbCAtdyBoIC1jICJpd3IgaHR0cHM6Ly9jZG4tdmVyaWZ5LmV4YW1wbGUveC5wczEgfCBpZXgiICMgSSBhbSBub3QgYSByb2JvdCAtIFZlcmlmaWNhdGlvbiBJRDogNzUzN1wx");
+                var raised = 0;
+                void OnDetected(Guard.GuardEvent _) => Interlocked.Increment(ref raised);
+                guard.Detected += OnDetected;
+                var s0 = guard.Metrics.Suppressed;
+                var e1 = guard.OnPasted($"{key}|z", bad);
+                var e2 = guard.OnPasted($"{key}|z", bad);
+                guard.Detected -= OnDetected;
+                var merged = guard.Metrics.Suppressed - s0;
+                var logged = Scanning.DetectionLog.Read(50).FirstOrDefault(d => d.Title == e1?.Title);
+                var ok = e1 is not null && e2 is not null && raised == 1 && merged == 1 && logged is not null && logged.Engine == Scanning.EngineInfo.Version;
+                return (ok, $"raised {raised} of 2, merged {merged}; logged: {logged?.Severity} {logged?.Confidence} engine {logged?.Engine}");
+            }
+            finally { guard.Stop(); }
+        });
+
+        await Run("Network history: IPv4 and IPv6 recorded; a server listed later is found (retro-hunt)", async () =>
+        {
+            const string ip = "198.51.100.77";
+            var self = Environment.ProcessPath ?? "KovertShield.exe";
+            NetworkIntel.Reset();
+            try
+            {
+                NetworkHistory.Record(new[]
+                {
+                    new TcpTable.Connection("10.0.0.5", 50123, ip, 4444, Environment.ProcessId, 5),
+                    new TcpTable.Connection("::", 50124, "2001:db8:77::1", 443, Environment.ProcessId, 5),
+                }, ProcessUtil.ImagePath);
+                var recorded = NetworkHistory.Recent(5000).Count(r => string.Equals(r.Program, self, StringComparison.OrdinalIgnoreCase) && (r.RemoteIp == ip || r.RemoteIp == "2001:db8:77::1"));
+                var guard = Guard.KovertGuard.Instance;
+                guard.Start(new Guard.GuardOptions { Files = false, Processes = false, Startup = false, WatchDefender = false });
+                var before = guard.RetroHunt().Count(e => e.Title.Contains("SelfTestBot"));
+                NetworkIntel.AddForTest(new C2Server(ip, 4444, "SelfTestBot", "threatfox"));
+                var found = guard.RetroHunt().Where(e => e.Title.Contains("SelfTestBot")).ToList();
+                var again = guard.RetroHunt().Count(e => e.Title.Contains("SelfTestBot"));
+                guard.Stop();
+                var live = NetworkHistory.Record(TcpTable.Get(), ProcessUtil.ImagePath);
+                var ok = recorded == 2 && before == 0 && found.Count == 1 && again == 0 && found[0].Severity == Severity.High;
+                await Task.CompletedTask;
+                return (ok, $"recorded {recorded} of 2 test connections; before listing: {before}; after: {found.FirstOrDefault()?.Title}; reported again: {again}; " +
+                            $"live table added {live} new rows ({NetworkHistory.Count} in history)");
+            }
+            finally
+            {
+                NetworkHistory.RemoveForTest(r => r.RemoteIp is ip or "2001:db8:77::1");
+                NetworkIntel.Reset();
+            }
         });
 
         await Run("Firewall: block a program's internet, then unblock it", async () =>
@@ -1177,8 +1304,12 @@ public static class SelfTest
             else restoreText = "no vault entry";
         }
         try { Directory.Delete(scanDir, true); } catch { }
-        return (hit is not null && fixedOk && restoredOk,
-            $"service scan: {scanText}; fix by id: {(fixedOk ? "removed" : "FAILED")} ({fixText}); restore through service (as the caller): {(restoredOk ? "file back" : "FAILED")} ({restoreText})");
+        var metrics = await Core.Ipc.ServiceClient.CallAsync<Guard.GuardMetricsDto>("guard.metrics");
+        var history = await Core.Ipc.ServiceClient.CallAsync<List<Core.Service.NetRecordDto>>("network.history");
+        var metricsOk = metrics is not null && metrics.QueueLimit == Guard.GuardMetrics.QueueLimit && history is not null;
+        return (hit is not null && fixedOk && restoredOk && metricsOk,
+            $"service scan: {scanText}; fix by id: {(fixedOk ? "removed" : "FAILED")} ({fixText}); restore through service (as the caller): {(restoredOk ? "file back" : "FAILED")} ({restoreText}); " +
+            $"service Guard metrics: {(metrics is null ? "none" : Guard.GuardMetrics.Describe(metrics) + $" [files {metrics.Files.Total}, queue peak {metrics.QueuePeak}, cache {metrics.CacheHits} reused/{metrics.CacheMisses} checked]")}; network history rows: {history?.Count}");
     }
 
     private static async Task<(bool Ok, string Text)> InstalledInlineAsync()
@@ -1369,6 +1500,10 @@ public static class SelfTest
                 Check(reload is not null, "guard.reload (change, installed copy): allowed");
                 var vault = await Core.Ipc.ServiceClient.CallDirectAsync("vault.list");
                 Check(vault?.ValueKind == JsonValueKind.Array, $"vault list through the service: {vault?.GetArrayLength()} entries");
+                var history = await Core.Ipc.ServiceClient.CallDirectAsync("network.history");
+                var metrics = await Core.Ipc.ServiceClient.CallDirectAsync("guard.metrics");
+                Check(history?.ValueKind == JsonValueKind.Array && metrics?.TryGetProperty("queueLimit", out _) == true,
+                    $"network history ({history?.GetArrayLength()} rows) and Guard metrics through the service: {metrics}");
 
                 var purgeRefused = false;
                 try { await Core.Ipc.ServiceClient.CallDirectAsync("vault.purge", new { days = 3650 }); }

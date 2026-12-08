@@ -64,6 +64,7 @@ public sealed class ThreatHuntModule : IScanModule
         {
             Key = $"hunt:c2:{server.Ip}:{exe}".ToLowerInvariant(), Area = ScanArea.Memory,
             Severity = scanned ? Severity.High : Severity.Critical, Score = scanned ? 75 : 95,
+            ConfidenceOverride = scanned ? Confidence.High : Confidence.Confirmed,
             Title = $"{name} is connected to a known {server.Family} command server",
             Detail = $"It has an open connection to {server.Ip}:{conn.RemotePort}, which {NetworkIntel.SourceName(server.Source)} lists as a {server.Family} command-and-control server. " +
                      "Programs only talk to these when they're infected or are the malware. Stop it, then run a Full scan and change your passwords from another device.",
