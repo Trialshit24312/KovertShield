@@ -217,7 +217,8 @@ public sealed class TuningViewModel : ObservableBase, IPage
     {
         if (!ServiceActions.InUse || !t.ServiceCanApply)
         {
-            if (!Admin.Require(t.Name)) return FixResult.Fail("Needs administrator rights.");
+            // Session tweaks are the user's own settings: applied here as the user, no administrator needed.
+            if (!t.SessionTweak && !Admin.Require(t.Name)) return FixResult.Fail("Needs administrator rights.");
             return apply ? await t.ApplyAsync(hw) : await t.RevertAsync(hw);
         }
         t.Busy = true;

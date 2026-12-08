@@ -176,6 +176,7 @@ public sealed class PowerPlanTweak : Tweak
 
 public sealed class WindowedOptimizationsTweak : Tweak
 {
+    public override bool ServiceCanApply => true;
     private const string Key = @"HKCU\Software\Microsoft\DirectX\UserGpuPreferences";
     private const string Value = "DirectXUserGlobalSettings";
 
@@ -222,6 +223,7 @@ public sealed class WindowedOptimizationsTweak : Tweak
 
 public sealed class GpuPreferenceTweak : Tweak
 {
+    public override bool ServiceCanApply => true;
     private const string Key = @"HKCU\Software\Microsoft\DirectX\UserGpuPreferences";
 
     public override string Id => "gpu-pref-fivem";
@@ -277,6 +279,7 @@ public sealed class GpuPreferenceTweak : Tweak
 
 public sealed class RefreshRateTweak : Tweak
 {
+    public override bool SessionTweak => true;
     public override string Id => "refresh-max";
     public override string Name => "Run every monitor at its highest refresh rate";
     public override string Description => "A very common problem: 144/165/240 Hz monitors left at 60 Hz. This switches each display to the fastest rate it supports at its current resolution.";
@@ -313,6 +316,7 @@ public sealed class RefreshRateTweak : Tweak
 
 public sealed class MouseAccelTweak : Tweak
 {
+    public override bool SessionTweak => true;
     public override string Id => "mouse-accel-off";
     public override string Name => "Turn off \"Enhance pointer precision\"";
     public override string Description => "Removes Windows mouse acceleration so the same hand movement always moves the same distance — essential for consistent aim.";
@@ -345,6 +349,7 @@ public sealed class MouseAccelTweak : Tweak
 
 public sealed class MouseSpeedTweak : Tweak
 {
+    public override bool SessionTweak => true;
     public override string Id => "mouse-speed-1to1";
     public override string Name => "Windows pointer speed 6/11 (1:1)";
     public override string Description => "Notch 6 of 11 is the only setting where Windows doesn't skip or duplicate mouse counts. Set your sensitivity in-game and with your mouse DPI instead.";
@@ -376,6 +381,7 @@ public sealed class MouseSpeedTweak : Tweak
 /// <summary>Writes FiveM's own GTA V graphics file (only values that already exist are changed).</summary>
 public sealed class FiveMPresetTweak : Tweak
 {
+    public override bool SessionTweak => true;
     private readonly bool _competitive;
     public FiveMPresetTweak(bool competitive) => _competitive = competitive;
 
@@ -437,7 +443,8 @@ public sealed class FiveMPresetTweak : Tweak
     {
         if (System.Diagnostics.Process.GetProcessesByName("FiveM").Length > 0)
             return FixResult.Fail("Close FiveM first — it overwrites this file when it exits.");
-        if (await tx.AddFileAsync(SettingsFile) is null) return FixResult.Fail("Could not back up gta5_settings.xml.");
+        // Its own backup copy (below) is what Revert uses; the vault copy is extra, and skipped when running as the user.
+        if (!tx.IsNotesOnly && await tx.AddFileAsync(SettingsFile) is null) return FixResult.Fail("Could not back up gta5_settings.xml.");
         var backup = SettingsFile + ".kovert-original";
         if (!File.Exists(backup)) File.Copy(SettingsFile, backup);
         TweakStore.Remember("fivem", "backup", backup);

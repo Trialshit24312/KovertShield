@@ -156,11 +156,11 @@ public sealed class ToolsViewModel : ObservableBase, IPage
 
     private async Task UninstallAsync(BloatItem app)
     {
-        if (!Admin.Require($"Uninstalling {app.Name}")) return;
+        if (!ServiceActions.InUse && !Admin.Require($"Uninstalling {app.Name}")) return;
         if (!Dialogs.Confirm("Uninstall?", $"Uninstall {app.Name}?\n\nA restore record (and a scrambled copy of a desktop program's files) is kept in the Recovery Vault."))
             return;
         app.Status = "Uninstalling…";
-        var r = await Task.Run(() => BloatCatalog.RemoveAsync(app));
+        var r = ServiceActions.InUse ? await BloatCatalog.RemoveAsUserAsync(app) : await Task.Run(() => BloatCatalog.RemoveAsync(app));
         app.Status = r.Success ? "Removed" : "Failed";
         Message = r.Message;
         await LoadAppsAsync();
@@ -190,13 +190,15 @@ public sealed class ToolsViewModel : ObservableBase, IPage
             Message = "At least one set has every copy selected — keep one copy of each file.";
             return;
         }
-        if (!Admin.Require("Removing duplicate files (they're backed up in the Recovery Vault)")) return;
-        if (!Dialogs.Confirm("Remove duplicates?", $"Remove {files.Count} duplicate file(s) ({Fmt.Bytes(files.Sum(f => f.Size))})? They're copied to the Recovery Vault first."))
+        // Running as the user they go to the Recycle Bin (the user's own files); as administrator, into the Recovery Vault.
+        var asUser = !AppInfo.IsAdmin;
+        if (!Dialogs.Confirm("Remove duplicates?", $"Remove {files.Count} duplicate file(s) ({Fmt.Bytes(files.Sum(f => f.Size))})? " +
+                (asUser ? "They go to the Recycle Bin, so you can restore them from there." : "They're copied to the Recovery Vault first.")))
             return;
         BusyDupes = true;
         try
         {
-            var r = await Task.Run(() => DuplicateFinder.RemoveAsync(files));
+            var r = asUser ? await DuplicateFinder.RecycleAsync(files) : await Task.Run(() => DuplicateFinder.RemoveAsync(files));
             Message = r.Message;
         }
         finally { BusyDupes = false; }
@@ -205,6 +207,7 @@ public sealed class ToolsViewModel : ObservableBase, IPage
 
     private async Task ToggleScheduleAsync()
     {
+        if (!Admin.Require("Changing the weekly scan")) { Scheduled = await ScheduledScan.IsEnabledAsync(); return; }
         var r = Scheduled ? await ScheduledScan.DisableAsync() : await ScheduledScan.EnableAsync(DayOfWeek.Sunday, 12);
         Message = r.Message;
         Scheduled = await ScheduledScan.IsEnabledAsync();

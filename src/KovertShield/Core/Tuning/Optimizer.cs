@@ -134,11 +134,13 @@ public static class BloatCatalog
         new("ExpressVPN", "Trialware", false, "Preinstalled VPN trial — keep if you subscribe"),
     };
 
-    public static async Task<List<BloatItem>> ScanAsync(CancellationToken ct = default)
+    /// <param name="userSid">The user whose Store apps to list (the Kovert Service lists them for the app's user).</param>
+    public static async Task<List<BloatItem>> ScanAsync(CancellationToken ct = default, string? userSid = null)
     {
         var items = new List<BloatItem>();
+        var who = userSid is not null && System.Text.RegularExpressions.Regex.IsMatch(userSid, @"^S-1-5-21(-\d+){4}$") ? $" -User {PowerShell.Q(userSid)}" : "";
         var json = await PowerShell.JsonAsync(
-            "Get-AppxPackage | Where-Object { -not $_.IsFramework -and -not $_.NonRemovable } | Select-Object Name,PackageFullName,PackageFamilyName,InstallLocation",
+            $"Get-AppxPackage{who} | Where-Object {{ -not $_.IsFramework -and -not $_.NonRemovable }} | Select-Object Name,PackageFullName,PackageFamilyName,InstallLocation",
             TimeSpan.FromMinutes(1), ct);
         foreach (var p in json.Items())
         {
@@ -179,46 +181,71 @@ public static class BloatCatalog
         return items.OrderByDescending(i => i.Recommended).ThenBy(i => i.Category).ThenBy(i => i.Name).ToList();
     }
 
-    public static async Task<FixResult> RemoveAsync(BloatItem item, CancellationToken ct = default)
-    {
-        return await SafeOps.WithVaultAsync($"Bloatware: {item.Name}", "Bloatware", item.Note, async tx =>
+    public static Task<FixResult> RemoveAsync(BloatItem item, CancellationToken ct = default) =>
+        SafeOps.WithVaultAsync($"Bloatware: {item.Name}", "Bloatware", item.Note, async tx =>
         {
-            if (item.Kind == BloatKind.StoreApp)
-            {
-                tx.AddAppx(item.Identity, item.FamilyName, item.InstallLocation, item.FullName);
-                var r = await PowerShell.RunAsync($"Get-AppxPackage -Name {PowerShell.Q(item.Identity)} | Remove-AppxPackage", TimeSpan.FromMinutes(5), ct);
-                return r.Ok ? FixResult.Ok($"Removed {item.Name}.") : FixResult.Fail($"{item.Name}: {PowerShell.FirstLine(r.Error)}");
-            }
-
-            // Desktop program: keep a copy of its files and registration, then run its own uninstaller.
-            if (item.UninstallKey is not null) await tx.AddRegistryKeyAsync(item.UninstallKey, ct);
-            if (!string.IsNullOrWhiteSpace(item.InstallLocation) && Directory.Exists(item.InstallLocation))
-            {
-                long total = 0;
-                foreach (var f in Directory.EnumerateFiles(item.InstallLocation, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }))
-                {
-                    total += new FileInfo(f).Length;
-                    if (total > 2L * 1024 * 1024 * 1024) { tx.AddNote("Install folder larger than 2 GB — only partially copied."); break; }
-                    var rec = await tx.AddFileAsync(f, ct);
-                    if (rec is not null) rec.StillPresent = true; // the uninstaller removes it, not us
-                }
-            }
-            tx.AddNote($"Uninstalled with: {item.UninstallCommand}. Restoring puts the files and registration back; for a clean reinstall, download it from the vendor.");
-
-            var cmd = item.UninstallCommand!;
-            var (exe, _) = CommandLine.Parse(cmd);
-            if (exe is null) return FixResult.Fail("Uninstaller not found.");
-            var args = cmd.StartsWith('"') ? cmd[(cmd.IndexOf('"', 1) + 1)..].Trim() : cmd.Length > exe.Length ? cmd[exe.Length..].Trim() : "";
-            if (Path.GetFileName(exe).Equals("MsiExec.exe", StringComparison.OrdinalIgnoreCase))
-                args = args.Replace("/I", "/X", StringComparison.OrdinalIgnoreCase) + " /passive /norestart";
-            try
-            {
-                using var p = Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true });
-                if (p is not null) await p.WaitForExitAsync(ct);
-                return FixResult.Ok($"{item.Name}: uninstaller finished.");
-            }
-            catch (Exception ex) { return FixResult.Fail($"{item.Name}: {ex.Message}"); }
+            await BackupAsync(item, tx, ct);
+            return await UninstallAsync(item, ct);
         });
+
+    /// <summary>
+    /// Running as the user: the Kovert Service backs the app up into the Recovery Vault (finding it in its own list by ID,
+    /// never running anything the app sends), then the app removes it as the user — the way Windows' own Apps page does:
+    /// Store apps come off for this user, and a program's uninstaller asks for administrator itself if it needs to.
+    /// </summary>
+    public static async Task<FixResult> RemoveAsUserAsync(BloatItem item, CancellationToken ct = default)
+    {
+        var backup = await Ipc.ServiceActions.ActAsync("apps.backup", new { kind = item.Kind.ToString(), identity = item.Identity }, 30 * 60_000);
+        if (!backup.Success) return FixResult.Fail($"{item.Name} wasn't removed: the backup failed ({backup.Message}).");
+        return await UninstallAsync(item, ct);
+    }
+
+    /// <summary>Records the app in a vault transaction: Store app identity, or a program's registration and files.</summary>
+    public static async Task BackupAsync(BloatItem item, VaultTransaction tx, CancellationToken ct = default)
+    {
+        if (item.Kind == BloatKind.StoreApp)
+        {
+            tx.AddAppx(item.Identity, item.FamilyName, item.InstallLocation, item.FullName);
+            return;
+        }
+        // Desktop program: keep a copy of its files and registration; its own uninstaller removes them.
+        if (item.UninstallKey is not null) await tx.AddRegistryKeyAsync(item.UninstallKey, ct);
+        if (!string.IsNullOrWhiteSpace(item.InstallLocation) && Directory.Exists(item.InstallLocation))
+        {
+            long total = 0;
+            foreach (var f in Directory.EnumerateFiles(item.InstallLocation, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = 0 }))
+            {
+                total += new FileInfo(f).Length;
+                if (total > 2L * 1024 * 1024 * 1024) { tx.AddNote("Install folder larger than 2 GB — only partially copied."); break; }
+                var rec = await tx.AddFileAsync(f, ct);
+                if (rec is not null) rec.StillPresent = true; // the uninstaller removes it, not us
+            }
+        }
+        tx.AddNote($"Uninstalled with: {item.UninstallCommand}. Restoring puts the files and registration back; for a clean reinstall, download it from the vendor.");
+    }
+
+    /// <summary>Removes the app: a Store app for the current user, or a program through its own uninstaller.</summary>
+    public static async Task<FixResult> UninstallAsync(BloatItem item, CancellationToken ct = default)
+    {
+        if (item.Kind == BloatKind.StoreApp)
+        {
+            var r = await PowerShell.RunAsync($"Get-AppxPackage -Name {PowerShell.Q(item.Identity)} | Remove-AppxPackage", TimeSpan.FromMinutes(5), ct);
+            return r.Ok ? FixResult.Ok($"Removed {item.Name}.") : FixResult.Fail($"{item.Name}: {PowerShell.FirstLine(r.Error)}");
+        }
+        var cmd = item.UninstallCommand!;
+        var (exe, _) = CommandLine.Parse(cmd);
+        if (exe is null) return FixResult.Fail("Uninstaller not found.");
+        var args = cmd.StartsWith('"') ? cmd[(cmd.IndexOf('"', 1) + 1)..].Trim() : cmd.Length > exe.Length ? cmd[exe.Length..].Trim() : "";
+        if (Path.GetFileName(exe).Equals("MsiExec.exe", StringComparison.OrdinalIgnoreCase))
+            args = args.Replace("/I", "/X", StringComparison.OrdinalIgnoreCase) + " /passive /norestart";
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo(exe, args) { UseShellExecute = true });
+            if (p is not null) await p.WaitForExitAsync(ct);
+            return FixResult.Ok($"{item.Name}: uninstaller finished.");
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return FixResult.Fail($"{item.Name}: the uninstaller wasn't allowed to run."); }
+        catch (Exception ex) { return FixResult.Fail($"{item.Name}: {ex.Message}"); }
     }
 }
 

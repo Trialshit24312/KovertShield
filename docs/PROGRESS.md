@@ -1,5 +1,16 @@
 # Progress
 
+## 2026-12-07 — Running as the user: the rest of the app
+- **Defender switches and exclusions.** The switches and exclusion removal on the Protection page are a shared list by ID (`DefenderControls`), and the service runs them. Turning a switch off is protection-lowering, so it gets one UAC prompt through the helper. Exclusions are looked up again by the service, and scripts never cross the pipe.
+- **App removal.** The service backs the app up from its own list for the calling user (`apps.backup`, by ID). The app then removes it as the user, the way Windows' Apps page does.
+- **Session tweaks** (mouse, pointer speed, refresh rate, FiveM preset, NVIDIA) apply as the user with no prompt. They use a notes-only vault transaction and keep undo data in the user's own tweak record. GPU preference and windowed optimizations are done by the service in the user's hive.
+- **Duplicates** go to the Recycle Bin when running as the user.
+- **What still asks for administrator:** installing or moving the app, the service itself, and the weekly scan task.
+- **CI.**
+  - The elevated installed copy drives a Defender switch, removes a planted exclusion and backs up an app through the service. A script sent as a switch ID, an exclusion that isn't set, and an app that isn't installed are all refused.
+  - The basic-user copy is refused turning Defender off, applies and reverts mouse acceleration, and recycles a duplicate.
+  - All 42 self-tests and 58 unit tests pass.
+
 ## 2026-12-03 — Milestone 2, stage 2.5: the app runs without administrator rights
 - **When.** The installed copy runs as the user whenever the Kovert Service is installed and answering. Otherwise it asks for administrator rights at startup, as before. A sign-in start never prompts.
 - **What the service does for the app.** Settings saves (switching Guard off needs administrator), the vault list, the intel refresh every 6 h, and per-user registry tweaks (written into the caller's own hive).

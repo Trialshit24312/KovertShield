@@ -1,7 +1,7 @@
 {
  "version": 2026120801,
- "updated": "2026-12-08T01:35:32Z",
- "notes": 2613,
+ "updated": "2026-12-08T01:42:57Z",
+ "notes": 2631,
  "rules": 15,
  "files": [
   {
@@ -10,7 +10,7 @@
   },
   {
    "path": "build/notes.json",
-   "sha256": "1d0fd51b145c9e2663f0d02016351bc1d6abe96390cca9ede53d7cbf44438ee5"
+   "sha256": "11c4abe3106119b86b3b59089fc5f457d6ef12de101e838da255456ee40db935"
   },
   {
    "path": "build/indicators.json",
@@ -23,13 +23,13 @@
   },
   {
    "path": "build/extensions.json",
-   "sha256": "bdb68b29cac611d4cb381288d813c03b34d168022643f527a024bcc44e257b07",
-   "items": 9699
+   "sha256": "ad5f76fe8ae2bbde1ec3fded566498f5bbcd668ccc315fe6b8240a31df90b189",
+   "items": 9705
   },
   {
    "path": "build/network.json",
-   "sha256": "33e796fbec56bbe6e3cd0337aee80c3f985cc3696eaa691ae2fed2a6b70dc713",
-   "items": 2118
+   "sha256": "f1a917522311904b03457bec05917d809b4cb120faf0e4ae280e86eb20f9e2cd",
+   "items": 5521
   },
   {
    "path": "build/rmm.json",
@@ -38,8 +38,8 @@
   },
   {
    "path": "build/sideload.json",
-   "sha256": "5c70024fceae569ea90abc3f1b2b4dfdc337b6c2e44d1a5f683dc66f5ec8c819",
-   "items": 538
+   "sha256": "2321f79d2337e0238457636f21e47c36ed6f9a0d54fd9f7c3842a2daa1e64e38",
+   "items": 539
   },
   {
    "path": "build/posture.json",
@@ -73,13 +73,13 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "101d0cab9f81b5e4517261516937747d738cfa0cd922d6e0311af0950eb911b6",
-   "hashes": 2250
+   "sha256": "48ca3c15f10212ed4522f9c80bba7ce783002a1b937574b51320ffe6f46a59a1",
+   "hashes": 6853
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "8f54f02c8ee4927b230982df20d49d6a6011b8a169ecbff279ff3b80a3f9b53b",
-   "domains": 40841
+   "sha256": "6f115d9c2f4c43e79786ecefcbf18e03a4fd04fe872f6565e3855fd1e7a51dd4",
+   "domains": 43899
   },
   {
    "path": "big/domains.txt.gz",

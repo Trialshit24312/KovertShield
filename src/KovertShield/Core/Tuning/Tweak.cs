@@ -35,6 +35,12 @@ public abstract class Tweak : ObservableBase
     /// hive, HKU\&lt;SID&gt;). Tweaks that act on the live session (mouse, display, NVIDIA, files) stay in the app.
     /// </summary>
     public virtual bool ServiceCanApply => SystemWide;
+
+    /// <summary>
+    /// Acts on the user's live session (mouse, display, NVIDIA profile, FiveM files) and keeps its own exact undo data, so
+    /// the app can apply it while running as the user, without administrator rights.
+    /// </summary>
+    public virtual bool SessionTweak => false;
     public abstract TuningGoal[] Goals { get; }
 
     public TweakState State
@@ -85,7 +91,9 @@ public abstract class Tweak : ObservableBase
         Busy = true;
         try
         {
-            var r = await SafeOps.WithVaultAsync($"Tweak: {Name}", "Tweak", Description, tx => ApplyCoreAsync(hw, tx));
+            var r = !AppInfo.IsAdmin && SessionTweak
+                ? await SafeOps.WithNotesOnlyAsync($"Tweak: {Name}", "Tweak", Description, tx => ApplyCoreAsync(hw, tx))
+                : await SafeOps.WithVaultAsync($"Tweak: {Name}", "Tweak", Description, tx => ApplyCoreAsync(hw, tx));
             await RefreshAsync(hw);
             (r.Success ? (Action<string>)Log.Success : Log.Warn)($"{Name}: {r.Message}");
             return r;
@@ -113,21 +121,36 @@ public static class TweakStore
 {
     private static readonly object Lock = new();
 
-    private static Dictionary<string, Dictionary<string, string?>> Load()
+    /// <summary>
+    /// Administrators and the Kovert Service keep undo data in the shared admin-only file; the app running as the user keeps
+    /// its session tweaks' undo data in the user's own folder. Reads see both.
+    /// </summary>
+    private static string WritablePath => AppInfo.IsAdmin ? AppPaths.TweakState : Path.Combine(AppPaths.UserState, "tweaks.json");
+
+    private static Dictionary<string, Dictionary<string, string?>> Read(string path)
     {
         try
         {
-            if (File.Exists(AppPaths.TweakState))
-                return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string?>>>(File.ReadAllText(AppPaths.TweakState)) ?? new();
+            if (File.Exists(path))
+                return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string?>>>(File.ReadAllText(path)) ?? new();
         }
         catch { }
         return new();
     }
 
+    private static Dictionary<string, Dictionary<string, string?>> Load()
+    {
+        var d = Read(AppPaths.TweakState);
+        foreach (var (k, v) in Read(Path.Combine(AppPaths.UserState, "tweaks.json"))) d[k] = v;
+        return d;
+    }
+
+    private static Dictionary<string, Dictionary<string, string?>> LoadWritable() => Read(WritablePath);
+
     private static void Save(Dictionary<string, Dictionary<string, string?>> d)
     {
-        Directory.CreateDirectory(AppPaths.State);
-        File.WriteAllText(AppPaths.TweakState, JsonSerializer.Serialize(d, new JsonSerializerOptions { WriteIndented = true }));
+        Directory.CreateDirectory(Path.GetDirectoryName(WritablePath)!);
+        File.WriteAllText(WritablePath, JsonSerializer.Serialize(d, new JsonSerializerOptions { WriteIndented = true }));
     }
 
     public static bool Has(string id)
@@ -140,9 +163,10 @@ public static class TweakStore
     {
         lock (Lock)
         {
-            var d = Load();
+            if (Load().TryGetValue(id, out var known) && known.ContainsKey(key)) return; // the true original is already kept
+            var d = LoadWritable();
             if (!d.TryGetValue(id, out var m)) d[id] = m = new();
-            if (!m.ContainsKey(key)) m[key] = original;
+            m[key] = original;
             Save(d);
         }
     }
@@ -156,8 +180,14 @@ public static class TweakStore
     {
         lock (Lock)
         {
-            var d = Load();
+            var d = LoadWritable();
             if (d.Remove(id)) Save(d);
+            if (!AppInfo.IsAdmin) return;
+            // An administrator reverting also drops this user's own copy, so the tweak doesn't look applied afterwards.
+            var userFile = Path.Combine(AppPaths.UserState, "tweaks.json");
+            var u = Read(userFile);
+            if (u.Remove(id))
+                try { File.WriteAllText(userFile, JsonSerializer.Serialize(u, new JsonSerializerOptions { WriteIndented = true })); } catch { }
         }
     }
 }
