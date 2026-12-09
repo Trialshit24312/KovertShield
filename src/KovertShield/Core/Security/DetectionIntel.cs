@@ -16,6 +16,9 @@ public static class YaraIntel
 
     public static void Reset() => _engine = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
     public static int Count => _engine.Value?.Count ?? 0;
+    internal static int ScanForTest(byte[] data) => _engine.Value?.Scan(data).Count ?? 0;
+    internal static Dictionary<(int, int), List<int>>? MatchMapForTest(byte[] data) => _engine.Value?.MatchMap(data);
+    internal static (long AcMs, List<(string Rule, int Str, byte Form, int Hits)> Top)? ProfileForTest(byte[] data) => _engine.Value?.Profile(data);
     public static string Version => _engine.Value?.Version ?? "";
 
     private static YaraLite? Load()

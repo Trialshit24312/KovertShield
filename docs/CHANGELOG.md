@@ -1,6 +1,25 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### Performance
+- **Using your PC right now** (Performance page): the heaviest apps in your session, by memory and CPU measured over one second, with all of each app's processes counted together. **Close** asks the app to close, then ends it if it doesn't. Windows' own processes, security software, anti-cheats and games can't be closed from here.
+- **Six new tweaks**, all undoable like the rest:
+  - Stop Windows throttling background game helpers (desktops, Gaming).
+  - Start your apps without the 10-second sign-in delay.
+  - Stop Windows Update uploading update files to other PCs over your connection.
+  - Clean temporary files automatically every month. Storage Sense, temp files only: it never empties the Recycle Bin or touches Downloads.
+  - Turn off Recall snapshots (Windows 11 24H2 and later).
+  - Turn off activity history.
+- The power plan shows its name ("High performance plan") instead of powercfg's raw output.
+- Windows' built-in display drivers (dated 21 June 2006 by Windows itself) are shown as "Windows built-in driver" rather than as a 20-year-old driver; it's still a warning, since games need the GPU maker's driver.
+- Game Optimizer recognises 15 more games, including Roblox, Cyberpunk 2077, Elden Ring, Baldur's Gate 3, PUBG, Rocket League, Genshin Impact, Honkai: Star Rail, Warframe and Destiny 2.
+- Long tweak names wrap instead of being cut off.
+- **Kovert Shield itself uses about 50 MB less memory** once the YARA rules are loaded. The rule-matching tables are smaller (61 MB instead of 111 MB) at the same scan speed, with identical matches. Measured on 120 MB of real programs.
+
+### Look
+- Page titles fade from white into Kovert cyan; the home health gauge is now the **Kovert Score**.
+- Counts read naturally everywhere ("1 item", "0 threats stopped", "3 backups") instead of "item(s)".
+
 ### From the research vault (waves 8 and 9)
 - **ReversingLabs YARA rules:** about 280 family-specific rules (mostly ransomware, plus RATs and stealers such as AsyncRAT, njRAT and WannaCry) join the 2,652 YARA Forge rules. They're MIT-licensed and had 0 false alarms on 142,000 clean files. The engine now understands YARA's `pe.entry_point`, checked against yara-x on 3,228 programs.
 - **Signing-certificate blocklist:** 931 code-signing certificates that were stolen, leaked or bought to sign malware. A program signed with one is flagged even when Windows trusts the signature: certificates used for malware are High, leaked company certificates are Medium.

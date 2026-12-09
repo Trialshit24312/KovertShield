@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-09 — performance round 2
+- `ResourceUse` (Performance page): per-app CPU (two samples 1 s apart) and private memory in the user's session; `EndAsync` = CloseMainWindow, then Kill after 1.5 s; Windows/security/anti-cheat/game processes can't be closed.
+- Tweaks: power-throttling-off (desktop, Gaming), startup-delay-off, delivery-optimization-off (DODownloadMode 0), storage-sense (temp only; 08/32 = 0), recall-off (build ≥ 26100), activity-history-off.
+- `GpuInfo.InboxDriver` (date 2006-06-21); power plan `Current` = plan name; `Fmt.Count` replaces "(s)" in 37 strings.
+- YaraLite dense Aho-Corasick depth 4 → 3: 111 → 61 MB, matches identical on 779 files / 120 MB (memprobe). Tried a bulk regex pass for busy hex atoms: only ~15% faster and the regex timeout cut matches on 8 MB buffers, so it was dropped.
+
 ## 2026-12-09 — vault waves 8-9 in the app, Kovert Midnight look
 - `tools/yara_convert.py`: ReversingLabs rules (MIT) are fetched with YARA Forge (`develop` zip, or a local clone), converted the same way; rules whose only `pe` use is `pe.entry_point` are kept (op `["ep"]`). Certificate rules become `certs.json` (serial without leading zeros, `subject contains` text decoded twice: YARA escapes, then the pe module's `\xNN`).
   - Local check: 309 RL rules, 286 convert; 0 hits from yara-x on 142,430 clean files (dotnet SDK, NuGet cache, /usr); `pe.entry_point` mapping identical to yara-x on 3,228 PE files.

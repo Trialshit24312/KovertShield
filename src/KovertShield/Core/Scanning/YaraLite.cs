@@ -15,6 +15,8 @@ namespace KovertShield.Core.Scanning;
 /// </summary>
 public sealed class YaraLite
 {
+    internal static int DenseDepthForTest { get => AhoCorasick.DenseDepth; set => AhoCorasick.DenseDepth = value; }
+
     public sealed record Hit(string Rule, string Description, string Author, string Licence, int Score, IReadOnlyList<string> Strings);
 
     private enum Kind : byte { Text, Hex, Regex }
@@ -258,6 +260,17 @@ public sealed class YaraLite
             }
         }
         catch (RegexMatchTimeoutException) { }
+    }
+
+    /// <summary>For tests: every string's match offsets (rule, string) after the automata and verification.</summary>
+    internal Dictionary<(int, int), List<int>> MatchMap(byte[] arr)
+    {
+        var st = new ScanState();
+        _exact.Search(arr, false, (id, end) => OnAtom(st, arr, id, end));
+        _folded.Search(arr, true, (id, end) => OnAtom(st, arr, id, end));
+        foreach (var (ri, si) in st.RegexAtoms) RunRegex(st, arr, ri, si);
+        foreach (var list in st.Matches.Values) { list.Sort(); for (int i = list.Count - 1; i > 0; i--) if (list[i] == list[i - 1]) list.RemoveAt(i); }
+        return st.Matches;
     }
 
     private static void Record(ScanState st, int ri, int si, int offset)
@@ -603,7 +616,9 @@ public sealed class YaraLite
         private int[] _dense = Array.Empty<int>();
         private int[] _denseId = Array.Empty<int>();
         private bool[] _hasOut = Array.Empty<bool>();
-        private const int DenseDepth = 4;
+        // Measured on 120 MB of real programs with the 2,931-rule set: depth 4 = 111 MB of tables, depth 3 = 61 MB at the
+        // same scan speed (depth 2 = 52 MB but ~9% slower). Matches are identical at every depth.
+        internal static int DenseDepth = 3;
 
         private void BuildDense(int[] depth)
         {
