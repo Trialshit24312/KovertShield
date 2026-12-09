@@ -915,7 +915,7 @@ def build():
     # gzip copies are what the app embeds
     for name in ("posture.json", "gaming.json"):  # vault-authored packs, kept in intel/static
         shutil.copyfile(os.path.join(INTEL, "static", name), os.path.join(BUILD, name))
-    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json", "releases.json")
+    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json", "releases.json", "certs.json")
                  if os.path.exists(os.path.join(BUILD, n))]
     # Detection engines + CVE data: only the .gz copy is kept in git and downloaded by the app (they are 3-4 MB raw).
     engines = []

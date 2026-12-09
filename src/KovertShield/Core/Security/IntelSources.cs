@@ -91,6 +91,10 @@ public static class IntelSources
             "https://docs.github.com/rest/releases/assets", Reliability.Curated,
             "GitHub computes the digest of each uploaded file; an exact match is the project's own build, so it isn't flagged by heuristics.",
             "Last 15 releases of each tool, refreshed every 6 hours"),
+        new("rlcerts", "ReversingLabs certificate blocklist", "Code-signing certificates stolen, leaked or bought to sign malware", "MIT",
+            "https://github.com/reversinglabs/reversinglabs-yara-rules", Reliability.Curated,
+            "Each entry pins a certificate serial number and the signer's name; a signed file is checked against it even when Windows trusts the signature.",
+            "Refreshed weekly with the YARA rules"),
         new("kovert", "Kovert research vault", "Detection rules, posture and gaming notes written for Kovert Shield", "Project licence",
             "https://github.com/Trialshit24312/KovertShield", Reliability.Curated, "Hand-written rules with notes explaining each one.", "Reviewed with each release"),
     };
@@ -139,6 +143,7 @@ public static class IntelSources
                 "hijacklibs" => new(s, Items("sideload.json"), 0, 0, 0, updated),
                 "malext" => new(s, Items("extensions.json"), 0, 0, 0, updated),
                 "releases" => new(s, ReleaseIntel.Count, 0, 0, 0, updated),
+                "rlcerts" => new(s, CertIntel.Count, 0, 0, 0, updated),
                 "webblock" => Web(s),
                 "kovert" => new(s, KovertIntel.Rules.Count, 0, 0, 0, updated),
                 "lolbas" => new(s, KovertIntel.Notes.Count(n => n.Tags.Contains("lolbas")), 0, 0, 0, updated),

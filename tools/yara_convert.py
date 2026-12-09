@@ -20,6 +20,11 @@ import zipfile
 import io
 
 FORGE_TAGS = "https://github.com/YARAHQ/yara-forge"
+# ReversingLabs YARA rules (MIT): family-specific rules, mostly ransomware. Their certificate blocklist needs the "pe"
+# module's signature table, so it ships separately as certs.json (see cert_blocklist below).
+RL_REPO = "https://github.com/reversinglabs/reversinglabs-yara-rules"
+RL_ZIP = RL_REPO + "/archive/refs/heads/develop.zip"
+RL_LICENCE_URL = RL_REPO + "/blob/develop/LICENSE"
 FORGE_ASSET = "https://github.com/YARAHQ/yara-forge/releases/download/{tag}/yara-forge-rules-core.zip"
 
 # Repository licences, checked against each repo's LICENSE file (2026-12-03). GPL is fine: Kovert Shield is GPL-3.0.
@@ -39,6 +44,7 @@ REPO_LICENCES = {
     "craiu/yararules": "GPL-3.0",
     "telekom-security/malware_analysis": "MIT",
     "dr4k0nia/yara-rules": "DRL-1.1",
+    "reversinglabs/reversinglabs-yara-rules": "MIT",
     "synacktiv/synacktiv-rules": "DRL-1.1",
 }
 NON_WINDOWS_MAGIC = {0x464C457F, 0xFEEDFACE, 0xFEEDFACF, 0xCEFAEDFE, 0xCFFAEDFE, 0xBEBAFECA, 0xCAFEBABE}
@@ -234,6 +240,8 @@ class CondParser:
             return ["n", 1 if tok == "true" else 0]
         if tok == "filesize":
             return ["fs"]
+        if tok == "pe.entry_point":
+            return ["ep"]  # file offset of the entry point; the only "pe" module value the engine has
         m = re.fullmatch(r"(u?int)(8|16|32)(be)?", tok)
         if m:
             self.take("(")
@@ -546,6 +554,11 @@ def non_windows(terms):
     return False
 
 
+def uses_only_entry_point(terms):
+    """True when a rule's only "pe" module use is pe.entry_point, which the engine supports."""
+    return all(not t.startswith("pe.") or t == "pe.entry_point" for t in terms)
+
+
 def convert(rules):
     out, skipped, reasons = [], 0, {}
     for r in rules:
@@ -559,8 +572,10 @@ def convert(rules):
         try:
             if "private" in (r.get("scopes") or []):
                 raise Unsupported("private rule")
-            if r.get("imports"):
-                raise Unsupported("module " + ",".join(r["imports"]))
+            imports = [m for m in (r.get("imports") or [])
+                       if not (m == "pe" and uses_only_entry_point(r.get("condition_terms") or []))]
+            if imports:
+                raise Unsupported("module " + ",".join(imports))
             if non_windows(r.get("condition_terms", [])):
                 raise Unsupported("non-Windows file format")
             strings = r.get("strings") or []
@@ -577,7 +592,9 @@ def convert(rules):
         try:
             score = int(score)
         except (TypeError, ValueError):
-            score = 70
+            # ReversingLabs rules target code unique to one family ("tc_detection_factor" 5 = highest confidence)
+            factor = str(meta.get("tc_detection_factor", ""))
+            score = {"5": 85, "4": 75, "3": 65}.get(factor, 70)
         out.append({
             "name": r["rule_name"],
             "desc": str(meta.get("description", ""))[:300],
@@ -600,7 +617,78 @@ def latest_tag():
     return nums[-1]
 
 
-def build(out_path, source=None):
+def rl_files(rl_dir=None):
+    """(path-in-repo, text) for every ReversingLabs rule file, from a local clone or the GitHub zip."""
+    if rl_dir:
+        import glob
+        for f in sorted(glob.glob(os.path.join(rl_dir, "yara", "*", "*.yara"))):
+            yield os.path.relpath(f, rl_dir).replace(os.sep, "/"), open(f, encoding="utf-8", errors="replace").read()
+        return
+    req = urllib.request.Request(RL_ZIP, headers={"User-Agent": "KovertIntel"})
+    with urllib.request.urlopen(req, timeout=300) as resp:
+        z = zipfile.ZipFile(io.BytesIO(resp.read()))
+    for n in sorted(z.namelist()):
+        parts = n.split("/", 1)
+        if len(parts) == 2 and parts[1].startswith("yara/") and n.endswith(".yara"):
+            yield parts[1], z.read(n).decode("utf-8", "replace")
+
+
+def rl_rules(rl_dir=None):
+    """ReversingLabs rules ready for convert() (certificate blocklist excluded), plus the blocklist text."""
+    import plyara
+    rules, certs = [], ""
+    for rel, text in rl_files(rl_dir):
+        if rel.startswith("yara/certificate/"):
+            certs += text + "\n"
+            continue
+        for r in plyara.Plyara().parse_string(text):
+            md = r.setdefault("metadata", [])
+            md.append({"license_url": RL_LICENCE_URL})
+            md.append({"source_url": f"{RL_REPO}/blob/develop/{rel}"})
+            rules.append(r)
+    return rules, certs
+
+
+def yara_text(s):
+    """A YARA string literal's value: \\xNN escapes are UTF-8 bytes (Chinese company names), \\" and \\\\ are literal."""
+    out = bytearray()
+    i = 0
+    while i < len(s):
+        if s[i] == "\\" and i + 1 < len(s):
+            if s[i + 1] == "x" and i + 3 < len(s):
+                out.append(int(s[i + 2:i + 4], 16))
+                i += 4
+                continue
+            out += {"n": b"\n", "t": b"\t"}.get(s[i + 1], s[i + 1].encode())
+            i += 2
+            continue
+        out += s[i].encode()
+        i += 1
+    return out.decode("utf-8", "replace")
+
+
+def cert_blocklist(text):
+    """
+    ReversingLabs' certificate blocklist: code-signing certificates that were stolen, leaked or bought to sign malware.
+    Each rule pins a serial number (plus part of the subject, and a validity date): these become plain records the app
+    checks against a file's signer certificate.
+    """
+    out = []
+    for m in re.finditer(r"rule\s+(\w+)\s*\{(.*?)\n\}", text, re.S):
+        body = m.group(2)
+        desc = re.search(r'description\s*=\s*"([^"]*)"', body)
+        serial = re.search(r'\.serial\s*==\s*"([0-9a-fA-F:]+)"', body)
+        subject = re.search(r'\.subject\s+contains\s+"((?:[^"\\]|\\.)*)"', body)
+        if not serial:
+            continue
+        out.append({"s": serial.group(1).replace(":", "").lower().lstrip("0") or "0",
+                    # the "pe" module prints non-ASCII subject bytes as \xNN (OpenSSL style), so a second pass decodes them
+                    "n": yara_text(yara_text(subject.group(1) if subject else ""))[:120],
+                    "d": (desc.group(1) if desc else "")[:120]})
+    return out
+
+
+def build(out_path, source=None, rl_dir=None):
     import plyara
     if source is None:
         tag = latest_tag()
@@ -612,8 +700,20 @@ def build(out_path, source=None):
     else:
         text, version = open(source, encoding="utf-8", errors="replace").read(), os.path.basename(source)
     rules = plyara.Plyara().parse_string(text)
+    try:
+        rl, certs = rl_rules(rl_dir)
+        rules += rl
+        blocked = cert_blocklist(certs)
+        if blocked:
+            json.dump({"source": "ReversingLabs YARA rules certificate blocklist (MIT)", "certs": blocked},
+                      open(os.path.join(os.path.dirname(out_path), "certs.json"), "w"), separators=(",", ":"))
+        print(f"ReversingLabs: {len(rl)} rules, {len(blocked)} blocklisted certificates")
+    except Exception as e:
+        print("ReversingLabs rules not fetched:", e)
     out, skipped, reasons = convert(rules)
-    json.dump({"source": "YARA Forge core (YARAHQ) — rules keep their authors' licences; see THIRD_PARTY_NOTICES.md",
+    seen = set()
+    out = [r for r in out if not (r["name"] in seen or seen.add(r["name"]))]
+    json.dump({"source": "YARA Forge core (YARAHQ) + ReversingLabs YARA rules — rules keep their authors' licences; see THIRD_PARTY_NOTICES.md",
                "version": version, "rules": out}, open(out_path, "w"), separators=(",", ":"))
     print(f"YARA: {len(out)} rules converted, {skipped} skipped:",
           ", ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])[:12]))

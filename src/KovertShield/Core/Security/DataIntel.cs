@@ -275,6 +275,58 @@ public static class ReleaseIntel
     }
 }
 
+public sealed record BlockedCert(string Serial, string Subject, string Description)
+{
+    /// <summary>Leaked certificates also signed real software, so a match is weaker than "bought to sign malware".</summary>
+    public bool Leaked => Description.Contains("leaked", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// Code-signing certificates that were stolen, leaked or bought to sign malware (ReversingLabs YARA certificate
+/// blocklist, MIT). A valid signature only proves who signed a file, not that they're trustworthy.
+/// </summary>
+public static class CertIntel
+{
+    private sealed class DataFile { public List<Row> Certs { get; set; } = new(); }
+    private sealed class Row { public string S { get; set; } = ""; public string N { get; set; } = ""; public string D { get; set; } = ""; }
+
+    private static Lazy<Dictionary<string, List<BlockedCert>>> _map = new(Load);
+    private static readonly List<BlockedCert> Extra = new();
+    public static void Reset() => _map = new(Load);
+    public static int Count => _map.Value.Values.Sum(l => l.Count);
+    internal static void AddForTest(BlockedCert c) { lock (Extra) Extra.Add(c); Reset(); }
+    internal static void ClearForTest() { lock (Extra) Extra.Clear(); Reset(); }
+
+    /// <summary>Serial numbers as lower-case hex without leading zeros ("00:0A:B1" and "0ab1" are the same serial).</summary>
+    public static string NormalizeSerial(string serial)
+    {
+        var s = new string(serial.Where(Uri.IsHexDigit).ToArray()).ToLowerInvariant().TrimStart('0');
+        return s.Length == 0 ? "0" : s;
+    }
+
+    /// <summary>The blocklist entry for a signer certificate: same serial, and the subject contains the listed name.</summary>
+    public static BlockedCert? Lookup(string? serial, string? subject)
+    {
+        if (string.IsNullOrEmpty(serial)) return null;
+        if (!_map.Value.TryGetValue(NormalizeSerial(serial), out var list)) return null;
+        return list.FirstOrDefault(c => c.Subject.Length == 0 || (subject ?? "").Contains(c.Subject, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static Dictionary<string, List<BlockedCert>> Load()
+    {
+        var map = new Dictionary<string, List<BlockedCert>>();
+        IEnumerable<BlockedCert> all = (KovertIntel.LoadJson<DataFile>("certs.json")?.Certs ?? new())
+            .Where(r => r.S.Length > 0).Select(r => new BlockedCert(NormalizeSerial(r.S), r.N, r.D));
+        lock (Extra) all = all.Concat(Extra.Select(c => c with { Serial = NormalizeSerial(c.Serial) })).ToList();
+        foreach (var c in all)
+        {
+            if (!map.TryGetValue(c.Serial, out var l)) map[c.Serial] = l = new();
+            l.Add(c);
+        }
+        return map;
+    }
+}
+
 public static class RmmIntel
 {
     private sealed class DataFile { public List<Row> Tools { get; set; } = new(); }

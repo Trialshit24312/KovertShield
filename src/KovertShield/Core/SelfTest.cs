@@ -1069,6 +1069,70 @@ public static class SelfTest
             }
         });
 
+        await Run("Vault wave 9: ReversingLabs YARA, signing-certificate blocklist, entry-point rules", async () =>
+        {
+            await Task.Yield();
+            var notes = new List<string>();
+            // 1. The YARA set includes the ReversingLabs rules, and "$x at pe.entry_point" works on a real program.
+            var rl = YaraIntel.Count;
+            notes.Add($"YARA rules loaded: {rl} (version {YaraIntel.Version})");
+            var rule = """
+                {"rules":[{"name":"EP","desc":"","author":"","lic":"","score":85,"z":false,
+                  "strings":[{"t":"s","v":"EPMARKER","w":false,"a":true,"i":false,"f":false}],"cond":["at",0,["ep"]]}]}
+                """;
+            var where = File.ReadAllBytes(Path.Combine(KnownLocations.System32, "where.exe"));
+            var ep = YaraLite.PeEntryPoint(where);
+            var probe = (byte[])where.Clone();
+            if (ep > 0 && ep + 8 < probe.Length) System.Text.Encoding.ASCII.GetBytes("EPMARKER").CopyTo(probe, (int)ep);
+            var y = YaraLite.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(rule)));
+            var epOk = ep > 0 && y.Scan(probe).Count == 1 && y.Scan(where).Count == 0;
+            notes.Add($"where.exe entry point at file offset 0x{ep:X}, rule at entry point fires: {epOk}");
+
+            // 2. A file signed with a blocklisted certificate is flagged even though Windows trusts the signature.
+            var certs = CertIntel.Count;
+            string? signed = null;
+            foreach (var dir in new[] { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet"),
+                                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Git", "cmd"),
+                                        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) })
+            {
+                if (!Directory.Exists(dir)) continue;
+                signed = Directory.EnumerateFiles(dir, "*.exe", SearchOption.TopDirectoryOnly)
+                    .FirstOrDefault(f => FileTrust.Check(f).IsTrusted && !FileTrust.Check(f).ViaCatalog && FileTrust.SignerCertificate(f) is not null);
+                if (signed is not null) break;
+            }
+            var certOk = false;
+            if (signed is not null)
+            {
+                var cert = FileTrust.SignerCertificate(signed)!.Value;
+                var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Custom, CustomPath = Path.GetDirectoryName(signed), UpdateDefinitions = false, VerifyWithDefender = false }, null, CancellationToken.None);
+                var plain = new FileEvidence(signed); FileAnalyzer.Analyze(ctx, plain);
+                var before = FileAnalyzer.Score(plain);
+                CertIntel.AddForTest(new BlockedCert(cert.Serial, "", "Certificate used for digitally signing malware."));
+                try
+                {
+                    var hit = new FileEvidence(signed); FileAnalyzer.Analyze(ctx, hit);
+                    var after = FileAnalyzer.Score(hit);
+                    var reason = hit.SignalsSnapshot().FirstOrDefault(s => s.Kind == SignalKind.BlockedCertificate)?.Reason;
+                    certOk = before < 30 && after >= 60 && reason is not null;
+                    notes.Add($"{Path.GetFileName(signed)}: score {before} normally, {after} with its certificate blocklisted ({reason})");
+                }
+                finally { CertIntel.ClearForTest(); }
+            }
+            else notes.Add("no embedded-signed program found to test with");
+            notes.Add($"blocklisted certificates: {CertIntel.Count}");
+
+            // 3. Driver capability check over this PC's drivers (a report: hardware tool drivers are legitimate).
+            var flagged = new List<string>();
+            foreach (var d in Scanning.Modules.DriverModule.Enumerate())
+            {
+                if (d.Start == 4 || d.Path.Contains(@"\DriverStore\", StringComparison.OrdinalIgnoreCase)) continue;
+                var caps = Scanning.Modules.DriverModule.CapabilitiesOf(d.Path);
+                if (caps.Count > 0) flagged.Add($"{Path.GetFileName(d.Path)} [{string.Join(",", caps)}] {Scanning.Modules.DriverModule.VendorOf(d.Path)}");
+            }
+            notes.Add($"drivers with raw hardware access: {flagged.Count} — {string.Join("; ", flagged.Take(12))}");
+            return (rl >= 2800 && certs >= 900 && epOk && (signed is null || certOk), string.Join("; ", notes));
+        });
+
         await Run("Firewall: block a program's internet, then unblock it", async () =>
         {
             var exe = Path.Combine(AppPaths.Temp, "kovert-fwtest", "fwtest.exe");

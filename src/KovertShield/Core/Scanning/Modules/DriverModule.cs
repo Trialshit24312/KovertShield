@@ -57,7 +57,16 @@ public sealed class DriverModule : IScanModule
         {
             ctx.Token.ThrowIfCancellationRequested();
             var sha = PeAnalyzer.Sha256(d.Path);
-            if (DriverIntel.Lookup(sha) is null) continue;
+            if (DriverIntel.Lookup(sha) is null)
+            {
+                // Not catalogued yet: does it hand raw hardware access or process killing to any program that asks?
+                if (d.Start != 4 && !IsHardwareInf(d.Path) && CapabilitiesOf(d.Path) is { Count: > 0 } caps)
+                {
+                    var detail2 = d with { Loaded = d.Service is null ? false : running?.Contains(d.Service), Vendor = VendorOf(d.Path) };
+                    if (CheckCapabilities(detail2, caps, sha, hvci) is { } cf) ctx.Add(cf);
+                }
+                continue;
+            }
             // Only for matches: which app it came with, and whether it's loaded now.
             var detail = d with { Loaded = d.Service is null ? false : running?.Contains(d.Service), Vendor = VendorOf(d.Path) };
             if (Check(detail, sha, hvci) is { } f) ctx.Add(f);
@@ -153,6 +162,86 @@ public sealed class DriverModule : IScanModule
                      "kernel access and switch off antivirus (\"bring your own vulnerable driver\"). If you still use that app, update it — newer versions usually " +
                      "ship a fixed driver. If you don't recognise it, disable it.",
             Location = d.Path, Reasons = reasons, Fix = active || d.Service is null ? DisableFix(d, file, quarantine: d.Service is null) : null,
+        };
+    }
+
+    /// <summary>What a driver can do for the programs that talk to it, from the kernel routines it imports.</summary>
+    public enum Capability { PhysicalMemory, HardwarePorts, KillProcesses }
+
+    // Routines that LOLDrivers' vulnerable drivers import far more than ordinary ones (Kovert research vault, Windows Driver
+    // API notes: MmMapIoSpace is imported by 269 catalogued drivers, HalGet/SetBusDataByOffset by 126/110, ZwTerminateProcess by 108).
+    private static readonly string[] PhysicalMemoryRoutines = { "MmMapIoSpace", "MmMapIoSpaceEx", "MmCopyMemory" };
+    private static readonly string[] BusRoutines = { "HalGetBusDataByOffset", "HalSetBusDataByOffset", "HalGetBusData", "HalSetBusData" };
+
+    /// <summary>
+    /// Capabilities a driver offers to programs: only counted when it also creates a device that programs can open
+    /// (IoCreateSymbolicLink), which is how vulnerable "hardware tool" drivers get abused.
+    /// </summary>
+    public static HashSet<Capability> CapabilitiesOf(string path)
+    {
+        HashSet<string> imports;
+        bool physicalMemoryName = false;
+        try
+        {
+            var bytes = File.ReadAllBytes(path);
+            imports = PeImports.Read(new MemoryStream(bytes));
+            physicalMemoryName = Contains(bytes, System.Text.Encoding.Unicode.GetBytes(@"\Device\PhysicalMemory"));
+        }
+        catch { return new(); }
+        return CapabilitiesOf(imports, physicalMemoryName);
+    }
+
+    public static HashSet<Capability> CapabilitiesOf(IReadOnlySet<string> imports, bool physicalMemoryName)
+    {
+        var caps = new HashSet<Capability>();
+        if (!imports.Contains("IoCreateSymbolicLink")) return caps;
+        if (PhysicalMemoryRoutines.Any(imports.Contains) || physicalMemoryName && imports.Contains("ZwMapViewOfSection"))
+            caps.Add(Capability.PhysicalMemory);
+        if (BusRoutines.Any(imports.Contains)) caps.Add(Capability.HardwarePorts);
+        if (imports.Contains("ZwTerminateProcess") && (imports.Contains("ZwOpenProcess") || imports.Contains("PsLookupProcessByProcessId")))
+            caps.Add(Capability.KillProcesses);
+        // Mapping physical memory alone is what every hardware driver does for its own device; it's the combination
+        // with PCI/bus access, or killing processes, that makes the "do anything for anyone" tool drivers.
+        if (caps.SetEquals(new[] { Capability.PhysicalMemory })) caps.Clear();
+        return caps;
+    }
+
+    /// <summary>Drivers installed through a hardware INF (DriverStore) are device drivers, not app-dropped tool drivers.</summary>
+    private static bool IsHardwareInf(string path) => path.Contains(@"\DriverStore\FileRepository", StringComparison.OrdinalIgnoreCase);
+
+    private static bool Contains(byte[] hay, byte[] needle) => hay.AsSpan().IndexOf(needle) >= 0;
+
+    public static Finding? CheckCapabilities(DriverFile d, IReadOnlySet<Capability> caps, string? sha256, bool? memoryIntegrity = null)
+    {
+        if (caps.Count == 0) return null;
+        if (d.Vendor?.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase) == true) return null;
+        var file = Path.GetFileName(d.Path);
+        var what = new List<string>();
+        if (caps.Contains(Capability.PhysicalMemory)) what.Add("read and write physical memory");
+        if (caps.Contains(Capability.HardwarePorts)) what.Add("talk to hardware directly (PCI/bus registers)");
+        if (caps.Contains(Capability.KillProcesses)) what.Add("close any program, antivirus included");
+        var reasons = new List<string>
+        {
+            "The driver offers programs a device to talk to, and imports kernel routines to " + string.Join(", ", what),
+            "Not in LOLDrivers' catalogue of known exploitable drivers",
+            d.Service is null ? "Not registered as a service" : $"Service \"{d.Service}\" — {StartText(d.Start)}",
+        };
+        if (d.Vendor is not null) reasons.Add("Made by: " + d.Vendor);
+        if (d.Loaded is { } loaded) reasons.Add(loaded ? "Loaded right now" : "Installed but not loaded right now");
+        if (memoryIntegrity == false) reasons.Add("Memory integrity is off, so nothing stops a driver like this being misused");
+        var userPath = KnownLocations.IsUserWritable(d.Path);
+        if (userPath) reasons.Add("Loaded from a user-writable folder — normal drivers live in System32\\drivers or Program Files");
+        var sev = userPath ? Severity.Medium : Severity.Low;
+        return new Finding
+        {
+            Key = $"driver-cap:{sha256 ?? d.Path}".ToLowerInvariant(), Area = ScanArea.Startup, Severity = sev, Score = userPath ? 45 : 25,
+            Sha256 = sha256,
+            Title = $"Driver with raw hardware access: {file}",
+            Detail = $"{d.Vendor ?? "An app on this PC"} installed a kernel driver that lets programs {string.Join(" and ", what)}. Hardware monitoring, " +
+                     "RGB and overclocking tools use drivers like this, and that's fine if you use that tool. The same kind of driver is what game cheats " +
+                     "and ransomware borrow to get kernel access when it has a security hole, so remove the tool if you don't use it, and keep it updated if you do.",
+            Location = d.Path, Reasons = reasons,
+            Fix = userPath && d.Service is not null && d.Start != 4 ? DisableFix(d, file, quarantine: false) : null,
         };
     }
 
