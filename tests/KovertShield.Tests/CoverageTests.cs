@@ -162,3 +162,22 @@ public class CoverageTests
         Assert.Equal(100, FileAnalyzer.Score(ev));
     }
 }
+
+public class ThisPcRootTests
+{
+    [Fact]
+    public void Root_named_after_this_pc_is_low()
+    {
+        var old = RootCertificates.MachineName;
+        RootCertificates.MachineName = "DESKTOP-OPQ1MGB";
+        try
+        {
+            var program = new HashSet<string>(Enumerable.Range(0, 200).Select(i => "P" + i));
+            var c = new RootCertificates.RootCert("TP", "CN=desktop-opq1mgb", "CN=desktop-opq1mgb", new DateTime(2025, 1, 1), new DateTime(2035, 1, 1),
+                @"HKLM\SOFTWARE\Microsoft\SystemCertificates\ROOT\Certificates\TP", "this PC");
+            var f = Assert.Single(RootCertificates.Check(new[] { c }, program));
+            Assert.Equal(Severity.Low, f.Severity);
+        }
+        finally { RootCertificates.MachineName = old; }
+    }
+}

@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### New checks
+- **PowerShell profiles:** these scripts run every time PowerShell starts, for your account or for every user. The scan flags profiles that download and run code, hide or encode what they run, or match threat rules. Prompt tools like oh-my-posh and starship aren't flagged. A flagged profile can be removed, backed up first.
+- **Trusted root certificates:** compared with Microsoft's Trusted Root Program list, read with Windows' own parser.
+  - Known-dangerous roots (Superfish, eDellRoot…) are Critical.
+  - Unknown roots, which could read your HTTPS traffic, are Medium.
+  - Roots from your own dev tools (Fiddler, Burp, mitmproxy, mkcert, the ASP.NET localhost certificate) and from antivirus or company HTTPS inspection are shown for information.
+
+  Any of them can be removed, backed up first.
+- **Official open-source releases are recognised:** popular unsigned tools that heuristics often flag (Vencord Installer, yt-dlp, ExplorerPatcher, Bulk Crap Uninstaller…) aren't flagged when the file is byte-for-byte the project's own GitHub release. The list comes from GitHub's release file hashes, refreshed every 6 hours. A modified or repacked copy is scanned normally, and known malware is always flagged.
+
 ### No more scan limits
 - **Large files are read to the end:**
   - programs, scripts, Electron bundles, archive contents, editor extensions and startup payloads, at any size, in overlapping 16 MB chunks;

@@ -26,7 +26,10 @@ public static class RootCertificates
     public const string AuthRootCtlKey = @"HKLM\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate";
     public const string AuthRootStoreKey = @"HKLM\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\Certificates";
 
-    public enum Kind { ProgramRoot, LegacyWindows, KnownBad, DeveloperTool, SecuritySoftware, Unknown }
+    public enum Kind { ProgramRoot, LegacyWindows, KnownBad, DeveloperTool, SecuritySoftware, ThisPc, Unknown }
+
+    /// <summary>This PC's name (tests set it).</summary>
+    internal static string MachineName { get; set; } = Environment.MachineName;
 
     public sealed record RootCert(string Thumbprint, string Subject, string Issuer, DateTime NotBefore, DateTime NotAfter, string RegistryKey, string Store);
 
@@ -128,6 +131,7 @@ public static class RootCertificates
         foreach (var (p, n) in DeveloperTools) if (text.Contains(p, StringComparison.OrdinalIgnoreCase)) return (Kind.DeveloperTool, n);
         if (c.Subject.Equals("CN=localhost", StringComparison.OrdinalIgnoreCase)) return (Kind.DeveloperTool, "ASP.NET Core / IIS Express development certificate");
         foreach (var (p, n) in SecuritySoftware) if (text.Contains(p, StringComparison.OrdinalIgnoreCase)) return (Kind.SecuritySoftware, n);
+        if (c.Subject == c.Issuer && CommonName(c.Subject).Equals(MachineName, StringComparison.OrdinalIgnoreCase)) return (Kind.ThisPc, null);
         return (Kind.Unknown, null);
     }
 
@@ -260,6 +264,9 @@ public static class RootCertificates
                 Kind.DeveloperTool => (Severity.Info, 10, $"{name} root certificate is trusted",
                     $"{name} adds this so it can inspect HTTPS traffic while you debug. Fine if you use {name}; while it's trusted, anything with its key can " +
                     "read and fake HTTPS sites here. Remove it when you stop using the tool."),
+                Kind.ThisPc => (Severity.Low, 20, $"A certificate named after this PC is a trusted root: {cn}",
+                    "Usually made by a service on this PC (remote desktop, a local web server or a dev tool) for its own HTTPS. It's still trusted for " +
+                    "every website, so if you don't know what made it, remove it; the service makes a new one if it needs it."),
                 Kind.SecuritySoftware => (Severity.Info, 5, $"{name} inspects HTTPS traffic",
                     $"{name} installed this root so it can scan encrypted web traffic. Expected if you use {name}; if you uninstalled it, remove the leftover root."),
                 _ => (haveList ? Severity.Medium : Severity.Low, haveList ? 50 : 25, $"Unknown root certificate is trusted: {cn}",
@@ -283,7 +290,7 @@ public static class RootCertificates
         return findings;
     }
 
-    private static string CommonName(string subject)
+    internal static string CommonName(string subject)
     {
         foreach (var part in subject.Split(','))
         {

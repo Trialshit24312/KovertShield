@@ -1,5 +1,19 @@
 # Progress
 
+## 2026-12-08 — PowerShell profiles, root certificates, official releases
+- `StartupModule.CheckPowerShellProfiles`: 8 locations × 4 host profiles.
+  - Flagged: download + run, stealthy script behaviour (hidden or encoded), and Kovert rules, YARA, known-bad, stealer or exfil signals.
+  - `init | Invoke-Expression` alone isn't flagged.
+- `RootCertificates`:
+  - Physical root stores are read from the registry (the user's hive when the service scans).
+  - Microsoft's list comes from the AuthRoot `EncodedCtl` via crypt32 `CertCreateCTLContext`, with a managed ASN.1 fallback, plus the AuthRoot store.
+  - Classified as known-bad, developer tool, security software, this PC or unknown. Removal deletes the registry key through the vault.
+  - On the CI runner: 545 list entries; of 535 installed roots, only the runner's two machine-named certificates are reported.
+- `ReleaseIntel` (`releases.json`): `tools/intel_build.py fetch_oss_releases` collects GitHub release asset digests for `intel/static/oss-releases.json` (10 tools, last 15 releases). Assets without a digest are hashed once and reused by asset ID.
+  - An exact match adds `OfficialRelease` and scales the score ×0.15, like a trusted signature. KnownBad and Defender detections still score 100.
+- New Intel sources entry: "Official open-source releases".
+- CI: self-tests cover root certificates (plant, find, remove), profiles (bad flagged, prompt-tool profile not) and an official release (score 54 → 8). 157 unit tests pass.
+
 ## 2026-12-08 — Scan limits removed
 - `Chunked.Windows`: 16 MB windows with 256 KB overlap and the file's 64 KB header in front (for YARA offset conditions). YARA gets the real file size (`fs` op).
   - Used for unsigned programs beyond the 8 MB head / 4 MB tail, scripts over 8 MB, `app.asar`, editor-extension JavaScript and interpreter startup payloads.
