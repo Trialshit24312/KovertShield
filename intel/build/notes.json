@@ -137312,6 +137312,24 @@
    "backlinks": []
   },
   {
+   "id": "odysseystealer",
+   "title": "OdysseyStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/odysseystealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# OdysseyStealer\n\n> Auto-created by the intel pipeline: seen 125 times in abuse.ch feeds (first 2026-12-07, last 2026-12-09). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "ottercandy",
    "title": "OtterCandy",
    "type": "family",
@@ -137907,6 +137925,24 @@
    "backlinks": []
   },
   {
+   "id": "visionbot",
+   "title": "VisionBot",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/visionbot.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# VisionBot\n\n> Auto-created by the intel pipeline: seen 281 times in abuse.ch feeds (first 2026-12-08, last 2026-12-09). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "vshell",
    "title": "VShell",
    "type": "family",
@@ -138007,6 +138043,24 @@
     "malware-families"
    ],
    "body": "# xmrig\n\n> Auto-created by the intel pipeline: seen 61 times in abuse.ch feeds (first 2026-12-04, last 2026-12-06). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "zstealer",
+   "title": "ZStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/zstealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# ZStealer\n\n> Auto-created by the intel pipeline: seen 165 times in abuse.ch feeds (first 2026-12-02, last 2026-12-09). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -138425,6 +138479,7 @@
     "mozi",
     "needlehdrat",
     "netwire-rc",
+    "odysseystealer",
     "ottercandy",
     "phorpiex",
     "php-shin-webshell",
@@ -138454,11 +138509,13 @@
     "valleyrat",
     "venus-stealer",
     "vidar",
+    "visionbot",
     "vshell",
     "wannacry",
     "wannacryptor",
     "wardenstealer",
-    "xmrig"
+    "xmrig",
+    "zstealer"
    ]
   },
   {
