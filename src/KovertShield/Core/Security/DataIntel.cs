@@ -289,6 +289,19 @@ public static class RmmIntel
     internal static void AddForTest(RmmTool t) { lock (Extra) Extra.Add(t); Reset(); }
     internal static void ClearForTest() { lock (Extra) Extra.Clear(); Reset(); }
 
+    /// <summary>
+    /// Core Windows programs that are never a remote-access tool's own file. LOLRMM's data sometimes lists one
+    /// (Teramind lists dwm.exe, the desktop compositor that runs on every PC), which would flag every PC.
+    /// </summary>
+    internal static readonly HashSet<string> WindowsCore = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "dwm.exe", "csrss.exe", "lsass.exe", "lsaiso.exe", "winlogon.exe", "wininit.exe", "services.exe", "smss.exe", "userinit.exe",
+        "taskhostw.exe", "sihost.exe", "ctfmon.exe", "fontdrvhost.exe", "spoolsv.exe", "runtimebroker.exe", "searchhost.exe",
+        "searchindexer.exe", "audiodg.exe", "wmiprvse.exe", "taskmgr.exe", "dashost.exe", "wudfhost.exe", "backgroundtaskhost.exe",
+        "shellexperiencehost.exe", "startmenuexperiencehost.exe", "textinputhost.exe", "smartscreen.exe", "securityhealthservice.exe",
+        "msmpeng.exe", "nissrv.exe", "lsm.exe", "logonui.exe", "consent.exe", "werfault.exe", "sppsvc.exe", "trustedinstaller.exe",
+    };
+
     private static Dictionary<string, RmmTool> Load()
     {
         var map = new Dictionary<string, RmmTool>(StringComparer.OrdinalIgnoreCase);
@@ -297,7 +310,7 @@ public static class RmmIntel
         lock (Extra) tools = tools.Concat(Extra.ToList()).ToList();
         foreach (var t in tools)
             foreach (var f in t.Files)
-                map.TryAdd(f.ToLowerInvariant(), t);
+                if (!WindowsCore.Contains(f)) map.TryAdd(f.ToLowerInvariant(), t);
         return map;
     }
 }

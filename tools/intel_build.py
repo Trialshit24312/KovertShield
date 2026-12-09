@@ -469,7 +469,14 @@ def fetch_gamer_phishing():
 RMM_GENERIC = {"setup.exe", "install.exe", "installer.exe", "client.exe", "agent.exe", "update.exe", "updater.exe", "service.exe",
                "launcher.exe", "app.exe", "run.exe", "start.exe", "main.exe", "server.exe", "host.exe", "remote.exe", "support.exe",
                "svchost.exe", "rundll32.exe", "explorer.exe", "powershell.exe", "cmd.exe", "msiexec.exe", "java.exe", "javaw.exe",
-               "node.exe", "python.exe", "pythonw.exe", "chrome.exe", "msedge.exe", "firefox.exe", "conhost.exe", "dllhost.exe"}
+               "node.exe", "python.exe", "pythonw.exe", "chrome.exe", "msedge.exe", "firefox.exe", "conhost.exe", "dllhost.exe",
+               # Core Windows programs LOLRMM sometimes lists (Teramind: dwm.exe) — they run on every PC.
+               "dwm.exe", "csrss.exe", "lsass.exe", "lsaiso.exe", "winlogon.exe", "wininit.exe", "services.exe", "smss.exe",
+               "userinit.exe", "taskhostw.exe", "sihost.exe", "ctfmon.exe", "fontdrvhost.exe", "spoolsv.exe", "runtimebroker.exe",
+               "searchhost.exe", "searchindexer.exe", "audiodg.exe", "wmiprvse.exe", "taskmgr.exe", "dashost.exe", "wudfhost.exe",
+               "backgroundtaskhost.exe", "shellexperiencehost.exe", "startmenuexperiencehost.exe", "textinputhost.exe",
+               "smartscreen.exe", "securityhealthservice.exe", "msmpeng.exe", "nissrv.exe", "lsm.exe", "logonui.exe",
+               "consent.exe", "werfault.exe", "sppsvc.exe", "trustedinstaller.exe"}
 
 
 def fetch_lolrmm():

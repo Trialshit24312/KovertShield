@@ -181,3 +181,24 @@ public class ThisPcRootTests
         finally { RootCertificates.MachineName = old; }
     }
 }
+
+[Collection("network-intel")]
+public class RmmWindowsFileTests
+{
+    [Fact]
+    public void Windows_desktop_compositor_is_not_a_remote_access_tool()
+    {
+        RmmIntel.AddForTest(new RmmTool("BadData", "RMM", new[] { "dwm.exe", "baddata-agent.exe" }, Array.Empty<string>()));
+        try
+        {
+            Assert.Null(RmmIntel.ByFile("dwm.exe"));
+            Assert.NotNull(RmmIntel.ByFile("baddata-agent.exe"));
+            var found = HandsOnChecks.CheckRemoteAccessTools(new[]
+            {
+                new HandsOnChecks.RunningProgram("dwm.exe", @"C:\Windows\System32\dwm.exe"),
+            });
+            Assert.DoesNotContain(found, f => f.Title.Contains("BadData"));
+        }
+        finally { RmmIntel.ClearForTest(); }
+    }
+}

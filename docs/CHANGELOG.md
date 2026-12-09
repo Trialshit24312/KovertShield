@@ -11,6 +11,9 @@
   Any of them can be removed, backed up first.
 - **Official open-source releases are recognised:** popular unsigned tools that heuristics often flag (Vencord Installer, yt-dlp, ExplorerPatcher, Bulk Crap Uninstaller…) aren't flagged when the file is byte-for-byte the project's own GitHub release. The list comes from GitHub's release file hashes, refreshed every 6 hours. A modified or repacked copy is scanned normally, and known malware is always flagged.
 
+### Fixes
+- The Desktop Window Manager (dwm.exe, part of every Windows PC) was reported as the remote-access tool Teramind, because the public remote-tool list names that file for it. Core Windows programs are no longer matched as remote-access tools. Windows' own remote tools (Quick Assist, Remote Desktop Connection) are still reported when running, since scammers use them.
+
 ### No more scan limits
 - **Large files are read to the end:**
   - programs, scripts, Electron bundles, archive contents, editor extensions and startup payloads, at any size, in overlapping 16 MB chunks;
