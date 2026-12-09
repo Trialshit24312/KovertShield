@@ -768,6 +768,7 @@ a-sonorous.cfd  # last-seen 2026-12-09
 a-teamallbills.vev.site  # last-seen 2026-12-09
 a-voiceatbtbill.vev.site  # last-seen 2026-12-09
 a.bandi4d.org  # last-seen 2026-12-03
+a.bego777.org  # last-seen 2026-12-09
 a.g6.wtf  # last-seen 2026-12-09
 a.hbweb.icu  # last-seen 2026-12-09
 a.inaltipiani.it  # last-seen 2026-12-09
@@ -4372,6 +4373,7 @@ begin-trezr-io.framer.media  # last-seen 2026-12-09
 beginner-moderation.com  # last-seen 2026-12-09
 beginner-moderator-formulary.com  # last-seen 2026-12-09
 bego-bau.de  # last-seen 2026-12-09
+bego777.org  # last-seen 2026-12-09
 beigeandwenge.com  # last-seen 2026-12-06
 beincrypto.legal  # last-seen 2026-12-09
 beinke-aufzuege.de  # last-seen 2026-12-09
@@ -6392,6 +6394,7 @@ changetournament.ru  # last-seen 2026-12-09
 changing-tunnel-eau-arbitration.trycloudflare.com  # last-seen 2026-12-08
 chaniago10342.start.page  # last-seen 2026-12-09
 chanjcamsdri.firebaseapp.com  # last-seen 2026-12-09
+chanshiy.com  # last-seen 2026-12-09
 chant66.com  # last-seen 2026-12-09
 chant98.com  # last-seen 2026-12-09
 chantcompass9.com  # last-seen 2026-12-09
@@ -22567,6 +22570,7 @@ mediawave.vu  # last-seen 2026-12-03
 medical-kolbe.de  # last-seen 2026-12-09
 medicalreport.wellpumping.club  # last-seen 2026-12-09
 medicarebookinge.com  # last-seen 2026-12-09
+medicatedguide.com  # last-seen 2026-12-09
 medises.co.kr  # last-seen 2026-12-09
 medkounarda.firebaseapp.com  # last-seen 2026-12-09
 medkounarda.web.app  # last-seen 2026-12-09
@@ -43328,6 +43332,8 @@ villageguru.dtastudio.com.au  # last-seen 2026-12-08
 villamayorempresarial.es  # last-seen 2026-12-09
 villamolinaribeb.it  # last-seen 2026-12-09
 villarosaboutiquehotels.co.za  # last-seen 2026-12-06
+vilo.christmas  # last-seen 2026-12-09
+vilo.rest  # last-seen 2026-12-09
 vimaoy.sbs  # last-seen 2026-12-09
 vinacalcolombia.com  # last-seen 2026-12-06
 vinacomelectric.top  # last-seen 2026-12-09
