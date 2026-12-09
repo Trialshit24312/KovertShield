@@ -171,17 +171,20 @@ jobs:
           path: screenshots
 
       - name: Publish screenshots to the ui-screenshots branch
-        if: always() && github.ref == 'refs/heads/main'
+        if: always()
         shell: bash
         run: |
           [ -d screenshots ] || exit 0
+          # main -> ui-screenshots; any other branch -> ui-screenshots-preview (to review a redesign before merging)
+          target=ui-screenshots
+          [ "${{ github.ref }}" = "refs/heads/main" ] || target=ui-screenshots-preview
           mkdir /tmp/shotsrepo && cd /tmp/shotsrepo
           git init -q --object-format=sha256 .
-          git checkout -q -b ui-screenshots
+          git checkout -q -b $target
           cp "$GITHUB_WORKSPACE"/screenshots/* .
           git add .
           git -c user.name="Kovert CI" -c user.email="ci@users.noreply.github.com" commit -qm "UI screenshots for ${GITHUB_SHA::12}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ui-screenshots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" $target
 
       - name: Show app log
         if: always()

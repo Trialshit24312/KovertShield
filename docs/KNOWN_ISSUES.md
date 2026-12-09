@@ -6,7 +6,8 @@
 - **Duplicates removed as the user** go to the Windows Recycle Bin instead of the Recovery Vault.
 - **Without the Kovert Service** the app asks for administrator rights at every start, like before.
 - **If the service stops while the app runs as the user,** the app can't take over its privileged work until it's restarted (it then asks for administrator rights).
-- **The vault list through the service shows every user's backups.** Only the files' owners and administrators can restore them, but the list itself isn't filtered per user yet.
+- **Driver hardware-access check** reads each driver's imports only; it can't see what the driver checks before acting, so a well-protected hardware tool driver is reported the same way as a careless one (Low).
+- **Signing-certificate blocklist** matches the first signature's certificate by serial number and signer name. A file whose blocklisted signature is nested (a second signature) isn't matched.
 - **Defender false positives:** Defender's ML engine flags this unsigned app when its own code requests elevation (`runas`), so elevation goes through the separate helper. Code signing (milestone 5) is the lasting fix.
 - **Moved data:** Guard's alert list and the service relay state moved to `%LOCALAPPDATA%\KovertShield\State`, so alerts from before this version aren't shown again.
 - **Updating through the service** is verified in CI only up to "already up to date". The swap-and-restart path (`sc failureflag`) runs on real updates; the end-to-end update test still covers the in-app path.
@@ -31,4 +32,3 @@
 - **Builds about v1.0.22 – v1.0.29** crashed on launch (update-banner binding). Users on those builds must download the latest release once by hand.
 - **"Block and remove" on a malicious extension** writes a browser policy. The browser then shows "Managed by your organization".
 - **Vulnerable-driver findings** (e.g. MSI Afterburner's RTCore64.sys) are real risks, but they come from legitimate apps. Updating the app is usually the right fix, not disabling the driver.
-- **Kovert Guard**'s file-watcher overflow under heavy disk activity is logged but not shown in the UI (F-11).
