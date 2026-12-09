@@ -130,7 +130,7 @@ public static class ReportWriter
         {
             sb.Append($"<div class=inc><span class=\"chip {SevClass(i.Severity)}\">{H(i.Severity.ToString().ToUpperInvariant())}</span> ");
             sb.Append($"<span class=\"chip {(i.Status == IncidentStatus.Contained ? "ok" : "low")}\">{H(i.StatusText)}</span>");
-            sb.Append($"<h3 style=\"margin-top:6px\">{H(i.Title)}</h3><div class=muted>{H(i.WhenText)} · {H(i.Confidence.ToString())} confidence · {i.Detections.Count} detection(s)</div>");
+            sb.Append($"<h3 style=\"margin-top:6px\">{H(i.Title)}</h3><div class=muted>{H(i.WhenText)} · {H(i.Confidence.ToString())} confidence · {Fmt.Count(i.Detections.Count, "detection")}</div>");
             foreach (var p in i.Paths) sb.Append($"<div><code>{H(p)}</code></div>");
             foreach (var h in i.Hashes) sb.Append($"<div class=muted>SHA-256 <code>{H(h)}</code></div>");
             var reasons = i.Reasons.ToList();

@@ -92,7 +92,7 @@ public sealed class SmartScanViewModel : ObservableBase
         {
             sec.Status = PhaseStatus.Done;
             sec.Level = summary.Threats > 0 ? 3 : summary.Medium > 0 ? 2 : 1;
-            sec.Result = summary.Threats > 0 ? $"{summary.Threats} threat(s) found" : summary.Medium > 0 ? $"{summary.Medium} thing(s) to improve" : "No threats";
+            sec.Result = summary.Threats > 0 ? $"{Fmt.Count(summary.Threats, "threat")} found" : summary.Medium > 0 ? $"{Fmt.Count(summary.Medium, "thing")} to improve" : "No threats";
         }
 
         // 2. Junk
@@ -113,7 +113,7 @@ public sealed class SmartScanViewModel : ObservableBase
         var bloatCount = _main.Optimizer.Bloat.Count(b => b.Recommended);
         bloat.Status = PhaseStatus.Done;
         bloat.Level = bloatCount > 0 ? 2 : 1;
-        bloat.Result = bloatCount > 0 ? $"{bloatCount} app(s) safe to remove" : "None found";
+        bloat.Result = bloatCount > 0 ? $"{Fmt.Count(bloatCount, "app")} safe to remove" : "None found";
 
         // 4. Performance
         var perf = Steps[3];
@@ -123,10 +123,10 @@ public sealed class SmartScanViewModel : ObservableBase
         var pending = _main.Tuning.PendingCount;
         perf.Status = PhaseStatus.Done;
         perf.Level = pending > 0 ? 2 : 1;
-        perf.Result = pending > 0 ? $"{pending} optimization(s) available" : "Fully optimized";
+        perf.Result = pending > 0 ? $"{Fmt.Count(pending, "optimization")} available" : "Fully optimized";
 
         Fixable = _toFix.Count + (bytes > 0 ? 1 : 0) + bloatCount + pending;
-        Headline = Fixable == 0 ? "Everything looks great." : $"Found {Fixable} thing(s) to fix.";
+        Headline = Fixable == 0 ? "Everything looks great." : $"Found {Fmt.Count(Fixable, "thing")} to fix.";
         State = "Done";
         await _main.Dashboard.RefreshAsync();
     }

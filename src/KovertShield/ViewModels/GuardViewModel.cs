@@ -400,7 +400,7 @@ public sealed class GuardViewModel : ObservableBase
     public string MetricsText { get => _metricsText; private set => Set(ref _metricsText, value); }
 
     public string Summary => Engine.Running
-        ? $"{Engine.FilesChecked:N0} files and {Engine.ProcessesChecked:N0} programs checked this session · {Engine.ThreatsBlocked:N0} threat(s) stopped"
+        ? $"{Engine.FilesChecked:N0} files and {Engine.ProcessesChecked:N0} programs checked this session · {Fmt.Count(Engine.ThreatsBlocked, "threat")} stopped"
         : "Real-time protection from Kovert Shield is off.";
 
     public event Action<GuardEvent>? Notify;

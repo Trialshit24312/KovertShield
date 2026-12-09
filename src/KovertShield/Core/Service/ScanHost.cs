@@ -54,7 +54,7 @@ public sealed class ScanHost
         {
             var days = a is { ValueKind: JsonValueKind.Object } x && x.TryGetProperty("days", out var d) && d.TryGetInt32(out var n) ? Math.Clamp(n, 1, 3650) : 30;
             var removed = RecoveryVault.PurgeOlderThan(days);
-            AuditLog.Write("vault.purge", "service", "info", $"Removed {removed} backup(s) older than {days} days", new Dictionary<string, string?> { ["by"] = c.UserName });
+            AuditLog.Write("vault.purge", "service", "info", $"Removed {Fmt.Count(removed, "backup")} older than {days} days", new Dictionary<string, string?> { ["by"] = c.UserName });
             return Task.FromResult<object?>(new { removed });
         }, CommandTier.Reduce);
     }
@@ -155,7 +155,7 @@ public sealed class ScanHost
             {
                 session.Done = true;
                 session.Finished = DateTime.Now;
-                AuditLog.Write("scan.done", "service", "info", $"Scan for {profile.UserName} finished: {session.Findings.Count} finding(s)" + (session.Error is null ? "" : " — error: " + session.Error));
+                AuditLog.Write("scan.done", "service", "info", $"Scan for {profile.UserName} finished: {Fmt.Count(session.Findings.Count, "finding")}" + (session.Error is null ? "" : " — error: " + session.Error));
             }
         });
         return Task.FromResult<object?>(new { id = session.Id });

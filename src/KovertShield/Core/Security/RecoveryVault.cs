@@ -47,7 +47,7 @@ public sealed class VaultEntry
     [JsonIgnore] public long OriginalBytes => Records.Sum(r => r.Bytes);
     [JsonIgnore] public string ZipPath => Path.Combine(AppPaths.Vault, ZipFile);
     [JsonIgnore] public long ZipBytes => File.Exists(ZipPath) ? new FileInfo(ZipPath).Length : 0;
-    [JsonIgnore] public string Summary => $"{Records.Count} item(s) · {Fmt.Bytes(OriginalBytes)}";
+    [JsonIgnore] public string Summary => $"{Fmt.Count(Records.Count, "item")} · {Fmt.Bytes(OriginalBytes)}";
     [JsonIgnore] public string CreatedText => CreatedAt.ToString("MMM d, yyyy  h:mm tt");
     [JsonIgnore] public string StatusText => Restored ? $"Restored {RestoredAt:MMM d}" : "Backed up";
 }
@@ -350,8 +350,8 @@ public static class RecoveryVault
         });
 
         if (problems.Count == 0)
-            return FixResult.Ok($"Restored {restored} item(s) from \"{entry.Label}\".");
-        return FixResult.Fail($"Restored {restored} item(s); {problems.Count} need attention: {string.Join("; ", problems.Take(5))}");
+            return FixResult.Ok($"Restored {Fmt.Count(restored, "item")} from \"{entry.Label}\".");
+        return FixResult.Fail($"Restored {Fmt.Count(restored, "item")}; {problems.Count} need attention: {string.Join("; ", problems.Take(5))}");
     }
 
     /// <summary>
@@ -763,6 +763,9 @@ public sealed class VaultTransaction : IAsyncDisposable
 
 public static class Fmt
 {
+    /// <summary>"1 threat", "3 threats", "1,204 files".</summary>
+    public static string Count(long n, string word, string? plural = null) => $"{n:N0} {(n == 1 ? word : plural ?? word + "s")}";
+
     public static string Bytes(long b) => b switch
     {
         >= 1L << 30 => $"{b / (double)(1L << 30):0.0} GB",

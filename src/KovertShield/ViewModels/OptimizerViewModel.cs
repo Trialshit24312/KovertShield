@@ -86,7 +86,7 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
         if (targets.Count == 0) { Message = "Tick the apps you want removed."; return; }
         if (!ServiceActions.InUse && !Admin.Require("Removing apps")) return;
         if (confirm && !Dialogs.Confirm("Remove selected apps?",
-                $"Remove {targets.Count} app(s)?\n\n• " + string.Join("\n• ", targets.Select(t => t.Name)) +
+                $"Remove {Fmt.Count(targets.Count, "app")}?\n\n• " + string.Join("\n• ", targets.Select(t => t.Name)) +
                 "\n\nA restore record (and a scrambled copy of desktop programs' files) is kept in the Recovery Vault. Desktop programs open their own uninstaller."))
             return;
         Busy = true;
@@ -236,7 +236,7 @@ public sealed class VaultViewModel : ObservableBase, IPage
     public ICommand PurgeCommand { get; }
 
     public string Message { get => _message; set => Set(ref _message, value); }
-    public string TotalText => $"{Entries.Count} backup(s) · {Fmt.Bytes(RecoveryVault.TotalBytes())} on disk · stored in {AppPaths.Vault}";
+    public string TotalText => $"{Fmt.Count(Entries.Count, "backup")} · {Fmt.Bytes(RecoveryVault.TotalBytes())} on disk · stored in {AppPaths.Vault}";
     public bool IsEmpty => Entries.Count == 0;
 
     public int RetentionDays

@@ -5,6 +5,7 @@ using KovertShield.Core.Native;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Scanning.Modules;
 using KovertShield.Core.Security;
+using KovertShield.Core.Tuning;
 using Xunit;
 
 namespace KovertShield.Tests;
@@ -173,4 +174,51 @@ public class DataVersionTests
         Assert.Equal(expected, KovertIntel.DataVersion(ms));
         Assert.Equal(0, ms.Position);
     }
+}
+
+public class PerformanceAdditionsTests
+{
+    [Fact]
+    public void Heaviest_apps_first_and_protected_ones_cannot_be_ended()
+    {
+        var apps = new[]
+        {
+            new AppUse("chrome", "Google Chrome", 24, 3, 3L << 30, true, null),          // 3 GB, light CPU
+            new AppUse("Code", "Visual Studio Code", 6, 40, 900L << 20, true, null),     // busy
+            new AppUse("notepad", "Notepad", 1, 0, 20L << 20, true, null),
+        };
+        var ranked = ResourceUse.Rank(apps, 2);
+        Assert.Equal(new[] { "Code", "chrome" }, ranked.Select(a => a.Name).ToArray());
+        Assert.False(ResourceUse.CanEnd("explorer"));
+        Assert.False(ResourceUse.CanEnd("vgc"));
+        Assert.False(ResourceUse.CanEnd("RobloxPlayerBeta"));
+        Assert.True(ResourceUse.CanEnd("chrome"));
+        Assert.Equal("1 process", apps[2].ProcessesText);
+    }
+
+    [Fact]
+    public void New_tweaks_are_in_the_catalog_with_sensible_goals()
+    {
+        var all = KovertShield.Core.Tuning.Tweaks.TweakCatalog.CreateAll().ToDictionary(t => t.Id);
+        foreach (var id in new[] { "power-throttling-off", "startup-delay-off", "delivery-optimization-off", "storage-sense", "recall-off", "activity-history-off" })
+            Assert.True(all.ContainsKey(id), id);
+        Assert.False(all["power-throttling-off"].Goals.Contains(TuningGoal.Work));
+        Assert.False(all["power-throttling-off"].AppliesTo(new HardwareProfile { IsLaptop = true }));
+        Assert.False(all["recall-off"].AppliesTo(new HardwareProfile { OsBuild = 22631 }));
+    }
+
+    [Fact]
+    public void Windows_inbox_driver_date_is_not_an_old_driver()
+    {
+        var g = new GpuInfo { DriverDate = new DateTime(2006, 6, 21) };
+        Assert.True(g.InboxDriver);
+        Assert.Equal(0, g.DriverAgeDays);
+    }
+
+    [Theory]
+    [InlineData(1, "threat", "1 threat")]
+    [InlineData(0, "threat", "0 threats")]
+    [InlineData(1204, "file", "1,204 files")]
+    public void Counts_read_naturally(long n, string word, string expected) =>
+        Assert.Equal(expected, Fmt.Count(n, word).Replace(' ', ','));
 }

@@ -1136,6 +1136,24 @@ public static class SelfTest
             return (rl >= 2800 && certs >= 900 && epOk && (signed is null || certOk), string.Join("; ", notes));
         });
 
+        await Run("Performance: what's using the PC, new tweaks detect", async () =>
+        {
+            var apps = await Tuning.ResourceUse.SampleAsync(8);
+            var tweaks = Tuning.Tweaks.TweakCatalog.CreateAll();
+            var hw = await Tuning.HardwareProfile.DetectAsync();
+            var ids = new[] { "power-throttling-off", "startup-delay-off", "delivery-optimization-off", "storage-sense", "recall-off", "activity-history-off", "power-plan" };
+            var states = new List<string>();
+            foreach (var t in tweaks.Where(t => ids.Contains(t.Id)))
+            {
+                await t.RefreshAsync(hw);
+                states.Add($"{t.Id}={t.State}" + (t.Id == "power-plan" ? $" ({t.Current})" : ""));
+            }
+            var gpu = hw.PrimaryGpu;
+            return (apps.Count > 0 && states.Count == ids.Length && states.All(x => !x.Contains("=Unknown")),
+                $"top apps: {string.Join(", ", apps.Take(5).Select(a => $"{a.Title} {a.MemoryText} {a.CpuText}"))}; {string.Join("; ", states)}; " +
+                $"GPU driver: {gpu?.DriverVersion} inbox={gpu?.InboxDriver}");
+        });
+
         await Run("Firewall: block a program's internet, then unblock it", async () =>
         {
             var exe = Path.Combine(AppPaths.Temp, "kovert-fwtest", "fwtest.exe");

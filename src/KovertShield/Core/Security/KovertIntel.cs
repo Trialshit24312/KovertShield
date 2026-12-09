@@ -347,7 +347,7 @@ public static class KovertIntel
             _ = Guard.WebShield.RefreshIfEnabledAsync();
             BigIntel.Warm();
             return (true, $"Kovert Intel updated: {_rules.Count} rules, {Notes.Count} notes, {ThreatIntel.Count:N0} malware hashes, " +
-                          $"{BigIntel.DomainCount:N0} bad domains ({downloaded} file(s) downloaded).");
+                          $"{BigIntel.DomainCount:N0} bad domains ({Fmt.Count(downloaded, "file")} downloaded).");
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

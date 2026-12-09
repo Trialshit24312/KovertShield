@@ -84,7 +84,7 @@ public sealed class ToolsViewModel : ObservableBase, IPage
         }
     }
     public string DuplicatesText => Duplicates.Count == 0 ? "No scan yet" :
-        $"{Duplicates.Count} set(s) of duplicates · {Fmt.Bytes(Duplicates.Sum(g => g.Wasted))} wasted";
+        $"{Fmt.Count(Duplicates.Count, "set")} of duplicates · {Fmt.Bytes(Duplicates.Sum(g => g.Wasted))} wasted";
     public string AppsText => $"{Apps.Count} of {_allApps.Count} apps";
 
     public string Search
@@ -251,7 +251,7 @@ public sealed class ResearchViewModel : ObservableBase, IPage
     public List<IntelNote> Notes { get => _notesView; private set => Set(ref _notesView, value); }
     public ICommand SetKindCommand { get; }
     public string Kind { get => _kind; set { if (Set(ref _kind, value)) Filter(); } }
-    public string CountText => $"{Notes.Count:N0} note(s)";
+    public string CountText => $"{Fmt.Count(Notes.Count, "note")}";
     public ObservableCollection<IntelNote> Linked { get; } = new();
     public ObservableCollection<IntelNote> Backlinked { get; } = new();
     public ICommand OpenNoteCommand { get; }

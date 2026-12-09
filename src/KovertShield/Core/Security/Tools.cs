@@ -280,13 +280,13 @@ public static class DuplicateFinder
     });
 
     public static Task<FixResult> RemoveAsync(IReadOnlyList<DuplicateFile> files) =>
-        SafeOps.WithVaultAsync($"Duplicates: {files.Count} file(s)", "Junk", "Duplicate files", async tx =>
+        SafeOps.WithVaultAsync($"Duplicates: {Fmt.Count(files.Count, "file")}", "Junk", "Duplicate files", async tx =>
         {
             var results = new List<FixResult>();
             foreach (var f in files) results.Add(await SafeOps.RemoveFileAsync(tx, f.Path));
             var ok = results.Count(r => r.Success);
             return ok == files.Count
-                ? FixResult.Ok($"Removed {ok} duplicate(s), freed {Fmt.Bytes(files.Sum(f => f.Size))}.")
+                ? FixResult.Ok($"Removed {Fmt.Count(ok, "duplicate")}, freed {Fmt.Bytes(files.Sum(f => f.Size))}.")
                 : FixResult.Fail($"Removed {ok} of {files.Count}; some were in use.");
         });
 }

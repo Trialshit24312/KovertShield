@@ -42,6 +42,8 @@ public sealed class TuningViewModel : ObservableBase, IPage
         RevertAllCommand = new AsyncRelayCommand(RevertAllAsync, () => !Busy);
         UpdateRulesCommand = new AsyncRelayCommand(UpdateRulesAsync, () => !Busy);
         OpenLinkCommand = new RelayCommand(p => { if (p is Advice { Link: { } l }) Dialogs.Open(l); });
+        RefreshUseCommand = new AsyncRelayCommand(RefreshUseAsync, () => !_sampling);
+        EndAppCommand = new AsyncRelayCommand(async p => { if (p is AppUse a) await EndAppAsync(a); });
         SetGoalCommand = new AsyncRelayCommand(async p =>
         {
             if (p is string s && Enum.TryParse<TuningGoal>(s, out var g)) { Goal = g; await EvaluateAsync(); }
@@ -56,6 +58,45 @@ public sealed class TuningViewModel : ObservableBase, IPage
     public ICommand UpdateRulesCommand { get; }
     public ICommand OpenLinkCommand { get; }
     public ICommand SetGoalCommand { get; }
+    public ICommand RefreshUseCommand { get; }
+    public ICommand EndAppCommand { get; }
+
+    // ------------------------------------------------------------------ what's using the PC right now
+    private bool _sampling;
+    private string _useText = "Measuring…";
+    public ObservableCollection<AppUse> Usage { get; } = new();
+    public string UseText { get => _useText; private set => Set(ref _useText, value); }
+
+    private async Task RefreshUseAsync()
+    {
+        if (_sampling) return;
+        _sampling = true;
+        (RefreshUseCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        try
+        {
+            UseText = "Measuring for a second…";
+            var apps = await ResourceUse.SampleAsync();
+            Usage.Clear();
+            foreach (var a in apps) Usage.Add(a);
+            UseText = apps.Count == 0 ? "Nothing measurable right now." : $"Heaviest apps in your session · measured {DateTime.Now:t}";
+        }
+        catch (Exception ex) { UseText = "Couldn't measure: " + ex.Message; }
+        finally
+        {
+            _sampling = false;
+            (RefreshUseCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+
+    private async Task EndAppAsync(AppUse a)
+    {
+        if (!a.CanEnd) return;
+        if (!Dialogs.Confirm($"Close {a.Title}?",
+                $"Kovert Shield will ask {a.Title} to close ({a.ProcessesText}), then end it if it doesn't. Unsaved work in it will be lost.")) return;
+        var n = await ResourceUse.EndAsync(a.Name);
+        Message = n > 0 ? $"Closed {a.Title}." : $"{a.Title} couldn't be closed (it may need administrator rights).";
+        await RefreshUseAsync();
+    }
 
     public ObservableCollection<InfoRow> HardwareRows { get; } = new();
     public ObservableCollection<Advice> Advice { get; } = new();
@@ -101,7 +142,11 @@ public sealed class TuningViewModel : ObservableBase, IPage
     public string EDpiText => $"eDPI {Dpi * Sensitivity:0}";
     public string PollingText { get => _pollingText; set => Set(ref _pollingText, value); }
 
-    public Task OnShownAsync() => _analyzed ? Task.CompletedTask : AnalyzeAsync(false);
+    public Task OnShownAsync()
+    {
+        _ = RefreshUseAsync();
+        return _analyzed ? Task.CompletedTask : AnalyzeAsync(false);
+    }
 
     public async Task AnalyzeAsync(bool refreshHardware)
     {
@@ -113,10 +158,10 @@ public sealed class TuningViewModel : ObservableBase, IPage
             var rows = new List<InfoRow>
             {
                 new("Processor", $"{hw.CpuName} ({hw.Cores} cores / {hw.Threads} threads)"),
-                new("Memory", $"{hw.RamGb:0} GB · {hw.RamSticks} stick(s)" + (hw.RamSpeedConfigured > 0 ? $" · {hw.RamSpeedConfigured} MT/s" : "") + (hw.XmpLikelyOff ? $" (rated {hw.RamSpeedRated})" : ""), hw.XmpLikelyOff ? 2 : 0),
+                new("Memory", $"{hw.RamGb:0} GB · {Fmt.Count(hw.RamSticks, "stick")}" + (hw.RamSpeedConfigured > 0 ? $" · {hw.RamSpeedConfigured} MT/s" : "") + (hw.XmpLikelyOff ? $" (rated {hw.RamSpeedRated})" : ""), hw.XmpLikelyOff ? 2 : 0),
             };
             foreach (var g in hw.Gpus)
-                rows.Add(new InfoRow("Graphics", $"{g.Name}{(g.VramGb > 0 ? $" · {g.VramGb:0.#} GB" : "")} · driver {g.DriverVersion}{(g.DriverDate is { } d ? $" ({d:MMM yyyy})" : "")}", g.DriverAgeDays > 120 ? 2 : 0));
+                rows.Add(new InfoRow("Graphics", $"{g.Name}{(g.VramGb > 0 ? $" · {g.VramGb:0.#} GB" : "")} · driver {g.DriverVersion}{(g.InboxDriver ? " (Windows built-in driver)" : g.DriverDate is { } d ? $" ({d:MMM yyyy})" : "")}", g.InboxDriver || g.DriverAgeDays > 120 ? 2 : 0));
             foreach (var d in hw.Displays)
                 rows.Add(new InfoRow("Display", $"{d.Width}×{d.Height} @ {d.CurrentHz} Hz (max {d.MaxHz} Hz)", d.CurrentHz < d.MaxHz ? 2 : 0));
             rows.Add(new InfoRow("Storage", $"Windows drive: {hw.SystemDriveMedia}", hw.SystemDriveMedia == "HDD" ? 2 : 0));
@@ -181,7 +226,7 @@ public sealed class TuningViewModel : ObservableBase, IPage
         var todo = _state.Tweaks.Where(t => t.IsRecommended && t.IsApplicable && !t.IsApplied).ToList();
         if (todo.Count == 0) { Message = "Everything recommended for your PC is already applied."; return; }
         if (confirm && !Dialogs.Confirm("Apply recommended settings?",
-                $"Kovert Shield will apply {todo.Count} optimization(s) for {Goal}:\n\n• " + string.Join("\n• ", todo.Select(t => t.Name)) +
+                $"Kovert Shield will apply {Fmt.Count(todo.Count, "optimization")} for {Goal}:\n\n• " + string.Join("\n• ", todo.Select(t => t.Name)) +
                 "\n\nEach one can be reverted individually, and the originals are saved in the Recovery Vault."))
             return;
         Busy = true;
@@ -200,7 +245,7 @@ public sealed class TuningViewModel : ObservableBase, IPage
                 var r = await ChangeAsync(t, hw, apply: true);
                 if (r.Success) { ok++; restart |= t.RequiresRestart; } else fail++;
             }
-            Message = $"Applied {ok} optimization(s){(fail > 0 ? $", {fail} couldn't be applied (see Activity)" : "")}.{(restart ? " Restart your PC to finish." : "")}";
+            Message = $"Applied {Fmt.Count(ok, "optimization")}{(fail > 0 ? $", {fail} couldn't be applied (see Activity)" : "")}.{(restart ? " Restart your PC to finish." : "")}";
         }
         finally
         {
@@ -251,13 +296,13 @@ public sealed class TuningViewModel : ObservableBase, IPage
     {
         var changed = _state.Tweaks.Where(t => t.CanRevert).ToList();
         if (changed.Count == 0) { Message = "Nothing to revert."; return; }
-        if (!Dialogs.Confirm("Revert all?", $"Put {changed.Count} setting(s) back exactly as they were before Kovert Shield changed them?")) return;
+        if (!Dialogs.Confirm("Revert all?", $"Put {Fmt.Count(changed.Count, "setting")} back exactly as they were before Kovert Shield changed them?")) return;
         Busy = true;
         try
         {
             var hw = await _state.GetHardwareAsync();
             foreach (var t in changed) await ChangeAsync(t, hw, apply: false);
-            Message = $"Reverted {changed.Count} setting(s).";
+            Message = $"Reverted {Fmt.Count(changed.Count, "setting")}.";
         }
         finally
         {

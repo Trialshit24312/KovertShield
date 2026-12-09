@@ -328,7 +328,7 @@ public static class EventLogHunt
         var loader = blocked is null ? null : CleanNtPath(d.Sample.GetValueOrDefault("ProcessNameBuffer") ?? d.Sample.GetValueOrDefault("ProcessName"));
         var reasons = new List<string>
         {
-            $"{d.Count} event(s) in the {d.Source} log, last at {d.Last.ToLocalTime():g}",
+            $"{Fmt.Count(d.Count, "event")} in the {d.Source} log, last at {d.Last.ToLocalTime():g}",
             $"Sigma rule by {r.Author} (SigmaHQ, DRL 1.1), id {r.Id}",
         };
         if (blocked is not null)

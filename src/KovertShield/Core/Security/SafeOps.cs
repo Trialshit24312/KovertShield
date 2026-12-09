@@ -130,7 +130,7 @@ public static class SafeOps
         foreach (var d in Directory.EnumerateDirectories(dir, "*", opts).OrderByDescending(d => d.Length).Append(dir))
             try { if ((File.GetAttributes(d) & FileAttributes.ReparsePoint) == 0) Directory.Delete(d, false); } catch { }
         return failed == 0
-            ? FixResult.Ok($"Removed {removed:N0} file(s), all backed up in the vault.")
+            ? FixResult.Ok($"Removed {Fmt.Count(removed, "file")}, all backed up in the vault.")
             : FixResult.Fail($"Removed {removed:N0} of {files.Count:N0} files; {failed:N0} couldn't be removed (first: {firstError}). Close the program using them and try again.");
     }
 

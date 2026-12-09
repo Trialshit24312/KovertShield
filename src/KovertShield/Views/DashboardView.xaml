@@ -164,7 +164,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid>
-                        <TextBlock Text="System Health Score" Style="{StaticResource PanelTitle}" />
+                        <TextBlock Text="Kovert Score" Style="{StaticResource PanelTitle}" ToolTip="Your PC's overall health: security, performance, privacy and stability" />
                         <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Right" Command="{Binding RefreshCommand}">
                             <TextBlock Text="Refresh" Foreground="{StaticResource Accent2}" FontSize="12" />
                         </Button>

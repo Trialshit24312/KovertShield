@@ -58,7 +58,7 @@ public sealed class MainViewModel : ObservableBase
 
         Log.Info($"{AppInfo.Name} {AppInfo.VersionText} started{(AppInfo.IsAdmin ? " as administrator" : " WITHOUT administrator rights")}.");
         var purged = RecoveryVault.PurgeOlderThan(State.Settings.VaultRetentionDays);
-        if (purged > 0) Log.Info($"Recovery Vault: removed {purged} backup(s) older than {State.Settings.VaultRetentionDays} days.");
+        if (purged > 0) Log.Info($"Recovery Vault: removed {Fmt.Count(purged, "backup")} older than {State.Settings.VaultRetentionDays} days.");
         _ = State.GetHardwareAsync();
         // Parse the big intel datasets in the background instead of on first use.
         _ = Task.Run(() =>

@@ -62,7 +62,7 @@
                             <StackPanel Grid.Column="1" Margin="14,0">
                                 <TextBlock Text="Game Optimizer" Style="{StaticResource H2}" />
                                 <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
-                                           Text="When FiveM, GTA or another game starts, browsers, launchers and updaters are moved to spare CPU cores at lower priority and the game gets a boost. Everything goes back to normal when you quit. Voice chat, OBS and anti-cheats are never touched." />
+                                           Text="When a game starts (FiveM, GTA, Roblox, Valorant, CS2, Fortnite and 30 more), browsers, launchers and updaters are moved to spare CPU cores at lower priority and the game gets a boost. Everything goes back to normal when you quit. Voice chat, OBS and anti-cheats are never touched." />
                                 <TextBlock Text="{Binding Game.Status}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                             <CheckBox Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Game.Enabled}" VerticalAlignment="Top" />

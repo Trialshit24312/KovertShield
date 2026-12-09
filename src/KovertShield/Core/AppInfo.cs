@@ -1,3 +1,4 @@
+using KovertShield.Core.Security;
 using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Security.AccessControl;
@@ -160,7 +161,7 @@ public static class AppPaths
                 }
             }
             Walk(root);
-            if (removed > 0) notes.Add($"removed {removed} file(s)/link(s) planted by non-admin programs");
+            if (removed > 0) notes.Add($"removed {Fmt.Count(removed, "file")}/link(s) planted by non-admin programs");
 
             var sec = new DirectorySecurity();
             sec.SetOwner(AdminsSid);

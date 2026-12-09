@@ -15,7 +15,9 @@ public sealed class GpuInfo
     public string DriverVersion { get; set; } = "";
     public DateTime? DriverDate { get; set; }
     public bool IsDiscrete => Vendor is GpuVendor.Nvidia || (Vendor is GpuVendor.Amd && Name.Contains("RX", StringComparison.OrdinalIgnoreCase)) || Name.Contains("Arc", StringComparison.OrdinalIgnoreCase);
-    public int DriverAgeDays => DriverDate is null ? 0 : (int)(DateTime.Now - DriverDate.Value).TotalDays;
+    /// <summary>Windows' own in-box drivers (Basic Display, Hyper-V Video…) all carry the placeholder date 21 June 2006.</summary>
+    public bool InboxDriver => DriverDate is { Year: 2006, Month: 6, Day: 21 };
+    public int DriverAgeDays => DriverDate is null || InboxDriver ? 0 : (int)(DateTime.Now - DriverDate.Value).TotalDays;
 }
 
 /// <summary>Fingerprint of this exact PC, used by the advisor and tweaks.</summary>

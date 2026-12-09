@@ -43,7 +43,7 @@ public sealed class EditorExtensionModule : IScanModule
             var traits = ScanExtension(e, ctx.Token);
             if (ToFinding(e, traits) is { } f) ctx.Add(f);
         }
-        Log.Info($"Editor extensions: checked {exts.Count} in {exts.Select(x => x.Editor).Distinct().Count()} editor(s).");
+        Log.Info($"Editor extensions: checked {exts.Count} in {Fmt.Count(exts.Select(x => x.Editor).Distinct().Count(), "editor")}.");
     }, ctx.Token);
 
     public static List<ExtensionInfo> Enumerate(string profile)

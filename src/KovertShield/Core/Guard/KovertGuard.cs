@@ -576,7 +576,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
         if (queued > 0)
         {
             Metrics.CaughtUp(queued);
-            Log.Info($"Kovert Guard caught up on {queued:N0} file(s) in {item.Key} changed since {since.ToLocalTime():t}.");
+            Log.Info($"Kovert Guard caught up on {Fmt.Count(queued, "file")} in {item.Key} changed since {since.ToLocalTime():t}.");
         }
     }
 
@@ -1196,7 +1196,7 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 Reasons = new[]
                 {
                     $"Remote address {r.RemoteIp}:{r.RemotePort} is now on {NetworkIntel.SourceName(server.Source)}'s list ({server.Family})",
-                    $"Seen {r.Seen:N0} time(s) in the network history",
+                    $"Seen {Fmt.Count(r.Seen, "time")} in the network history",
                 },
                 Action = "Run a Full scan; if it found something, change your passwords from another device",
             };

@@ -299,8 +299,8 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         var d = DateTime.Now - t;
         return d.TotalMinutes < 1 ? "just now"
             : d.TotalMinutes < 60 ? $"{(int)d.TotalMinutes} min ago"
-            : d.TotalHours < 24 ? $"{(int)d.TotalHours} hour(s) ago"
-            : $"{(int)d.TotalDays} day(s) ago";
+            : d.TotalHours < 24 ? $"{Fmt.Count((int)d.TotalHours, "hour")} ago"
+            : $"{Fmt.Count((int)d.TotalDays, "day")} ago";
     }
 }
 

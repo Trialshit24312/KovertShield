@@ -52,6 +52,37 @@ public static class TweakCatalog
                     new RegSetting(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games", "Scheduling Category", RegistryValueKind.String, "High"),
                 }),
             new GpuPreferenceTweak(),
+            new RegistryTweak("power-throttling-off", "Stop Windows throttling background game helpers",
+                "Power Throttling slows programs Windows thinks are in the background — on a desktop that can include voice chat, " +
+                "overlays and the game's own launcher. Desktops only: laptops keep it for battery life.",
+                TweakCategory.Windows, "Low", GameOnly, new[]
+                {
+                    new RegSetting(@"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", RegistryValueKind.DWord, 1),
+                }, applies: hw => !hw.IsLaptop),
+            new RegistryTweak("startup-delay-off", "Start your apps without the 10-second delay",
+                "Windows waits about 10 seconds after sign-in before it starts your startup apps. Removing the wait makes the PC ready sooner on SSDs.",
+                TweakCategory.Windows, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", RegistryValueKind.DWord, 0),
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState", RegistryValueKind.DWord, 0),
+                }),
+            new RegistryTweak("delivery-optimization-off", "Stop Windows Update uploading to other PCs",
+                "Delivery Optimization shares update files with other PCs over your internet connection, using upload bandwidth you need for " +
+                "games and streams. Updates still download normally from Microsoft.",
+                TweakCategory.Windows, "Medium", AllButWork, new[]
+                {
+                    new RegSetting(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", RegistryValueKind.DWord, 0),
+                }),
+            new RegistryTweak("storage-sense", "Clean temporary files automatically every month",
+                "Turns on Storage Sense for temporary files only. It never empties the Recycle Bin or touches your Downloads folder.",
+                TweakCategory.Windows, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "01", RegistryValueKind.DWord, 1),
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "04", RegistryValueKind.DWord, 1),
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "2048", RegistryValueKind.DWord, 30),
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "08", RegistryValueKind.DWord, 0),
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "32", RegistryValueKind.DWord, 0),
+                }, applies: hw => hw.OsBuild >= 17763),
 
             // ---------------------------------------------------------------- Display
             new RefreshRateTweak(),
@@ -100,6 +131,20 @@ public static class TweakCatalog
                     new RegSetting(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", RegistryValueKind.DWord, 1),
                     new RegSetting(@"HKLM\SYSTEM\CurrentControlSet\Services\DiagTrack", "Start", RegistryValueKind.DWord, 4),
                 }, restart: true),
+            new RegistryTweak("recall-off", "Turn off Recall snapshots",
+                "Recall saves a screenshot of your screen every few seconds on Copilot+ PCs. Turning it off stops the snapshots and " +
+                "the disk and CPU work they take.",
+                TweakCategory.Privacy, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKCU\Software\Policies\Microsoft\Windows\WindowsAI", "DisableAIDataAnalysis", RegistryValueKind.DWord, 1),
+                }, applies: hw => hw.OsBuild >= 26100),
+            new RegistryTweak("activity-history-off", "Turn off activity history",
+                "Stops Windows recording which apps, files and sites you open for the Timeline and \"recommended\" lists.",
+                TweakCategory.Privacy, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", RegistryValueKind.DWord, 0),
+                    new RegSetting(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities", RegistryValueKind.DWord, 0),
+                }),
             new RegistryTweak("bing-start", "Remove Bing web results from Start search",
                 "Start menu search only searches your PC — faster and no web ads.",
                 TweakCategory.Privacy, "Low", Everyone, new[]
@@ -134,7 +179,9 @@ public sealed class PowerPlanTweak : Tweak
     protected override async Task<TweakState> DetectAsync(HardwareProfile hw)
     {
         var r = await Proc.RunAsync(Proc.Sys("powercfg.exe"), "/getactivescheme");
-        Current = r.Output;
+        // "Power Scheme GUID: 8c5e…  (High performance)" -> "High performance"
+        var named = Regex.Match(r.Output, @"\(([^)]+)\)\s*$", RegexOptions.Multiline);
+        Current = named.Success ? named.Groups[1].Value.Trim() + " plan" : r.Output.Trim();
         var name = r.Output.ToLowerInvariant();
         return name.Contains("ultimate") || name.Contains("high performance") || name.Contains(High) || name.Contains("kovert")
             ? TweakState.Applied : TweakState.NotApplied;

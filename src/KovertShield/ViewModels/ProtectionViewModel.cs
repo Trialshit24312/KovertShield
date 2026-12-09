@@ -102,7 +102,7 @@ public sealed class ProtectionViewModel : ObservableBase, IPage
             var fwOn = fw.Items().Any() && fw.Items().All(p => p.Str("Enabled") is "True" or "1");
 
             DefenderText = status.Available
-                ? $"Microsoft Defender · definitions {status.SignatureVersion} ({status.SignatureAgeDays} day(s) old)"
+                ? $"Microsoft Defender · definitions {status.SignatureVersion} ({Fmt.Count(status.SignatureAgeDays, "day")} old)"
                 : "Microsoft Defender isn't responding" + (av.Count > 0 ? $" — active antivirus: {string.Join(", ", av.Where(a => a.Enabled).Select(a => a.Name))}" : "");
 
             bool? StateOf(string id) => id switch

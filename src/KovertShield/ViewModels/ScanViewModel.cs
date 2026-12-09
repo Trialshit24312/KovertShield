@@ -288,7 +288,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
             ? "Scan cancelled — showing what was found so far."
             : _all.Count == 0
                 ? "No problems found. Your PC looks clean."
-                : $"Found {summary.Threats} threat(s), {summary.Medium} warning(s) and {summary.Low + summary.Info} minor item(s). Everything Kovert Shield fixes is backed up to the Recovery Vault first.";
+                : $"Found {Fmt.Count(summary.Threats, "threat")}, {Fmt.Count(summary.Medium, "warning")} and {summary.Low + summary.Info} minor item(s). Everything Kovert Shield fixes is backed up to the Recovery Vault first.";
         return summary;
     }
 
@@ -397,7 +397,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
             return Task.CompletedTask;
         }
         if (!Dialogs.Confirm("Fix selected items?",
-                $"Kovert Shield will fix {targets.Count} item(s). Every file, registry key and setting it changes is saved to the Recovery Vault first, so you can restore anything later."))
+                $"Kovert Shield will fix {Fmt.Count(targets.Count, "item")}. Every file, registry key and setting it changes is saved to the Recovery Vault first, so you can restore anything later."))
             return Task.CompletedTask;
         return FixAsync(targets);
     }

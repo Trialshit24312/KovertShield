@@ -14,6 +14,8 @@ public sealed class GameOptimizer : ObservableBase, IDisposable
         "FiveM", "FiveM_GTAProcess", "GTA5", "GTA5_Enhanced", "PlayGTAV", "RedM", "RDR2", "cs2", "VALORANT-Win64-Shipping",
         "FortniteClient-Win64-Shipping", "r5apex", "r5apex_dx12", "RainbowSix", "RainbowSix_Vulkan", "cod", "ModernWarfare", "BlackOps6",
         "EscapeFromTarkov", "RustClient", "Overwatch", "League of Legends", "dota2", "MarvelRivals-Win64-Shipping", "Minecraft.Windows",
+        "RobloxPlayerBeta", "Cyberpunk2077", "eldenring", "bg3", "bg3_dx11", "TslGame", "RocketLeague", "GenshinImpact", "StarRail",
+        "ZenlessZoneZero", "Warframe.x64", "destiny2", "Palworld-Win64-Shipping", "HuntGame", "ForzaHorizon5", "witcher3", "Starfield",
     };
 
     /// <summary>Apps that commonly eat CPU in the background. Voice chat, streaming tools and anti-cheats are never touched.</summary>
