@@ -2,26 +2,27 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ================================================================ palette -->
-    <Color x:Key="Bg0Color">#060B17</Color>
-    <Color x:Key="Bg1Color">#081022</Color>
-    <Color x:Key="CardColor">#0C1529</Color>
-    <Color x:Key="CardHoverColor">#12203B</Color>
-    <Color x:Key="BorderColor">#1A2B49</Color>
-    <Color x:Key="AccentColor">#3B82F6</Color>
-    <Color x:Key="Accent2Color">#38BDF8</Color>
+    <!-- "Kovert Midnight": ink-black navy, Kovert blue (indigo-leaning) and the signature Kovert cyan -->
+    <Color x:Key="Bg0Color">#04070F</Color>
+    <Color x:Key="Bg1Color">#060B18</Color>
+    <Color x:Key="CardColor">#0A1222</Color>
+    <Color x:Key="CardHoverColor">#101B31</Color>
+    <Color x:Key="BorderColor">#16233C</Color>
+    <Color x:Key="AccentColor">#4C6FFF</Color>
+    <Color x:Key="Accent2Color">#22D3EE</Color>
 
     <SolidColorBrush x:Key="Bg0" Color="{StaticResource Bg0Color}" />
     <SolidColorBrush x:Key="Bg1" Color="{StaticResource Bg1Color}" />
     <SolidColorBrush x:Key="Card" Color="{StaticResource CardColor}" />
     <SolidColorBrush x:Key="CardHover" Color="{StaticResource CardHoverColor}" />
-    <SolidColorBrush x:Key="CardInset" Color="#0A1224" />
+    <SolidColorBrush x:Key="CardInset" Color="#08101F" />
     <SolidColorBrush x:Key="Line" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="Text" Color="#E8EBF2" />
     <SolidColorBrush x:Key="Text2" Color="#9AA4B8" />
     <SolidColorBrush x:Key="Text3" Color="#667089" />
     <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="Accent2" Color="{StaticResource Accent2Color}" />
-    <SolidColorBrush x:Key="AccentSoft" Color="#263B82F6" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#264C6FFF" />
     <SolidColorBrush x:Key="Good" Color="#2BD98F" />
     <SolidColorBrush x:Key="GoodSoft" Color="#1F2BD98F" />
     <SolidColorBrush x:Key="Warn" Color="#FFC53D" />
@@ -31,20 +32,43 @@
     <SolidColorBrush x:Key="BadSoft" Color="#1FFF4D6D" />
     <SolidColorBrush x:Key="InfoBlue" Color="#4DA3FF" />
 
+    <!-- The Kovert gradient: indigo-blue into cyan. Used for primary buttons, the selection bar and the window edge. -->
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#2563EB" Offset="0" />
-        <GradientStop Color="#38BDF8" Offset="1" />
+        <GradientStop Color="#4C4FFF" Offset="0" />
+        <GradientStop Color="#2F7BFF" Offset="0.5" />
+        <GradientStop Color="#22D3EE" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="KovertEdge" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#004C4FFF" Offset="0" />
+        <GradientStop Color="#CC4C6FFF" Offset="0.35" />
+        <GradientStop Color="#FF22D3EE" Offset="0.7" />
+        <GradientStop Color="#0022D3EE" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="HeroGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#0B1F45" Offset="0" />
-        <GradientStop Color="#0A1631" Offset="0.55" />
-        <GradientStop Color="#0B2A4F" Offset="1" />
+        <GradientStop Color="#0B1538" Offset="0" />
+        <GradientStop Color="#070E24" Offset="0.55" />
+        <GradientStop Color="#0A1F42" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="NavSelected" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#1D4ED8" Offset="0" />
-        <GradientStop Color="#2563EB" Offset="1" />
+        <GradientStop Color="#334C6FFF" Offset="0" />
+        <GradientStop Color="#1422D3EE" Offset="0.7" />
+        <GradientStop Color="#0022D3EE" Offset="1" />
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="ToneBlue" Color="#3B82F6" />
+    <!-- Cards catch a little light on their top edge -->
+    <LinearGradientBrush x:Key="CardEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#26365A" Offset="0" />
+        <GradientStop Color="#16233C" Offset="0.35" />
+        <GradientStop Color="#121D33" Offset="1" />
+    </LinearGradientBrush>
+    <!-- Kovert honeycomb: the hexagon pattern behind hero panels -->
+    <DrawingBrush x:Key="Honeycomb" TileMode="Tile" Viewport="0,0,42,24.25" ViewportUnits="Absolute" Stretch="None">
+        <DrawingBrush.Drawing>
+            <GeometryDrawing Geometry="M0,12.12 L7,0 L21,0 L28,12.12 L21,24.25 L7,24.25 Z M28,12.12 L42,12.12">
+                <GeometryDrawing.Pen><Pen Brush="#6F8CFF" Thickness="0.7" /></GeometryDrawing.Pen>
+            </GeometryDrawing>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+    <SolidColorBrush x:Key="ToneBlue" Color="#4C6FFF" />
     <SolidColorBrush x:Key="ToneTeal" Color="#14B8A6" />
     <SolidColorBrush x:Key="ToneOrange" Color="#F59E0B" />
     <SolidColorBrush x:Key="TonePurple" Color="#8B5CF6" />
@@ -92,9 +116,15 @@
     </Style>
 
     <!-- ================================================================ containers -->
+    <Style x:Key="Eyebrow" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{StaticResource Accent2}" />
+        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+    </Style>
     <Style x:Key="CardBorder" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Card}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardEdge}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="14" />
         <Setter Property="Padding" Value="20" />
@@ -259,7 +289,7 @@
                     <Grid>
                         <Border x:Name="Bd" CornerRadius="10" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" />
                         <Border x:Name="Hover" CornerRadius="10" Background="#12FFFFFF" Opacity="0" />
-                        <Border x:Name="Sel" CornerRadius="10" Background="{StaticResource NavSelected}" BorderBrush="#553B82F6" BorderThickness="1" Opacity="0" />
+                        <Border x:Name="Sel" CornerRadius="10" Background="{StaticResource NavSelected}" BorderBrush="#2A4C6FFF" BorderThickness="1" Opacity="0" />
                         <ContentPresenter x:Name="Content" Margin="12,10" RenderTransformOrigin="0,0.5">
                             <ContentPresenter.RenderTransform>
                                 <TranslateTransform X="0" />

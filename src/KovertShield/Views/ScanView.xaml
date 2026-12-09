@@ -45,7 +45,7 @@
                         </Grid>
                         <TextBlock Style="{StaticResource Caption}" Margin="2,10,0,0" Text="Quick: running programs, startup, registry, settings and the folders malware uses most. Full: every file on every drive." />
                         <CheckBox Content="Update Defender definitions first" IsChecked="{Binding UpdateDefinitions}" Margin="0,14,0,0" />
-                        <CheckBox Content="Double-check suspects with Microsoft Defender" IsChecked="{Binding VerifyWithDefender}" Margin="0,8,0,0" />
+                        <CheckBox IsChecked="{Binding VerifyWithDefender}" Margin="0,8,0,0" ToolTip="Every suspect file is re-checked by Microsoft Defender before it is reported"><TextBlock Text="Double-check suspects with Defender" TextWrapping="Wrap" /></CheckBox>
                         <CheckBox Content="Include registry &amp; startup cleanup" IsChecked="{Binding IncludeCleanup}" Margin="0,8,0,0" />
                         <Button Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" Padding="16,11" Command="{Binding StartCommand}">
                             <StackPanel Orientation="Horizontal">
@@ -211,7 +211,7 @@
                                                            Visibility="{Binding Location, Converter={StaticResource HasValueVis}}" />
                                                 <TextBlock Text="{Binding ReasonsText}" Style="{StaticResource Caption}" Foreground="{StaticResource Text2}" Margin="0,8,0,0"
                                                            Visibility="{Binding HasReasons, Converter={StaticResource BoolVis}}" />
-                                                <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="#333B82F6" BorderThickness="1"
+                                                <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="#334C6FFF" BorderThickness="1"
                                                         Visibility="{Binding HasFamily, Converter={StaticResource BoolVis}}">
                                                     <StackPanel>
                                                         <StackPanel Orientation="Horizontal">

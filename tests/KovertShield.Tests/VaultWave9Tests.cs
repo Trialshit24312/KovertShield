@@ -125,7 +125,16 @@ public class DriverCapabilityTests
     [Fact]
     public void Imports_are_read_from_a_real_pe()
     {
-        var names = PeImports.Read(typeof(DriverCapabilityTests).Assembly.Location);
-        Assert.Contains("_CorDllMain", names);
+        if (OperatingSystem.IsWindows())
+        {
+            // 64-bit .NET assemblies have no import table, so read a native Windows program (PE32+).
+            var names = PeImports.Read(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "where.exe"));
+            Assert.True(names.Count > 5, $"only {names.Count} imports");
+        }
+        else
+        {
+            var names = PeImports.Read(typeof(DriverCapabilityTests).Assembly.Location);
+            Assert.Contains("_CorDllMain", names);
+        }
     }
 }

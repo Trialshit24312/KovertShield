@@ -17,7 +17,7 @@
             <Setter Property="Padding" Value="10,7" />
             <Setter Property="Margin" Value="0,0,8,8" />
             <Setter Property="Background" Value="#3305102A" />
-            <Setter Property="BorderBrush" Value="#2A3B82F6" />
+            <Setter Property="BorderBrush" Value="#2A4C6FFF" />
             <Setter Property="BorderThickness" Value="1" />
         </Style>
         <Style x:Key="Metric" TargetType="Grid">
@@ -49,26 +49,19 @@
             </Border>
 
             <!-- ================================================= hero -->
-            <Border Grid.Row="1" CornerRadius="16" BorderBrush="#2A3B82F6" BorderThickness="1" ClipToBounds="True" MinHeight="236" c:Motion.Reveal="True">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#0B1C3F" Offset="0" />
-                        <GradientStop Color="#081430" Offset="0.5" />
-                        <GradientStop Color="#0C2550" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.Background>
+            <Border Grid.Row="1" CornerRadius="16" BorderBrush="#334C6FFF" BorderThickness="1" ClipToBounds="True" MinHeight="236" c:Motion.Reveal="True"
+                    Background="{StaticResource HeroGradient}">
                 <Grid>
-                    <Rectangle Opacity="0.08">
-                        <Rectangle.Fill>
-                            <DrawingBrush TileMode="Tile" Viewport="0,0,28,28" ViewportUnits="Absolute">
-                                <DrawingBrush.Drawing>
-                                    <GeometryDrawing Geometry="M0,0 L28,0 M0,0 L0,28">
-                                        <GeometryDrawing.Pen><Pen Brush="#5B8DEF" Thickness="0.6" /></GeometryDrawing.Pen>
-                                    </GeometryDrawing>
-                                </DrawingBrush.Drawing>
-                            </DrawingBrush>
-                        </Rectangle.Fill>
+                    <!-- Kovert honeycomb, fading out towards the text -->
+                    <Rectangle Opacity="0.13" Fill="{StaticResource Honeycomb}">
+                        <Rectangle.OpacityMask>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#00000000" Offset="0.15" />
+                                <GradientStop Color="#FF000000" Offset="0.75" />
+                            </LinearGradientBrush>
+                        </Rectangle.OpacityMask>
                     </Rectangle>
+                    <Border Height="2" VerticalAlignment="Top" Background="{StaticResource KovertEdge}" Opacity="0.9" />
                     <c:HeroShield HorizontalAlignment="Right" Width="230" Margin="0,-6,0,-10" Level="{Binding HeroLevel}" Scanning="{Binding SmartScan.IsRunning}" />
 
                     <StackPanel Margin="28,24,220,22">
@@ -128,7 +121,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Margin="4" CornerRadius="10" Padding="12,8" Background="#3305102A" BorderBrush="#223B82F6" BorderThickness="1">
+                                        <Border Margin="4" CornerRadius="10" Padding="12,8" Background="#3305102A" BorderBrush="#224C6FFF" BorderThickness="1">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="26" />
@@ -300,11 +293,11 @@
                         </Button>
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="82" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <c:IssueDonut Width="96" Height="96" Critical="{Binding Critical}" High="{Binding High}" Medium="{Binding Medium}" Low="{Binding Low}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <c:IssueDonut Width="80" Height="80" Critical="{Binding Critical}" High="{Binding High}" Medium="{Binding Medium}" Low="{Binding Low}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80">
                                 <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Bad}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Critical" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Critical}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
                                 <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Orange}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="High" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding High}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
                                 <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Warn}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Medium" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Medium}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
@@ -381,10 +374,10 @@
 
                 <Border Grid.Column="6" Style="{StaticResource Panel}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,8">
-                            <TextBlock Text="Vulnerabilities" Style="{StaticResource PanelTitle}" />
-                            <TextBlock Text="{Binding VulnStatus}" HorizontalAlignment="Right" FontSize="12" Foreground="{Binding VulnLevel, Converter={StaticResource LevelBrush}}" />
-                        </Grid>
+                        <StackPanel Margin="0,0,0,8">
+                            <TextBlock Text="Vulnerabilities" Style="{StaticResource PanelTitle}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding VulnStatus}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Foreground="{Binding VulnLevel, Converter={StaticResource LevelBrush}}" />
+                        </StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="1" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <StackPanel>
