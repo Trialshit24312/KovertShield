@@ -15,7 +15,10 @@ public static class DriverIntel
     private sealed class Row { public string H { get; set; } = ""; public bool M { get; set; } public string N { get; set; } = ""; public string P { get; set; } = ""; public string Id { get; set; } = ""; }
 
     private static Lazy<Dictionary<string, DriverIntelEntry>> _map = new(Load);
+    private static readonly List<DriverIntelEntry> Extra = new();
     public static void Reset() => _map = new(Load);
+    internal static void AddForTest(DriverIntelEntry e) { lock (Extra) Extra.Add(e); Reset(); }
+    internal static void ClearForTest() { lock (Extra) Extra.Clear(); Reset(); }
     public static int Count => _map.Value.Count;
     public static int MaliciousCount => _map.Value.Values.Count(v => v.Malicious);
     public static DriverIntelEntry? Lookup(string? sha256) => sha256 is null ? null : _map.Value.GetValueOrDefault(sha256);
@@ -25,6 +28,7 @@ public static class DriverIntel
         var map = new Dictionary<string, DriverIntelEntry>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in KovertIntel.LoadJson<DataFile>("drivers.json")?.Drivers ?? new())
             if (r.H.Length == 64) map[r.H] = new DriverIntelEntry(r.H, r.M, r.N, r.P, r.Id);
+        lock (Extra) foreach (var e in Extra) map[e.Sha256] = e;
         return map;
     }
 }

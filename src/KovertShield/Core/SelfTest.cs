@@ -1154,6 +1154,45 @@ public static class SelfTest
                 $"GPU driver: {gpu?.DriverVersion} inbox={gpu?.InboxDriver}");
         });
 
+        await Run("Drivers: Windows Update offers, driver store, export for backup, vulnerable-file check", async () =>
+        {
+            var notes = new List<string>();
+            List<Tuning.DriverOffer> offers;
+            try { offers = await Tuning.DriverUpdates.SearchAsync(); }
+            catch (Exception ex) { offers = new(); notes.Add("Windows Update search: " + ex.Message); }
+            notes.Add($"Windows Update offers {offers.Count} driver(s): " + string.Join("; ", offers.Take(6).Select(o => $"{o.DeviceText} {o.ChangeText} [{o.Status}]")));
+            var packages = await Tuning.DriverUpdates.PackagesAsync();
+            var old = Tuning.DriverUpdates.OldPackages(packages);
+            notes.Add($"driver store: {packages.Count} third-party packages, {packages.Count(p => p.InUse)} in use, {old.Count} old ({Fmt.Bytes(old.Sum(p => p.Bytes))})");
+
+            // pnputil export (what backs a driver up before it's replaced or removed) works on this Windows.
+            var exportOk = packages.Count == 0;
+            if (packages.FirstOrDefault() is { } pkg)
+            {
+                var dir = Path.Combine(AppPaths.Temp, "selftest-driver-export");
+                if (Directory.Exists(dir)) Directory.Delete(dir, true);
+                Directory.CreateDirectory(dir);
+                var r = await Proc.RunAsync(Path.Combine(Environment.SystemDirectory, "pnputil.exe"), $"/export-driver {pkg.Inf} \"{dir}\"");
+                var infs = Directory.EnumerateFiles(dir, "*.inf", SearchOption.AllDirectories).Count();
+                exportOk = r.Ok && infs > 0;
+                notes.Add($"exported {pkg.Inf} ({pkg.Name}): {infs} inf, {Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Count()} files");
+                Directory.Delete(dir, true);
+            }
+
+            // A driver file on the LOLDrivers list in a "new" driver-store folder is caught (would be rolled back).
+            var probe = Path.Combine(AppPaths.Temp, "selftest-driver-probe");
+            Directory.CreateDirectory(probe);
+            var sys = Path.Combine(probe, "probe.sys");
+            File.WriteAllBytes(sys, System.Text.Encoding.ASCII.GetBytes("kovert driver probe"));
+            var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(sys)));
+            DriverIntel.AddForTest(new DriverIntelEntry(sha, false, "probe.sys", "test", "test"));
+            List<string> caught;
+            try { caught = Tuning.DriverUpdates.BadDriverFiles(new[] { probe }); }
+            finally { DriverIntel.ClearForTest(); Directory.Delete(probe, true); }
+            notes.Add("vulnerable-file check: " + string.Join(", ", caught));
+            return (exportOk && caught.Count == 1 && offers.All(o => o.Status != Tuning.DriverOfferStatus.Ready || o.Device is not null), string.Join("; ", notes));
+        });
+
         await Run("Firewall: block a program's internet, then unblock it", async () =>
         {
             var exe = Path.Combine(AppPaths.Temp, "kovert-fwtest", "fwtest.exe");

@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### Drivers
+- **Driver updates** (Performance page → Drivers → Check): newer drivers for your devices from Windows Update only, where every driver is tested and signed through Microsoft's hardware program. Before one installs, Kovert Shield checks that:
+  - it's really newer than the device's current driver. Windows Update often offers an older driver than the one your GPU maker's app installed, so those are greyed out and never installed. A higher version number with a much older date is skipped too.
+  - it isn't firmware or a BIOS update. Those are left to your PC maker's tool.
+  - the device is in this PC.
+
+  Before installing, a restore point is made and the current driver is exported to the Recovery Vault, so restoring that backup puts it back. After installing, every new driver file is checked against LOLDrivers' list of vulnerable and malicious drivers. A match is uninstalled straight away and your previous driver goes back.
+- **Old driver versions:** superseded copies of drivers left in Windows' driver store (typically old graphics drivers of about 1 GB each) that no device uses and Windows doesn't need to start. **Remove old versions** exports each one to the Recovery Vault first. Windows itself refuses to remove a driver that's in use.
+- Runs as administrator or through the Kovert Service (commands `drivers.scan`, `drivers.install`, `drivers.clean`); the service looks the update or packages up again itself and never takes a file from the app.
+
 ### Performance
 - **Using your PC right now** (Performance page): the heaviest apps in your session, by memory and CPU measured over one second, with all of each app's processes counted together. **Close** asks the app to close, then ends it if it doesn't. Windows' own processes, security software, anti-cheats and games can't be closed from here.
 - **Six new tweaks**, all undoable like the rest:

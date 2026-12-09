@@ -115,6 +115,71 @@
 
                     <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                    <Button Content="Check" Style="{StaticResource GhostButton}" Command="{Binding CheckDriversCommand}" ToolTip="Ask Windows Update for newer drivers and find old driver versions" />
+                                    <Button Content="Install all" Style="{StaticResource PrimaryButton}" Command="{Binding InstallAllDriversCommand}" Margin="8,0,0,0" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="Drivers" Style="{StaticResource H2}" />
+                                    <TextBlock Text="{Binding DriverText}" Style="{StaticResource Caption}" Margin="0,4,10,10" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding DriverOffers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowBorder}">
+                                            <Border.Resources>
+                                                <Style TargetType="Grid">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding CanInstall}" Value="False">
+                                                            <Setter Property="Opacity" Value="0.55" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Resources>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,10,0">
+                                                    <TextBlock Text="{Binding DeviceText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding ChangeText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                    <TextBlock Style="{StaticResource Caption}" Foreground="{StaticResource Accent2}" Margin="0,2,0,0" TextWrapping="Wrap"><Run Text="{Binding StatusText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding SizeText, Mode=OneWay}" Foreground="{StaticResource Text2}" /></TextBlock>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Content="Install" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Padding="12,4"
+                                                        Command="{Binding DataContext.InstallDriverCommand, ElementName=Page}" CommandParameter="{Binding}"
+                                                        Visibility="{Binding CanInstall, Converter={StaticResource BoolVis}}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <DockPanel Margin="0,12,0,0">
+                                <Button DockPanel.Dock="Right" Content="Remove old versions" Style="{StaticResource GhostButton}" Command="{Binding CleanDriversCommand}" VerticalAlignment="Top" />
+                                <StackPanel>
+                                    <TextBlock Text="Old driver versions" Style="{StaticResource H3}" />
+                                    <TextBlock Text="{Binding OldDriverText}" Style="{StaticResource Caption}" Margin="0,2,10,6" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ScrollViewer MaxHeight="200" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding OldDrivers}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,4">
+                                                <TextBlock FontSize="12.5"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Inf, Mode=OneWay}" Foreground="{StaticResource Text2}" /></TextBlock>
+                                                <TextBlock Text="{Binding Text}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                        <StackPanel>
                             <TextBlock Text="Research for your PC" Style="{StaticResource H2}" />
                             <TextBlock Text="Advice matched to your exact CPU, GPU, RAM, monitor and Windows build." Style="{StaticResource Caption}" Margin="0,4,0,12" />
                             <ItemsControl ItemsSource="{Binding Advice}">

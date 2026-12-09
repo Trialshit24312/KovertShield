@@ -7,6 +7,8 @@ namespace KovertShield.Core.Ipc;
 /// The app's side of stage 2.4: when the Kovert Service is in use, privileged actions are asked of it by ID instead of
 /// being done in the app. A refusal or a silent service becomes an ordinary failed <see cref="FixResult"/>.
 /// </summary>
+public sealed record DriverScanDto(List<KovertShield.Core.Tuning.DriverOffer> Offers, List<KovertShield.Core.Tuning.DriverPackage> Packages);
+
 public static class ServiceActions
 {
     /// <summary>True while this (installed) copy of the app is connected to the Kovert Service.</summary>

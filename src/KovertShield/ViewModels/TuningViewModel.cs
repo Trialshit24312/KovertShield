@@ -43,6 +43,10 @@ public sealed class TuningViewModel : ObservableBase, IPage
         UpdateRulesCommand = new AsyncRelayCommand(UpdateRulesAsync, () => !Busy);
         OpenLinkCommand = new RelayCommand(p => { if (p is Advice { Link: { } l }) Dialogs.Open(l); });
         RefreshUseCommand = new AsyncRelayCommand(RefreshUseAsync, () => !_sampling);
+        CheckDriversCommand = new AsyncRelayCommand(CheckDriversAsync, () => !DriversBusy);
+        InstallDriverCommand = new AsyncRelayCommand(async p => { if (p is DriverOffer o) await InstallDriversAsync(new[] { o }); }, p => !DriversBusy && p is DriverOffer { CanInstall: true });
+        InstallAllDriversCommand = new AsyncRelayCommand(() => InstallDriversAsync(DriverOffers.Where(o => o.CanInstall).ToList()), () => !DriversBusy && DriverOffers.Any(o => o.CanInstall));
+        CleanDriversCommand = new AsyncRelayCommand(CleanDriversAsync, () => !DriversBusy && OldDrivers.Count > 0);
         EndAppCommand = new AsyncRelayCommand(async p => { if (p is AppUse a) await EndAppAsync(a); });
         SetGoalCommand = new AsyncRelayCommand(async p =>
         {
@@ -59,6 +63,109 @@ public sealed class TuningViewModel : ObservableBase, IPage
     public ICommand OpenLinkCommand { get; }
     public ICommand SetGoalCommand { get; }
     public ICommand RefreshUseCommand { get; }
+    public ICommand CheckDriversCommand { get; }
+    public ICommand InstallDriverCommand { get; }
+    public ICommand InstallAllDriversCommand { get; }
+    public ICommand CleanDriversCommand { get; }
+
+    // ------------------------------------------------------------------ drivers
+    private bool _driversBusy;
+    private string _driverText = "Check Windows Update for newer, Microsoft-signed drivers for your devices.";
+    private string _oldDriverText = "";
+    public ObservableCollection<DriverOffer> DriverOffers { get; } = new();
+    public ObservableCollection<DriverPackage> OldDrivers { get; } = new();
+    public string DriverText { get => _driverText; private set => Set(ref _driverText, value); }
+    public string OldDriverText { get => _oldDriverText; private set => Set(ref _oldDriverText, value); }
+    public bool DriversBusy
+    {
+        get => _driversBusy;
+        private set
+        {
+            if (!Set(ref _driversBusy, value)) return;
+            foreach (var c in new[] { CheckDriversCommand, InstallDriverCommand, InstallAllDriversCommand, CleanDriversCommand })
+                (c as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+
+    private static bool CanManageDrivers => ServiceActions.InUse || AppInfo.IsAdmin;
+
+    private async Task CheckDriversAsync()
+    {
+        if (!CanManageDrivers) { DriverText = "Driver updates need administrator rights: run Kovert Shield as administrator or install the Kovert Service (Protection page)."; return; }
+        DriversBusy = true;
+        try
+        {
+            DriverText = "Asking Windows Update for drivers… (this can take a minute or two)";
+            List<DriverOffer> offers;
+            List<DriverPackage> packages;
+            if (ServiceActions.InUse)
+            {
+                var dto = await ServiceClient.CallAsync<DriverScanDto>("drivers.scan", null, 8 * 60_000) ?? throw new InvalidOperationException("The Kovert Service didn't answer.");
+                (offers, packages) = (dto.Offers, dto.Packages);
+            }
+            else (offers, packages) = (await DriverUpdates.SearchAsync(), await DriverUpdates.PackagesAsync());
+
+            DriverOffers.Clear();
+            foreach (var o in offers.OrderBy(o => o.Status).ThenBy(o => o.DeviceText)) DriverOffers.Add(o);
+            var ready = offers.Count(o => o.CanInstall);
+            DriverText = offers.Count == 0 ? "Your drivers are up to date with Windows Update."
+                : ready == 0 ? $"Windows Update offers {Fmt.Count(offers.Count, "driver")}, but none is newer than what you have (shown greyed out)."
+                : $"{Fmt.Count(ready, "newer driver")} ready. Each is Microsoft-signed, checked against the vulnerable-driver list after install, and your current driver is backed up first.";
+
+            OldDrivers.Clear();
+            var old = DriverUpdates.OldPackages(packages);
+            foreach (var p in old.OrderByDescending(p => p.Bytes)) OldDrivers.Add(p);
+            OldDriverText = old.Count == 0 ? "No old driver versions to remove."
+                : $"{Fmt.Count(old.Count, "old driver version")} no device uses ({Fmt.Bytes(old.Sum(p => p.Bytes))}). Newer versions of each are installed.";
+        }
+        catch (Exception ex) { DriverText = "Couldn't check drivers: " + ex.Message; }
+        finally { DriversBusy = false; (InstallAllDriversCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged(); (CleanDriversCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged(); }
+    }
+
+    private async Task InstallDriversAsync(IReadOnlyList<DriverOffer> offers)
+    {
+        offers = offers.Where(o => o.CanInstall).ToList();
+        if (offers.Count == 0) return;
+        if (!Dialogs.Confirm("Install driver updates?",
+                $"Kovert Shield will install {Fmt.Count(offers.Count, "driver")} from Windows Update:\n\n• " + string.Join("\n• ", offers.Select(o => $"{o.DeviceText}: {o.ChangeText}")) +
+                "\n\nA restore point is made and each current driver is backed up to the Recovery Vault first. If a new driver contains a file on the vulnerable-driver list it is rolled back straight away.")) return;
+        DriversBusy = true;
+        var messages = new List<string>();
+        try
+        {
+            foreach (var o in offers)
+            {
+                DriverText = $"Installing {o.DeviceText}…";
+                var r = ServiceActions.InUse
+                    ? await ServiceActions.ActAsync("drivers.install", new { id = o.UpdateId }, 25 * 60_000)
+                    : await DriverUpdates.InstallAsync(o.UpdateId);
+                messages.Add(r.Message);
+            }
+        }
+        finally { DriversBusy = false; }
+        Message = string.Join(" ", messages);
+        await CheckDriversAsync();
+        DriverText = Message;
+    }
+
+    private async Task CleanDriversAsync()
+    {
+        var targets = OldDrivers.ToList();
+        if (targets.Count == 0) return;
+        if (!Dialogs.Confirm("Remove old driver versions?",
+                $"Remove {Fmt.Count(targets.Count, "old driver version")} ({Fmt.Bytes(targets.Sum(p => p.Bytes))}) that no device uses? A newer version of each stays installed. " +
+                "Each one is exported to the Recovery Vault first, and Windows refuses to remove any that are in use.")) return;
+        DriversBusy = true;
+        FixResult r;
+        try
+        {
+            var infs = targets.Select(p => p.Inf).ToList();
+            r = ServiceActions.InUse ? await ServiceActions.ActAsync("drivers.clean", new { names = infs }, 15 * 60_000) : await DriverUpdates.RemoveOldAsync(infs);
+        }
+        finally { DriversBusy = false; }
+        await CheckDriversAsync();
+        OldDriverText = r.Message;
+    }
     public ICommand EndAppCommand { get; }
 
     // ------------------------------------------------------------------ what's using the PC right now

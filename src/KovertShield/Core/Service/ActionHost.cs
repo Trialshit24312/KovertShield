@@ -52,6 +52,11 @@ public sealed class ActionHost
 
         ipc.Handle("update.install", UpdateAsync);
 
+        // Drivers: Windows Update only, re-checked here; the request names an update or packages, never a file.
+        ipc.Handle("drivers.scan", async (_, _) => (object?)new DriverScanDto(await DriverUpdates.SearchAsync(), await DriverUpdates.PackagesAsync()), CommandTier.Read);
+        ipc.Handle("drivers.install", (a, c) => Run("drivers.install", c, () => DriverUpdates.InstallAsync(Str(a, "id") ?? ""), Str(a, "id")));
+        ipc.Handle("drivers.clean", (a, c) => Run("drivers.clean", c, () => DriverUpdates.RemoveOldAsync(Names(a).ToList())));
+
         // App removal, running as the user: the service only backs the app up (found in its own list for this user, by ID).
         ipc.Handle("apps.backup", async (a, c) =>
         {
