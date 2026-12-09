@@ -1,3 +1,4 @@
+using System.IO;
 using System.Formats.Asn1;
 using KovertShield.Core;
 using KovertShield.Core.Scanning;
