@@ -72,7 +72,7 @@ public sealed class MemoryModule : IScanModule
                 var parentPath = parent?.Path ?? (p.Parent > 0 ? ProcessUtil.ImagePath(p.Parent) : null);
                 var hasNet = net.ContainsKey(p.Pid);
                 var reasons = new List<string> { $"{p.Name} is a .NET Framework build/registration tool, but it's running with no arguments" };
-                if (hasNet) reasons.Add($"It has {net[p.Pid]} active internet connection(s) — these tools never need the internet");
+                if (hasNet) reasons.Add($"It has {Fmt.Count(net[p.Pid], "active internet connection")} — these tools never need the internet");
                 if (parentPath is not null) reasons.Add($"Started by {parentPath}");
                 else reasons.Add("The program that started it has already exited (typical of loaders)");
                 if (parentPath is not null && KnownLocations.IsUserWritable(parentPath))
@@ -97,7 +97,7 @@ public sealed class MemoryModule : IScanModule
             ev.AddPid(p.Pid);
             ev.Add(new Signal(SignalKind.Running, W.Running, "Currently running"));
             if (net.TryGetValue(p.Pid, out var conns))
-                ev.Add(new Signal(SignalKind.Network, W.Network, $"Has {conns} active internet connection(s)"));
+                ev.Add(new Signal(SignalKind.Network, W.Network, $"Has {Fmt.Count(conns, "active internet connection")}"));
 
             var sus = CommandLine.Suspicious(p.Cmd);
             if (sus.Count > 0 && !(p.Cmd ?? "").Contains("KovertShield", StringComparison.OrdinalIgnoreCase))
