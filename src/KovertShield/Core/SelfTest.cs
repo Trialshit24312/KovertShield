@@ -1000,8 +1000,12 @@ public static class SelfTest
                 var r = f?.Fix is null ? FixResult.Fail("not found") : await f.Fix.Run(CancellationToken.None);
                 var gone = !RootCertificates.Read().Any(c => c.Thumbprint == pub.Thumbprint);
                 vaultId = RecoveryVault.List().FirstOrDefault(v => v.Label.Contains("Kovert Shield Self-Test Root"))?.Id;
-                var ok = program.Count > 100 && f is not null && f.Severity >= Severity.Low && r.Success && gone;
-                return (ok, $"Microsoft root program: {program.Count:N0} roots; this PC has {before.Count} roots in its stores, flagged: " +
+                // Every root this PC trusts should either be in Microsoft's program or be reported; with the list available,
+                // a runner image that pre-installs the program's roots must produce (almost) no "unknown" findings.
+                var unknown = existing.Count(x => x.Title.StartsWith("Unknown root", StringComparison.Ordinal));
+                var listOk = program.Count > 100 ? unknown <= 5 : true;
+                var ok = listOk && f is not null && f.Severity >= Severity.Low && r.Success && gone;
+                return (ok, $"Microsoft root program: {program.Count:N0} roots ({RootCertificates.LastProgramRootsSource}); unknown roots flagged: {unknown}; this PC has {before.Count} roots in its stores, flagged: " +
                             $"[{string.Join("; ", existing.Select(x => $"{x.Severity} {x.Title}"))}]; planted: {f?.Severity} \"{f?.Title}\"; removed: {r.Message}; gone {gone}");
             }
             finally

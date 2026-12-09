@@ -154,22 +154,82 @@ public static class RootCertificates
         return list;
     }
 
+    [System.Runtime.InteropServices.DllImport("crypt32.dll", SetLastError = true)]
+    private static extern IntPtr CertCreateCTLContext(uint encoding, byte[] encoded, int length);
+    [System.Runtime.InteropServices.DllImport("crypt32.dll")]
+    private static extern bool CertFreeCTLContext(IntPtr ctx);
+
+    /// <summary>
+    /// The CTL's subject identifiers, parsed by Windows itself (crypt32's CertCreateCTLContext): CTL_CONTEXT.pCtlInfo →
+    /// CTL_INFO.cCTLEntry / rgCTLEntry → CTL_ENTRY.SubjectIdentifier (the SHA-1 thumbprint). 64-bit layout.
+    /// </summary>
+    public static HashSet<string> CtlThumbprintsNative(byte[] encodedCtl)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (IntPtr.Size != 8) return set;
+        var ctx = CertCreateCTLContext(0x00010001 /* X509_ASN_ENCODING | PKCS_7_ASN_ENCODING */, encodedCtl, encodedCtl.Length);
+        if (ctx == IntPtr.Zero) return set;
+        try
+        {
+            var info = System.Runtime.InteropServices.Marshal.ReadIntPtr(ctx, 24);
+            var count = System.Runtime.InteropServices.Marshal.ReadInt32(info, 96);
+            var entries = System.Runtime.InteropServices.Marshal.ReadIntPtr(info, 104);
+            for (int i = 0; i < count; i++)
+            {
+                var e = entries + i * 32;
+                var cb = System.Runtime.InteropServices.Marshal.ReadInt32(e, 0);
+                var pb = System.Runtime.InteropServices.Marshal.ReadIntPtr(e, 8);
+                if (cb != 20 || pb == IntPtr.Zero) continue;
+                var id = new byte[20];
+                System.Runtime.InteropServices.Marshal.Copy(pb, id, 0, 20);
+                set.Add(Convert.ToHexString(id));
+            }
+        }
+        finally { CertFreeCTLContext(ctx); }
+        return set;
+    }
+
+    /// <summary>What the last <see cref="ProgramRoots"/> call found, for the log and the self-test.</summary>
+    public static string LastProgramRootsSource { get; private set; } = "";
+
     /// <summary>Thumbprints in Microsoft's program: the CTL Windows downloads, plus the roots it already installed from it.</summary>
     public static HashSet<string> ProgramRoots()
     {
         var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int ctlBytes = 0, nativeCount = 0, managedCount = 0, authRootCount = 0;
         try
         {
             using var k = Reg.Open(AuthRootCtlKey);
-            if (k?.GetValue("EncodedCtl") is byte[] ctl) set.UnionWith(CtlThumbprints(ctl));
+            if (k?.GetValue("EncodedCtl") is byte[] ctl)
+            {
+                ctlBytes = ctl.Length;
+                var native = CtlThumbprintsNative(ctl);
+                nativeCount = native.Count;
+                set.UnionWith(native);
+                if (native.Count == 0)
+                {
+                    var managed = CtlThumbprints(ctl);
+                    managedCount = managed.Count;
+                    set.UnionWith(managed);
+                }
+            }
         }
         catch { }
         try
         {
             using var k = Reg.Open(AuthRootStoreKey);
-            if (k is not null) set.UnionWith(k.GetSubKeyNames());
+            if (k is not null)
+            {
+                var names = k.GetSubKeyNames();
+                authRootCount = names.Length;
+                set.UnionWith(names);
+            }
         }
         catch { }
+        LastProgramRootsSource = ctlBytes == 0
+            ? $"no root list from Windows Update on this PC; {authRootCount} roots Windows installed from the program"
+            : $"Windows Update root list ({ctlBytes:N0} bytes): {nativeCount} entries (Windows parser){(managedCount > 0 ? $", {managedCount} (fallback parser)" : "")}; " +
+              $"{authRootCount} roots Windows installed from the program";
         return set;
     }
 
@@ -183,6 +243,8 @@ public static class RootCertificates
         {
             var (kind, name) = Classify(c, programRoots);
             if (kind is Kind.ProgramRoot or Kind.LegacyWindows) continue;
+            // Without Microsoft's list there's nothing to compare with: report only roots recognised by name.
+            if (kind == Kind.Unknown && !haveList) continue;
             var cn = CommonName(c.Subject);
             var reasons = new List<string>
             {

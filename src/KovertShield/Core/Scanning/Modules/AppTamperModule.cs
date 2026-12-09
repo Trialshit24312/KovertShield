@@ -46,7 +46,7 @@ public sealed class AppTamperModule : IScanModule
             var roots = RootCertificates.Read();
             var program = RootCertificates.ProgramRoots();
             foreach (var f in RootCertificates.Check(roots, program)) ctx.Add(f);
-            Log.Info($"Root certificates: {roots.Count} in the machine and user stores, {program.Count:N0} in Microsoft's root program list.");
+            Log.Info($"Root certificates: {roots.Count} in the machine and user stores, {program.Count:N0} in Microsoft's root program list ({RootCertificates.LastProgramRootsSource}).");
         }
         catch (Exception ex) { Log.Warn("Root certificate check skipped: " + ex.Message); }
         return Task.CompletedTask;
