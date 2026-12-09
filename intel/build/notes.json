@@ -136958,6 +136958,24 @@
    "backlinks": []
   },
   {
+   "id": "funstealer",
+   "title": "FunStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/funstealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# FunStealer\n\n> Auto-created by the intel pipeline: seen 839 times in abuse.ch feeds (first 2026-12-04, last 2026-12-09). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "gafgyt",
    "title": "Gafgyt",
    "type": "family",
@@ -137291,6 +137309,30 @@
     "malware-families"
    ],
    "body": "# NetWire RC\n\n> Auto-created by the intel pipeline: seen 28 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "ottercandy",
+   "title": "OtterCandy",
+   "type": "family",
+   "tags": [
+    "auto",
+    "ClickFix",
+    "ContagiousInterview",
+    "DPRK",
+    "NodeJS",
+    "OtterCandy",
+    "Polygon"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/ottercandy.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# OtterCandy\n\n> Auto-created by the intel pipeline: seen 112 times in abuse.ch feeds (first 2026-12-05, last 2026-12-09). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -138364,6 +138406,7 @@
     "drifter",
     "fakeupdates",
     "formbook",
+    "funstealer",
     "gafgyt",
     "gammaload",
     "guloader",
@@ -138382,6 +138425,7 @@
     "mozi",
     "needlehdrat",
     "netwire-rc",
+    "ottercandy",
     "phorpiex",
     "php-shin-webshell",
     "prometei",
