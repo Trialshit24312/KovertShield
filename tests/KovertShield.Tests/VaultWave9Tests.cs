@@ -138,3 +138,39 @@ public class DriverCapabilityTests
         }
     }
 }
+
+public class VaultListPrivacyTests
+{
+    private static UserProfile P(string sid, string root) => new(sid, root, root.Split('\\').Last(), true, "", "", "", "", "", "");
+
+    [Fact]
+    public void Users_see_system_wide_and_their_own_backups_only()
+    {
+        var alice = P("S-1-5-21-1-1001", @"C:\Users\alice");
+        var bob = P("S-1-5-21-1-1002", @"C:\Users\bob");
+        var all = new[] { alice, bob };
+        VaultEntry E(params string[] originals) => new() { Records = originals.Select(o => new VaultRecord { Original = o }).ToList() };
+
+        Assert.True(KovertShield.Core.Service.ScanHost.VisibleTo(E(@"C:\Users\alice\Downloads\bad.exe"), alice, all));
+        Assert.False(KovertShield.Core.Service.ScanHost.VisibleTo(E(@"C:\Users\bob\Downloads\bad.exe"), alice, all));
+        Assert.False(KovertShield.Core.Service.ScanHost.VisibleTo(E(@"HKU\S-1-5-21-1-1002\Software\Microsoft\Windows\CurrentVersion\Run"), alice, all));
+        Assert.True(KovertShield.Core.Service.ScanHost.VisibleTo(E(@"HKLM\SOFTWARE\Policies\Microsoft\Windows Defender"), alice, all));
+        Assert.True(KovertShield.Core.Service.ScanHost.VisibleTo(E(@"C:\Program Files\Bad\bad.exe"), alice, all));
+        Assert.False(KovertShield.Core.Service.ScanHost.VisibleTo(E(@"C:\Users\bobby\x.exe", @"C:\Users\bob\y.exe"), alice, all));
+        Assert.True(KovertShield.Core.Service.ScanHost.VisibleTo(E(@"C:\Users\bobby\x.exe"), alice, all)); // "bobby" isn't bob
+    }
+}
+
+public class DataVersionTests
+{
+    [Theory]
+    [InlineData("{\"source\":\"x\",\"version\":\"20261206\",\"rules\":[]}", "20261206")]
+    [InlineData("{\"source\":\"x\",\"built\":\"2026-12-03\",\"products\":[]}", "2026-12-03")]
+    [InlineData("{\"source\":\"x\",\"commit\":\"76e369\",\"rules\":[]}", null)]
+    public void Reads_the_stamp_and_rewinds(string json, string? expected)
+    {
+        var ms = new MemoryStream(Encoding.UTF8.GetBytes(json));
+        Assert.Equal(expected, KovertIntel.DataVersion(ms));
+        Assert.Equal(0, ms.Position);
+    }
+}

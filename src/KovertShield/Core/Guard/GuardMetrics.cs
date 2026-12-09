@@ -139,6 +139,7 @@ public sealed class GuardMetrics
         var text = $"New files checked in {S(m.Files.P50Ms)} on average (95% within {S(m.Files.P95Ms)})";
         if (m.Processes.Samples > 0) text += $" · new programs in {S(m.Processes.P50Ms)}";
         if (m.Dropped > 0) text += $" · {m.Dropped:N0} deferred during bursts and checked afterwards";
+        if (m.CaughtUp > 0) text += $" · {m.CaughtUp:N0} re-checked after Windows dropped file events";
         return text;
     }
 }

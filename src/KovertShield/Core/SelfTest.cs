@@ -1127,7 +1127,10 @@ public static class SelfTest
             {
                 if (d.Start == 4 || d.Path.Contains(@"\DriverStore\", StringComparison.OrdinalIgnoreCase)) continue;
                 var caps = Scanning.Modules.DriverModule.CapabilitiesOf(d.Path);
-                if (caps.Count > 0) flagged.Add($"{Path.GetFileName(d.Path)} [{string.Join(",", caps)}] {Scanning.Modules.DriverModule.VendorOf(d.Path)}");
+                if (caps.Count == 0) continue;
+                var vendor = Scanning.Modules.DriverModule.VendorOf(d.Path);
+                if (Scanning.Modules.DriverModule.CheckCapabilities(d with { Vendor = vendor }, caps, null) is not null)
+                    flagged.Add($"{Path.GetFileName(d.Path)} [{string.Join(",", caps)}] {vendor}");
             }
             notes.Add($"drivers with raw hardware access: {flagged.Count} — {string.Join("; ", flagged.Take(12))}");
             return (rl >= 2800 && certs >= 900 && epOk && (signed is null || certOk), string.Join("; ", notes));
