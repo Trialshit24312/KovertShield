@@ -1,0 +1,15 @@
+{
+  "about": "Open-source tools whose official builds are unsigned and often flagged by heuristics. Kovert Shield recognises their exact release files (SHA-256 from GitHub's release asset digests) and doesn't raise heuristic alerts for them. A modified or repacked copy has a different hash and is scanned normally.",
+  "apps": [
+    { "repo": "Vencord/Installer", "name": "Vencord Installer", "assets": ["*.exe"] },
+    { "repo": "Vencord/Vesktop", "name": "Vesktop", "assets": ["*.exe", "*.zip"] },
+    { "repo": "BetterDiscord/Installer", "name": "BetterDiscord Installer", "assets": ["*.exe"] },
+    { "repo": "yt-dlp/yt-dlp", "name": "yt-dlp", "assets": ["yt-dlp.exe", "yt-dlp_x86.exe", "yt-dlp_win.zip"] },
+    { "repo": "hellzerg/optimizer", "name": "Optimizer", "assets": ["*.exe"] },
+    { "repo": "Klocman/Bulk-Crap-Uninstaller", "name": "Bulk Crap Uninstaller", "assets": ["*.exe", "*.zip"] },
+    { "repo": "valinet/ExplorerPatcher", "name": "ExplorerPatcher", "assets": ["*.exe"] },
+    { "repo": "Equicord/Equilotl", "name": "Equicord Installer", "assets": ["*.exe"] },
+    { "repo": "spicetify/cli", "name": "Spicetify", "assets": ["*windows*.zip"] },
+    { "repo": "LGUG2Z/komorebi", "name": "komorebi", "assets": ["*.msi", "*windows*.zip"] }
+  ]
+}

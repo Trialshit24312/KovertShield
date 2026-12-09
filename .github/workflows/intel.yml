@@ -36,6 +36,7 @@ jobs:
       - name: Fetch feeds and build the vault
         env:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}   # public release metadata (digests); raises the API rate limit
         run: python tools/intel_build.py --fetch
 
       - name: Publish big feeds to the intel-feeds release

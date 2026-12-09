@@ -107,7 +107,7 @@ public enum SignalKind
     Downloader, KnownBad, DefenderDetection, ExcludedFromDefender, SuspiciousCommandLine, Recent, SideloadedDll,
     Network, ScriptIndicators, NoFileOnDisk, IntelRule, WebDownload, PackagedScript, ArchiveTemp, LureName, InterpreterPersistence, EncryptedArchive, ArchiveContent, VulnerableDriver,
     // Append only: the file cache stores these as numbers.
-    Inflated,
+    Inflated, OfficialRelease,
 }
 
 public sealed record Signal(SignalKind Kind, int Weight, string Reason);

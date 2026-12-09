@@ -87,6 +87,10 @@ public static class IntelSources
             "https://github.com/toborrm9/malicious_extension_sentry", Reliability.Community, "Extension IDs reported as malicious and removed from stores.", "Kept until removed by the project"),
         new("webblock", "Web Shield block list", "Malware, attack-server and phishing sites (URLhaus and ThreatFox via malware-filter; Discord/Steam phishing from nikolaischunk)", "CC0 / MIT",
             "https://gitlab.com/malware-filter/urlhaus-filter", Reliability.Community, "Reported and cross-checked by the abuse.ch community and phishing trackers.", "30 days after last seen"),
+        new("releases", "Official open-source releases", "SHA-256 of official release files of unsigned open-source tools (Vencord, yt-dlp, ExplorerPatcher…)", "GitHub API data",
+            "https://docs.github.com/rest/releases/assets", Reliability.Curated,
+            "GitHub computes the digest of each uploaded file; an exact match is the project's own build, so it isn't flagged by heuristics.",
+            "Last 15 releases of each tool, refreshed every 6 hours"),
         new("kovert", "Kovert research vault", "Detection rules, posture and gaming notes written for Kovert Shield", "Project licence",
             "https://github.com/Trialshit24312/KovertShield", Reliability.Curated, "Hand-written rules with notes explaining each one.", "Reviewed with each release"),
     };
@@ -134,6 +138,7 @@ public static class IntelSources
                 "lolrmm" => new(s, Items("rmm.json"), 0, 0, 0, updated),
                 "hijacklibs" => new(s, Items("sideload.json"), 0, 0, 0, updated),
                 "malext" => new(s, Items("extensions.json"), 0, 0, 0, updated),
+                "releases" => new(s, ReleaseIntel.Count, 0, 0, 0, updated),
                 "webblock" => Web(s),
                 "kovert" => new(s, KovertIntel.Rules.Count, 0, 0, 0, updated),
                 "lolbas" => new(s, KovertIntel.Notes.Count(n => n.Tags.Contains("lolbas")), 0, 0, 0, updated),

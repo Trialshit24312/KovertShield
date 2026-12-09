@@ -106,6 +106,7 @@ public static class KovertIntel
         ExtensionIntel.Reset();
         NetworkIntel.Reset();
         RmmIntel.Reset();
+        ReleaseIntel.Reset();
         SideloadIntel.Reset();
         PostureIntel.Reset();
         GamingIntel.Reset();

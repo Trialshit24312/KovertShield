@@ -511,6 +511,69 @@ def fetch_lolrmm():
     print(f"LOLRMM: {len(out)} remote-access tools")
 
 
+def fetch_oss_releases(keep=15):
+    """SHA-256 of official release files of unsigned open-source tools (intel/static/oss-releases.json).
+
+    GitHub publishes a digest for every release asset (since June 2025); older assets without one are downloaded
+    once and hashed, and results are reused by asset id from the previous build.
+    """
+    import fnmatch
+    cfg = json.load(open(os.path.join(INTEL, "static", "oss-releases.json"), encoding="utf-8"))
+    out_path = os.path.join(BUILD, "releases.json")
+    prev = {}
+    if os.path.exists(out_path):
+        try:
+            for it in json.load(open(out_path, encoding="utf-8")).get("items", []):
+                prev[it["asset"]] = it
+        except Exception:
+            prev = {}
+    headers = {"User-Agent": "KovertIntel", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    items, hashed, reused = [], 0, 0
+    for app in cfg["apps"]:
+        repo = app["repo"]
+        try:
+            req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases?per_page={keep}", headers=headers)
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                releases = json.loads(resp.read().decode("utf-8"))
+        except Exception as e:
+            print(f"Releases {repo}: fetch failed ({e}); keeping the previous list")
+            items.extend(v for v in prev.values() if v["repo"] == repo)
+            continue
+        for rel in releases:
+            if rel.get("draft"):
+                continue
+            for a in rel.get("assets", []):
+                name = a.get("name", "")
+                if not any(fnmatch.fnmatch(name.lower(), p.lower()) for p in app["assets"]):
+                    continue
+                aid = str(a.get("id"))
+                digest = a.get("digest") or ""
+                sha = digest[7:] if digest.startswith("sha256:") else None
+                if not sha and aid in prev:
+                    sha = prev[aid]["sha256"]
+                    reused += 1
+                if not sha and a.get("size", 0) <= 300 * 1024 * 1024:
+                    try:
+                        h = hashlib.sha256()
+                        dl = urllib.request.Request(a["browser_download_url"], headers={"User-Agent": "KovertIntel"})
+                        with urllib.request.urlopen(dl, timeout=300) as resp:
+                            for chunk in iter(lambda: resp.read(1 << 20), b""):
+                                h.update(chunk)
+                        sha = h.hexdigest()
+                        hashed += 1
+                    except Exception as e:
+                        print(f"Releases {repo}: couldn't hash {name}: {e}")
+                if sha and re.fullmatch(r"[0-9a-fA-F]{64}", sha):
+                    items.append({"sha256": sha.upper(), "app": app["name"], "repo": repo, "tag": rel.get("tag_name", ""),
+                                  "file": name, "asset": aid})
+    json.dump({"source": "Official release files of open-source tools (GitHub release asset digests)", "items": items},
+              open(out_path, "w"), separators=(",", ":"))
+    print(f"Releases: {len(items)} official files from {len(cfg['apps'])} tools ({hashed} hashed here, {reused} reused)")
+
+
 def fetch_hijacklibs():
     """HijackLibs by Wietze Beukema (GPL-3.0): DLLs that legitimate programs can be tricked into loading (sideloading)."""
     try:
@@ -845,7 +908,7 @@ def build():
     # gzip copies are what the app embeds
     for name in ("posture.json", "gaming.json"):  # vault-authored packs, kept in intel/static
         shutil.copyfile(os.path.join(INTEL, "static", name), os.path.join(BUILD, name))
-    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json")
+    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json", "releases.json")
                  if os.path.exists(os.path.join(BUILD, n))]
     # Detection engines + CVE data: only the .gz copy is kept in git and downloaded by the app (they are 3-4 MB raw).
     engines = []
@@ -958,6 +1021,10 @@ if __name__ == "__main__":
         update_network_list()
         fetch_lolrmm()
         fetch_hijacklibs()
+        try:
+            fetch_oss_releases()
+        except Exception as e:
+            print("Official releases skipped:", e)
         WEB_SEEN.extend(fetch_web_lists())
         WEB_SEEN.extend(fetch_gamer_phishing())
         WEB_SEEN.extend(fetch_infoblox())

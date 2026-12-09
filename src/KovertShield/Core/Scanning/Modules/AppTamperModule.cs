@@ -12,7 +12,7 @@ namespace KovertShield.Core.Scanning.Modules;
 public sealed class AppTamperModule : IScanModule
 {
     public string Name => "App & browser tampering";
-    public string Description => "Discord injection, forced browser extensions, hijacked shortcuts and proxies";
+    public string Description => "Discord injection, forced browser extensions, hijacked shortcuts, proxies and trusted root certificates";
 
     public const string CleanDiscordCore = "module.exports = require('./core.asar');";
 
@@ -39,6 +39,16 @@ public sealed class AppTamperModule : IScanModule
 
         ctx.Report("Proxy settings");
         foreach (var f in CheckProxy()) ctx.Add(f);
+
+        ctx.Report("Trusted root certificates");
+        try
+        {
+            var roots = RootCertificates.Read();
+            var program = RootCertificates.ProgramRoots();
+            foreach (var f in RootCertificates.Check(roots, program)) ctx.Add(f);
+            Log.Info($"Root certificates: {roots.Count} in the machine and user stores, {program.Count:N0} in Microsoft's root program list.");
+        }
+        catch (Exception ex) { Log.Warn("Root certificate check skipped: " + ex.Message); }
         return Task.CompletedTask;
     }
 

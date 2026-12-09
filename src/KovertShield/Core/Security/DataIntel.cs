@@ -244,6 +244,37 @@ public static class TcpTable
 public sealed record RmmTool(string Name, string Category, IReadOnlyList<string> Files, IReadOnlyList<string> Domains);
 
 /// <summary>Remote monitoring & management tools (LOLRMM, Apache-2.0): AnyDesk, ScreenConnect, Quick Assist and ~350 more.</summary>
+/// <summary>An exact official release file of an open-source tool.</summary>
+public sealed record OfficialRelease(string App, string Repo, string Tag, string File);
+
+/// <summary>
+/// Official release files of popular unsigned open-source tools (Vencord Installer, yt-dlp, ExplorerPatcher…), by
+/// SHA-256 from GitHub's release digests. An exact match isn't flagged by heuristics; a repacked or modified copy has a
+/// different hash and is scanned like any other file.
+/// </summary>
+public static class ReleaseIntel
+{
+    private sealed class DataFile { public List<Row> Items { get; set; } = new(); }
+    private sealed class Row { public string Sha256 { get; set; } = ""; public string App { get; set; } = ""; public string Repo { get; set; } = ""; public string Tag { get; set; } = ""; public string File { get; set; } = ""; }
+
+    private static Lazy<Dictionary<string, OfficialRelease>> _map = new(Load);
+    private static readonly Dictionary<string, OfficialRelease> Extra = new(StringComparer.OrdinalIgnoreCase);
+    public static void Reset() => _map = new(Load);
+    public static int Count => _map.Value.Count;
+    public static OfficialRelease? Lookup(string? sha256) => sha256 is null ? null : _map.Value.GetValueOrDefault(sha256);
+    internal static void AddForTest(string sha, OfficialRelease r) { lock (Extra) Extra[sha] = r; Reset(); }
+    internal static void ClearForTest() { lock (Extra) Extra.Clear(); Reset(); }
+
+    private static Dictionary<string, OfficialRelease> Load()
+    {
+        var map = new Dictionary<string, OfficialRelease>(StringComparer.OrdinalIgnoreCase);
+        foreach (var r in KovertIntel.LoadJson<DataFile>("releases.json")?.Items ?? new())
+            if (r.Sha256.Length == 64) map[r.Sha256] = new OfficialRelease(r.App, r.Repo, r.Tag, r.File);
+        lock (Extra) foreach (var (k, v) in Extra) map[k] = v;
+        return map;
+    }
+}
+
 public static class RmmIntel
 {
     private sealed class DataFile { public List<Row> Tools { get; set; } = new(); }

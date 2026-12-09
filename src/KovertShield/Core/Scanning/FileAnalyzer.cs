@@ -147,6 +147,13 @@ public static class FileAnalyzer
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
         }
 
+        if (isPe && ev.Signature?.IsTrusted != true)
+        {
+            ev.Sha256 ??= PeAnalyzer.Sha256(path);
+            if (ReleaseIntel.Lookup(ev.Sha256) is { } rel)
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {rel.App} {rel.Tag} ({rel.File}) from github.com/{rel.Repo}"));
+        }
+
         if (ThreatIntel.IsKnownBad(ev.Sha256))
             ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, BigIntel.HashName(ev.Sha256) is { } named
                 ? $"SHA-256 matches a known malware sample: {named} (signature-base)"
@@ -464,6 +471,11 @@ public static class FileAnalyzer
         {
             // Trusted publishers: only strong behavioural evidence keeps a score.
             score = (int)(score * (ev.Signature.IsMicrosoft ? 0.15 : 0.3));
+        }
+        else if (signals.Any(s => s.Kind == SignalKind.OfficialRelease))
+        {
+            // Byte-for-byte the open-source project's own release: as trustworthy as a signed file from its publisher.
+            score = (int)(score * 0.15);
         }
         else if (!signals.Any(s => s.Kind is SignalKind.Persistence or SignalKind.Running or SignalKind.SuspiciousCommandLine or SignalKind.IntelRule
                                          or SignalKind.Masquerade or SignalKind.DoubleExtension or SignalKind.RtlOverride))

@@ -193,6 +193,95 @@ public sealed class StartupModule : IScanModule
         CheckAppInit(ctx);
         ctx.Report("WMI event subscriptions");
         await CheckWmiAsync(ctx);
+        ctx.Report("PowerShell profiles");
+        foreach (var f in CheckPowerShellProfiles(ctx)) ctx.Add(f);
+    }
+
+    /// <summary>Every place a PowerShell profile can live: they run at every PowerShell start, scripts and tools included.</summary>
+    public static IEnumerable<(string Path, bool AllUsers)> PowerShellProfilePaths(string documents)
+    {
+        foreach (var dir in new[] { Path.Combine(documents, "WindowsPowerShell"), Path.Combine(documents, "PowerShell") })
+            foreach (var name in new[] { "profile.ps1", "Microsoft.PowerShell_profile.ps1", "Microsoft.PowerShellISE_profile.ps1", "Microsoft.VSCode_profile.ps1" })
+                yield return (Path.Combine(dir, name), false);
+        var windows = Path.GetDirectoryName(KnownLocations.System32) ?? @"C:\Windows";
+        foreach (var dir in new[]
+                 {
+                     Path.Combine(KnownLocations.System32, @"WindowsPowerShell\v1.0"), Path.Combine(windows, @"SysWOW64\WindowsPowerShell\v1.0"),
+                     Path.Combine(KnownLocations.ProgramFiles, @"PowerShell\7"), Path.Combine(KnownLocations.ProgramFiles, @"PowerShell\7-preview"),
+                 })
+            foreach (var name in new[] { "profile.ps1", "Microsoft.PowerShell_profile.ps1", "Microsoft.PowerShellISE_profile.ps1", "Microsoft.VSCode_profile.ps1" })
+                yield return (Path.Combine(dir, name), true);
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex DownloadRx = new(
+        @"(Invoke-WebRequest|\biwr\b|Invoke-RestMethod|\birm\b|Net\.WebClient|DownloadString|DownloadData|DownloadFile|Start-BitsTransfer|\bcurl(\.exe)?\s|\bwget\s|HttpClient)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+    private static readonly System.Text.RegularExpressions.Regex RunRx = new(
+        @"(Invoke-Expression|\biex\b|\[scriptblock\]::Create|\.Invoke\(|Start-Process|Add-Type|\[Reflection\.Assembly\]::Load)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// A profile that downloads and runs code, hides or encodes what it runs, or matches threat rules, is persistence
+    /// that survives most clean-ups: it runs whenever anything starts PowerShell. Prompt tools (oh-my-posh, starship,
+    /// conda, Chocolatey) put "init | Invoke-Expression" lines in profiles; on their own those aren't flagged.
+    /// </summary>
+    public static List<Finding> CheckPowerShellProfiles(ScanContext ctx, string? documents = null)
+    {
+        var list = new List<Finding>();
+        foreach (var (path, allUsers) in PowerShellProfilePaths(documents ?? KnownLocations.Documents))
+        {
+            string text;
+            try
+            {
+                if (!File.Exists(path)) continue;
+                text = File.ReadAllText(path);
+            }
+            catch { continue; }
+            if (ProfileFinding(ctx, path, allUsers, text) is { } f) list.Add(f);
+        }
+        return list;
+    }
+
+    public static Finding? ProfileFinding(ScanContext? ctx, string path, bool allUsers, string text)
+    {
+        var reasons = new List<string>();
+        int score = 0;
+        var downloads = DownloadRx.Match(text);
+        var runs = RunRx.Match(text);
+        if (downloads.Success && runs.Success)
+        {
+            score += 45;
+            reasons.Add($"Downloads something ({downloads.Value}) and runs code ({runs.Value}) every time PowerShell starts");
+        }
+        var behaviour = CommandLine.Suspicious(text);
+        var stealthy = behaviour.Where(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64", StringComparison.OrdinalIgnoreCase)
+                                            || r.Contains("Defender") || r.Contains("keystrokes") || r.Contains("shadow")).ToList();
+        if (stealthy.Count > 0) { score += 35; reasons.AddRange(stealthy); }
+        if (ctx is not null)
+        {
+            var ev = new FileEvidence(path);
+            FileAnalyzer.Analyze(ctx, ev);
+            foreach (var s in ev.SignalsSnapshot().Where(s => s.Kind is SignalKind.IntelRule or SignalKind.KnownBad or SignalKind.Stealer or SignalKind.Exfil or SignalKind.Keylogger))
+            {
+                score += s.Weight;
+                reasons.Add(s.Reason);
+            }
+        }
+        if (score < 30 && !(allUsers && text.Trim().Length > 0 && score > 0)) return null;
+        var sev = score >= 60 ? Severity.High : score >= 30 ? Severity.Medium : Severity.Low;
+        var name = Path.GetFileName(path);
+        return new Finding
+        {
+            Key = "start:psprofile:" + path.ToLowerInvariant(), Area = ScanArea.Startup, Severity = sev, Score = Math.Min(100, score),
+            Title = $"PowerShell {(allUsers ? "all-users " : "")}profile runs suspicious code: {name}",
+            Detail = "PowerShell runs this file every time it starts — when you open a terminal, and whenever another program or script uses PowerShell. " +
+                     "Malware hides here because it survives most clean-ups. If you didn't write these lines, remove the profile (it's kept in the Recovery Vault) " +
+                     "and re-add only what you recognise.",
+            Location = path,
+            Reasons = reasons.Distinct().Append(allUsers ? "Applies to every user on this PC" : "Applies to your account").ToList(),
+            Fix = new FixAction("Remove profile", ct => SafeOps.WithVaultAsync($"PowerShell profile {name}", "Threat", "Suspicious PowerShell profile",
+                tx => SafeOps.RemoveFileAsync(tx, path, ct))),
+        };
     }
 
     /// <summary>
