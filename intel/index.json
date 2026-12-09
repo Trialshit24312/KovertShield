@@ -1,6 +1,6 @@
 {
- "version": 2026120901,
- "updated": "2026-12-09T01:00:56Z",
+ "version": 2026120903,
+ "updated": "2026-12-09T03:51:25Z",
  "notes": 2641,
  "rules": 15,
  "files": [
@@ -28,8 +28,8 @@
   },
   {
    "path": "build/network.json",
-   "sha256": "492b265e2b57db35822433c5deaa7663c512eea4adde018a196e192e5eabd972",
-   "items": 7990
+   "sha256": "11aa28d016fea328f7cd67967fce54a645e7fd9bad977d6b0d81ccc4de99761d",
+   "items": 8011
   },
   {
    "path": "build/rmm.json",
@@ -53,7 +53,7 @@
   },
   {
    "path": "build/kev.json",
-   "sha256": "d8ec87b4198267795cdd4a57d53cd3b611314c7e7bb36d9b6e9a245f7a6254d0",
+   "sha256": "ac94662f3f8e7007e6decb7982134875ce58f6151870f3dd584157e7b1ac9269",
    "items": 1815
   },
   {
@@ -62,9 +62,14 @@
    "items": 402
   },
   {
+   "path": "build/certs.json",
+   "sha256": "25bb0ed159d78b528e1b34b8ecdb94cc2e3eda3aa945769df7470779b3953f8e",
+   "items": 931
+  },
+  {
    "path": "build/yara.json.gz",
-   "sha256": "8f34ce1a74b2c854a62ce33792a3ac07c9df2d4452276e9a514640f323e8fa45",
-   "items": 2652
+   "sha256": "b49d5ad57c7459e3ab2cbdf9ed24ec9ce8e2901ffbd4740b3b2f2cf53bf882f0",
+   "items": 2931
   },
   {
    "path": "build/sigma.json.gz",
@@ -78,13 +83,13 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "c3086d0cae634eb9594e976abc1675ff36fe841cbf5cc547013e81a98a649f86",
-   "hashes": 9072
+   "sha256": "6b2109fa6eeb0ef44c5fd841d4c9e78169d5aeae823d2153bf129c0098c6dec0",
+   "hashes": 9168
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "444fedadacf3a37b62f1e2fa9185aa6cede90ed9289dbd48a2b2ed5f61103d1d",
-   "domains": 45137
+   "sha256": "4c680fdc32f7bc1eed3a1240241788fe4e2cf75d54a79d6a4060c921c1fc2a06",
+   "domains": 45165
   },
   {
    "path": "big/domains.txt.gz",
