@@ -52,6 +52,7 @@
     <EmbeddedResource Include="..\..\intel\build\gaming.json.gz" LogicalName="KovertShield.intel.gaming.json.gz" Condition="Exists('..\..\intel\build\gaming.json.gz')" />
     <EmbeddedResource Include="..\..\intel\build\kev.json.gz" LogicalName="KovertShield.intel.kev.json.gz" Condition="Exists('..\..\intel\build\kev.json.gz')" />
     <EmbeddedResource Include="..\..\intel\build\releases.json.gz" LogicalName="KovertShield.intel.releases.json.gz" Condition="Exists('..\..\intel\build\releases.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\certs.json.gz" LogicalName="KovertShield.intel.certs.json.gz" Condition="Exists('..\..\intel\build\certs.json.gz')" />
     <!-- Kovert Intel detection engines and big feeds (big feeds come from the intel-feeds release; see tools/intel_feeds.py) -->
     <EmbeddedResource Include="..\..\intel\build\yara.json.gz" LogicalName="KovertShield.intel.yara.json.gz" Condition="Exists('..\..\intel\build\yara.json.gz')" />
     <EmbeddedResource Include="..\..\intel\build\sigma.json.gz" LogicalName="KovertShield.intel.sigma.json.gz" Condition="Exists('..\..\intel\build\sigma.json.gz')" />

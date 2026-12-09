@@ -107,6 +107,7 @@ public static class KovertIntel
         NetworkIntel.Reset();
         RmmIntel.Reset();
         ReleaseIntel.Reset();
+        CertIntel.Reset();
         SideloadIntel.Reset();
         PostureIntel.Reset();
         GamingIntel.Reset();
@@ -140,16 +141,45 @@ public static class KovertIntel
     /// <summary>Raw stream of an intel data file (downloaded build/name first, built-in name.gz as fallback).</summary>
     internal static Stream? OpenData(string name)
     {
+        var asm = Assembly.GetExecutingAssembly();
+        var gz = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("intel." + name + ".gz", StringComparison.OrdinalIgnoreCase));
         try
         {
             var local = Path.Combine(LocalDir, "build", name);
-            if (File.Exists(local)) return File.OpenRead(local);
-            if (File.Exists(local + ".gz")) return Inflate(File.OpenRead(local + ".gz"));
+            Stream? downloaded = File.Exists(local) ? File.OpenRead(local) : File.Exists(local + ".gz") ? Inflate(File.OpenRead(local + ".gz")) : null;
+            if (downloaded is not null)
+            {
+                // An app update can carry a newer rule set than the last intel download (until the next refresh):
+                // dated sets ("version": "20261206", "built": "2026-12-03") use whichever copy is newer.
+                if (gz is not null && downloaded.CanSeek && DataVersion(downloaded) is { } have
+                    && DataVersion(Inflate(asm.GetManifestResourceStream(gz)!)) is { } builtIn && builtIn.Length == have.Length
+                    && string.CompareOrdinal(builtIn, have) > 0)
+                {
+                    Log.Info($"Built-in {name} ({builtIn}) is newer than the downloaded copy ({have}); using the built-in one.");
+                    downloaded.Dispose();
+                    return Inflate(asm.GetManifestResourceStream(gz)!);
+                }
+                downloaded.Position = 0;
+                return downloaded;
+            }
         }
         catch { }
-        var asm = Assembly.GetExecutingAssembly();
-        var gz = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("intel." + name + ".gz", StringComparison.OrdinalIgnoreCase));
         return gz is null ? null : Inflate(asm.GetManifestResourceStream(gz)!);
+    }
+
+    /// <summary>The "version" or "built" stamp near the start of a data file, if it has one (the stream is left at 0).</summary>
+    internal static string? DataVersion(Stream s)
+    {
+        try
+        {
+            var buf = new byte[4096];
+            var n = s.Read(buf, 0, buf.Length);
+            if (s.CanSeek) s.Position = 0;
+            var head = System.Text.Encoding.UTF8.GetString(buf, 0, n);
+            var m = System.Text.RegularExpressions.Regex.Match(head, "\"(?:version|built)\"\\s*:\\s*\"([0-9][0-9.-]*)\"");
+            return m.Success ? m.Groups[1].Value : null;
+        }
+        catch { return null; }
     }
 
     /// <summary>Copied to memory: JsonDocument.Parse needs a stream it can read to the end after the source is closed.</summary>

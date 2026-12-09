@@ -1,6 +1,21 @@
 # Changelog
 
 ## Unreleased (main, 2026-12-02)
+### From the research vault (waves 8 and 9)
+- **ReversingLabs YARA rules:** about 280 family-specific rules (mostly ransomware, plus RATs and stealers such as AsyncRAT, njRAT and WannaCry) join the 2,652 YARA Forge rules. They're MIT-licensed and had 0 false alarms on 142,000 clean files. The engine now understands YARA's `pe.entry_point`, checked against yara-x on 3,228 programs.
+- **Signing-certificate blocklist:** 931 code-signing certificates that were stolen, leaked or bought to sign malware. A program signed with one is flagged even when Windows trusts the signature: certificates used for malware are High, leaked company certificates are Medium.
+- **Drivers with raw hardware access:** drivers not yet in LOLDrivers are checked for the kernel routines that catalogued vulnerable drivers rely on (the vault's Windows Driver API notes). A driver that offers programs physical-memory plus hardware-bus access, or process killing, is reported as Low, or Medium if it loads from a user-writable folder. Hardware-INF and Microsoft drivers aren't reported.
+
+### Look
+- **Kovert Midnight:** a darker ink-navy theme with Kovert blue and the signature Kovert cyan, a honeycomb pattern behind the home hero, a Kovert gradient edge under the title bar, and the KOVERT SHIELD wordmark.
+- Layout fixes: the Vulnerabilities card title no longer runs into its status, the issue-severity labels fit, the status bar no longer overlaps when the window is narrow, and the Scan page's Defender option isn't cut off.
+- Proper plurals ("1 threat needs your attention", "3 threats need…").
+
+### Fixes
+- A newer rule set inside an app update is used instead of an older downloaded copy, until the next intel download brings a newer one.
+- Through the Kovert Service, people who aren't administrators only see system-wide backups and their own in the Recovery Vault list, not items taken from another user's profile.
+- Kovert Guard's health line now says how many files it re-checked after Windows dropped file events under heavy disk activity.
+
 ### New checks
 - **PowerShell profiles:** these scripts run every time PowerShell starts, for your account or for every user. The scan flags profiles that download and run code, hide or encode what they run, or match threat rules. Prompt tools like oh-my-posh and starship aren't flagged. A flagged profile can be removed, backed up first.
 - **Trusted root certificates:** compared with Microsoft's Trusted Root Program list, read with Windows' own parser.

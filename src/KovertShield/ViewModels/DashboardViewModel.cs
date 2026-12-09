@@ -107,6 +107,9 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     public ICommand IssuesCommand { get; }
     public ICommand RefreshCommand { get; }
 
+    /// <summary>"1 threat", "3 threats".</summary>
+    private static string N(int n, string word) => $"{n} {word}{(n == 1 ? "" : "s")}";
+
     public string Greeting => DateTime.Now.Hour switch { < 12 => "Good morning!", < 18 => "Good afternoon!", _ => "Good evening!" };
     public string HeroTitle { get => _heroTitle; private set => Set(ref _heroTitle, value); }
     public string HeroSubtitle { get => _heroSubtitle; private set => Set(ref _heroSubtitle, value); }
@@ -174,12 +177,12 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         var webOn = Core.Guard.WebShield.IsEnabled;
         var alerts = _main.State.Guard.OpenAlerts;
         HeroLevel = threats > 0 || alerts > 0 || protectionOff ? 3 : last is null ? 2 : 1;
-        HeroTitle = alerts > 0 ? $"Kovert Guard needs your decision on {alerts} item(s)."
-            : threats > 0 ? $"{threats} threat(s) need your attention."
+        HeroTitle = alerts > 0 ? $"Kovert Guard needs your decision on {N(alerts, "item")}."
+            : threats > 0 ? $"{N(threats, "threat")} {(threats == 1 ? "needs" : "need")} your attention."
             : protectionOff ? "Real-time protection is turned off."
             : last is null ? "Let's check your PC." : "Your PC is protected and performing well.";
         HeroSubtitle = last is null ? "No scan yet — run Smart Scan to get started"
-            : $"Last scan: {Ago(last.FinishedAt)}  •  {(last.Critical > 0 ? $"{last.Critical} critical issue(s)" : "No critical issues found")}";
+            : $"Last scan: {Ago(last.FinishedAt)}  •  {(last.Critical > 0 ? $"{N(last.Critical, "critical issue")}" : "No critical issues found")}";
         RealtimeText = (defenderOn, guardOn) switch
         {
             (true, true) => "ON",
@@ -238,7 +241,7 @@ public sealed class DashboardViewModel : ObservableBase, IPage
 
         var sched = ScheduledScan.LoadResult();
         ScheduledText = sched is null || sched.Critical + sched.High == 0 ? ""
-            : $"Scheduled scan on {sched.FinishedAt:MMM d} found {sched.Critical + sched.High} threat(s). Run Smart Scan to review and fix them.";
+            : $"Scheduled scan on {sched.FinishedAt:MMM d} found {N(sched.Critical + sched.High, "threat")}. Run Smart Scan to review and fix them.";
 
         // ---------- recent activity
         var items = new List<ActivityItem>();
@@ -247,10 +250,10 @@ public sealed class DashboardViewModel : ObservableBase, IPage
             {
                 Glyph = "\uE721", Level = last.Threats > 0 ? 3 : 1, Time = last.FinishedAt,
                 Title = $"{last.Mode} scan completed",
-                Subtitle = last.Threats > 0 ? $"{last.Threats} threat(s) found" : "No threats found",
+                Subtitle = last.Threats > 0 ? $"{N(last.Threats, "threat")} found" : "No threats found",
             });
         if (sched is not null)
-            items.Add(new ActivityItem { Glyph = "\uE787", Level = sched.Critical + sched.High > 0 ? 3 : 1, Time = sched.FinishedAt, Title = "Scheduled scan", Subtitle = $"{sched.Critical + sched.High} threat(s)" });
+            items.Add(new ActivityItem { Glyph = "\uE787", Level = sched.Critical + sched.High > 0 ? 3 : 1, Time = sched.FinishedAt, Title = "Scheduled scan", Subtitle = N(sched.Critical + sched.High, "threat") });
         foreach (var e in RecoveryVault.List().Take(8))
             items.Add(new ActivityItem
             {

@@ -167,7 +167,7 @@ public sealed class MainViewModel : ObservableBase
     public string AdminText => IsAdmin ? "Administrator" : "Limited mode (not admin)";
     public int AdminLevel => IsAdmin ? 1 : 2;
     public string IntelText => _intelWarm
-        ? $"{Core.Security.KovertIntel.Rules.Count} detection rules · {Core.Security.KovertIntel.Notes.Count:N0} research notes · " +
+        ? $"{Core.Security.KovertIntel.Rules.Count + Core.Security.YaraIntel.Count + Core.Security.SigmaIntel.Count:N0} detection rules · {Core.Security.KovertIntel.Notes.Count:N0} research notes · " +
           $"{Core.Security.DriverIntel.Count + Core.Security.ExtensionIntel.Count + Core.Security.NetworkIntel.Count + Core.Security.BigIntel.DomainCount + Core.Security.BigIntel.IpCount + Core.Security.BigIntel.HashCount:N0} threat signatures"
         : $"{Core.Security.KovertIntel.Rules.Count} detection rules · loading research…";
     private volatile bool _intelWarm;

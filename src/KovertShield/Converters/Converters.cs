@@ -177,7 +177,7 @@ public sealed class ToneBrushConverter : IValueConverter
 {
     private static readonly Dictionary<string, Color> Tones = new()
     {
-        ["blue"] = Color.FromRgb(0x3B, 0x82, 0xF6), ["teal"] = Color.FromRgb(0x14, 0xB8, 0xA6),
+        ["blue"] = Color.FromRgb(0x4C, 0x6F, 0xFF), ["teal"] = Color.FromRgb(0x14, 0xB8, 0xA6),
         ["orange"] = Color.FromRgb(0xF5, 0x9E, 0x0B), ["purple"] = Color.FromRgb(0x8B, 0x5C, 0xF6),
         ["green"] = Color.FromRgb(0x22, 0xC5, 0x5E),
     };

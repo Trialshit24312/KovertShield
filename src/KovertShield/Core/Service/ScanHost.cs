@@ -47,7 +47,7 @@ public sealed class ScanHost
         ipc.Handle("scan.poll", (a, c) => Task.FromResult<object?>(Poll(a, c)), CommandTier.Read);
         ipc.Handle("scan.cancel", (a, c) => { Get(a, c).Cts.Cancel(); return Task.FromResult<object?>(true); });
         ipc.Handle("scan.fix", FixAsync);
-        ipc.Handle("vault.list", (_, _) => Task.FromResult<object?>(RecoveryVault.List()), CommandTier.Read);
+        ipc.Handle("vault.list", (_, c) => Task.FromResult<object?>(VisibleVault(c)), CommandTier.Read);
         ipc.Handle("vault.restore", (a, c) => VaultAsync(a, c, restore: true), CommandTier.Reduce);
         ipc.Handle("vault.delete", (a, c) => VaultAsync(a, c, restore: false), CommandTier.Reduce);
         ipc.Handle("vault.purge", (a, c) =>
@@ -57,6 +57,35 @@ public sealed class ScanHost
             AuditLog.Write("vault.purge", "service", "info", $"Removed {removed} backup(s) older than {days} days", new Dictionary<string, string?> { ["by"] = c.UserName });
             return Task.FromResult<object?>(new { removed });
         }, CommandTier.Reduce);
+    }
+
+    /// <summary>
+    /// Backups the caller may see: administrators see all of them; anyone else sees system-wide ones and their own,
+    /// never items taken from another user's profile folder or registry hive (their paths alone are private).
+    /// </summary>
+    private static List<VaultEntry> VisibleVault(IpcCaller caller)
+    {
+        var all = RecoveryVault.List();
+        if (caller.Elevated) return all;
+        var profiles = UserProfiles.All();
+        var mine = profiles.FirstOrDefault(p => p.Sid == caller.UserSid);
+        return all.Where(e => VisibleTo(e, mine, profiles)).ToList();
+    }
+
+    internal static bool VisibleTo(VaultEntry e, UserProfile? mine, IReadOnlyList<UserProfile> profiles)
+    {
+        foreach (var r in e.Records)
+        {
+            var o = r.Original ?? "";
+            foreach (var p in profiles)
+            {
+                if (mine is not null && p.Sid == mine.Sid) continue;
+                var root = p.Root.TrimEnd('\\') + "\\";
+                if (o.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return false;
+                if (o.Contains(p.Sid, StringComparison.OrdinalIgnoreCase)) return false; // HKU\<sid>\... registry items
+            }
+        }
+        return true;
     }
 
     /// <summary>The caller's own profile; the service acts for them and only them.</summary>

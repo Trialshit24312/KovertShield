@@ -183,6 +183,19 @@ public static class FileTrust
         catch { return null; }
     }
 
+    /// <summary>Serial number and subject of the certificate that signed the file (embedded signatures only).</summary>
+    public static (string Serial, string Subject)? SignerCertificate(string path)
+    {
+        try
+        {
+#pragma warning disable SYSLIB0057
+            using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
+#pragma warning restore SYSLIB0057
+            return (cert.SerialNumber, cert.Subject);
+        }
+        catch { return null; }
+    }
+
     private static int VerifyEmbedded(string path)
     {
         var pathPtr = Marshal.StringToHGlobalUni(path);

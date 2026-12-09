@@ -134,6 +134,13 @@ public static class FileAnalyzer
             else if (sig.State == TrustState.Untrusted)
                 ev.Add(new Signal(SignalKind.BadSignature, 6, $"Signed by {sig.Signer ?? "an unknown publisher"}, but the certificate can't be verified (expired or unknown issuer)"));
 
+            if (sig.State is not (TrustState.Unsigned or TrustState.Unknown) && !sig.ViaCatalog
+                && FileTrust.SignerCertificate(path) is { } cert && CertIntel.Lookup(cert.Serial, cert.Subject) is { } blocked)
+                ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
+                    blocked.Leaked
+                        ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}) — anyone could sign files with it"
+                        : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, ReversingLabs)"));
+
             if (!sig.IsTrusted)
             {
                 // Reading and pattern-matching the program is the slow part: reuse it while the file and rules are unchanged.
@@ -485,6 +492,9 @@ public static class FileAnalyzer
             // Other admin-only folders (C:\msys64, C:\Strawberry, tool caches…): same idea, a bit less trust.
             else if (!signals.Any(s => s.Kind == SignalKind.UserWritable) && !KnownLocations.IsUserWritable(ev.Path)) score = (int)(score * 0.5);
         }
+        // A blocklisted signing certificate is evidence against the publisher itself: the trust discount above doesn't apply.
+        var blockedCert = signals.Where(s => s.Kind == SignalKind.BlockedCertificate).Select(s => s.Weight).DefaultIfEmpty(0).Max();
+        score = Math.Max(score, blockedCert);
         return Math.Clamp(score, 0, 100);
     }
 

@@ -1,5 +1,15 @@
 # Progress
 
+## 2026-12-09 — vault waves 8-9 in the app, Kovert Midnight look
+- `tools/yara_convert.py`: ReversingLabs rules (MIT) are fetched with YARA Forge (`develop` zip, or a local clone), converted the same way; rules whose only `pe` use is `pe.entry_point` are kept (op `["ep"]`). Certificate rules become `certs.json` (serial without leading zeros, `subject contains` text decoded twice: YARA escapes, then the pe module's `\xNN`).
+  - Local check: 309 RL rules, 286 convert; 0 hits from yara-x on 142,430 clean files (dotnet SDK, NuGet cache, /usr); `pe.entry_point` mapping identical to yara-x on 3,228 PE files.
+- `YaraLite.PeEntryPoint`: YARA's rule (section raw pointer rounded down to min(FileAlignment, 0x200); headers map 1:1).
+- `CertIntel` + `FileTrust.SignerCertificate`: signer serial + subject; `SignalKind.BlockedCertificate` (70, leaked 45) isn't discounted by a trusted signature. CI: dotnet.exe scores 0 normally, 70 with its certificate blocklisted.
+- `PeImports` + `DriverModule.CapabilitiesOf`: only with `IoCreateSymbolicLink`; physical memory alone isn't enough (device drivers map their own registers). DriverStore and Microsoft drivers skipped.
+- `KovertIntel.OpenData`: dated sets (`version`/`built`) use the newer of downloaded and built-in.
+- Service `vault.list` filtered per user for non-elevated callers (`ScanHost.VisibleTo`).
+- Theme: palette, `KovertEdge`, `Honeycomb`, `CardEdge`, `Eyebrow`; dashboard/status bar/scan layout fixes.
+
 ## 2026-12-08 — PowerShell profiles, root certificates, official releases
 - `StartupModule.CheckPowerShellProfiles`: 8 locations × 4 host profiles.
   - Flagged: download + run, stealthy script behaviour (hidden or encoded), and Kovert rules, YARA, known-bad, stealer or exfil signals.

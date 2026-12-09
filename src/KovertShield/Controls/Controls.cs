@@ -164,7 +164,7 @@ public sealed class PulseGlow : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        var brush = new RadialGradientBrush(Color.FromArgb(150, 0x3B, 0x82, 0xF6), Color.FromArgb(0, 0x38, 0xBD, 0xF8));
+        var brush = new RadialGradientBrush(Color.FromArgb(150, 0x4C, 0x6F, 0xFF), Color.FromArgb(0, 0x22, 0xD3, 0xEE));
         dc.DrawRoundedRectangle(brush, null, new Rect(-12, -12, ActualWidth + 24, ActualHeight + 24), 24, 24);
     }
 }
@@ -218,7 +218,7 @@ public sealed class HealthGauge : FrameworkElement
         const double start = 135, sweep = 270;
 
         // glow halo
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(60, 0x3B, 0x82, 0xF6), Colors.Transparent), null, c, r + thick * 1.6, r + thick * 1.6);
+        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(60, 0x4C, 0x6F, 0xFF), Colors.Transparent), null, c, r + thick * 1.6, r + thick * 1.6);
         dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0x5B, 0x6B, 0x8C)), thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Arc(c, r, start, sweep));
         // tick marks
         var tickPen = new Pen(new SolidColorBrush(Color.FromArgb(0x50, 0x9A, 0xA4, 0xB8)), 1.2);
@@ -232,7 +232,7 @@ public sealed class HealthGauge : FrameworkElement
         if (Value >= 0 && v > 0.5)
         {
             var brush = new LinearGradientBrush(
-                new GradientStopCollection { new GradientStop(Color.FromRgb(0x25, 0x63, 0xEB), 0), new GradientStop(Color.FromRgb(0x38, 0xBD, 0xF8), 0.6), new GradientStop(Color.FromRgb(0x67, 0xE8, 0xF9), 1) },
+                new GradientStopCollection { new GradientStop(Color.FromRgb(0x4C, 0x4F, 0xFF), 0), new GradientStop(Color.FromRgb(0x22, 0xD3, 0xEE), 0.6), new GradientStop(Color.FromRgb(0x67, 0xE8, 0xF9), 1) },
                 new Point(0, 1), new Point(1, 0));
             var pen = new Pen(brush, thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawGeometry(null, pen, Arc(c, r, start, sweep * v / 100));
@@ -350,7 +350,7 @@ public sealed class HeroShield : Grid
     {
         3 => (Color.FromRgb(0xEF, 0x44, 0x44), Color.FromRgb(0xFC, 0xA5, 0xA5)),
         2 => (Color.FromRgb(0xF5, 0x9E, 0x0B), Color.FromRgb(0xFD, 0xE6, 0x8A)),
-        _ => (Color.FromRgb(0x25, 0x63, 0xEB), Color.FromRgb(0x7D, 0xD3, 0xFC)),
+        _ => (Color.FromRgb(0x4C, 0x4F, 0xFF), Color.FromRgb(0x7D, 0xD3, 0xFC)),
     };
 
     private double S => Math.Min(ActualWidth, ActualHeight * 1.1);

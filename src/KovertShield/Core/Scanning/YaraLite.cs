@@ -291,11 +291,51 @@ public sealed class YaraLite
 
     // ------------------------------------------------------------------ conditions
 
+    /// <summary>
+    /// Entry point RVA mapped to a file offset the way YARA's pe module does it: through the section that holds it, with
+    /// the section's raw pointer rounded down to the file alignment (at most 0x200), or the RVA itself inside the headers.
+    /// </summary>
+    internal static long PeEntryPoint(byte[] d)
+    {
+        const long Undefined = long.MinValue;
+        try
+        {
+            if (d.Length < 0x40 || d[0] != 'M' || d[1] != 'Z') return Undefined;
+            int pe = BitConverter.ToInt32(d, 0x3C);
+            if (pe <= 0 || pe + 24 > d.Length || d[pe] != 'P' || d[pe + 1] != 'E' || d[pe + 2] != 0 || d[pe + 3] != 0) return Undefined;
+            int sections = BitConverter.ToUInt16(d, pe + 6);
+            int optSize = BitConverter.ToUInt16(d, pe + 20);
+            int opt = pe + 24;
+            if (opt + 40 > d.Length) return Undefined;
+            uint ep = BitConverter.ToUInt32(d, opt + 16);
+            uint fileAlign = BitConverter.ToUInt32(d, opt + 36);
+            uint align = fileAlign is > 0 and < 0x200 ? fileAlign : 0x200;
+            int table = opt + optSize;
+            long lowest = long.MaxValue;
+            for (int i = 0; i < Math.Min(sections, 96); i++)
+            {
+                int s = table + i * 40;
+                if (s + 40 > d.Length) break;
+                uint vsize = BitConverter.ToUInt32(d, s + 8), va = BitConverter.ToUInt32(d, s + 12);
+                uint rawSize = BitConverter.ToUInt32(d, s + 16), raw = BitConverter.ToUInt32(d, s + 20);
+                lowest = Math.Min(lowest, va);
+                long size = Math.Max(vsize, rawSize);
+                if (ep >= va && ep < va + size)
+                    return ep - va + raw / align * align;
+            }
+            return ep < lowest ? ep : Undefined;
+        }
+        catch { return Undefined; }
+    }
+
     private sealed class EvalContext
     {
         public readonly byte[] Data;
         public Func<int, List<int>> Matches = _ => EmptyList;
         public long FileSize;
+        private long? _entryPoint;
+        /// <summary>YARA's pe.entry_point: file offset of the program's entry point, undefined for non-PE data.</summary>
+        public long EntryPoint => _entryPoint ??= PeEntryPoint(Data);
         public EvalContext(byte[] data) => Data = data;
     }
 
@@ -314,6 +354,7 @@ public sealed class YaraLite
                 case "not": { var x = Parse(e[1]); return new Fn(c => x.Eval(c) is var v && v != Undefined && v != 0 ? 0 : 1); }
                 case "n": { var n = e[1].ValueKind == JsonValueKind.Number && e[1].TryGetInt64(out var i) ? i : (long)e[1].GetDouble(); return new Fn(_ => n); }
                 case "fs": return new Fn(c => c.FileSize);
+                case "ep": return new Fn(c => c.EntryPoint);
                 case "s": { var i = e[1].GetInt32(); return new Fn(c => c.Matches(i).Count > 0 ? 1 : 0); }
                 case "cnt": { var i = e[1].GetInt32(); return new Fn(c => c.Matches(i).Count); }
                 case "off":
