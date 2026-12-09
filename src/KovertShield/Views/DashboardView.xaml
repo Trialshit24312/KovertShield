@@ -291,19 +291,16 @@
                         <Button DockPanel.Dock="Bottom" Style="{StaticResource LinkButton}" Command="{Binding IssuesCommand}" Margin="0,10,0,0">
                             <TextBlock Text="View all issues  ›" Foreground="{StaticResource Accent2}" FontSize="12" />
                         </Button>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="82" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <c:IssueDonut Width="80" Height="80" Critical="{Binding Critical}" High="{Binding High}" Medium="{Binding Medium}" Low="{Binding Low}" />
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="80">
-                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Bad}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Critical" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Critical}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
-                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Orange}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="High" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding High}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
-                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Warn}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Medium" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Medium}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
-                                <Grid Margin="0,3"><Grid.ColumnDefinitions><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource InfoBlue}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Low" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Low}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
-                            </StackPanel>
-                        </Grid>
+                        <DockPanel>
+                            <!-- legend under the donut: two columns, so the counts always fit -->
+                            <UniformGrid DockPanel.Dock="Bottom" Columns="2" Margin="0,10,0,0">
+                                <Grid Margin="0,2,8,2"><Grid.ColumnDefinitions><ColumnDefinition Width="13" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Bad}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Critical" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Critical}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid Margin="8,2,0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="13" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Orange}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="High" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding High}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid Margin="0,2,8,2"><Grid.ColumnDefinitions><ColumnDefinition Width="13" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource Warn}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Medium" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Medium}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid Margin="8,2,0,2"><Grid.ColumnDefinitions><ColumnDefinition Width="13" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions><Ellipse Width="7" Height="7" Fill="{StaticResource InfoBlue}" HorizontalAlignment="Left" /><TextBlock Grid.Column="1" Text="Low" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" /><TextBlock Grid.Column="2" Text="{Binding Low}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" /></Grid>
+                            </UniformGrid>
+                            <c:IssueDonut Width="92" Height="92" HorizontalAlignment="Center" Critical="{Binding Critical}" High="{Binding High}" Medium="{Binding Medium}" Low="{Binding Low}" />
+                        </DockPanel>
                     </DockPanel>
                 </Border>
 
