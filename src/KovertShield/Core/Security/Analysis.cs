@@ -435,6 +435,23 @@ public static class KnownLocations
         return false;
     }
 
+    private static readonly string[] AdminOwners = { "S-1-5-32-544", "S-1-5-18", "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464" }; // Administrators, SYSTEM, TrustedInstaller
+
+    /// <summary>
+    /// True for a file under ProgramData (outside the user profile) owned by Administrators, SYSTEM or TrustedInstaller:
+    /// an elevated installer made it, so it wasn't dropped by something running as an ordinary user.
+    /// </summary>
+    public static bool InstalledByAdmin(string path)
+    {
+        if (!IsUnder(path, ProgramData)) return false;
+        try
+        {
+            var owner = new FileInfo(path).GetAccessControl().GetOwner(typeof(System.Security.Principal.SecurityIdentifier))?.Value;
+            return owner is not null && AdminOwners.Contains(owner);
+        }
+        catch { return false; }
+    }
+
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> AclCache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly string[] EveryoneSids = { "S-1-5-32-545", "S-1-5-11", "S-1-1-0", "S-1-5-4" }; // Users, Authenticated Users, Everyone, Interactive
 

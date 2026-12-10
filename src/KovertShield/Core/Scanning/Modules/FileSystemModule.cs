@@ -110,6 +110,7 @@ public sealed class FileSystemModule : IScanModule
         await Parallel.ForEachAsync(candidates, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 12), CancellationToken = ctx.Token },
             (file, _) =>
             {
+                using var _throttle = Footprint.Throttle();
                 var n = Interlocked.Increment(ref done);
                 ctx.CountFile();
                 if (n % 25 == 0 || n == total) ctx.Report(file, n * 100.0 / Math.Max(1, total));

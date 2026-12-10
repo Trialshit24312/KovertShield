@@ -66,7 +66,9 @@ public static class FileAnalyzer
         var name = fi.Name;
         var isPeExt = PeExts.Contains(ext);
         var isScript = ScriptExts.Contains(ext);
-        var userWritable = KnownLocations.IsUserWritable(path);
+        // A file an installer (admin) put in a ProgramData folder isn't a "malware location" just because ordinary
+        // users may create *new* files in that folder.
+        var userWritable = KnownLocations.IsUserWritable(path) && !KnownLocations.InstalledByAdmin(path);
 
         if (ext.Equals(".asar", StringComparison.OrdinalIgnoreCase))
         {
@@ -188,7 +190,7 @@ public static class FileAnalyzer
     {
         var scratch = new FileEvidence(path);
         var pe = PeAnalyzer.Analyze(path);
-        AddIndicatorSignals(scratch, pe.Indicators);
+        AddIndicatorSignals(scratch, ApiIndicatorsFromImports(pe));
         if (pe.Data is not null)
         {
             KovertIntel.AddSignals(scratch, pe.Data, "pe", false, userWritable);
@@ -423,6 +425,43 @@ public static class FileAnalyzer
         catch { }
         return false;
     }
+
+    private static readonly IndicatorGroup[] ApiGroups = { IndicatorGroup.Keyboard, IndicatorGroup.Injection };
+
+    /// <summary>
+    /// Keylogger and injection indicators are Windows API names. In a native program that isn't packed, the import
+    /// table says which ones it really calls; the same names also sit as plain strings in Go's syscall tables, in
+    /// debuggers' and runtimes' lookup lists and in error messages, which is where most false alarms came from.
+    /// A name counts when it is imported, or when the program resolves functions by name itself (GetProcAddress) and
+    /// isn't a Go program. Packed programs and programs without a readable import table keep every string hit.
+    /// </summary>
+    internal static Dictionary<IndicatorGroup, List<string>> ApiIndicatorsFromImports(PeReport pe)
+    {
+        var hits = pe.Indicators;
+        if (!pe.IsPe || pe.IsDotNet || pe.Data is null || pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4) return hits;
+        if (!ApiGroups.Any(hits.ContainsKey)) return hits;
+        var imports = PeImports.Read(new MemoryStream(pe.Data, false));
+        return FilterApiIndicators(hits, imports, IsGoProgram(pe.Data));
+    }
+
+    internal static Dictionary<IndicatorGroup, List<string>> FilterApiIndicators(Dictionary<IndicatorGroup, List<string>> hits, IReadOnlySet<string> imports, bool goProgram)
+    {
+        if (imports.Count == 0) return hits; // no readable import table: can't tell, keep everything
+        var dynamic = !goProgram && (imports.Contains("GetProcAddress") || imports.Contains("LdrGetProcedureAddress"));
+        var result = new Dictionary<IndicatorGroup, List<string>>(hits.Count);
+        foreach (var (group, list) in hits)
+        {
+            if (!ApiGroups.Contains(group) || dynamic) { result[group] = list; continue; }
+            // "keylog" is a word, not an API: it stays.
+            var kept = list.Where(t => imports.Contains(t) || !t.Any(char.IsUpper)).ToList();
+            if (kept.Count > 0) result[group] = kept;
+        }
+        return result;
+    }
+
+    /// <summary>Go programs carry the whole Windows syscall table as strings (golang.org/x/sys/windows).</summary>
+    internal static bool IsGoProgram(byte[] data) =>
+        data.AsSpan().IndexOf("Go build ID: \""u8) >= 0 || data.AsSpan().IndexOf("runtime.goexit"u8) >= 0;
 
     public static void AddIndicatorSignals(FileEvidence ev, Dictionary<IndicatorGroup, List<string>> hits)
     {

@@ -318,6 +318,9 @@ public static class ScheduledScan
     public static async Task RunHeadlessAsync()
     {
         AppPaths.Ensure();
+        // Unattended: never during a game, and below normal priority.
+        await Footprint.WaitForNoGameAsync(TimeSpan.FromHours(3));
+        try { System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.BelowNormal; } catch { }
         using var cts = new CancellationTokenSource(TimeSpan.FromHours(1));
         var ctx = new Scanning.ScanContext(new Scanning.ScanOptions { Mode = Scanning.ScanMode.Quick }, null, cts.Token);
         var summary = await new Scanning.ScanEngine().RunAsync(ctx, Scanning.ScanEngine.CreateModules());

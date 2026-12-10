@@ -223,7 +223,12 @@ public partial class App : Application
             ExitApp();
         };
 
-        void UpdateMonitor() => vm.State.Monitor.Paused = !window.IsVisible || window.WindowState == WindowState.Minimized;
+        void UpdateMonitor()
+        {
+            var hidden = !window.IsVisible || window.WindowState == WindowState.Minimized;
+            vm.State.Monitor.Paused = hidden;
+            Core.Footprint.SetHidden(hidden);
+        }
         window.IsVisibleChanged += (_, _) => UpdateMonitor();
         window.StateChanged += (_, _) => UpdateMonitor();
         UpdateMonitor();

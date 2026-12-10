@@ -122,7 +122,8 @@ public sealed class MemoryModule : IScanModule
             }
 
             // DLL side-loading: unsigned DLLs from user-writable folders inside other programs.
-            if (!KnownLocations.IsWindowsDir(path) || KnownLocations.IsUserWritable(path))
+            // Side-loading abuses a *signed* program: an unsigned app loading its own unsigned DLLs is judged by its .exe.
+            if ((!KnownLocations.IsWindowsDir(path) || KnownLocations.IsUserWritable(path)) && FileTrust.Check(path).IsTrusted)
                 InspectModules(ctx, p.Pid, p.Name);
         }
     }
@@ -139,11 +140,25 @@ public sealed class MemoryModule : IScanModule
                 if (!f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) continue;
                 var sig = FileTrust.Check(f);
                 if (sig.IsTrusted) continue;
+                // .NET assemblies (NuGet packages, analyzers, plugins) are loaded by the runtime, not by the DLL search
+                // order that side-loading abuses.
+                if (IsManagedAssembly(f)) continue;
                 ctx.Evidence.Add(f, SignalKind.SideloadedDll, W.SideloadedDll, $"Unsigned DLL loaded into {procName} (PID {pid})");
                 ctx.Evidence.For(f).AddPid(pid);
             }
         }
         catch { /* access denied / process exited */ }
+    }
+
+    internal static bool IsManagedAssembly(string path)
+    {
+        try
+        {
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var pe = new System.Reflection.PortableExecutable.PEReader(fs);
+            return pe.PEHeaders.CorHeader is not null;
+        }
+        catch { return false; }
     }
 
     private static FixResult Kill(int pid)
