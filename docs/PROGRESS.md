@@ -1,5 +1,26 @@
 # Progress
 
+## 2026-12-10 — premium: Obsidian & Gold, GPU maker drivers, game settings, false positives, footprint
+- False positives (from the clean CI-runner scan):
+  - `FileAnalyzer.FilterApiIndicators`: keyboard/injection API names need a matching import, or GetProcAddress in a non-Go program. Packed programs and programs with no import table keep all hits.
+  - `KnownLocations.InstalledByAdmin` covers ProgramData files owned by Administrators/SYSTEM/TrustedInstaller.
+  - `MemoryModule`: side-loading only for trusted hosts; managed DLLs skipped.
+  - `EventLogHunt`: Windows-module 4104 events skipped; `SeverityOf` maps the Sigma level, with path context deciding medium.
+  - Covered by FalsePositiveTests (8).
+- `Footprint`: EcoQoS and BelowNormal priority when hidden, working-set trim, a one-file-at-a-time scan semaphore while a game is in the foreground, and `WaitForNoGameAsync` for scheduled scans (3 h). Raw input no longer uses RIDEV_INPUTSINK.
+- `GpuDrivers`:
+  - `tools/intel_build.py fetch_gpu_drivers` → `gpu-drivers.json`. The NVIDIA AjaxDriverService lookup was checked from a GitHub runner (621.47, 2026-12-01); the AMD product page gives 26.11.2. Intel's site answers 403, so Intel stays on Windows Update.
+  - URL policy: HTTPS, maker hosts only, and redirects checked.
+  - Verify: Authenticode signer NVIDIA Corporation / Advanced Micro Devices, and the FileAnalyzer score < 30 with no KnownBad/BlockedCertificate.
+- `HardwareProfile`: system drive free/size, page file, RAM in use, game libraries on HDD (`GameLibraries`: Steam libraryfolders.vdf, Epic manifests, fixed folders). knowledge.json v2: 4 rules (37 in all).
+- `GameSettings`:
+  - `TierOf` (GPU name + VRAM); profiles for Fortnite (ini), GTA V (settings.xml), Minecraft (options.txt, existing keys only), Roblox (GlobalBasicSettings xml) and CS2 (cs2_video.txt).
+  - Backups go to UserState\game-backups (last 5).
+  - `Watch` polls every 30 s and offers once when a profiled game closes.
+  - Covered by GamePerfTests (18).
+- Look: Obsidian & Gold palette (`Themes/Dark.xaml`); Inter embedded (`Assets/Fonts`, OFL); gold logo/icon; new sidebar; gold ScoreRing/HealthGauge with bezel ticks; gold buttons use #17130B text.
+- Self-test "Light footprint, GPU maker drivers, PC checks, game settings".
+
 ## 2026-12-09 — performance round 2
 - `ResourceUse` (Performance page): per-app CPU (two samples 1 s apart) and private memory in the user's session; `EndAsync` = CloseMainWindow, then Kill after 1.5 s; Windows/security/anti-cheat/game processes can't be closed.
 - Tweaks: power-throttling-off (desktop, Gaming), startup-delay-off, delivery-optimization-off (DODownloadMode 0), storage-sense (temp only; 08/32 = 0), recall-off (build ≥ 26100), activity-history-off.

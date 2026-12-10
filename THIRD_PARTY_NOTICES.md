@@ -27,6 +27,7 @@ Licences were checked against each project's own LICENSE/README on 2026-12-02.
 | Hayabusa rules in `build/sigma.json.gz` (33 built-in-log rules) | [Yamato Security Hayabusa rules](https://github.com/Yamato-Security/hayabusa-rules) | Detection Rule License 1.1 ([text](intel/licenses/Hayabusa-rules-DRL-1.1.md)) | Same converter and engine as the SigmaHQ rules; alerts name the rule author |
 | Windows event notes (`notes/windows-events/`, 122 notes) | [EVTX-ETW-Resources](https://github.com/nasbench/EVTX-ETW-Resources) (Nasreddine Bencherchali) — Windows 11 24H2 event manifests; [OSSEM-DD](https://github.com/OTRF/OSSEM-DD) (Open Threat Research Forge) field notes | MIT ([text](intel/licenses/EVTX-ETW-Resources-MIT.txt)); MIT ([text](intel/licenses/OSSEM-DD-MIT.txt)) | Message templates and field names from Microsoft's manifests; plain-English field notes by Kovert Shield |
 | App vulnerabilities (`build/vulns.json.gz`, ~7,900 CVEs for 58 apps) | [NVD](https://nvd.nist.gov) via [fkie-cad/nvd-json-data-feeds](https://github.com/fkie-cad/nvd-json-data-feeds); CVE® records; CISA KEV; [FIRST EPSS](https://www.first.org/epss) | NVD: public domain ([terms](intel/licenses/NVD-Terms-of-Use.md)) — *This product uses data from the NVD API but is not endorsed or certified by the NVD*; CVE® ([terms](intel/licenses/CVE-Terms-of-Use.md)); CISA KEV CC0; EPSS free to use with attribution | Reduced to CVE id, CVSS, KEV/ransomware flags, EPSS, summary and affected version ranges (`tools/vuln_build.py`) |
+| Newest NVIDIA/AMD graphics driver versions (`build/gpu-drivers.json`) | NVIDIA driver lookup service; AMD driver pages | Facts (version, date, download link) | Version, date and official download URL only; drivers themselves are downloaded by the user from the maker |
 | Anti-cheat requirements, security-provider registrations, gamer lures (`static/posture.json`, `static/gaming.json`) | Kovert Shield research vault | © kovert7554 (facts from Riot, Activision, EA, FACEIT, Easy Anti-Cheat and Huntress public pages) | — |
 
 ## Big feeds (`intel-feeds` release; downloaded by the app and embedded in release builds)
@@ -45,6 +46,7 @@ Public Suffix List (MPL 2.0, [text](intel/licenses/PublicSuffixList-MPL-2.0.txt)
 | Library | Licence | Note |
 |---|---|---|
 | NvAPIWrapper.Net 0.8.1.101 — falahati | LGPL-3.0 ([text](intel/licenses/NvAPIWrapper-LGPL-3.0.txt)) | LGPL-3.0 code may be combined into a GPL-3.0 program; the full source of Kovert Shield is public, so users can rebuild it with a changed library |
+| Inter typeface 3.19 — Rasmus Andersson | SIL Open Font License 1.1 ([text](src/KovertShield/Assets/Fonts/OFL.txt)) | Embedded unchanged (converted from WOFF2 to TTF) |
 | .NET runtime, System.Management, System.ServiceProcess.ServiceController — Microsoft | MIT | |
 
 ## Attribution lines (for the About page)
