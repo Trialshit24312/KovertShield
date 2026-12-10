@@ -171,34 +171,34 @@
                     </Grid>
                     <Grid Grid.Row="1" Margin="0,8,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="136" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <c:HealthGauge Width="136" Height="136" Value="{Binding HealthScore}" Caption="{Binding HealthLabel}" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <c:HealthGauge Width="118" Height="118" Value="{Binding HealthScore}" Caption="{Binding HealthLabel}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
                             <Grid Style="{StaticResource Metric}">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Grid.Column="1" Text="Security" FontSize="12.5" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" Text="{Binding SecurityText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Security" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding SecurityText}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                             <Grid Style="{StaticResource Metric}">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xEC4A;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Grid.Column="1" Text="Performance" FontSize="12.5" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" Text="{Binding PerformanceText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Performance" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding PerformanceText}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                             <Grid Style="{StaticResource Metric}">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Grid.Column="1" Text="Privacy" FontSize="12.5" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" Text="{Binding PrivacyText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Privacy" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding PrivacyText}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                             <Grid Style="{StaticResource Metric}">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                                <TextBlock Grid.Column="1" Text="Stability" FontSize="12.5" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" Text="{Binding StabilityText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
+                                <TextBlock Grid.Column="1" Text="Stability" FontSize="12" Foreground="{StaticResource Text2}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" Text="{Binding StabilityText}" Margin="4,0,0,0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                             </Grid>
                         </StackPanel>
                     </Grid>

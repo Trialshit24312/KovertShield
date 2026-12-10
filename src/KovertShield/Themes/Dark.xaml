@@ -33,7 +33,7 @@
     <SolidColorBrush x:Key="Orange" Color="#E0803C" />
     <SolidColorBrush x:Key="Bad" Color="#E0605A" />
     <SolidColorBrush x:Key="BadSoft" Color="#1FE0605A" />
-    <SolidColorBrush x:Key="InfoBlue" Color="#8FA9C9" />
+    <SolidColorBrush x:Key="InfoBlue" Color="#A8A196" />
 
     <!-- Brushed gold: primary buttons, the selection bar, switches -->
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
@@ -75,7 +75,7 @@
     <SolidColorBrush x:Key="ToneBlue" Color="#D4B26A" />
     <SolidColorBrush x:Key="ToneTeal" Color="#8FB8A8" />
     <SolidColorBrush x:Key="ToneOrange" Color="#D98E5A" />
-    <SolidColorBrush x:Key="TonePurple" Color="#A99BC9" />
+    <SolidColorBrush x:Key="TonePurple" Color="#C8C2B6" />
     <SolidColorBrush x:Key="ToneGreen" Color="#4FBF8F" />
 
     <!-- Inter (SIL OFL 1.1, Assets/Fonts) everywhere; Segoe UI if it can't load -->

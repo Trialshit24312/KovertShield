@@ -365,9 +365,9 @@ public sealed class HeroShield : Grid
 
     private (Color Main, Color Light) Colors2 => Level switch
     {
-        3 => (Color.FromRgb(0xEF, 0x44, 0x44), Color.FromRgb(0xFC, 0xA5, 0xA5)),
-        2 => (Color.FromRgb(0xF5, 0x9E, 0x0B), Color.FromRgb(0xFD, 0xE6, 0x8A)),
-        _ => (Color.FromRgb(0xB8, 0x91, 0x4A), Color.FromRgb(0x7D, 0xD3, 0xFC)),
+        3 => (Color.FromRgb(0xD0, 0x54, 0x4E), Color.FromRgb(0xF2, 0xA8, 0x9F)),
+        2 => (Color.FromRgb(0xD8, 0x8A, 0x30), Color.FromRgb(0xF3, 0xD3, 0x96)),
+        _ => (Color.FromRgb(0xB8, 0x91, 0x4A), Color.FromRgb(0xF1, 0xDE, 0xA8)),
     };
 
     private double S => Math.Min(ActualWidth, ActualHeight * 1.1);
@@ -425,7 +425,7 @@ public sealed class HeroShield : Grid
         var (cx, top, hw, sh) = ShieldBox();
         dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(255, light.R, light.G, light.B), main, 70), null, ShieldGeometry(1.0));
         dc.PushTransform(new TranslateTransform(0, sh * 0.06));
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x0B, 0x1B, 0x3A), Color.FromArgb(255, (byte)(main.R / 3), (byte)(main.G / 3), (byte)(main.B / 2)), 90),
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x14, 0x12, 0x10), Color.FromArgb(255, (byte)(main.R / 4), (byte)(main.G / 4), (byte)(main.B / 4)), 90),
             new Pen(new SolidColorBrush(Color.FromArgb(120, light.R, light.G, light.B)), 1.2), ShieldGeometry(0.84));
         dc.Pop();
         var markPen = new Pen(new LinearGradientBrush(light, main, 45), S * 0.05) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
@@ -511,8 +511,8 @@ public sealed class IssueDonut : FrameworkElement
         var r = size / 2 - thick / 2 - 1;
         var parts = new (int n, Color col)[]
         {
-            (Critical, Color.FromRgb(0xE0, 0x60, 0x5A)), (High, Color.FromRgb(0xFF, 0x8A, 0x3D)),
-            (Medium, Color.FromRgb(0xE8, 0x9F, 0x3C)), (Low, Color.FromRgb(0x4D, 0xA3, 0xFF)),
+            (Critical, Color.FromRgb(0xE0, 0x60, 0x5A)), (High, Color.FromRgb(0xE0, 0x80, 0x3C)),
+            (Medium, Color.FromRgb(0xE8, 0x9F, 0x3C)), (Low, Color.FromRgb(0xA8, 0xA1, 0x96)),
         };
         var total = parts.Sum(p => p.n);
         dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0xB5, 0xAF, 0xA3)), thick), c, r, r);

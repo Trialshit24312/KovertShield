@@ -109,7 +109,7 @@
                             <Border Style="{StaticResource Pill}" Background="#26E0605A" Margin="4,0"><TextBlock Foreground="{StaticResource Bad}" FontSize="12"><Run Text="{Binding CriticalCount, Mode=OneWay}" /><Run Text=" critical" /></TextBlock></Border>
                             <Border Style="{StaticResource Pill}" Background="#26E0803C" Margin="4,0"><TextBlock Foreground="{StaticResource Orange}" FontSize="12"><Run Text="{Binding HighCount, Mode=OneWay}" /><Run Text=" high" /></TextBlock></Border>
                             <Border Style="{StaticResource Pill}" Background="{StaticResource WarnSoft}" Margin="4,0"><TextBlock Foreground="{StaticResource Warn}" FontSize="12"><Run Text="{Binding MediumCount, Mode=OneWay}" /><Run Text=" medium" /></TextBlock></Border>
-                            <Border Style="{StaticResource Pill}" Background="#268FA9C9" Margin="4,0"><TextBlock Foreground="{StaticResource InfoBlue}" FontSize="12"><Run Text="{Binding LowCount, Mode=OneWay}" /><Run Text=" low" /></TextBlock></Border>
+                            <Border Style="{StaticResource Pill}" Background="#26A8A196" Margin="4,0"><TextBlock Foreground="{StaticResource InfoBlue}" FontSize="12"><Run Text="{Binding LowCount, Mode=OneWay}" /><Run Text=" low" /></TextBlock></Border>
                             <Border Style="{StaticResource Pill}" Background="{StaticResource GoodSoft}" Margin="4,0"><TextBlock Foreground="{StaticResource Good}" FontSize="12"><Run Text="{Binding FixedCount, Mode=OneWay}" /><Run Text=" fixed" /></TextBlock></Border>
                         </WrapPanel>
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,10,0,0" Visibility="{Binding Summary, Converter={StaticResource HasValueVis}}" />
@@ -231,7 +231,7 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <Button Margin="3" Padding="9,3" Cursor="Hand" Command="{x:Static vm:ResearchViewModel.OpenGlobalCommand}" CommandParameter="{Binding Id}"
-                                                                    Background="#1AA99BC9" BorderBrush="#44A99BC9" BorderThickness="1">
+                                                                    Background="#1AC8C2B6" BorderBrush="#44C8C2B6" BorderThickness="1">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TonePurple}" VerticalAlignment="Center" />
                                                                     <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="6,0,0,0" Foreground="{StaticResource Text}" VerticalAlignment="Center" />

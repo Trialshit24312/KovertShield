@@ -268,7 +268,7 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Button Margin="3" Padding="9,3" Cursor="Hand" Command="{x:Static vm:ResearchViewModel.OpenGlobalCommand}" CommandParameter="{Binding Id}"
-                                                                Background="#1AA99BC9" BorderBrush="#44A99BC9" BorderThickness="1">
+                                                                Background="#1AC8C2B6" BorderBrush="#44C8C2B6" BorderThickness="1">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TonePurple}" VerticalAlignment="Center" />
                                                                 <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="6,0,0,0" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
