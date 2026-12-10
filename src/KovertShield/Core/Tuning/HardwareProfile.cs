@@ -39,6 +39,15 @@ public sealed class HardwareProfile
     public string Manufacturer { get; set; } = "";
     public string Model { get; set; } = "";
     public string ActivePowerPlan { get; set; } = "";
+    /// <summary>Free space on the Windows drive, in GB (-1 unknown).</summary>
+    public double SystemFreeGb { get; set; } = -1;
+    public double SystemSizeGb { get; set; }
+    /// <summary>No page file at all (set to "No paging file" — causes crashes and stutter when RAM runs out).</summary>
+    public bool PagefileOff { get; set; }
+    /// <summary>Game library folders (Steam, Epic, Xbox, Battle.net, Riot) that are on a hard disk.</summary>
+    public List<string> GameLibrariesOnHdd { get; set; } = new();
+    /// <summary>Share of RAM in use when the profile was taken.</summary>
+    public int RamUsedPercent { get; set; }
     public bool FiveMInstalled { get; set; }
     public string? FiveMPath { get; set; }
 
@@ -75,7 +84,13 @@ $bat = @(Get-CimInstance Win32_Battery).Count -gt 0
 $media = 'Unknown'
 try { $media = [string]((Get-Partition -DriveLetter ($env:SystemDrive.Trim(':')) | Get-Disk | Get-PhysicalDisk | Select-Object -First 1).MediaType) } catch {}
 $plan = (powercfg /getactivescheme) -join ' '
-[pscustomobject]@{ Cpu=$cpu; System=$cs; Mem=$mem; Gpus=$gpus; Os=$os; Laptop=$bat; Media=$media; Plan=$plan }",
+$sysd = Get-CimInstance Win32_LogicalDisk -Filter ""DeviceID='$($env:SystemDrive)'"" | Select-Object FreeSpace,Size
+$pf = Get-CimInstance Win32_ComputerSystem | Select-Object -ExpandProperty AutomaticManagedPagefile
+$pfs = @(Get-CimInstance Win32_PageFileSetting).Count + @(Get-CimInstance Win32_PageFileUsage).Count
+$osm = Get-CimInstance Win32_OperatingSystem | Select-Object FreePhysicalMemory,TotalVisibleMemorySize
+$hddLetters = @()
+try { $hddLetters = @(Get-PhysicalDisk | Where-Object MediaType -eq 'HDD' | ForEach-Object { Get-Disk -Number $_.DeviceId -ErrorAction SilentlyContinue | Get-Partition -ErrorAction SilentlyContinue | Where-Object DriveLetter | ForEach-Object { [string]$_.DriveLetter } }) } catch {}
+[pscustomobject]@{ Cpu=$cpu; System=$cs; Mem=$mem; Gpus=$gpus; Os=$os; Laptop=$bat; Media=$media; Plan=$plan; SysDisk=$sysd; PagefileAuto=[bool]$pf; Pagefiles=$pfs; OsMem=$osm; HddLetters=$hddLetters }",
             TimeSpan.FromMinutes(1), ct);
 
         if (j is { } r)
@@ -119,6 +134,17 @@ $plan = (powercfg /getactivescheme) -join ' '
             hp.IsLaptop = r.Bool("Laptop") ?? false;
             hp.SystemDriveMedia = r.Str("Media") switch { "3" or "HDD" => "HDD", "4" or "SSD" => "SSD", var m => m ?? "Unknown" };
             hp.ActivePowerPlan = r.Str("Plan") ?? "";
+            if (r.TryGetProperty("SysDisk", out var sd) && sd.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                hp.SystemFreeGb = Math.Round((sd.Long("FreeSpace") ?? -1073741824) / 1073741824.0, 1);
+                hp.SystemSizeGb = Math.Round((sd.Long("Size") ?? 0) / 1073741824.0);
+            }
+            hp.PagefileOff = r.Bool("PagefileAuto") == false && (r.Long("Pagefiles") ?? 1) == 0;
+            if (r.TryGetProperty("OsMem", out var om) && om.ValueKind == System.Text.Json.JsonValueKind.Object && (om.Long("TotalVisibleMemorySize") ?? 0) > 0)
+                hp.RamUsedPercent = (int)(100 - 100.0 * (om.Long("FreePhysicalMemory") ?? 0) / om.Long("TotalVisibleMemorySize")!.Value);
+            var hdd = r.Items("HddLetters").Select(e => e.ValueKind == System.Text.Json.JsonValueKind.String ? e.GetString() : null)
+                       .Where(l => l is { Length: 1 }).Select(l => l!.ToUpperInvariant()).ToHashSet();
+            hp.GameLibrariesOnHdd = GameLibraries.All().Where(p => p.Length > 1 && hdd.Contains(char.ToUpperInvariant(p[0]).ToString())).ToList();
         }
 
         FixVram(hp);

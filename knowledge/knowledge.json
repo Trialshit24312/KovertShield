@@ -2,9 +2,38 @@
   // Kovert Shield tuning knowledge base.
   // Each rule fires when ALL conditions in "when" match this PC. "recommend"/"avoid" reference tweak IDs.
   // Bump "version" when editing; the app downloads this file from the repo when it's newer than the built-in copy.
-  "version": 1,
-  "updated": "2026-12-01",
+  "version": 2,
+  "updated": "2026-12-10",
   "rules": [
+    {
+      "id": "disk-almost-full",
+      "category": "Storage", "priority": 3,
+      "title": "Your Windows drive is almost full ({sysfree} GB free)",
+      "advice": "Windows, game updates and shader caches need room to work: below about 20 GB free, updates fail and games stutter while the drive is busy finding space. Run Junk Cleaner and Remove old driver versions (Performance page), then uninstall games you don't play or move them to another drive.",
+      "when": { "maxSystemFreeGb": 20 }
+    },
+    {
+      "id": "pagefile-off",
+      "category": "Memory", "priority": 3,
+      "title": "Windows has no page file",
+      "advice": "With the page file turned off, games and browsers crash or freeze as soon as RAM runs out instead of slowing down a little — it's a common 'tweak' that makes things worse. Turn it back on: Settings → System → About → Advanced system settings → Performance Settings → Advanced → Virtual memory → \"Automatically manage paging file size\".",
+      "when": { "pagefileOff": true }
+    },
+    {
+      "id": "games-on-hdd",
+      "category": "Storage", "priority": 2,
+      "title": "Games installed on a hard disk",
+      "advice": "Game libraries on a spinning hard disk ({hddgames}) load slowly and stutter in open-world games that stream data while you play. Move the games you play most to an SSD — Steam: Settings → Storage → Move; Epic: uninstall and reinstall to the SSD.",
+      "when": { "gamesOnHdd": true }
+    },
+    {
+      "id": "ram-pressure",
+      "category": "Memory", "priority": 2,
+      "title": "RAM is {ramused}% used before you start a game",
+      "advice": "With this little free memory, starting a game pushes Windows to swap to disk, which shows up as stutter. Check \"Using your PC right now\" for the apps holding the most memory (browsers with many tabs are the usual cause) and close or remove what you don't need while playing.",
+      "when": { "minRamUsed": 80 },
+      "goals": ["Gaming", "Streaming", "Balanced"]
+    },
     {
       "id": "refresh-wrong",
       "category": "Display", "priority": 3,

@@ -16,12 +16,12 @@ internal static class Palette
         return b;
     }
 
-    public static readonly SolidColorBrush Critical = B("#FF4D6D");
-    public static readonly SolidColorBrush High = B("#FF8A3D");
-    public static readonly SolidColorBrush Medium = B("#FFC53D");
-    public static readonly SolidColorBrush Low = B("#4DA3FF");
+    public static readonly SolidColorBrush Critical = B("#E0605A");
+    public static readonly SolidColorBrush High = B("#E0803C");
+    public static readonly SolidColorBrush Medium = B("#E89F3C");
+    public static readonly SolidColorBrush Low = B("#8FA9C9");
     public static readonly SolidColorBrush Info = B("#8B95A7");
-    public static readonly SolidColorBrush Good = B("#2BD98F");
+    public static readonly SolidColorBrush Good = B("#4FBF8F");
     public static readonly SolidColorBrush Accent = B("#A78BFA");
 }
 
@@ -177,7 +177,7 @@ public sealed class ToneBrushConverter : IValueConverter
 {
     private static readonly Dictionary<string, Color> Tones = new()
     {
-        ["blue"] = Color.FromRgb(0x4C, 0x6F, 0xFF), ["teal"] = Color.FromRgb(0x14, 0xB8, 0xA6),
+        ["blue"] = Color.FromRgb(0xD4, 0xB2, 0x6A), ["teal"] = Color.FromRgb(0x14, 0xB8, 0xA6),
         ["orange"] = Color.FromRgb(0xF5, 0x9E, 0x0B), ["purple"] = Color.FromRgb(0x8B, 0x5C, 0xF6),
         ["green"] = Color.FromRgb(0x22, 0xC5, 0x5E),
     };

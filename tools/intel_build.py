@@ -361,6 +361,84 @@ def _get(url, timeout=120):
         return resp.read()
 
 
+BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+NVIDIA_LOOKUP = ("https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php"
+                 "?func=DriverManualLookup&psid={psid}&pfid={pfid}&osID=135&languageCode=1033&beta=0&isWHQL=1&dltype=-1"
+                 "&dch=1&upCRD={studio}&qnf=0&sort1=0&numberOfResults=5")
+# One current GeForce card is enough: Game Ready and Studio drivers are unified for GeForce 900-series and newer.
+NVIDIA_PRODUCT = {"psid": 129, "pfid": 995}  # GeForce RTX 40 series / RTX 4090
+AMD_PAGE = "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html"
+
+
+def fetch_gpu_drivers():
+    """Latest official GPU driver releases (NVIDIA lookup API, AMD's driver page) -> gpu-drivers.json.
+
+    Kovert Shield compares them with the installed driver and downloads only from the vendor's own download host.
+    """
+    import urllib.parse
+    out = {"built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), "nvidia": {}, "amd": {}}
+
+    def nv(studio):
+        url = NVIDIA_LOOKUP.format(studio=1 if studio else 0, **NVIDIA_PRODUCT)
+        req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
+        data = json.loads(urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace"))
+        best = None
+        for it in data.get("IDS", []):
+            d = it.get("downloadInfo", {})
+            if d.get("Success") != "1" or d.get("IsBeta") == "1" or d.get("IsWHQL") != "1":
+                continue
+            ver = d.get("Version", "")
+            if not re.fullmatch(r"\d{3}\.\d{2}", ver):
+                continue
+            dl = urllib.parse.unquote(d.get("DownloadURL", ""))
+            if not dl.startswith("https://us.download.nvidia.com/"):
+                continue
+            rec = {"version": ver, "date": d.get("ReleaseDateTime", ""), "url": dl,
+                   "size": urllib.parse.unquote(d.get("DownloadURLFileSize", "")),
+                   "name": urllib.parse.unquote(d.get("Name", ""))}
+            if best is None or tuple(map(int, ver.split("."))) > tuple(map(int, best["version"].split("."))):
+                best = rec
+        return best
+
+    try:
+        gr = nv(False)
+        if gr:
+            gr["notebookUrl"] = gr["url"].replace("-desktop-", "-notebook-")
+            out["nvidia"]["gameReady"] = gr
+        st = nv(True)
+        if st:
+            out["nvidia"]["studio"] = st
+        print("NVIDIA:", gr and gr["version"], "studio:", st and st["version"])
+    except Exception as e:
+        print("NVIDIA drivers skipped:", e)
+
+    try:
+        req = urllib.request.Request(AMD_PAGE, headers={"User-Agent": BROWSER_UA})
+        html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+        full = sorted(set(re.findall(r"https://drivers\.amd\.com/drivers/whql-amd-software-adrenalin-edition-(\d+\.\d+\.\d+)-win1[01][^\"' ]*\.exe", html)))
+        urls = re.findall(r"https://drivers\.amd\.com/drivers/whql-amd-software-adrenalin-edition-[\d.]+-win1[01][^\"' ]*\.exe", html)
+        minimal = re.findall(r"https://drivers\.amd\.com/drivers/installer/[^\"' ]+minimalsetup[^\"' ]*\.exe", html)
+        if full:
+            ver = max(full, key=lambda v: tuple(map(int, v.split("."))))
+            out["amd"]["adrenalin"] = {"version": ver, "url": next(u for u in urls if f"-{ver}-" in u),
+                                       "minimalUrl": next((u for u in minimal if f"-{ver}-" in u), None), "page": AMD_PAGE}
+        print("AMD:", out["amd"].get("adrenalin", {}).get("version"))
+    except Exception as e:
+        print("AMD drivers skipped:", e)
+
+    path = os.path.join(BUILD, "gpu-drivers.json")
+    if not out["nvidia"] and not out["amd"] and os.path.exists(path):
+        print("GPU drivers: nothing fetched, keeping the previous list")
+        return
+    # keep what failed this time from the previous build
+    if os.path.exists(path):
+        prev = json.load(open(path, encoding="utf-8"))
+        for k in ("nvidia", "amd"):
+            if not out[k] and prev.get(k):
+                out[k] = prev[k]
+    json.dump(out, open(path, "w", encoding="utf-8"), indent=1)
+
+
 def fetch_loldrivers():
     """LOLDrivers (Apache-2.0): hashes of malicious drivers and of legitimate-but-vulnerable drivers (BYOVD)."""
     try:
@@ -915,7 +993,7 @@ def build():
     # gzip copies are what the app embeds
     for name in ("posture.json", "gaming.json"):  # vault-authored packs, kept in intel/static
         shutil.copyfile(os.path.join(INTEL, "static", name), os.path.join(BUILD, name))
-    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json", "releases.json", "certs.json")
+    data_sets = [n for n in ("drivers.json", "extensions.json", "network.json", "rmm.json", "sideload.json", "posture.json", "gaming.json", "kev.json", "releases.json", "certs.json", "gpu-drivers.json")
                  if os.path.exists(os.path.join(BUILD, n))]
     # Detection engines + CVE data: only the .gz copy is kept in git and downloaded by the app (they are 3-4 MB raw).
     engines = []
@@ -1032,6 +1110,10 @@ if __name__ == "__main__":
             fetch_oss_releases()
         except Exception as e:
             print("Official releases skipped:", e)
+        try:
+            fetch_gpu_drivers()
+        except Exception as e:
+            print("GPU drivers skipped:", e)
         WEB_SEEN.extend(fetch_web_lists())
         WEB_SEEN.extend(fetch_gamer_phishing())
         WEB_SEEN.extend(fetch_infoblox())
