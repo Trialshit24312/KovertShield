@@ -205,6 +205,10 @@ public partial class App : Application
         _tray = new TrayIcon(ShowMain, ExitApp, () => vm.State.Guard.On = !vm.State.Guard.On);
         vm.State.Guard.Notify += ev => Dispatcher.BeginInvoke(() =>
             _tray?.Show(ev, () => { ShowMain(); vm.Navigate(vm.Protection); }));
+        // When a supported game closes for the first time, offer its best settings for this PC.
+        _gameWatch = Core.Tuning.GameSettings.Watch(() => vm.State.GetHardwareAsync(false), g => Dispatcher.BeginInvoke(() =>
+            _tray?.Show($"Best settings for {g.Name}", $"Kovert Shield worked out the best {g.Name} settings for this PC. Click to review and apply them.", false,
+                () => { ShowMain(); vm.Navigate(vm.Tuning); })));
         window.Closing += (_, args) =>
         {
             if (_exiting) return;
@@ -223,7 +227,12 @@ public partial class App : Application
             ExitApp();
         };
 
-        void UpdateMonitor() => vm.State.Monitor.Paused = !window.IsVisible || window.WindowState == WindowState.Minimized;
+        void UpdateMonitor()
+        {
+            var hidden = !window.IsVisible || window.WindowState == WindowState.Minimized;
+            vm.State.Monitor.Paused = hidden;
+            Core.Footprint.SetHidden(hidden);
+        }
         window.IsVisibleChanged += (_, _) => UpdateMonitor();
         window.StateChanged += (_, _) => UpdateMonitor();
         UpdateMonitor();
@@ -290,6 +299,7 @@ public partial class App : Application
 
     private const string ShowSignalName = @"Local\KovertShield.Show";
     private EventWaitHandle? _showSignal;
+    private IDisposable? _gameWatch;
     private TrayIcon? _tray;
     private bool _exiting;
     private bool _toldAboutTray;

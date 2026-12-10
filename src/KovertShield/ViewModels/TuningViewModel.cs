@@ -43,6 +43,9 @@ public sealed class TuningViewModel : ObservableBase, IPage
         UpdateRulesCommand = new AsyncRelayCommand(UpdateRulesAsync, () => !Busy);
         OpenLinkCommand = new RelayCommand(p => { if (p is Advice { Link: { } l }) Dialogs.Open(l); });
         RefreshUseCommand = new AsyncRelayCommand(RefreshUseAsync, () => !_sampling);
+        GetGpuDriverCommand = new AsyncRelayCommand(async p => { if (p is GpuDriverStatus s) await GetGpuDriverAsync(s); });
+        ApplyGameCommand = new AsyncRelayCommand(async p => { if (p is GameRow r) await GameAsync(r, apply: true); });
+        UndoGameCommand = new AsyncRelayCommand(async p => { if (p is GameRow r) await GameAsync(r, apply: false); });
         CheckDriversCommand = new AsyncRelayCommand(CheckDriversAsync, () => !DriversBusy);
         InstallDriverCommand = new AsyncRelayCommand(async p => { if (p is DriverOffer o) await InstallDriversAsync(new[] { o }); }, p => !DriversBusy && p is DriverOffer { CanInstall: true });
         InstallAllDriversCommand = new AsyncRelayCommand(() => InstallDriversAsync(DriverOffers.Where(o => o.CanInstall).ToList()), () => !DriversBusy && DriverOffers.Any(o => o.CanInstall));
@@ -63,6 +66,57 @@ public sealed class TuningViewModel : ObservableBase, IPage
     public ICommand OpenLinkCommand { get; }
     public ICommand SetGoalCommand { get; }
     public ICommand RefreshUseCommand { get; }
+    public ICommand GetGpuDriverCommand { get; }
+    public ICommand ApplyGameCommand { get; }
+    public ICommand UndoGameCommand { get; }
+
+    // ------------------------------------------------------------------ GPU maker drivers
+    private string _gpuDriverText = "";
+    private bool _gpuBusy;
+    public ObservableCollection<GpuDriverStatus> GpuDriverList { get; } = new();
+    public string GpuDriverText { get => _gpuDriverText; private set => Set(ref _gpuDriverText, value); }
+
+    private async Task GetGpuDriverAsync(GpuDriverStatus s)
+    {
+        if (!s.CanInstall) { if (s.Page is { } page) Dialogs.Open(page); return; }
+        if (_gpuBusy) return;
+        if (!Dialogs.Confirm($"Update {s.Gpu}?",
+                $"Kovert Shield will download {s.Latest!.Name ?? "the driver"} {s.Latest.Version}{(s.Latest.Size is { Length: > 0 } z ? $" ({z})" : "")} from {(s.Vendor == GpuVendor.Nvidia ? "NVIDIA" : "AMD")}'s own server, " +
+                "check that it's signed by the maker and clean, and then open its installer. Your games keep running until the installer restarts the display driver.")) return;
+        _gpuBusy = true;
+        try
+        {
+            var progress = new Progress<(long Done, long Total)>(p => GpuDriverText = p.Total > 0
+                ? $"Downloading {s.Latest!.Version}… {p.Done * 100 / p.Total}% ({Fmt.Bytes(p.Done)} of {Fmt.Bytes(p.Total)})" : $"Downloading… {Fmt.Bytes(p.Done)}");
+            var r = await GpuDrivers.DownloadAndRunAsync(s, progress);
+            GpuDriverText = r.Message;
+        }
+        finally { _gpuBusy = false; }
+    }
+
+    // ------------------------------------------------------------------ game settings
+    public sealed record GameRow(GameProfile Profile, bool CanUndo, bool Applied)
+    {
+        public string Name => Profile.Name;
+        public string Why => Profile.Why;
+        public string SettingsText => Profile.SettingsText;
+        public string StatusText => Applied ? "Best settings applied" : "Not applied yet";
+    }
+
+    private string _gamesText = "";
+    public ObservableCollection<GameRow> GameProfiles { get; } = new();
+    public string GamesText { get => _gamesText; private set => Set(ref _gamesText, value); }
+
+    private async Task GameAsync(GameRow row, bool apply)
+    {
+        var g = row.Profile;
+        if (apply && !Dialogs.Confirm($"Apply the best settings for {g.Name}?",
+                g.Why + "\n\n" + string.Join("\n", g.Settings.Select(s => "• " + s.Label).Distinct()) + "\n\nA copy of your current settings is kept, so Undo puts them back.")) return;
+        var r = apply ? await GameSettings.ApplyAsync(g) : GameSettings.Undo(g);
+        GamesText = r.Message;
+        var idx = GameProfiles.IndexOf(row);
+        if (idx >= 0) GameProfiles[idx] = new GameRow(g, GameSettings.CanUndo(g), GameSettings.IsApplied(g.Id));
+    }
     public ICommand CheckDriversCommand { get; }
     public ICommand InstallDriverCommand { get; }
     public ICommand InstallAllDriversCommand { get; }
@@ -271,10 +325,22 @@ public sealed class TuningViewModel : ObservableBase, IPage
                 rows.Add(new InfoRow("Graphics", $"{g.Name}{(g.VramGb > 0 ? $" · {g.VramGb:0.#} GB" : "")} · driver {g.DriverVersion}{(g.InboxDriver ? " (Windows built-in driver)" : g.DriverDate is { } d ? $" ({d:MMM yyyy})" : "")}", g.InboxDriver || g.DriverAgeDays > 120 ? 2 : 0));
             foreach (var d in hw.Displays)
                 rows.Add(new InfoRow("Display", $"{d.Width}×{d.Height} @ {d.CurrentHz} Hz (max {d.MaxHz} Hz)", d.CurrentHz < d.MaxHz ? 2 : 0));
-            rows.Add(new InfoRow("Storage", $"Windows drive: {hw.SystemDriveMedia}", hw.SystemDriveMedia == "HDD" ? 2 : 0));
+            rows.Add(new InfoRow("Storage", $"Windows drive: {hw.SystemDriveMedia}" + (hw.SystemFreeGb >= 0 ? $" · {hw.SystemFreeGb:0} GB free of {hw.SystemSizeGb:0} GB" : ""),
+                hw.SystemDriveMedia == "HDD" || hw.SystemFreeGb is >= 0 and < 20 ? 2 : 0));
             rows.Add(new InfoRow("System", $"{hw.OsName} (build {hw.OsBuild}) · {(hw.IsLaptop ? "Laptop" : "Desktop")} {hw.Manufacturer} {hw.Model}".Trim()));
             if (hw.FiveMInstalled) rows.Add(new InfoRow("Games", "FiveM detected", 1));
             Ui.Post(() => { HardwareRows.Clear(); foreach (var r in rows) HardwareRows.Add(r); });
+
+            var gpuStatus = GpuDrivers.Check(hw);
+            var games = GameSettings.Detect(hw);
+            Ui.Post(() =>
+            {
+                GpuDriverList.Clear(); foreach (var g in gpuStatus) GpuDriverList.Add(g);
+                GpuDriverText = gpuStatus.Any(g => g.CanInstall) ? "A newer graphics driver is available from your GPU maker." : gpuStatus.Count == 0 ? "No NVIDIA or AMD graphics card found." : "Your graphics driver is current.";
+                GameProfiles.Clear(); foreach (var g in games) GameProfiles.Add(new GameRow(g, GameSettings.CanUndo(g), GameSettings.IsApplied(g.Id)));
+                GamesText = games.Count == 0 ? "No supported games found yet (Fortnite, GTA V / FiveM, CS2, Minecraft, Roblox). Play one once and it shows up here."
+                    : $"Kovert Shield worked out the best settings for {Fmt.Count(games.Count, "game")} on this PC ({GameSettings.TierOf(hw)} graphics, {GameSettings.RefreshHz(hw)} Hz screen).";
+            });
 
             Message = "Checking current settings…";
             foreach (var t in _state.Tweaks) await t.RefreshAsync(hw);

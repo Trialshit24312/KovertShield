@@ -17,8 +17,8 @@
                     <Button Style="{StaticResource SmallButton}" Content="Revert all" Command="{Binding RevertAllCommand}" Margin="8,0,0,0" />
                     <Button Style="{StaticResource PrimaryButton}" Command="{Binding ApplyRecommendedCommand}" Margin="8,0,0,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="White" FontSize="13" />
-                            <TextBlock Text="Apply recommended" Foreground="White" FontWeight="SemiBold" Margin="8,0,0,0" />
+                            <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="#17130B" FontSize="13" />
+                            <TextBlock Text="Apply recommended" Foreground="#17130B" FontWeight="SemiBold" Margin="8,0,0,0" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -107,6 +107,83 @@
                                                     Command="{Binding DataContext.EndAppCommand, ElementName=Page}" CommandParameter="{Binding}"
                                                     IsEnabled="{Binding CanEnd}" ToolTip="{Binding Why}" ToolTipService.ShowOnDisabled="True" />
                                         </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Graphics driver" Style="{StaticResource H2}" />
+                            <TextBlock Text="{Binding GpuDriverText}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding GpuDriverList}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowBorder}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Margin="0,0,10,0">
+                                                    <TextBlock Text="{Binding Gpu}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Text}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Content="{Binding ButtonText}" VerticalAlignment="Center" Padding="12,5"
+                                                        Command="{Binding DataContext.GetGpuDriverCommand, ElementName=Page}" CommandParameter="{Binding}">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding CanInstall}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+                                                                    <Setter Property="Foreground" Value="#17130B" />
+                                                                    <Setter Property="BorderThickness" Value="0" />
+                                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Text="Downloaded only from NVIDIA's or AMD's own servers, then checked: it must carry the maker's valid digital signature and pass Kovert Shield's scan before its installer opens." />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Best game settings" Style="{StaticResource H2}" />
+                            <TextBlock Text="{Binding GamesText}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding GameProfiles}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource RowBorder}">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" Foreground="{StaticResource Accent}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Button Content="Undo" Style="{StaticResource GhostButton}" Padding="10,4" Margin="0,0,6,0"
+                                                                Command="{Binding DataContext.UndoGameCommand, ElementName=Page}" CommandParameter="{Binding}"
+                                                                Visibility="{Binding CanUndo, Converter={StaticResource BoolVis}}" />
+                                                        <Button Content="Apply" Style="{StaticResource SmallPrimary}"
+                                                                Command="{Binding DataContext.ApplyGameCommand, ElementName=Page}" CommandParameter="{Binding}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <TextBlock Text="{Binding SettingsText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                            </StackPanel>
+                                        </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

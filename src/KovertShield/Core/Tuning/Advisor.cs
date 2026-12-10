@@ -34,6 +34,12 @@ public sealed class RuleCondition
     public bool? X3D { get; set; }
     public bool? X3DDualCcd { get; set; }
     public bool? IntelHybrid { get; set; }
+    /// <summary>Less free space than this on the Windows drive (GB).</summary>
+    public double? MaxSystemFreeGb { get; set; }
+    public bool? PagefileOff { get; set; }
+    public bool? GamesOnHdd { get; set; }
+    /// <summary>At least this much RAM in use with Kovert Shield open (percent).</summary>
+    public int? MinRamUsed { get; set; }
 }
 
 public sealed class KnowledgeRule
@@ -150,6 +156,10 @@ public static class Advisor
         if (c.X3D is not null && hw.IsX3D != c.X3D) return false;
         if (c.X3DDualCcd is not null && hw.IsX3DDualCcd != c.X3DDualCcd) return false;
         if (c.IntelHybrid is not null && hw.IsIntelHybrid != c.IntelHybrid) return false;
+        if (c.MaxSystemFreeGb is not null && (hw.SystemFreeGb < 0 || hw.SystemFreeGb > c.MaxSystemFreeGb)) return false;
+        if (c.PagefileOff is not null && hw.PagefileOff != c.PagefileOff) return false;
+        if (c.GamesOnHdd is not null && (hw.GameLibrariesOnHdd.Count > 0) != c.GamesOnHdd) return false;
+        if (c.MinRamUsed is not null && hw.RamUsedPercent < c.MinRamUsed) return false;
         return true;
     }
 
@@ -202,6 +212,9 @@ public static class Advisor
         .Replace("{ram}", $"{hw.RamGb:0}")
         .Replace("{ramRated}", hw.RamSpeedRated.ToString())
         .Replace("{ramConfigured}", hw.RamSpeedConfigured.ToString())
+        .Replace("{sysfree}", hw.SystemFreeGb.ToString("0"))
+        .Replace("{ramused}", hw.RamUsedPercent.ToString())
+        .Replace("{hddgames}", string.Join(", ", hw.GameLibrariesOnHdd.Take(3)))
         .Replace("{hz}", (hw.PrimaryDisplay?.CurrentHz ?? 0).ToString())
         .Replace("{maxhz}", (hw.PrimaryDisplay?.MaxHz ?? 0).ToString())
         .Replace("{fpscap}", Math.Max(60, (hw.PrimaryDisplay?.MaxHz ?? 60) - 3).ToString())

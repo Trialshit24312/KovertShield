@@ -1,5 +1,42 @@
 # Changelog
 
+## Unreleased (premium → main, 2026-12-10)
+### A brand-new look: Obsidian & Gold
+- New colours everywhere: near-black obsidian surfaces, warm ivory text and champagne-gold accents with thin gold lines, in place of the blue Kovert Midnight theme.
+- New typeface: **Inter** is built into the app, so every PC shows the same crisp type, whatever fonts it has installed.
+- New gold Kovert logo and window icon; the KOVERT · SHIELD wordmark; a quieter sidebar where the open page is marked in gold.
+- The Kovert Score and health dials are gold, with fine bezel ticks like a watch face.
+- Gold buttons use dark text, and cards have rounder corners and more space.
+
+### NVIDIA and AMD graphics drivers
+- **Graphics driver** card (Performance page): compares your GPU's driver with the newest one from NVIDIA (Game Ready) or AMD (Adrenalin). It reads the version the way each maker numbers it: for NVIDIA, 32.0.15.6614 is driver 566.14.
+- **Get it** downloads the driver only from NVIDIA's or AMD's own download servers, over HTTPS. Redirects must stay on that maker's servers. Before the installer opens, Kovert Shield checks that:
+  - the file carries the maker's valid digital signature;
+  - Kovert Shield's own scan finds nothing.
+  The maker's installer then runs, so you can choose a clean install.
+- Older cards the newest drivers no longer support (such as NVIDIA Kepler and AMD Polaris/Vega) are pointed to the maker's driver page instead. Intel graphics drivers keep coming through Windows Update.
+- The newest version numbers come with the signed intel updates (`gpu-drivers.json`), checked daily.
+
+### Best game settings
+- **Best game settings** card: for Fortnite, GTA V / FiveM, Minecraft, Roblox and Counter-Strike 2, Kovert Shield picks settings that fit your PC. It goes by your graphics card, its video memory and your monitor's refresh rate, and caps the frame rate at twice your refresh rate.
+- **Apply** writes them to the game's own settings file. It refuses while the game is running, and keeps a backup (the last 5) so **Undo** puts your old settings back.
+- When you close a supported game you haven't tuned yet, a notification offers its best settings once.
+
+### PC performance checks
+- New checks: Windows drive almost full, page file turned off, games installed on a hard disk instead of an SSD (Steam, Epic, Xbox, Riot, Battle.net and Rockstar libraries are found), and memory nearly full.
+- The Storage row shows free space.
+
+### Fewer false alarms
+- **Windows API names** in a program (keyboard hooks, code injection) only count when the program actually imports them, or can look them up at run time. Go programs such as Docker carry every API name, so their names alone no longer count. Packed programs still count all of them.
+- **Admin-installed programs:** files in ProgramData that only administrators can change are no longer treated as sitting in a user-writable folder.
+- **DLL side-loading** is only checked for trusted host programs, and .NET libraries are skipped (they can't be side-loaded the same way).
+- **Event log alerts:** PowerShell's own Windows modules no longer trip script rules. Medium-level Sigma rules are now Info, or Low if they point at AppData, Temp, Downloads or Public. High-level rules are Medium and critical rules High.
+
+### Lighter on your PC
+- While a game is in the foreground, scans slow down, one file at a time. Scheduled scans wait for you to finish playing, for up to 3 hours.
+- When the window is hidden in the tray, Kovert Shield runs in Windows' efficiency mode (EcoQoS) at below-normal priority and gives back unused memory.
+- The Performance page's input-latency meter only listens while the window has focus.
+
 ## Unreleased (main, 2026-12-02)
 ### Drivers
 - **Driver updates** (Performance page → Drivers → Check): newer drivers for your devices from Windows Update only, where every driver is tested and signed through Microsoft's hardware program. Before one installs, Kovert Shield checks that:

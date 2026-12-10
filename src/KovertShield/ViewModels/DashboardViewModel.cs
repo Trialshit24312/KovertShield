@@ -131,7 +131,7 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     public string PerformanceText => PerformanceScore < 0 ? "—" : Score(PerformanceScore);
     public string PrivacyText => Score(PrivacyScore);
     public string StabilityText => Score(StabilityScore);
-    private static string Score(double v) => v < 0 ? "…" : $"{v:0}/100";
+    private static string Score(double v) => v < 0 ? "…" : $"{v:0}";
     public string HealthLabel => HealthScore switch { < 0 => "Checking", >= 85 => "Excellent", >= 70 => "Good", >= 50 => "Fair", _ => "At risk" };
     public int HealthLevel => HealthScore switch { < 0 => 0, >= 70 => 1, >= 50 => 2, _ => 3 };
     public string HealthMessage => HealthScore switch

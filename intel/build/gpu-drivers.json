@@ -1,0 +1,21 @@
+{
+ "built": "2026-12-10",
+ "nvidia": {
+  "gameReady": {
+   "version": "621.47",
+   "date": "Tue Dec 01, 2026",
+   "url": "https://us.download.nvidia.com/Windows/621.47/621.47-desktop-win10-win11-64bit-international-dch-whql.exe",
+   "size": "1.04 GB",
+   "name": "GeForce Game Ready Driver",
+   "notebookUrl": "https://us.download.nvidia.com/Windows/621.47/621.47-notebook-win10-win11-64bit-international-dch-whql.exe"
+  }
+ },
+ "amd": {
+  "adrenalin": {
+   "version": "26.11.2",
+   "url": "https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-26.11.2-win11-b.exe",
+   "minimalUrl": "https://drivers.amd.com/drivers/installer/26.20/whql/amd-software-adrenalin-edition-26.11.2-minimalsetup-261118_web.exe",
+   "page": "https://www.amd.com/en/support/downloads/drivers.html/graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html"
+  }
+ }
+}

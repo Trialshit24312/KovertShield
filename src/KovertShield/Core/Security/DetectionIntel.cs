@@ -215,7 +215,10 @@ public static class EventLogHunt
         var psScript = SigmaLite.Prepare(sigma.ForCategory("ps_script"), minLevel: 1);
         var psModule = SigmaLite.Prepare(sigma.ForCategory("ps_module"), minLevel: 1);
         foreach (var (ev, when) in await ReadAsync("Microsoft-Windows-PowerShell/Operational", "*[System[(EventID=4103 or EventID=4104)] and " + since[2..^1] + "]", ct))
+        {
+            if (IsWindowsModuleScript(ev)) continue;
             foreach (var r in SigmaLite.MatchPrepared(ev, ev.GetValueOrDefault("EventID") == "4104" ? psScript : psModule)) Hit(r, ev, when, "PowerShell");
+        }
         var psClassic = SigmaLite.Prepare(sigma.ForCategory("ps_classic_start").Concat(sigma.ForCategory("ps_classic_provider_start")), minLevel: 1);
         foreach (var (ev, when) in await ReadAsync("Windows PowerShell", "*[System[(EventID=400 or EventID=600)] and " + since[2..^1] + "]", ct))
             foreach (var r in SigmaLite.MatchPrepared(ev, psClassic)) Hit(r, ev, when, "Windows PowerShell");
@@ -310,6 +313,31 @@ public static class EventLogHunt
         }
     }
 
+    /// <summary>
+    /// PowerShell logs the text of Windows' own modules as they load (manifests listing every cmdlet, generated CDXML
+    /// wrappers). Their text names Invoke-WebRequest, Remove-SmbMapping and friends without running them, which
+    /// set off script-block rules on every PC.
+    /// </summary>
+    internal static bool IsWindowsModuleScript(IReadOnlyDictionary<string, string?> ev)
+    {
+        var path = ev.GetValueOrDefault("Path") ?? "";
+        if (path.Length > 0)
+        {
+            var win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            if (path.StartsWith(Path.Combine(win, @"System32\WindowsPowerShell\v1.0\Modules"), StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(Path.Combine(win, @"SysWOW64\WindowsPowerShell\v1.0\Modules"), StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(Path.Combine(pf, @"PowerShell\7\Modules"), StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(Path.Combine(pf, @"WindowsPowerShell\Modules\PackageManagement"), StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        var text = ev.GetValueOrDefault("ScriptBlockText") ?? "";
+        if (text.Contains("__cmdletization_objectModelWrapper", StringComparison.Ordinal)) return true;
+        var head = text.TrimStart();
+        return head.StartsWith("@{", StringComparison.Ordinal) && text.Contains("ModuleVersion", StringComparison.OrdinalIgnoreCase)
+               && (text.Contains("CmdletsToExport", StringComparison.OrdinalIgnoreCase) || text.Contains("FunctionsToExport", StringComparison.OrdinalIgnoreCase));
+    }
+
     /// <summary>"\Device\HarddiskVolume3\Windows\gdrv2.sys" or "\??\C:\x.sys" → something readable.</summary>
     internal static string? CleanNtPath(string? p)
     {
@@ -320,12 +348,26 @@ public static class EventLogHunt
         return m.Success ? m.Groups[1].Value : p;
     }
 
+    /// <summary>
+    /// Sigma's "medium" rules describe things that are also routine on a home PC (admin tools, provisioning, Windows'
+    /// own scripts): on their own they're information, not an issue, unless they point at a user-writable location
+    /// (Downloads, AppData, Temp), where malware runs from.
+    /// </summary>
+    internal static (Severity, int) SeverityOf(int levelRank, string? sample) => levelRank switch
+    {
+        >= 3 => (Severity.High, 72),
+        2 => (Severity.Medium, 50),
+        _ when sample is not null && (sample.Contains(@"\AppData\", StringComparison.OrdinalIgnoreCase) || sample.Contains(@"\Temp\", StringComparison.OrdinalIgnoreCase)
+                                      || sample.Contains(@"\Downloads\", StringComparison.OrdinalIgnoreCase) || sample.Contains(@"\Users\Public\", StringComparison.OrdinalIgnoreCase)) => (Severity.Low, 30),
+        _ => (Severity.Info, 12),
+    };
+
     public static Finding ToFinding(Detection d)
     {
         var r = d.Rule;
-        var (sev, score) = r.LevelRank switch { 3 => (Severity.High, 72), 2 => (Severity.Medium, 52), _ => (Severity.Low, 32) };
         var sample = new[] { "CommandLine", "ScriptBlockText", "ImagePath", "Image", "TargetFilename", "TargetObject", "QueryName", "DestinationIp", "ServiceName", "TaskName", "Payload", "FileNameBuffer", "FileName" }
             .Select(f => d.Sample.GetValueOrDefault(f)).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+        var (sev, score) = SeverityOf(r.LevelRank, sample);
         // Code Integrity events name the file Windows refused to load and the program that tried to load it.
         var blocked = d.Source.Contains("CodeIntegrity", StringComparison.OrdinalIgnoreCase) ? CleanNtPath(d.Sample.GetValueOrDefault("FileNameBuffer") ?? d.Sample.GetValueOrDefault("FileName")) : null;
         var loader = blocked is null ? null : CleanNtPath(d.Sample.GetValueOrDefault("ProcessNameBuffer") ?? d.Sample.GetValueOrDefault("ProcessName"));

@@ -77,6 +77,7 @@ public sealed class ScanEngine
 
     public async Task<ScanSummary> RunAsync(ScanContext ctx, IReadOnlyList<IScanModule> modules)
     {
+        using var _footprint = Footprint.ScanStarted();
         var started = DateTime.Now;
         var summary = new ScanSummary { Mode = ctx.Options.Mode };
         long hits0 = FileCache.Hits, misses0 = FileCache.Misses, weak0 = FileCache.Uncacheable, content0 = FileCache.ContentHits, contentMiss0 = FileCache.ContentMisses;

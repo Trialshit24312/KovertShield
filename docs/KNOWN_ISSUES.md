@@ -17,6 +17,10 @@
 - **AV vendor signer list** (`posture.json`) is a seed from the vault. An antivirus signed by a vendor not on it is reported as "unrecognized" (Medium), not trusted.
 - **Open security findings:** F-10 (privilege separation, in progress) and F-14 (empty catches). See `AUDIT_REPORT.md`.
 - **New releases need the `UPDATE_SIGNING_KEY` secret.** Without it CI refuses to publish, and the app ignores unsigned updates and unsigned intel.
+- **GPU maker drivers:** the newest versions come from the daily intel build, so a driver NVIDIA or AMD released today can take up to a day to show. NVIDIA Studio drivers and laptop-specific AMD packages aren't offered; Intel graphics drivers still come through Windows Update (Intel's download site refuses automated lookups). The vendor installer itself runs as administrator and is the maker's own; Kovert Shield doesn't install drivers silently.
+- **Best game settings** cover five games (Fortnite, GTA V / FiveM, Minecraft, Roblox, CS2). The hardware tier is judged from the GPU's name and video memory, not a benchmark. A game update that renames a setting leaves that setting unchanged (only keys already in the file are written).
+- **Event log severity:** medium-level Sigma rules now report as Info unless they point at a user-writable folder, so a real but quiet attack step may only show in the Info list.
+- **Inter typeface** is embedded; text drawn by Windows itself (tray balloons, system dialogs) still uses Segoe UI.
 - **Cloud placeholders aren't read** (OneDrive/Dropbox files that aren't downloaded): reading them makes the sync app download them, and a malicious sync provider can stall that forever (CVE-2026-41091). Downloaded copies are scanned normally.
 - **Store apps (`Program Files\WindowsApps`) are skipped:** their files are signed as a package, not one by one, so every file would look unsigned. Windows checks the package itself.
 - **Network drives aren't part of a Full scan.** Scan them with a Custom scan if you want them checked.

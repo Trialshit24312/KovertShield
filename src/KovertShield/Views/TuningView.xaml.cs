@@ -43,7 +43,7 @@ public partial class TuningView : UserControl
         if (Window.GetWindow(this) is not { } w) return;
         _source = PresentationSource.FromVisual(w) as HwndSource;
         if (_source is null) return;
-        var dev = new[] { new RAWINPUTDEVICE { UsagePage = 0x01, Usage = 0x02, Flags = RIDEV_INPUTSINK, Target = _source.Handle } };
+        var dev = new[] { new RAWINPUTDEVICE { UsagePage = 0x01, Usage = 0x02, Flags = 0, Target = _source.Handle } };
         RegisterRawInputDevices(dev, 1, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
         _source.AddHook(WndProc);
         _timer.Start();

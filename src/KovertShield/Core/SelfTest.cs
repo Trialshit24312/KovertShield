@@ -1193,6 +1193,27 @@ public static class SelfTest
             return (exportOk && caught.Count == 1 && offers.All(o => o.Status != Tuning.DriverOfferStatus.Ready || o.Device is not null), string.Join("; ", notes));
         });
 
+        await Run("Light footprint, GPU maker drivers, PC checks, game settings", async () =>
+        {
+            var notes = new List<string>();
+            var eco = Footprint.SetEcoQoS(true);
+            var trimmed = Footprint.TrimMemory();
+            Footprint.SetEcoQoS(false);
+            notes.Add($"efficiency mode: {eco}; trimmed {Fmt.Bytes(trimmed)}; game in foreground: {Footprint.GameInForeground()}");
+            var nv = Tuning.GpuDrivers.LatestNvidia();
+            var amd = Tuning.GpuDrivers.LatestAmd();
+            notes.Add($"newest NVIDIA {nv?.Version} ({nv?.Date}), AMD {amd?.Version}; NVIDIA URL allowed: {nv is not null && Tuning.GpuDrivers.AllowedUrl(Tuning.GpuVendor.Nvidia, nv.Url)}");
+            var hw = await Tuning.HardwareProfile.DetectAsync();
+            var gpus = Tuning.GpuDrivers.Check(hw);
+            notes.Add($"GPUs: {string.Join("; ", hw.Gpus.Select(g => $"{g.Name} [{g.Vendor}] {g.DriverVersion}"))} → {string.Join("; ", gpus.Select(g => g.Text))}");
+            notes.Add($"Windows drive {hw.SystemFreeGb} of {hw.SystemSizeGb} GB free, page file off: {hw.PagefileOff}, RAM used {hw.RamUsedPercent}%, game libraries on HDD: {hw.GameLibrariesOnHdd.Count}");
+            var kb = Tuning.Advisor.Load();
+            notes.Add($"knowledge v{kb.Version}: {kb.Rules.Count} rules");
+            var games = Tuning.GameSettings.Detect(hw);
+            notes.Add($"tier {Tuning.GameSettings.TierOf(hw)}, {Tuning.GameSettings.RefreshHz(hw)} Hz, games found: {games.Count}");
+            return (eco && nv is not null && amd is not null && hw.SystemSizeGb > 0 && kb.Rules.Count >= 37, string.Join("; ", notes));
+        });
+
         await Run("Firewall: block a program's internet, then unblock it", async () =>
         {
             var exe = Path.Combine(AppPaths.Temp, "kovert-fwtest", "fwtest.exe");

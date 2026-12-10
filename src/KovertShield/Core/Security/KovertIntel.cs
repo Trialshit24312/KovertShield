@@ -108,6 +108,7 @@ public static class KovertIntel
         RmmIntel.Reset();
         ReleaseIntel.Reset();
         CertIntel.Reset();
+        Tuning.GpuDrivers.Reset();
         SideloadIntel.Reset();
         PostureIntel.Reset();
         GamingIntel.Reset();
