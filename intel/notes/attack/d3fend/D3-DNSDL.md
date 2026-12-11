@@ -13,7 +13,7 @@ source: MITRE D3FEND (MIT licence) — © The MITRE Corporation
 
 Blocking DNS Network Traffic based on criteria such as IP address, domain name, or DNS query type.
 
-**Counters ATT&CK techniques:** [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]]
+**Counters ATT&CK techniques:** [[T1048.003]], [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]], [[T1572]]
 
 D3FEND page: https://d3fend.mitre.org/technique/d3f:DNSDenylisting/
 

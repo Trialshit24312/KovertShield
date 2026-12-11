@@ -24096,19 +24096,23 @@
    "source": "MITRE D3FEND (MIT licence) \u2014 \u00a9 The MITRE Corporation",
    "path": "notes/attack/d3fend/D3-DNSAL.md",
    "links": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ],
-   "body": "# D3-DNSAL \u00b7 DNS Allowlisting\n\nPermitting only approved domains and their subdomains to be resolved.\n\n**Counters ATT&CK techniques:** [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:DNSAllowlisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
+   "body": "# D3-DNSAL \u00b7 DNS Allowlisting\n\nPermitting only approved domains and their subdomains to be resolved.\n\n**Counters ATT&CK techniques:** [[T1048.003]], [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]], [[T1572]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:DNSAllowlisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
    "backlinks": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ]
   },
   {
@@ -24128,19 +24132,23 @@
    "source": "MITRE D3FEND (MIT licence) \u2014 \u00a9 The MITRE Corporation",
    "path": "notes/attack/d3fend/D3-DNSDL.md",
    "links": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ],
-   "body": "# D3-DNSDL \u00b7 DNS Denylisting\n\nBlocking DNS Network Traffic based on criteria such as IP address, domain name, or DNS query type.\n\n**Counters ATT&CK techniques:** [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:DNSDenylisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
+   "body": "# D3-DNSDL \u00b7 DNS Denylisting\n\nBlocking DNS Network Traffic based on criteria such as IP address, domain name, or DNS query type.\n\n**Counters ATT&CK techniques:** [[T1048.003]], [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]], [[T1572]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:DNSDenylisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
    "backlinks": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ]
   },
   {
@@ -24161,20 +24169,24 @@
    "path": "notes/attack/d3fend/D3-DNSTA.md",
    "links": [
     "T1040",
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ],
-   "body": "# D3-DNSTA \u00b7 DNS Traffic Analysis\n\nAnalysis of domain name metadata, including name and DNS records, to determine whether the domain is likely to resolve to an undesirable host.\n\n**Counters ATT&CK techniques:** [[T1040]], [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:DNSTrafficAnalysis/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
+   "body": "# D3-DNSTA \u00b7 DNS Traffic Analysis\n\nAnalysis of domain name metadata, including name and DNS records, to determine whether the domain is likely to resolve to an undesirable host.\n\n**Counters ATT&CK techniques:** [[T1040]], [[T1048.003]], [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]], [[T1572]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:DNSTrafficAnalysis/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
    "backlinks": [
     "T1040",
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ]
   },
   {
@@ -26538,19 +26550,23 @@
    "source": "MITRE D3FEND (MIT licence) \u2014 \u00a9 The MITRE Corporation",
    "path": "notes/attack/d3fend/D3-FRDDL.md",
    "links": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ],
-   "body": "# D3-FRDDL \u00b7 Forward Resolution Domain Denylisting\n\nBlocking a lookup based on the query's domain name value.\n\n**Counters ATT&CK techniques:** [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:ForwardResolutionDomainDenylisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
+   "body": "# D3-FRDDL \u00b7 Forward Resolution Domain Denylisting\n\nBlocking a lookup based on the query's domain name value.\n\n**Counters ATT&CK techniques:** [[T1048.003]], [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]], [[T1572]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:ForwardResolutionDomainDenylisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
    "backlinks": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ]
   },
   {
@@ -31804,19 +31820,23 @@
    "source": "MITRE D3FEND (MIT licence) \u2014 \u00a9 The MITRE Corporation",
    "path": "notes/attack/d3fend/D3-RRID.md",
    "links": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ],
-   "body": "# D3-RRID \u00b7 Reverse Resolution IP Denylisting\n\nBlocking a reverse lookup based on the query's IP address value.\n\n**Counters ATT&CK techniques:** [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:ReverseResolutionIPDenylisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
+   "body": "# D3-RRID \u00b7 Reverse Resolution IP Denylisting\n\nBlocking a reverse lookup based on the query's IP address value.\n\n**Counters ATT&CK techniques:** [[T1048.003]], [[T1071.004]], [[T1568]], [[T1568.001]], [[T1568.002]], [[T1568.003]], [[T1572]]\n\nD3FEND page: https://d3fend.mitre.org/technique/d3f:ReverseResolutionIPDenylisting/\n\n---\n*Generated from MITRE D3FEND (MIT licence).*",
    "backlinks": [
+    "T1048.003",
     "T1071.004",
     "T1568",
     "T1568.001",
     "T1568.002",
-    "T1568.003"
+    "T1568.003",
+    "T1572"
    ]
   },
   {
@@ -85245,6 +85265,10 @@
     "C0063",
     "D3-APCA",
     "D3-CSPP",
+    "D3-DNSAL",
+    "D3-DNSDL",
+    "D3-DNSTA",
+    "D3-FRDDL",
     "D3-NTCD",
     "D3-NTF",
     "D3-NTSA",
@@ -85252,6 +85276,7 @@
     "D3-PHDURA",
     "D3-PMAD",
     "D3-RPA",
+    "D3-RRID",
     "D3-RTSD",
     "D3-UGLPA",
     "G0032",
@@ -85292,12 +85317,16 @@
     "S1228",
     "S1245"
    ],
-   "body": "# T1048.003 \u00b7 Exfiltration Over Unencrypted Non-C2 Protocol\n\nAdversaries may steal data by exfiltrating it over an un-encrypted network protocol other than that of the existing command and control channel. The data may also be sent to an alternate network location from the main command and control server.\n\nAdversaries may opt to obfuscate this data, without the use of encryption, within network protocols that are natively unencrypted (such as HTTP, FTP, or DNS). This may include custom or publicly available encoding/compression algorithms (such as base64) as well as embedding data within protocol headers and fields.\n\n**Used by:** [[C0017|C0017 C0017]], [[C0063|C0063 2025 Poland Wiper Attacks]], [[G0032|G0032 Lazarus Group]], [[G0037|G0037 FIN6]], [[G0049|G0049 OilRig]], [[G0050|G0050 APT32]], [[G0061|G0061 FIN8]], [[G0064|G0064 APT33]], [[G0076|G0076 Thrip]], [[G0102|G0102 Wizard Spider]], [[G0129|G0129 Mustang Panda]], [[G1045|G1045 Salt Typhoon]], [[G1052|G1052 Contagious Interview]], [[S0050|S0050 CosmicDuke]], [[S0095|S0095 ftp]], [[S0107|S0107 Cherry Picker]], [[S0125|S0125 Remsec]], [[S0190|S0190 BITSAdmin]], [[S0212|S0212 CORALDECK]], [[S0252|S0252 Brave Prince]], [[S0281|S0281 Dok]], [[S0331|S0331 Agent Tesla]], [[S0335|S0335 Carbon]], [[S0356|S0356 KONNI]], [[S0428|S0428 PoetRAT]], [[S0466|S0466 WindTail]], [[S0487|S0487 Kessel]], [[S0492|S0492 CookieMiner]], [[S0674|S0674 CharmPower]], [[S1040|S1040 Rclone]], [[S1043|S1043 ccf32]], [[S1116|S1116 WARPWIRE]], [[S1124|S1124 SocGholish]], [[S1228|S1228 PUBLOAD]], [[S1245|S1245 InvisibleFerret]]\n\n## How to defend against it\n\n- [[M1030|M1030 Network Segmentation]] \u2014 Follow best practices for network firewall configurations to allow only necessary ports and traffic to enter and exit the network.\n- [[M1031|M1031 Network Intrusion Prevention]] \u2014 Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level.\n- [[M1037|M1037 Filter Network Traffic]] \u2014 Enforce proxies and use dedicated servers for services such as DNS and only allow those systems to communicate over respective ports/protocols, instead of all systems within a network.\n- [[M1057|M1057 Data Loss Prevention]] \u2014 Data loss prevention can detect and block sensitive data being sent over unencrypted protocols.\n\n## D3FEND countermeasures\n\n- **Detect:** [[D3-APCA|D3-APCA Application Protocol Command Analysis]], [[D3-CSPP|D3-CSPP Client-server Payload Profiling]], [[D3-NTCD|D3-NTCD Network Traffic Community Deviation]], [[D3-NTSA|D3-NTSA Network Traffic Signature Analysis]], [[D3-PHDURA|D3-PHDURA Per Host Download-Upload Ratio Analysis]], [[D3-PMAD|D3-PMAD Protocol Metadata Anomaly Detection]], [[D3-RPA|D3-RPA Relay Pattern Analysis]], [[D3-RTSD|D3-RTSD Remote Terminal Session Detection]], [[D3-UGLPA|D3-UGLPA User Geolocation Logon Pattern Analysis]]\n- **Isolate:** [[D3-NTF|D3-NTF Network Traffic Filtering]], [[D3-OTF|D3-OTF Outbound Traffic Filtering]]\n\n## How to spot it\n\n- Detection of Exfiltration Over Unencrypted Non-C2 Protocol (DET0149)\n  - On Windows: Detects data access or staging events followed by outbound data flows using unencrypted protocols (e.g., FTP, HTTP) initiated by unexpected processes or to rare destinations.\n\nATT&CK page: https://attack.mitre.org/techniques/T1048/003\n\n---\n*Generated from MITRE ATT&CK\u00ae Enterprise (official STIX data) \u2014 \u00a9 The MITRE Corporation, used under the ATT&CK Terms of Use (v20.1).*",
+   "body": "# T1048.003 \u00b7 Exfiltration Over Unencrypted Non-C2 Protocol\n\nAdversaries may steal data by exfiltrating it over an un-encrypted network protocol other than that of the existing command and control channel. The data may also be sent to an alternate network location from the main command and control server.\n\nAdversaries may opt to obfuscate this data, without the use of encryption, within network protocols that are natively unencrypted (such as HTTP, FTP, or DNS). This may include custom or publicly available encoding/compression algorithms (such as base64) as well as embedding data within protocol headers and fields.\n\n**Used by:** [[C0017|C0017 C0017]], [[C0063|C0063 2025 Poland Wiper Attacks]], [[G0032|G0032 Lazarus Group]], [[G0037|G0037 FIN6]], [[G0049|G0049 OilRig]], [[G0050|G0050 APT32]], [[G0061|G0061 FIN8]], [[G0064|G0064 APT33]], [[G0076|G0076 Thrip]], [[G0102|G0102 Wizard Spider]], [[G0129|G0129 Mustang Panda]], [[G1045|G1045 Salt Typhoon]], [[G1052|G1052 Contagious Interview]], [[S0050|S0050 CosmicDuke]], [[S0095|S0095 ftp]], [[S0107|S0107 Cherry Picker]], [[S0125|S0125 Remsec]], [[S0190|S0190 BITSAdmin]], [[S0212|S0212 CORALDECK]], [[S0252|S0252 Brave Prince]], [[S0281|S0281 Dok]], [[S0331|S0331 Agent Tesla]], [[S0335|S0335 Carbon]], [[S0356|S0356 KONNI]], [[S0428|S0428 PoetRAT]], [[S0466|S0466 WindTail]], [[S0487|S0487 Kessel]], [[S0492|S0492 CookieMiner]], [[S0674|S0674 CharmPower]], [[S1040|S1040 Rclone]], [[S1043|S1043 ccf32]], [[S1116|S1116 WARPWIRE]], [[S1124|S1124 SocGholish]], [[S1228|S1228 PUBLOAD]], [[S1245|S1245 InvisibleFerret]]\n\n## How to defend against it\n\n- [[M1030|M1030 Network Segmentation]] \u2014 Follow best practices for network firewall configurations to allow only necessary ports and traffic to enter and exit the network.\n- [[M1031|M1031 Network Intrusion Prevention]] \u2014 Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary command and control infrastructure and malware can be used to mitigate activity at the network level.\n- [[M1037|M1037 Filter Network Traffic]] \u2014 Enforce proxies and use dedicated servers for services such as DNS and only allow those systems to communicate over respective ports/protocols, instead of all systems within a network.\n- [[M1057|M1057 Data Loss Prevention]] \u2014 Data loss prevention can detect and block sensitive data being sent over unencrypted protocols.\n\n## D3FEND countermeasures\n\n- **Detect:** [[D3-APCA|D3-APCA Application Protocol Command Analysis]], [[D3-CSPP|D3-CSPP Client-server Payload Profiling]], [[D3-DNSTA|D3-DNSTA DNS Traffic Analysis]], [[D3-NTCD|D3-NTCD Network Traffic Community Deviation]], [[D3-NTSA|D3-NTSA Network Traffic Signature Analysis]], [[D3-PHDURA|D3-PHDURA Per Host Download-Upload Ratio Analysis]], [[D3-PMAD|D3-PMAD Protocol Metadata Anomaly Detection]], [[D3-RPA|D3-RPA Relay Pattern Analysis]], [[D3-RTSD|D3-RTSD Remote Terminal Session Detection]], [[D3-UGLPA|D3-UGLPA User Geolocation Logon Pattern Analysis]]\n- **Isolate:** [[D3-DNSAL|D3-DNSAL DNS Allowlisting]], [[D3-DNSDL|D3-DNSDL DNS Denylisting]], [[D3-FRDDL|D3-FRDDL Forward Resolution Domain Denylisting]], [[D3-NTF|D3-NTF Network Traffic Filtering]], [[D3-OTF|D3-OTF Outbound Traffic Filtering]], [[D3-RRID|D3-RRID Reverse Resolution IP Denylisting]]\n\n## How to spot it\n\n- Detection of Exfiltration Over Unencrypted Non-C2 Protocol (DET0149)\n  - On Windows: Detects data access or staging events followed by outbound data flows using unencrypted protocols (e.g., FTP, HTTP) initiated by unexpected processes or to rare destinations.\n\nATT&CK page: https://attack.mitre.org/techniques/T1048/003\n\n---\n*Generated from MITRE ATT&CK\u00ae Enterprise (official STIX data) \u2014 \u00a9 The MITRE Corporation, used under the ATT&CK Terms of Use (v20.1).*",
    "backlinks": [
     "C0017",
     "C0063",
     "D3-APCA",
     "D3-CSPP",
+    "D3-DNSAL",
+    "D3-DNSDL",
+    "D3-DNSTA",
+    "D3-FRDDL",
     "D3-NTCD",
     "D3-NTF",
     "D3-NTSA",
@@ -85305,6 +85334,7 @@
     "D3-PHDURA",
     "D3-PMAD",
     "D3-RPA",
+    "D3-RRID",
     "D3-RTSD",
     "D3-UGLPA",
     "G0032",
@@ -126839,6 +126869,10 @@
     "C0064",
     "D3-APCA",
     "D3-CSPP",
+    "D3-DNSAL",
+    "D3-DNSDL",
+    "D3-DNSTA",
+    "D3-FRDDL",
     "D3-NTCD",
     "D3-NTF",
     "D3-NTSA",
@@ -126846,6 +126880,7 @@
     "D3-PHDURA",
     "D3-PMAD",
     "D3-RPA",
+    "D3-RRID",
     "D3-RTSD",
     "D3-UGLPA",
     "G0037",
@@ -126888,7 +126923,7 @@
     "S9024",
     "S9061"
    ],
-   "body": "# T1572 \u00b7 Protocol Tunneling\n\nAdversaries may tunnel network communications to and from a victim system within a separate protocol to avoid detection/network filtering and/or enable access to otherwise unreachable systems. Tunneling involves explicitly encapsulating a protocol within another. This behavior may conceal malicious traffic by blending in with existing traffic and/or provide an outer layer of encryption (similar to a VPN). Tunneling could also enable routing of network packets that would otherwise not reach their intended destination, such as SMB, RDP, or other traffic that would be filtered by network appliances or not routed over the Internet. \n\nThere are various means to encapsulate a protocol within another protocol. For example, adversaries may perform SSH tunneling (also known as SSH port forwarding), which involves forwarding arbitrary data over an encrypted SSH tunnel. \n\n[Protocol Tunneling](https://attack.mitre.org/techniques/T1572) may also be abused by adversaries during [Dynamic Resolution](https://attack.mitre.org/techniques/T1568). Known as DNS over HTTPS (DoH), queries to resolve C2 infrastructure may be encapsulated within encrypted HTTPS packets. \n\nAdversaries may also leverage [Protocol Tunneling](https://attack.mitre.org/techniques/T1572) in conjunction with [Proxy](https://attack.mitre.org/techniques/T1090) and/or [Protocol or Service Impersonation](https://attack.mitre.org/techniques/T1001/003) to further conceal C2 communications and infrastructure.\n\n**Used by:** [[C0004|C0004 CostaRicto]], [[C0027|C0027 C0027]], [[C0029|C0029 Cutting Edge]], [[C0032|C0032 C0032]], [[C0034|C0034 2022 Ukraine Electric Power Attack]], [[C0058|C0058 SharePoint ToolShell Exploitation]], [[C0064|C0064 AI-Assisted Breach of Mexico's Government Infrastructure]], [[G0037|G0037 FIN6]], [[G0046|G0046 FIN7]], [[G0049|G0049 OilRig]], [[G0059|G0059 Magic Hound]], [[G0065|G0065 Leviathan]], [[G0080|G0080 Cobalt Group]], [[G0114|G0114 Chimera]], [[G0117|G0117 Fox Kitten]], [[G0129|G0129 Mustang Panda]], [[G1003|G1003 Ember Bear]], [[G1015|G1015 Scattered Spider]], [[G1016|G1016 FIN13]], [[G1021|G1021 Cinnamon Tempest]], [[G1045|G1045 Salt Typhoon]], [[G1055|G1055 VOID MANTICORE]], [[S0022|S0022 Uroburos]], [[S0038|S0038 Duqu]], [[S0154|S0154 Cobalt Strike]], [[S0173|S0173 FLIPSIDE]], [[S0508|S0508 ngrok]], [[S0604|S0604 Industroyer]], [[S0650|S0650 QakBot]], [[S0687|S0687 Cyclops Blink]], [[S0699|S0699 Mythic]], [[S1015|S1015 Milan]], [[S1020|S1020 Kevin]], [[S1027|S1027 Heyoka Backdoor]], [[S1044|S1044 FunnyDream]], [[S1063|S1063 Brute Ratel C4]], [[S1141|S1141 LunarWeb]], [[S1144|S1144 FRP]], [[S1187|S1187 reGeorg]], [[S1189|S1189 Neo-reGeorg]], [[S9015|S9015 BRICKSTORM]], [[S9023|S9023 HiddenFace]], [[S9024|S9024 SPAWNCHIMERA]], [[S9061|S9061 LIGHTRAIL]]\n\n## How to defend against it\n\n- [[M1031|M1031 Network Intrusion Prevention]] \u2014 Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.\n- [[M1037|M1037 Filter Network Traffic]] \u2014 Consider filtering network traffic to untrusted or known bad domains and resources.\n\n## D3FEND countermeasures\n\n- **Detect:** [[D3-APCA|D3-APCA Application Protocol Command Analysis]], [[D3-CSPP|D3-CSPP Client-server Payload Profiling]], [[D3-NTCD|D3-NTCD Network Traffic Community Deviation]], [[D3-NTSA|D3-NTSA Network Traffic Signature Analysis]], [[D3-PHDURA|D3-PHDURA Per Host Download-Upload Ratio Analysis]], [[D3-PMAD|D3-PMAD Protocol Metadata Anomaly Detection]], [[D3-RPA|D3-RPA Relay Pattern Analysis]], [[D3-RTSD|D3-RTSD Remote Terminal Session Detection]], [[D3-UGLPA|D3-UGLPA User Geolocation Logon Pattern Analysis]]\n- **Isolate:** [[D3-NTF|D3-NTF Network Traffic Filtering]], [[D3-OTF|D3-OTF Outbound Traffic Filtering]]\n\n## How to spot it\n\n- Detection Strategy for Protocol Tunneling accross OS platforms. (DET0538)\n  - On Windows: Processes such as plink.exe, ssh.exe, or netsh.exe establishing outbound network connections where traffic patterns show encapsulated protocols (e.g., RDP over SSH). Defender observations include anomalous process-to-network relationships, large asymmetric data flows, and port usage mismatches.\n\nATT&CK page: https://attack.mitre.org/techniques/T1572\n\n---\n*Generated from MITRE ATT&CK\u00ae Enterprise (official STIX data) \u2014 \u00a9 The MITRE Corporation, used under the ATT&CK Terms of Use (v20.1).*",
+   "body": "# T1572 \u00b7 Protocol Tunneling\n\nAdversaries may tunnel network communications to and from a victim system within a separate protocol to avoid detection/network filtering and/or enable access to otherwise unreachable systems. Tunneling involves explicitly encapsulating a protocol within another. This behavior may conceal malicious traffic by blending in with existing traffic and/or provide an outer layer of encryption (similar to a VPN). Tunneling could also enable routing of network packets that would otherwise not reach their intended destination, such as SMB, RDP, or other traffic that would be filtered by network appliances or not routed over the Internet. \n\nThere are various means to encapsulate a protocol within another protocol. For example, adversaries may perform SSH tunneling (also known as SSH port forwarding), which involves forwarding arbitrary data over an encrypted SSH tunnel. \n\n[Protocol Tunneling](https://attack.mitre.org/techniques/T1572) may also be abused by adversaries during [Dynamic Resolution](https://attack.mitre.org/techniques/T1568). Known as DNS over HTTPS (DoH), queries to resolve C2 infrastructure may be encapsulated within encrypted HTTPS packets. \n\nAdversaries may also leverage [Protocol Tunneling](https://attack.mitre.org/techniques/T1572) in conjunction with [Proxy](https://attack.mitre.org/techniques/T1090) and/or [Protocol or Service Impersonation](https://attack.mitre.org/techniques/T1001/003) to further conceal C2 communications and infrastructure.\n\n**Used by:** [[C0004|C0004 CostaRicto]], [[C0027|C0027 C0027]], [[C0029|C0029 Cutting Edge]], [[C0032|C0032 C0032]], [[C0034|C0034 2022 Ukraine Electric Power Attack]], [[C0058|C0058 SharePoint ToolShell Exploitation]], [[C0064|C0064 AI-Assisted Breach of Mexico's Government Infrastructure]], [[G0037|G0037 FIN6]], [[G0046|G0046 FIN7]], [[G0049|G0049 OilRig]], [[G0059|G0059 Magic Hound]], [[G0065|G0065 Leviathan]], [[G0080|G0080 Cobalt Group]], [[G0114|G0114 Chimera]], [[G0117|G0117 Fox Kitten]], [[G0129|G0129 Mustang Panda]], [[G1003|G1003 Ember Bear]], [[G1015|G1015 Scattered Spider]], [[G1016|G1016 FIN13]], [[G1021|G1021 Cinnamon Tempest]], [[G1045|G1045 Salt Typhoon]], [[G1055|G1055 VOID MANTICORE]], [[S0022|S0022 Uroburos]], [[S0038|S0038 Duqu]], [[S0154|S0154 Cobalt Strike]], [[S0173|S0173 FLIPSIDE]], [[S0508|S0508 ngrok]], [[S0604|S0604 Industroyer]], [[S0650|S0650 QakBot]], [[S0687|S0687 Cyclops Blink]], [[S0699|S0699 Mythic]], [[S1015|S1015 Milan]], [[S1020|S1020 Kevin]], [[S1027|S1027 Heyoka Backdoor]], [[S1044|S1044 FunnyDream]], [[S1063|S1063 Brute Ratel C4]], [[S1141|S1141 LunarWeb]], [[S1144|S1144 FRP]], [[S1187|S1187 reGeorg]], [[S1189|S1189 Neo-reGeorg]], [[S9015|S9015 BRICKSTORM]], [[S9023|S9023 HiddenFace]], [[S9024|S9024 SPAWNCHIMERA]], [[S9061|S9061 LIGHTRAIL]]\n\n## How to defend against it\n\n- [[M1031|M1031 Network Intrusion Prevention]] \u2014 Network intrusion detection and prevention systems that use network signatures to identify traffic for specific adversary malware can be used to mitigate activity at the network level.\n- [[M1037|M1037 Filter Network Traffic]] \u2014 Consider filtering network traffic to untrusted or known bad domains and resources.\n\n## D3FEND countermeasures\n\n- **Detect:** [[D3-APCA|D3-APCA Application Protocol Command Analysis]], [[D3-CSPP|D3-CSPP Client-server Payload Profiling]], [[D3-DNSTA|D3-DNSTA DNS Traffic Analysis]], [[D3-NTCD|D3-NTCD Network Traffic Community Deviation]], [[D3-NTSA|D3-NTSA Network Traffic Signature Analysis]], [[D3-PHDURA|D3-PHDURA Per Host Download-Upload Ratio Analysis]], [[D3-PMAD|D3-PMAD Protocol Metadata Anomaly Detection]], [[D3-RPA|D3-RPA Relay Pattern Analysis]], [[D3-RTSD|D3-RTSD Remote Terminal Session Detection]], [[D3-UGLPA|D3-UGLPA User Geolocation Logon Pattern Analysis]]\n- **Isolate:** [[D3-DNSAL|D3-DNSAL DNS Allowlisting]], [[D3-DNSDL|D3-DNSDL DNS Denylisting]], [[D3-FRDDL|D3-FRDDL Forward Resolution Domain Denylisting]], [[D3-NTF|D3-NTF Network Traffic Filtering]], [[D3-OTF|D3-OTF Outbound Traffic Filtering]], [[D3-RRID|D3-RRID Reverse Resolution IP Denylisting]]\n\n## How to spot it\n\n- Detection Strategy for Protocol Tunneling accross OS platforms. (DET0538)\n  - On Windows: Processes such as plink.exe, ssh.exe, or netsh.exe establishing outbound network connections where traffic patterns show encapsulated protocols (e.g., RDP over SSH). Defender observations include anomalous process-to-network relationships, large asymmetric data flows, and port usage mismatches.\n\nATT&CK page: https://attack.mitre.org/techniques/T1572\n\n---\n*Generated from MITRE ATT&CK\u00ae Enterprise (official STIX data) \u2014 \u00a9 The MITRE Corporation, used under the ATT&CK Terms of Use (v20.1).*",
    "backlinks": [
     "C0004",
     "C0027",
@@ -126897,8 +126932,13 @@
     "C0034",
     "C0058",
     "C0064",
+    "D3-DNSAL",
+    "D3-DNSDL",
+    "D3-DNSTA",
+    "D3-FRDDL",
     "D3-OTF",
     "D3-RPA",
+    "D3-RRID",
     "G0037",
     "G0046",
     "G0049",
