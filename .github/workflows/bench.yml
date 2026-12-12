@@ -8,6 +8,9 @@ name: Detection benchmark
 # The samples stay inside the runner (password-protected zips, extracted only to be read). Only scores and file
 # paths are published, to the bench-reports branch.
 on:
+  # On a work branch, a commit whose message contains [bench] runs it (workflow_dispatch needs the file on main first).
+  push:
+    branches-ignore: [ main, bench-reports, fp-reports, ui-screenshots, ui-screenshots-preview ]
   workflow_dispatch:
     inputs:
       full_scan:
@@ -20,6 +23,7 @@ permissions:
 
 jobs:
   bench:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench]')
     runs-on: windows-latest
     timeout-minutes: 300
     steps:
@@ -163,7 +167,7 @@ jobs:
           python -c "import json;d=json.load(open('bench.json'));print(json.dumps(d['summary'],indent=1));print(d['seconds'],'s')"
 
       - name: Full scan of the whole runner (read-only)
-        if: inputs.full_scan
+        if: github.event_name == 'push' || inputs.full_scan
         shell: pwsh
         timeout-minutes: 100
         run: |
