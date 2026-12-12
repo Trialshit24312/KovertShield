@@ -220,6 +220,119 @@ def _previous_asset(name):
         return None
 
 
+def _download_resumable(url, path, attempts=25):
+    """Stream a large file to disk, resuming with a Range request after a dropped connection."""
+    import time
+    have = 0
+    total = None
+    limited = 0  # rate-limit answers in a row with no progress: the day's quota is used up, so try again tomorrow
+    if os.path.exists(path):
+        os.remove(path)
+    for attempt in range(attempts):
+        headers = {"User-Agent": "KovertIntel"}
+        if have:
+            headers["Range"] = f"bytes={have}-"
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=300) as r:
+                if have and r.status != 206:  # server ignored the range: start over
+                    have = 0
+                    open(path, "wb").close()
+                if total is None:
+                    cl = r.headers.get("Content-Length")
+                    total = int(cl) + have if cl else None
+                with open(path, "ab") as f:
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        have += len(chunk)
+            if total is None or have >= total:
+                return
+            limited = 0
+        except Exception as e:
+            wait = 5 * (attempt + 1)
+            if getattr(e, "code", None) == 429:  # rate limited: honour Retry-After (up to 2 minutes)
+                limited += 1
+                if limited >= 3:
+                    raise IOError(f"rate limited 3 times in a row at {have:,} bytes; trying again on the next run")
+                try:
+                    wait = max(30, min(120, int(e.headers.get("Retry-After", "0"))))
+                except (TypeError, ValueError):
+                    wait = 60
+            else:
+                limited = 0
+            print(f"  download interrupted at {have:,} bytes ({e}); retrying in {wait}s")
+            time.sleep(wait)
+    raise IOError(f"gave up after {attempts} attempts at {have:,} of {total or '?'} bytes")
+
+
+# Families home PCs actually get hit by. Their samples are fetched through MalwareBazaar's query API (1,000 newest per
+# family per run), which works even on days when the full export is rate limited; the list keeps growing because each
+# run carries the previous hashes over.
+CORE_FAMILIES = [
+    "AgentTesla", "Formbook", "RedLineStealer", "LummaStealer", "AsyncRAT", "RemcosRAT", "XWorm", "njrat", "QuasarRAT",
+    "DCRat", "SnakeKeylogger", "Vidar", "Stealc", "GuLoader", "NetSupport", "VIPKeylogger", "PureLogsStealer", "ValleyRAT",
+    "Rhadamanthys", "DarkGate", "Amadey", "SmokeLoader", "MassLogger", "WannaCry", "Phorpiex", "CoinMiner", "XMRig",
+    "Socks5Systemz", "PrivateLoader", "RisePro", "MetaStealer", "Lokibot", "NanoCore", "DarkCloud", "Mekotio", "Grandoreiro",
+    "IcedID", "Qakbot", "Emotet", "CobaltStrike", "Sliver", "HijackLoader", "SystemBC", "Pikabot", "Latrodectus", "Gozi",
+    "BlankGrabber", "AveMariaRAT", "WarzoneRAT", "PureCrypter", "PureMiner", "Neshta", "Expiro", "Virut", "Ramnit", "Sality",
+    "Mofksys", "BitRAT", "SilverFox", "Gh0stRAT", "Kimsuky", "Rozena", "Meterpreter", "Glupteba", "Tofsee", "Berbew",
+]
+BAZAAR_FILE_TYPES = ["exe", "dll", "msi", "ps1", "js", "vbs", "bat", "hta", "lnk", "zip", "rar", "7z", "iso"]
+
+
+def bazaar_query_hashes(key, families=(), per_family=1000, file_types=BAZAAR_FILE_TYPES):
+    """SHA-256 of recent samples per malware family and per file type, from MalwareBazaar's query API (CC0)."""
+    import time
+    import urllib.parse
+    found, stopped = set(), 0
+    queries = [{"query": "get_siginfo", "signature": f, "limit": per_family} for f in families]
+    queries += [{"query": "get_file_type", "file_type": t, "limit": 1000} for t in file_types]
+    done = 0
+    for q in queries:
+        req = urllib.request.Request("https://mb-api.abuse.ch/api/v1/", data=urllib.parse.urlencode(q).encode(),
+                                     headers={"Auth-Key": key, "User-Agent": "KovertIntel"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = json.loads(r.read().decode("utf-8", "replace"))
+            stopped = 0
+        except Exception as e:
+            stopped += 1
+            print(f"  MalwareBazaar {q.get('signature') or q.get('file_type')}: {e}")
+            if stopped >= 3:  # rate limited or down: keep what we have, the next run continues
+                print("  MalwareBazaar query API failed 3 times in a row; stopping here for this run")
+                break
+            time.sleep(10 if getattr(e, "code", None) != 429 else 60)
+            continue
+        done += 1
+        rows = data.get("data") if isinstance(data.get("data"), list) else []  # "no_results" etc. come back as a string
+        for s in rows:
+            h = (s.get("sha256_hash") or "").strip()
+            if re.fullmatch(r"[A-Fa-f0-9]{64}", h):
+                found.add(h.upper())
+        time.sleep(1)
+    print(f"MalwareBazaar query API: {done}/{len(queries)} queries, {len(found):,} sample hashes")
+    return found
+
+
+def family_names(ib, limit=150):
+    """CORE_FAMILIES plus the families seen most often in abuse.ch feeds (intel/feeds/families.json)."""
+    names = list(CORE_FAMILIES)
+    try:
+        stats = json.load(open(os.path.join(INTEL, "feeds", "families.json")))
+        for fam, e in sorted(stats.items(), key=lambda kv: -kv[1].get("total", 0)):
+            if len(names) >= limit:
+                break
+            if re.fullmatch(r"[A-Za-z0-9 ._-]{2,40}", fam) and fam.lower() not in {n.lower() for n in names} \
+                    and not fam.lower().startswith("unknown"):
+                names.append(fam)
+    except Exception as e:
+        print("families.json not read:", e)
+    return names
+
+
 def build_hashes(ib, recent, key):
     """recent: SHA-256 strings collected this run (MalwareBazaar 48-hour export, ThreatFox, signature-base)."""
     prefixes = set()
@@ -228,22 +341,34 @@ def build_hashes(ib, recent, key):
         raw = gzip.decompress(prev)
         prefixes.update(struct.unpack(f">{len(raw) // 8}Q", raw[: len(raw) // 8 * 8]))
         print(f"Big hash list: {len(prefixes):,} hashes carried over")
-    # MalwareBazaar full dump, when the account's export allows it (zip of every sample's SHA-256).
+    # MalwareBazaar full dump: every sample's SHA-256 (about a million), as a zipped CSV of several hundred MB.
+    # It's streamed to disk and resumed with Range requests, because the connection often drops part way.
     if key:
-        for name in ("full_sha256.zip", "full.zip"):
-            try:
-                data = ib._get(f"https://mb-api.abuse.ch/v2/files/exports/{key}/{name}", 600)
-                with zipfile.ZipFile(io.BytesIO(data)) as z:
-                    n0 = len(prefixes)
-                    for member in z.namelist():
-                        for line in z.open(member).read().decode("utf-8", "replace").splitlines():
+        url = f"https://mb-api.abuse.ch/v2/files/exports/{key}/full.csv.zip"
+        path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mb-full.csv.zip")
+        try:
+            _download_resumable(url, path)
+            n0 = len(prefixes)
+            with zipfile.ZipFile(path) as z:
+                for member in z.namelist():
+                    with z.open(member) as f:
+                        for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
                             m = re.search(r"\b([A-Fa-f0-9]{64})\b", line)
                             if m:
                                 prefixes.add(int(m.group(1)[:16], 16))
-                    print(f"MalwareBazaar full dump ({name}): +{len(prefixes) - n0:,}")
-                break
-            except Exception as e:
-                print(f"MalwareBazaar full dump {name} not available: {e}")
+            print(f"MalwareBazaar full dump: {os.path.getsize(path):,} bytes, +{len(prefixes) - n0:,} hashes")
+        except Exception as e:
+            print(f"MalwareBazaar full dump not available: {e}")
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    if key:
+        n0 = len(prefixes)
+        for h in bazaar_query_hashes(key, family_names(ib)):
+            prefixes.add(int(h[:16], 16))
+        print(f"MalwareBazaar family and file-type samples: +{len(prefixes) - n0:,} new hashes")
     named = {}
     try:
         for line in ib._get(SIGBASE + "hash-iocs.txt", 120).decode("utf-8", "replace").splitlines():

@@ -78,6 +78,15 @@ public class CertBlocklistTests
     }
 
     [Fact]
+    public void Blocklist_entries_name_who_listed_them()
+    {
+        Assert.Equal("abuse.ch", new BlockedCert("ab12", "X", "Certificate used for digitally signing malware (abuse.ch CSCB)").Source);
+        Assert.Equal("ReversingLabs", new BlockedCert("ab12", "X", "Certificate used for digitally signing malware.").Source);
+        var stolen = new BlockedCert("ab12", "X", "Stolen certificate that leaked to criminals (abuse.ch CSCB: stolen)");
+        Assert.True(stolen.Leaked);
+    }
+
+    [Fact]
     public void Blocked_certificate_survives_the_trusted_signature_discount()
     {
         var ev = new FileEvidence(@"C:\Program Files\Tool\tool.exe")

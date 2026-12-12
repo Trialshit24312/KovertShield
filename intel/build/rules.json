@@ -67,6 +67,50 @@
    "userWritableOnly": false
   },
   {
+   "id": "netsupport-rat-loader",
+   "title": "Script that secretly installs the NetSupport remote-access client",
+   "note": "netsupport-rat",
+   "kind": "Rat",
+   "weight": 50,
+   "min": 2,
+   "strings": [
+    {
+     "text": "client32.exe",
+     "nocase": true
+    },
+    {
+     "text": "client32.ini",
+     "nocase": true
+    },
+    {
+     "text": "NSM.LIC",
+     "nocase": true
+    },
+    {
+     "text": "PCICL32.DLL",
+     "nocase": true
+    },
+    {
+     "text": "HTCTL32.DLL",
+     "nocase": true
+    },
+    {
+     "text": "TCCTL32.DLL",
+     "nocase": true
+    },
+    {
+     "text": "remcmdstub.exe",
+     "nocase": true
+    }
+   ],
+   "exclude": [],
+   "fileTypes": [
+    "script"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": true
+  },
+  {
    "id": "smtp-keylogger",
    "title": "Keylogger that emails what you type",
    "note": "snake-keylogger",
@@ -108,6 +152,62 @@
     },
     {
      "text": "Clipboard Logs",
+     "nocase": false
+    }
+   ],
+   "exclude": [],
+   "fileTypes": [
+    "pe"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
+  },
+  {
+   "id": "wannacry-ransomware",
+   "title": "WannaCry ransomware",
+   "note": "wannacry",
+   "kind": "Ransom",
+   "weight": 85,
+   "min": 2,
+   "strings": [
+    {
+     "text": "tasksche.exe",
+     "nocase": false
+    },
+    {
+     "text": "mssecsvc.exe",
+     "nocase": false
+    },
+    {
+     "text": "mssecsvc2.0",
+     "nocase": false
+    },
+    {
+     "text": "Microsoft Security Center (2.0) Service",
+     "nocase": false
+    },
+    {
+     "text": "WNcry@2ol7",
+     "nocase": false
+    },
+    {
+     "text": "WanaCrypt0r",
+     "nocase": false
+    },
+    {
+     "text": "WANACRY!",
+     "nocase": false
+    },
+    {
+     "text": "@WanaDecryptor@",
+     "nocase": false
+    },
+    {
+     "text": ".WNCRY",
+     "nocase": false
+    },
+    {
+     "text": "qeriuwjhrf",
      "nocase": false
     }
    ],

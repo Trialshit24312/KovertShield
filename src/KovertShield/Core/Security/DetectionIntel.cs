@@ -42,6 +42,23 @@ public static class YaraIntel
     /// <summary>YARA Forge scores run 0–100 (most malware rules 70–80, "suspicious" hunting rules lower).</summary>
     public static int WeightFor(int score) => score switch { >= 85 => 75, >= 75 => 55, >= 65 => 40, >= 50 => 25, _ => 12 };
 
+    /// <summary>
+    /// Rules that recognise a legitimate admin or file-transfer tool (NSSM, rclone, PuTTY…) rather than malware.
+    /// Threat hunters use them to spot those tools on servers; on a home PC the tool is usually just installed.
+    /// </summary>
+    private static readonly string[] DualUseTools =
+    {
+        "nssm", "rclone", "putty", "plink", "winscp", "advancedipscanner", "advanced_ip_scanner", "angryip", "netscan",
+        "anydesk", "teamviewer", "screenconnect", "ngrok", "7zip", "winrar", "filezilla", "psexec", "processhacker", "systeminformer",
+    };
+
+    internal static bool IsDualUseToolRule(string rule)
+    {
+        var r = rule.Replace("-", "_");
+        if (!r.Contains("_Tool_", StringComparison.OrdinalIgnoreCase) && !r.Contains("_PUA_", StringComparison.OrdinalIgnoreCase)) return false;
+        return DualUseTools.Any(t => r.Contains(t, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static void AddSignals(FileEvidence ev, byte[] data, long? fileSize = null)
     {
         List<YaraLite.Hit> hits;
@@ -50,7 +67,8 @@ public static class YaraIntel
         foreach (var h in hits.OrderByDescending(h => h.Score).Take(5))
         {
             var what = string.IsNullOrWhiteSpace(h.Description) ? h.Rule : h.Description.TrimEnd('.');
-            ev.Add(new Signal(SignalKind.IntelRule, WeightFor(h.Score),
+            var weight = IsDualUseToolRule(h.Rule) ? Math.Min(WeightFor(h.Score), 12) : WeightFor(h.Score);
+            ev.Add(new Signal(SignalKind.IntelRule, weight,
                 $"YARA rule {h.Rule}: {what} (by {h.Author}, {h.Licence})" + (h.Strings.Count > 0 ? $" — matched {string.Join(", ", h.Strings.Take(2))}" : "")));
         }
     }

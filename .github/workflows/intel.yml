@@ -6,8 +6,13 @@ on:
   schedule:
     - cron: '17 */6 * * *'
   push:
-    paths: [ 'intel/notes/**', 'tools/intel_build.py' ]
+    paths: [ 'intel/notes/**', 'tools/intel_build.py', 'tools/intel_feeds.py' ]
   workflow_dispatch:
+    inputs:
+      big:
+        description: 'Rebuild the big feeds now (domains, IPs, malware hashes) instead of waiting for the daily rebuild'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -37,7 +42,7 @@ jobs:
         env:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
           GITHUB_TOKEN: ${{ github.token }}   # public release metadata (digests); raises the API rate limit
-        run: python tools/intel_build.py --fetch
+        run: python tools/intel_build.py --fetch ${{ inputs.big && '--big' || '' }}
 
       - name: Publish big feeds to the intel-feeds release
         env:
@@ -110,4 +115,19 @@ jobs:
           git add intel
           if git diff --cached --quiet; then echo "No intel changes."; exit 0; fi
           git commit -m "intel: update $(date -u +%Y-%m-%d)"
-          git push origin "HEAD:${{ github.ref_name }}"
+          # The branch can move while the feeds download (a push during a release, or another run). Then replay this
+          # commit on top of the newest branch and try again, instead of failing the whole run (Dec 10, premium).
+          for attempt in 1 2 3 4; do
+            if git push origin "HEAD:${{ github.ref_name }}"; then exit 0; fi
+            echo "Push rejected (attempt $attempt): the branch moved. Rebasing onto the newest commit."
+            git fetch --depth 50 origin "${{ github.ref_name }}"
+            if ! git rebase FETCH_HEAD; then
+              git rebase --abort || true
+              # The newer commit changed the same vault files. Its own Kovert Intel run rebuilds them, so nothing is lost.
+              echo "::warning::The branch changed the same intel files meanwhile; leaving this update to the next run."
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error::Couldn't push the intel update after 4 attempts"
+          exit 1

@@ -137085,7 +137085,9 @@
     "malware-families"
    ],
    "body": "# GuLoader\n\n> Auto-created by the intel pipeline: seen 5 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
-   "backlinks": []
+   "backlinks": [
+    "packed-loaders"
+   ]
   },
   {
    "id": "hajime",
@@ -137105,6 +137107,30 @@
     "malware-families"
    ],
    "body": "# Hajime\n\n> Auto-created by the intel pipeline: seen 7 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "havoc",
+   "title": "Havoc",
+   "type": "family",
+   "tags": [
+    "auto",
+    "14061",
+    "AS198610",
+    "AS48282",
+    "Havoc",
+    "ID",
+    "SG"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/havoc.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Havoc\n\n> Auto-created by the intel pipeline: seen 199 times in abuse.ch feeds (first 2026-12-02, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -137412,6 +137438,24 @@
    "backlinks": []
   },
   {
+   "id": "phantomstealer",
+   "title": "PhantomStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/phantomstealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# PhantomStealer\n\n> Auto-created by the intel pipeline: seen 182 times in abuse.ch feeds (first 2026-12-02, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "phorpiex",
    "title": "Phorpiex",
    "type": "family",
@@ -137455,6 +137499,29 @@
     "malware-families"
    ],
    "body": "# php.shin_webshell\n\n> Auto-created by the intel pipeline: seen 198 times in abuse.ch feeds (first 2026-12-06, last 2026-12-07). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "potassium",
+   "title": "Potassium",
+   "type": "family",
+   "tags": [
+    "auto",
+    "DDoS",
+    "Mirai",
+    "botnet",
+    "potassium",
+    "woof"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/potassium.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Potassium\n\n> Auto-created by the intel pipeline: seen 232 times in abuse.ch feeds (first 2026-12-03, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -137928,24 +137995,6 @@
    "backlinks": []
   },
   {
-   "id": "valleyrat",
-   "title": "ValleyRAT",
-   "type": "family",
-   "tags": [
-    "auto"
-   ],
-   "aliases": [],
-   "severity": null,
-   "status": "stub",
-   "source": null,
-   "path": "notes/families/auto/valleyrat.md",
-   "links": [
-    "malware-families"
-   ],
-   "body": "# ValleyRAT\n\n> Auto-created by the intel pipeline: seen 7 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
-   "backlinks": []
-  },
-  {
    "id": "venus-stealer",
    "title": "Venus Stealer",
    "type": "family",
@@ -138025,24 +138074,6 @@
    "backlinks": []
   },
   {
-   "id": "wannacry",
-   "title": "WannaCry",
-   "type": "family",
-   "tags": [
-    "auto"
-   ],
-   "aliases": [],
-   "severity": null,
-   "status": "stub",
-   "source": null,
-   "path": "notes/families/auto/wannacry.md",
-   "links": [
-    "malware-families"
-   ],
-   "body": "# WannaCry\n\n> Auto-created by the intel pipeline: seen 45 times in abuse.ch feeds (first 2026-12-02, last 2026-12-05). Research it and replace this stub.\n\nRelated: [[malware-families]]",
-   "backlinks": []
-  },
-  {
    "id": "wannacryptor",
    "title": "WannaCryptor",
    "type": "family",
@@ -138058,7 +138089,9 @@
     "malware-families"
    ],
    "body": "# WannaCryptor\n\n> Auto-created by the intel pipeline: seen 39 times in abuse.ch feeds (first 2026-12-02, last 2026-12-04). Research it and replace this stub.\n\nRelated: [[malware-families]]",
-   "backlinks": []
+   "backlinks": [
+    "wannacry"
+   ]
   },
   {
    "id": "wardenstealer",
@@ -138122,6 +138155,38 @@
    "backlinks": []
   },
   {
+   "id": "darkgate",
+   "title": "DarkGate",
+   "type": "family",
+   "tags": [
+    "loader",
+    "rat",
+    "stealer",
+    "autoit",
+    "maas"
+   ],
+   "aliases": [
+    "DarkGate Loader",
+    "MehCrypter"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "source": "Public threat reports on DarkGate (2023-2025) and abuse.ch sightings, 2026-12",
+   "path": "notes/families/darkgate.md",
+   "links": [
+    "browser-credential-theft",
+    "interpreter-loaders",
+    "keylogging-apis",
+    "malware-families",
+    "packed-loaders",
+    "process-injection"
+   ],
+   "body": "# DarkGate\n\nMalware-as-a-service loader and remote-access trojan written in Delphi, sold on criminal forums since 2023. Spread\nthrough Teams and Skype phishing, malicious ads, fake software and ZIP/MSI attachments. A typical chain drops a copy of\nthe real AutoIt interpreter (`Autoit3.exe`) next to a compiled AutoIt script (`.a3x`) that decrypts and runs the\npayload in memory ([[interpreter-loaders]], [[process-injection]]). It steals browser data, logs keys, mines crypto\nand gives the operator a remote desktop.\n\nMany DarkGate programs are signed with valid code-signing certificates that criminals bought or stole. A valid\nsignature only says who signed a file; Kovert Shield checks signers against ReversingLabs' and abuse.ch's certificate\nblocklists, so a blocklisted signer is reported even when the signature itself is valid.\n\nDetection in Kovert Shield: the ditekSHen and CAPE YARA rules for DarkGate (for unpacked copies), the certificate\nblocklists, and the known-malware hash list. The packed loaders show little in their content; see [[packed-loaders]].\n\nRelated: [[malware-families]], [[keylogging-apis]], [[browser-credential-theft]]",
+   "backlinks": [
+    "packed-loaders"
+   ]
+  },
+  {
    "id": "discord-token-grabber",
    "title": "Discord token grabber",
    "type": "family",
@@ -138179,8 +138244,37 @@
     "fake-game-cheats-lure",
     "gaming-malware-2026",
     "malware-families",
+    "packed-loaders",
     "stealc"
    ]
+  },
+  {
+   "id": "netsupport-rat",
+   "title": "NetSupport RAT",
+   "type": "family",
+   "tags": [
+    "rat",
+    "rmm-abuse",
+    "loader"
+   ],
+   "aliases": [
+    "NetSupport",
+    "NetSupport Manager RAT",
+    "NetSupportRAT"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": "Public threat reports on NetSupport Manager abuse (fake browser updates, ClickFix) and abuse.ch sightings, 2026-12",
+   "path": "notes/families/netsupport-rat.md",
+   "links": [
+    "clickfix-fake-captcha",
+    "encoded-powershell",
+    "lolbins",
+    "malware-families",
+    "run-key-persistence"
+   ],
+   "body": "# NetSupport RAT\n\nNetSupport Manager is a real, commercially signed remote-support product. Criminals install an old or cracked copy on\nvictims' PCs and use it as a remote-access trojan. It arrives through fake browser-update pages, fake CAPTCHA pages\n([[clickfix-fake-captcha]]) and phishing attachments: a small PowerShell, JScript or VBScript downloads a zip with the\nNetSupport client (`client32.exe` plus `client32.ini`, `NSM.LIC`, `PCICL32.DLL`, `HTCTL32.DLL`, `TCCTL32.DLL`,\n`remcmdstub.exe`), unpacks it into AppData and adds it to autostart ([[run-key-persistence]]).\n\nBecause the client itself is validly signed, Kovert Shield treats it as a remote-access tool (see the RMM list) and\nlooks harder at how it got there. The rule below catches the downloader scripts: a script in a user folder that\nnames two or more of the client's own files is setting NetSupport up behind the user's back. IT departments that\ndeploy NetSupport do it from admin tools, not from scripts in someone's Downloads or Temp folder.\n\n```\nid: netsupport-rat-loader\ntitle: Script that secretly installs the NetSupport remote-access client\nkind: Rat\nweight: 50\nmin: 2\nfiles: [script]\nuser_writable_only: true\nstrings:\n  - text: \"client32.exe\"\n    nocase: true\n  - text: \"client32.ini\"\n    nocase: true\n  - text: \"NSM.LIC\"\n    nocase: true\n  - text: \"PCICL32.DLL\"\n    nocase: true\n  - text: \"HTCTL32.DLL\"\n    nocase: true\n  - text: \"TCCTL32.DLL\"\n    nocase: true\n  - text: \"remcmdstub.exe\"\n    nocase: true\n```\n\nRelated: [[malware-families]], [[lolbins]], [[encoded-powershell]]",
+   "backlinks": []
   },
   {
    "id": "njrat",
@@ -138257,6 +138351,36 @@
    ]
   },
   {
+   "id": "rhadamanthys",
+   "title": "Rhadamanthys",
+   "type": "family",
+   "tags": [
+    "stealer",
+    "maas",
+    "loader"
+   ],
+   "aliases": [
+    "Rhadamanthys Stealer"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "source": "Public threat reports on Rhadamanthys (2022-2025) and abuse.ch sightings, 2026-12",
+   "path": "notes/families/rhadamanthys.md",
+   "links": [
+    "browser-credential-theft",
+    "crypto-wallet-theft",
+    "fake-game-cheats-lure",
+    "malware-families",
+    "packed-loaders",
+    "steam-session-theft",
+    "telegram-session-theft"
+   ],
+   "body": "# Rhadamanthys\n\nInformation stealer sold as malware-as-a-service since late 2022, written in C++ with a custom loader and plugin\nsystem. Spread through malicious ads for popular software, fake game cheats and cracks ([[fake-game-cheats-lure]]),\nand phishing. Steals browser passwords and cookies ([[browser-credential-theft]]), crypto wallets\n([[crypto-wallet-theft]]), Discord, Telegram and Steam sessions, and can run further payloads.\n\nIts first stage is heavily packed: almost nothing readable is left in the file, so content rules rarely match the\ndownload itself. Kovert Shield finds it through the known-malware hash list (refreshed every day from MalwareBazaar,\nper family), the CAPE YARA rules for the loader, and behaviour once it runs (Kovert Guard). A packed, unsigned program\nfreshly downloaded into a user folder is reported only as \"worth a look\" on its own; see [[packed-loaders]].\n\nRelated: [[malware-families]], [[steam-session-theft]], [[telegram-session-theft]]",
+   "backlinks": [
+    "packed-loaders"
+   ]
+  },
+  {
    "id": "snake-keylogger",
    "title": "Snake Keylogger",
    "type": "family",
@@ -138310,6 +138434,35 @@
    ]
   },
   {
+   "id": "valleyrat",
+   "title": "ValleyRAT",
+   "type": "family",
+   "tags": [
+    "rat",
+    "loader",
+    "dll-sideloading"
+   ],
+   "aliases": [
+    "Winos",
+    "Winos4.0",
+    "Silver Fox"
+   ],
+   "severity": "high",
+   "status": "reviewed",
+   "source": "Public threat reports on ValleyRAT / Silver Fox (2023-2025) and abuse.ch sightings, 2026-12",
+   "path": "notes/families/valleyrat.md",
+   "links": [
+    "defender-tampering",
+    "dll-sideloading",
+    "malware-families",
+    "scheduled-task-persistence"
+   ],
+   "body": "# ValleyRAT\n\nRemote-access trojan tied to the \"Silver Fox\" group, active since 2023 and very common in MalwareBazaar uploads in\n2025-2026. Mostly spread through fake installers for popular Chinese-language software, VPNs and games, and through\nphishing. The installer often drops a legitimate signed program next to a malicious DLL so the trusted program loads\nit ([[dll-sideloading]]); the RAT then runs from memory, adds autostart ([[scheduled-task-persistence]]) and can turn\noff security tools.\n\nDetection in Kovert Shield: the SEKOIA YARA rules for ValleyRAT's strings and config, the DLL side-loading checks\n(HijackLibs), invalid or blocklisted signatures, and the known-malware hash list.\n\nRelated: [[malware-families]], [[defender-tampering]]",
+   "backlinks": [
+    "packed-loaders"
+   ]
+  },
+  {
    "id": "vidar-stealer",
    "title": "Vidar Stealer",
    "type": "family",
@@ -138336,6 +138489,32 @@
     "malware-families",
     "stealc"
    ]
+  },
+  {
+   "id": "wannacry",
+   "title": "WannaCry",
+   "type": "family",
+   "tags": [
+    "ransomware",
+    "worm"
+   ],
+   "aliases": [
+    "WannaCrypt",
+    "WanaCrypt0r",
+    "WannaCryptor",
+    "Wana Decrypt0r"
+   ],
+   "severity": "critical",
+   "status": "reviewed",
+   "source": "Public incident reports (May 2017 outbreak) and abuse.ch MalwareBazaar sightings, 2026-12",
+   "path": "notes/families/wannacry.md",
+   "links": [
+    "malware-families",
+    "shadow-copy-deletion",
+    "wannacryptor"
+   ],
+   "body": "# WannaCry\n\nRansomware worm from May 2017 that spread on its own through the SMBv1 flaw EternalBlue (MS17-010), encrypting files\nwith the `.WNCRY` extension and showing the \"Wana Decrypt0r\" ransom window. It is still uploaded to MalwareBazaar every\nweek in 2026, because infected, unpatched machines keep re-spreading old copies; see [[wannacryptor]] for the feed's other\nname for it.\n\nHow it is built: a worm part (installed as the `mssecsvc2.0` service, \"Microsoft Security Center (2.0) Service\",\nfile `mssecsvc.exe`) scans for SMB hosts and drops the encryptor `tasksche.exe`, which unpacks its resources from a zip\nwhose password is `WNcry@2ol7`. Many recent samples are the small loader DLL from the exploit's payload stage, which\ncarries the same file names. It deletes shadow copies ([[shadow-copy-deletion]]) and grants everyone access to the\nfolder with `icacls . /grant Everyone:F /T /C /Q`.\n\nProtection: Windows updates since March 2017 close the SMB hole; SMBv1 is off by default on Windows 10 1709 and later.\n\nKovert Shield's own detection comes from the rule below, the ReversingLabs YARA rule `Win32_Ransomware_WannaCry`, and the\nknown-malware hash list. The strings below are the worm's own file, service and password names, which no legitimate\nprogram uses.\n\n```\nid: wannacry-ransomware\ntitle: WannaCry ransomware\nkind: Ransom\nweight: 85\nmin: 2\nfiles: [pe]\nstrings:\n  - \"tasksche.exe\"\n  - \"mssecsvc.exe\"\n  - \"mssecsvc2.0\"\n  - \"Microsoft Security Center (2.0) Service\"\n  - \"WNcry@2ol7\"\n  - \"WanaCrypt0r\"\n  - \"WANACRY!\"\n  - \"@WanaDecryptor@\"\n  - \".WNCRY\"\n  - \"qeriuwjhrf\"\n```\n\nRelated: [[malware-families]], [[shadow-copy-deletion]]",
+   "backlinks": []
   },
   {
    "id": "xmrig-miner",
@@ -138512,6 +138691,7 @@
     "connectwise",
     "contagiousdrop",
     "crossrat",
+    "darkgate",
     "darktortilla",
     "dcrat",
     "ddosagent",
@@ -138524,6 +138704,7 @@
     "gammaload",
     "guloader",
     "hajime",
+    "havoc",
     "hermes-stealer",
     "hijackloader",
     "iclickfix",
@@ -138537,11 +138718,14 @@
     "mopsstealer",
     "mozi",
     "needlehdrat",
+    "netsupport-rat",
     "netwire-rc",
     "odysseystealer",
     "ottercandy",
+    "phantomstealer",
     "phorpiex",
     "php-shin-webshell",
+    "potassium",
     "prometei",
     "purerat",
     "raven-stealer",
@@ -138550,6 +138734,7 @@
     "remus",
     "remusstealer",
     "revstealer",
+    "rhadamanthys",
     "rn-stealer",
     "rozena",
     "rustystealer",
@@ -138829,6 +139014,7 @@
    "backlinks": [
     "T1497",
     "T1622",
+    "packed-loaders",
     "techniques"
    ]
   },
@@ -138881,9 +139067,11 @@
     "T1555.003",
     "agent-tesla",
     "amatera-acr-stealer",
+    "darkgate",
     "discord-token-grabber",
     "malicious-browser-extensions",
     "redline-stealer",
+    "rhadamanthys",
     "techniques",
     "vidar-stealer"
    ]
@@ -138944,6 +139132,7 @@
     "T1204.004",
     "amatera-acr-stealer",
     "lumma-stealer",
+    "netsupport-rat",
     "stealc",
     "techniques"
    ]
@@ -138993,6 +139182,7 @@
     "amatera-acr-stealer",
     "discord-token-grabber",
     "redline-stealer",
+    "rhadamanthys",
     "techniques",
     "vidar-stealer"
    ]
@@ -139017,6 +139207,7 @@
     "byovd-vulnerable-drivers",
     "fake-game-cheats-lure",
     "techniques",
+    "valleyrat",
     "vidar-stealer"
    ]
   },
@@ -139043,7 +139234,8 @@
     "T1574.001",
     "T1574.002",
     "lolbins",
-    "techniques"
+    "techniques",
+    "valleyrat"
    ]
   },
   {
@@ -139097,6 +139289,7 @@
     "T1036.002",
     "T1036.007",
     "fake-game-cheats-lure",
+    "packed-loaders",
     "techniques"
    ]
   },
@@ -139130,6 +139323,7 @@
     "clickfix-fake-captcha",
     "lolbins",
     "lumma-stealer",
+    "netsupport-rat",
     "techniques"
    ]
   },
@@ -139195,7 +139389,9 @@
     "byovd-vulnerable-drivers",
     "discord-token-grabber",
     "packaged-script-stealers",
+    "packed-loaders",
     "redline-stealer",
+    "rhadamanthys",
     "steam-session-theft",
     "techniques",
     "vidar-stealer",
@@ -139250,6 +139446,7 @@
    ],
    "body": "# Script loaders with their own interpreter\n\nInstead of an `.exe` that antivirus can fingerprint, newer loaders drop a portable interpreter plus a script into\nAppData and register it to start at sign-in: `pythonw.exe stealer.py`, `luajit.exe` with a `.txt`/`.lua` script\n(TroyDen's fake GitHub repos), `javaw.exe -jar` (the Powercat Java RAT behind fake Xeno), `node.exe` or AutoIt.\nThe interpreter is often signed, so a signature check alone says \"fine\".\n\n## What Kovert Shield does\nStartup entries and Kovert Guard's startup watch look at *what* the interpreter runs: a script in a user folder started at\nevery sign-in scores high, more if the interpreter itself was dropped in a user folder, and the script text is checked\nagainst Kovert Intel rules. See [[gaming-malware-2026]].\n\n**MITRE ATT&CK:** [[T1547.001]], [[T1059]]",
    "backlinks": [
+    "darkgate",
     "gaming-malware-2026"
    ]
   },
@@ -139274,6 +139471,7 @@
     "T1056.001",
     "agent-tesla",
     "asyncrat",
+    "darkgate",
     "malware-families",
     "snake-keylogger",
     "techniques"
@@ -139435,6 +139633,7 @@
     "mspub-exe",
     "msxsl-exe",
     "netsh-exe",
+    "netsupport-rat",
     "ngen-exe",
     "nmcap-exe",
     "ntdsutil-exe",
@@ -139621,6 +139820,37 @@
    ]
   },
   {
+   "id": "packed-loaders",
+   "title": "Packed loaders",
+   "type": "technique",
+   "tags": [
+    "packer",
+    "loader",
+    "evasion"
+   ],
+   "aliases": [],
+   "severity": "medium",
+   "status": "reviewed",
+   "source": "Kovert Shield detection benchmark, 2026-12-12 (338 recent MalwareBazaar samples)",
+   "path": "notes/techniques/packed-loaders.md",
+   "links": [
+    "anti-analysis",
+    "darkgate",
+    "double-extension-and-rtlo",
+    "fake-game-cheats-lure",
+    "guloader",
+    "lumma-stealer",
+    "process-injection",
+    "rhadamanthys",
+    "valleyrat"
+   ],
+   "body": "# Packed loaders\n\nMost stealers and RATs reach a PC as a \"packed\" program: the real malware is compressed or encrypted inside a small\nloader that unpacks it in memory. Nothing readable is left in the file, so string rules and most YARA rules can't see\nwhat it is. In Kovert Shield's benchmark of 338 recent samples, almost every miss looked like this: only \"highly\ncompressed code\", \"not signed\", \"in a user folder\" and \"created recently\". Games, installers and anti-cheat software\nare often packed too, so packing alone can't be treated as malware.\n\nWhat still works on packed files:\n- **Known-malware hashes**: an exact copy of a sample someone already reported. The hash list is rebuilt daily from\n  MalwareBazaar (newest samples per family and file type) and ThreatFox.\n- **Blocklisted signers**: criminals sign loaders with bought or stolen certificates ([[darkgate]]); ReversingLabs'\n  and abuse.ch's blocklists name them.\n- **The delivery**: lure names, archives opened in Temp, double extensions ([[double-extension-and-rtlo]]), fake\n  cheat downloads ([[fake-game-cheats-lure]]).\n- **Behaviour once it runs**: Kovert Guard sees the unpacked program's actions (autostart, injection, Defender changes).\n\nFamilies that mostly arrive packed: [[rhadamanthys]], [[lumma-stealer]], [[darkgate]], [[valleyrat]], [[guloader]].\n\nRelated: [[anti-analysis]], [[process-injection]]",
+   "backlinks": [
+    "darkgate",
+    "rhadamanthys"
+   ]
+  },
+  {
    "id": "process-injection",
    "title": "Process injection",
    "type": "technique",
@@ -139640,6 +139870,8 @@
    "backlinks": [
     "T1055",
     "botnet-c2-connections",
+    "darkgate",
+    "packed-loaders",
     "techniques"
    ]
   },
@@ -139662,6 +139894,7 @@
    "backlinks": [
     "T1547.001",
     "asyncrat",
+    "netsupport-rat",
     "techniques"
    ]
   },
@@ -139685,7 +139918,8 @@
     "T1053.005",
     "asyncrat",
     "quasar-rat",
-    "techniques"
+    "techniques",
+    "valleyrat"
    ]
   },
   {
@@ -139707,7 +139941,8 @@
    "body": "# Deleting backups before encrypting\n\nRansomware deletes Volume Shadow Copies and disables recovery so files can't be restored:\n`vssadmin delete shadows /all /quiet`, `wmic shadowcopy delete`, `bcdedit /set {default} recoveryenabled no`,\n`wbadmin delete catalog`. Turn on **Ransomware protection** (Controlled Folder Access) in Kovert Shield's Protection page.\n\n```\nid: ransomware-backup-wipe\ntitle: Deletes backups like ransomware\nkind: Ransom\nweight: 55\nmin: 2\nstrings:\n  - text: \"delete shadows\"\n    nocase: true\n  - text: \"shadowcopy delete\"\n    nocase: true\n  - text: \"recoveryenabled no\"\n    nocase: true\n  - text: \"delete catalog\"\n    nocase: true\n  - text: \"YOUR FILES HAVE BEEN ENCRYPTED\"\n    nocase: true\n```\n\n**MITRE ATT&CK:** [[T1490]]",
    "backlinks": [
     "T1490",
-    "techniques"
+    "techniques",
+    "wannacry"
    ]
   },
   {
@@ -139732,6 +139967,7 @@
    "backlinks": [
     "T1539",
     "discord-token-grabber",
+    "rhadamanthys",
     "techniques"
    ]
   },
@@ -139754,6 +139990,7 @@
    "backlinks": [
     "T1539",
     "redline-stealer",
+    "rhadamanthys",
     "techniques"
    ]
   },

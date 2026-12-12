@@ -1,0 +1,2410 @@
+{
+"certs": [
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: SnappyClient)",
+"n": "BG Sound",
+"s": "33000adc717b1590b1bd90eb090000000adc71"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: SnappyClient)",
+"n": "Iperia Newell",
+"s": "2185a35b6f46b7dcd9e4994e71b8efea"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: SnappyClient)",
+"n": "Christina Carroll",
+"s": "65a5eec5e134c6f9eee1cd0fab4d7519"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ConnectWise)",
+"n": "Hao He",
+"s": "75fc85c5802706a4cc78abfcfed190bb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "SIA JOBCENTER",
+"s": "5bb028578ec33afb0f9454f5e48402d9"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Sierra Brumfield",
+"s": "782375605663a3bddbe66197612689d6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CloakGuardRMM)",
+"n": "Admintecho LLC",
+"s": "4073f5966eb9e8364cacbbbf581769ce"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "\u9ec4\u5f20\u5174",
+"s": "307c66616935c754188f8100ae5aff49"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: WailsLoader)",
+"n": "YOUR CHANCE j.d.o.o.",
+"s": "433b32c5980c90c05916cf25eb0dc7a5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DCAgentRMM)",
+"n": "Xidao E-commerce Studio",
+"s": "7836fc681aae72e82815b7a3654dbf01"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "YOUR CHANCE j.d.o.o",
+"s": "66096fe6aab808036b840f230f5606a5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Vidar)",
+"n": "softportal.com",
+"s": "5a6cf9108f6941e492c3d2a1dc4dc9631b2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "Xiamen Xisu Technology Co.",
+"s": "67bea002d62e1831cc2612adb8e1b2ce"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Vidar)",
+"n": "Jast and Sons",
+"s": "10187748a56b05d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Arechclient2)",
+"n": "Ricardo Reis",
+"s": "330007d55e53dd8514c78f28b500000007d55e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ACRStealer)",
+"n": "DuBuque - Barton",
+"s": "11aa03f79102496"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: MuddyWater)",
+"n": "Donald Gay",
+"s": "3300072b29c3bf8403a6c15be2000000072b29"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: PureHVNC)",
+"n": "CYBERWHIZ SIBER GUVENLIK ANONIM SIRKETI",
+"s": "fa698d92b3420800cfd2c72e766ae53"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HardConnect FakeRMM)",
+"n": "MELISSA LEHMAN",
+"s": "33000701eeba0f73d66e4cea800000000701ee"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TrustConnect FakeRMM)",
+"n": "TrustConnect Software PTY LTD",
+"s": "55a00a5dc820fda8dbb754490b4bacf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Stealc)",
+"n": "Taiyuan Yuqianhan Network Technology Co.",
+"s": "d32bdb629f7938bb42fc0d833fcfd1be"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "Wenshui County Hengjiu Zhongtai Information Consulting Co.",
+"s": "256039fe43338724270197a2c048ec15"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Vidar)",
+"n": "M.F.A.M. COMPANY",
+"s": "330007153bfd5290301d62863f00000007153b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HIjackLoader)",
+"n": "FOCUS DIGITAL AGENCY SP Z O O",
+"s": "33000664c03f72e2a8117069970000000664c0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HIjackLoader)",
+"n": "FOCUS DIGITAL AGENCY SP Z O O",
+"s": "33000660f0d638fc46189cf1820000000660f0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "FOCUS DIGITAL AGENCY SP Z O O",
+"s": "330006ce519e7f692cf18f808100000006ce51"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ConnectWise)",
+"n": "Joyce Baloyi",
+"s": "ff41d3867f0498a308ab24792f3358f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Havoc)",
+"n": "BAUCHET LILIAN",
+"s": "75707ed539f8f3786167a5d9c606b03b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gh0stRAT)",
+"n": "\u5c71\u897f\u8363\u5347\u6e90\u79d1\u8d38\u6709\u9650\u516c\u53f8",
+"s": "4eb8615f356cf0f5bf4dbcd08238da4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CastleRAT)",
+"n": "NOMAC LLC",
+"s": "5c1c54f72bcc4db6079023ba"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CastleRAT)",
+"n": "ANVIA LLC",
+"s": "23ca2fc2a588b52b7d70e96b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "PANGEA CIVIL ENGINEERS S.R.L.",
+"s": "330006ad4e524073eded4175e200000006ad4e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "ALL-TECH LLC",
+"s": "b92fa7f2d8a5348d081c74d63d0e10e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Spyder)",
+"n": "BPM Micro ApS",
+"s": "35483c93453f1fd87066abc2075fa85b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AveMariaRAT)",
+"n": "EHT DESIGN PTY LTD",
+"s": "2848cdb4ce4ae5fe43996ca627efca4a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: GodRAT)",
+"n": "\u91d1\u6da6\u65b9\u821f\u79d1\u6280\u80a1\u4efd\u6709\u9650\u516c\u53f8",
+"s": "476687ef336e88504e5ece57"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "Linkus Corporation",
+"s": "3300066cc50aec31f33a55ef36000000066cc5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "\u6e56\u5357\u8482\u89d2\u4f01\u4e1a\u7ba1\u7406\u670d\u52a1\u6709\u9650\u516c\u53f8",
+"s": "5e39c93d531d6e0dddcc6774c003f3c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Digital Tags Finland Oy",
+"s": "4131e58c49bf75e22c521546a2190f13"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ConnectWise)",
+"n": "CHRISSY'S CREDIBLE CLEANING LLC",
+"s": "6f88e55252ff3342c6c47004dd8022a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Arechclient2)",
+"n": "THROGGS NECK PETS INCORPORATED",
+"s": "3300050b6df0ae2f05df3e2d8f000000050b6d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: LegionLoader)",
+"n": "Perito IT Consulting Inc.",
+"s": "3950caacf6bc64f75ca24f8b294ad41b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AsyncRAT)",
+"n": "Universal Vision Limited",
+"s": "5c06e4ee4ea78e8f24b10d1238daab64"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HIjackLoader)",
+"n": "KTNF Co.",
+"s": "5ac8cc211d70d37748630d6f214e61d6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DonutLoader)",
+"n": "C\u00d4NG TY TNHH QISOFT",
+"s": "5b9b4589d3edfa31087069675198315b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "Hefei Zaxue Network Technology Co.",
+"s": "acec169cbf3fd565620fcb4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Arechclient2)",
+"n": "VERIDAN",
+"s": "583ebab435bef414f9ee16a193f0bc50"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "ECO BUILD HOUSE SP Z O O",
+"s": "63a1d220486892587186887e3b99011e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "GENERAL PLASTICS LIMITED",
+"s": "4bc686e2cd8cbd3b83a75fc82d509d91"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Vidar)",
+"n": "LLC Legal Center",
+"s": "4fc321ab7eff27443f9568d1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Rhadamanthys)",
+"n": "COBBLED STREETS EDUTECH PRIVATE LIMITED",
+"s": "66811a7cbd25555f23ea3b1da3391dcf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Tietotekniikkapalvelu Risto Kaukua Oy",
+"s": "3b3a78f49ad75cc43846f465e30b67f1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Ballbusters Oy",
+"s": "24271b6a45c3d95b6c5bc15c98a84b83"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "Raastuff Holding ApS",
+"s": "7e24c27599d0bceba3cc12b9347a86d1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "SAFSTA ENTERPRISE LTD",
+"s": "454f322bf582e886a1763add21036bee"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "OLAN LLC",
+"s": "382d0bdd4b9ab0c19f034d2c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "OLAN LLC",
+"s": "fcf6f276717e7ad83e341fb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Lion Code Oy",
+"s": "30b2fd81e0057f656e7cda84ddb2a2dd"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "GRAND E ApS",
+"s": "3e6d934efbd609fa602feed8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Rhadamanthys)",
+"n": "GALAXY HOMES LIMITED",
+"s": "5fdebacca778b81c231de0c162ccc104"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "LINDHOLM SOLUTIONS L.P.",
+"s": "93938a8e006c4720d4f1b06"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Soft Design B.V.",
+"s": "767762d952d581a77d277d74a02485ec"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DonutLoader)",
+"n": "Art en Code B.V.",
+"s": "31d4015bd379f5dc18056f60d51a43cf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Rhadamanthys)",
+"n": "GOLORY VISIONS PRIVATE LIMITED",
+"s": "534f46e63e0ff143119aca722330b8a7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "\u5c71\u897f\u8363\u5347\u6e90\u79d1\u8d38\u6709\u9650\u516c\u53f8",
+"s": "cba02a32beab6bfac34a7511a8b0e22"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Art en Code B.V.",
+"s": "35769c2b094e3469aef8193d6188f341"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "Yiwu Liangheng Technology Co.",
+"s": "b73548a6b5d65d00dfe76d49555d4dd1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "VEDAPRIME BIO CARE LLP",
+"s": "3d0483eec50371cb79ae3f64"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "BNY Holding Aps",
+"s": "73e6959668279cf575807965749dcced"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Kerinthe Oy",
+"s": "3714ad18963039c5b9d931e9b7d1c705"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "AN Soft",
+"s": "f00960fe4853d484cb84e5d545b6322c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: EvilChef)",
+"n": "OneStart Technologies LLC",
+"s": "9561e1a16c2be16570ac674712b56f1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: GodRAT)",
+"n": "Chengdu Nuoxin Times Technology Co.",
+"s": "2f93fa58f00445eedc313273"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DonutLoader)",
+"n": "SONETEL LLC",
+"s": "604a5ea370e85c1c3d5b798c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "\u54b8\u5b81\u521b\u7ffc\u4e92\u8054\u7f51\u79d1\u6280\u6709\u9650\u516c\u53f8",
+"s": "d62a5672bbbce5a3b7441f3a33426b3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "APPEX FINVEST PVT LTD",
+"s": "5ae7f3327e5b41a9948647e8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "A-deal Oy",
+"s": "7909e8804c626353e5d35fea25892a72"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "SOFTWARE & MARKETING SOLUTION LIMITED",
+"s": "3cc9ef0dfc14db49966f02998b6932fb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Rhadamanthys)",
+"n": "MOTTO IMPEX LLP",
+"s": "287de9afd1fe6cb92053b30"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "LLC Leighton",
+"s": "398a54e22351662d5bf28fa0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "LLC Onixgroup",
+"s": "694485fc3754d759163719a3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbeBee)",
+"n": "LLC Ugurmana",
+"s": "5550e7366660417e8f144a5c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "Xiangyang Dianjue Trading Store (Sole Proprietorship)",
+"s": "4c4c9f16877c6c8508a12bdd7c94607d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AsyncRAT)",
+"n": "Ezhou Taihaocheng Technology Co.",
+"s": "b7ebc31df472a506a4234525bd51157c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "GAUAMRIT NUTRICARE PRIVATE LIMITED",
+"s": "737c5c461d3864ac4f089e26"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "LLC Resource+",
+"s": "3805dc7ea4cd84151c90ffaf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "LLC Invest Center",
+"s": "73b9b32fe16b00a4268f97b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AgentTesla)",
+"n": "TA Digital Solutions Oy",
+"s": "7ecb39b8913c25a3e6546e3689aa9de6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "STK LLC",
+"s": "34a8a2e38e640cda8d8599b7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "LLC Jupiter",
+"s": "4994ac1fb0662dade0f5759a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "LLC Extrastroy",
+"s": "5bf822ac83e8a6bc0277a41"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AureliaLoader)",
+"n": "LLC Organic",
+"s": "4663d820be745ecd017b73fc"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Vidar)",
+"n": "Trazel",
+"s": "ad7c373f578c648f98330332b4f3c1a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DonutLoader)",
+"n": "LLC CiTyAr GROUP",
+"s": "7cc47a19b9258f9a884585c5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "LLC Stroy-Klining",
+"s": "632bf3a5f5e1456fecba3f3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Zhengzhou 403 Network Technology Co.",
+"s": "4668edfa623554cf0b48f401"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "NIGHT OWL CREATIVE INC.",
+"s": "330003033b96d04ab9ed3a8d9f00000003033b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HijackLoader)",
+"n": "BRACKET-SOFT SP Z O O",
+"s": "63f98070213489715a8d224f58e1c1d5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "LLC Xenit",
+"s": "5631dcb283ec62ed3b96e8be"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "Wuxi Weitai Nano Technology Co.",
+"s": "5f36ff3efcf0620ed7d1fd6c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "LLC Ellada Comfort",
+"s": "337636e3766af9939462f2ee"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RustyStealer)",
+"n": "ON THE WAVE DIGITAL SP. Z O.O.",
+"s": "36d8966bdf922580b99d424d974e5303"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "LLC Alliance",
+"s": "39111d565c62321e447f9b5e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AsyncRAT)",
+"n": "THANH LIEM ENVIRONMENT COMPANY LIMITED",
+"s": "32d05e78573efed7e2b30a3c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Rhadamanthys)",
+"n": "Soft-cloud Oy",
+"s": "4c86947863faa56934b0383316c55484"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Spyder)",
+"n": "Haru Creative Oy",
+"s": "72f3d28cc3666d4c5b2c7e915e0a2c5f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Latrodectus)",
+"n": "MAKEN LIMITED",
+"s": "4da45f056206178d7ae829f93efedf22"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ValleyRAT)",
+"n": "CubTiger Network Technology Co.",
+"s": "40e90e0b6789811000910dbd"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: XWorm)",
+"n": "Open Source Developer",
+"s": "5cb4cc8d31f6b00c0caf09cb23945cfd"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: KongTuke)",
+"n": "Hebei Kaixiang Electrical Technology Co.",
+"s": "1437c39a1d7402577ba4495c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DarkGate)",
+"n": "KDL CENTRAL LIMITED",
+"s": "762be19f15589a12d79577beb7dd421e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: LummaStealer)",
+"n": "P2Soft Inc.",
+"s": "1b1339dc9e5b26b1dd81255a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "CYNC LIMITED",
+"s": "fa27d2553f24da79d1cc6bd8773ee9a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DarkGate)",
+"n": "XUAN THANH CEMENT JOINT STOCK COMPANY",
+"s": "34f3e42f122c45100811225d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Rigveda Ltd",
+"s": "70aacf510f5c8a893c5104b2db315633"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Rhadamanthys)",
+"n": "Lion Software",
+"s": "1af0a44396dd57ac87ecb79d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: LummaStealer)",
+"n": "Maibond Network Technology Co.",
+"s": "c785890cb7cf34c41d06b6c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "Quanzhou Diancheng Network Technology Co.",
+"s": "775c51adc14bd815bcccf18d79853432"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "OMICARE JOINT STOCK COMPANY",
+"s": "7f07aa1bb8a3b0183893b1aa"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: LummaStealer)",
+"n": "PLUS PAY SP Z O O",
+"s": "39fcec85a551b9f9302d7d6b5aca8e88"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DarkGate)",
+"n": "KusderQounm Venitnet Futurkresl Technology Co.",
+"s": "6f3442c728dc9e9d63eb5f1eec64c197"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DarkGate)",
+"n": "Inoellact EloubantTech Optimization Information Co.",
+"s": "aee6c4fc643b7b43c38160b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Pikabot)",
+"n": "4leaf Holding Corp.",
+"s": "5e90650175692086f73dd05ee14b3da5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Pikabot)",
+"n": "ARCHIKADIA SP Z O O",
+"s": "8bfa0eca008014a726359aee87c1828"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Pikabot)",
+"n": "Talk Invest ApS",
+"s": "79695808028c2494541535419610a4e0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Ken Friedman AB",
+"s": "44e737228040233fcd8ded2bf108ce8c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SOFTWARE MEDICAL DEVICES LIMITED",
+"s": "4a3f0bf26862263dac496033f50594cb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Clover Field ApS",
+"s": "3980d54388f052199a48939d5203c0c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SOFTWARE AGILITY LIMITED",
+"s": "1730848a0a9aeb9f5968331e08d74236"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Rimsara Development OU",
+"s": "6daa67498c3a5d8133f28fefe9ccc20e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: DarkGate)",
+"n": "MK ZN s.r.o.",
+"s": "59f296d0af649e0962d724248d9fdcdb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RecordBreaker)",
+"n": "SOTUL SOLUTIONS LIMITED",
+"s": "a32f3ba229704ad400473f7479e4c3e4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "IMPERIOUS TECHNOLOGIES LIMITED",
+"s": "3ab74a2ebf93447adb83554b5564fe03"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BuerLoader)",
+"n": "Retalit LLC",
+"s": "8d4352185317271c1cec9d05c279af7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Cerber)",
+"n": "DEMUS",
+"s": "90212473c706f523fe84bdb9a78a01f4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "1105 SOFTWARE LLC",
+"s": "5c9f5f96726a6e6fc3b8bb153ac82af2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "KOZUZ SP. Z O.O.",
+"s": "2a2f270535c2d5e7630720fb229b5d1c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "Incuber Services LLP",
+"s": "4659fa5fc1e0397df79fd6a4083d93b0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "Rhynedahll Software LLC",
+"s": "651f3e5b491b197d20c49b9c7b25b775"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Havoc)",
+"n": "SYNTHETIC LABS LIMITED",
+"s": "1966bc76bda1a708334792da9a336f69"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "APEX SOFTWARE DESIGN",
+"s": "67936a84bed66ef021dbe771de331772"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "Trading Technologies International",
+"s": "8538a6c5018f50fc"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "Gromit Electronics Limited",
+"s": "fecc3b3c675f7ffd7de22507f3fdacd7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "Integrated Plotting Solutions Limited",
+"s": "5294f0f841f29855e33a18402421949a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "SHIRT AND CUFF LIMITED",
+"s": "1614ef66b2c4b886e71a93dd34869f48"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TrueBot)",
+"n": "Marts GmbH",
+"s": "be2f22c152bb218b898c4029056816a9"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "Southern Wall Systems",
+"s": "40e27b7404aa9b485f8a2fc0c8e53af3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "FACE AESTHETICS LTD",
+"s": "65cfd8419d70ce4011d97bc79d18315e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Ryuk)",
+"n": "PET PLUS PTY LTD",
+"s": "1cf0b0f01b20b70bfaa69722979ef5c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "BELLAP LIMITED",
+"s": "698ff388adb50b88afb832e76b0a0ad1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BumbleBee)",
+"n": "DIGI CORP MEDIA LLC",
+"s": "5143cf38d5fd26858830826632be9fda"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "AMCERT",
+"s": "3628b93bcd902b6b3e1ffdf2e13dfcf5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport RAT)",
+"n": "Pak El AB",
+"s": "a32b8b4f1be43c23eb2848ab4ef06bb2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "AMCERT",
+"s": "17ccecc181ed65a357edf3b01df62cc9"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: LockerGoga)",
+"n": "ALISA LTD",
+"s": "5da173eb1ac76340ac058e1ff4bf5e1b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "Elite Marketing Strategies",
+"s": "332bd5801e8415585e72c87e0e2ec71d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "Hangil IT Co.",
+"s": "139dde119bb320dfb9f5defe3f71245"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "NAILS UNLIMITED LIMITED",
+"s": "2f96a89bfec6e44dd224e8fd7e72d9bb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "FISH ACCOUNTING & TRANSLATING LIMITED",
+"s": "626735ed30e50e3e0553986d806bfc54"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "Karolina Klimowska",
+"s": "4a2e337fff23e5b2a1321ffde56d1759"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Babadeda)",
+"n": "James Caulfield",
+"s": "967cb0898680d1c174b2baae5fa332db"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "JESEN LESS d.o.o.",
+"s": "890570b6b0e2868a53be3f8f904a88ee"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Silence)",
+"n": "MALVINA RECRUITMENT LIMITED",
+"s": "7d27332c3cb3a382a4fd232c5c66a2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Servhelper)",
+"n": "START ARCHITECTURE LTD",
+"s": "ede6cfbf9fa18337b0fdb49c1f693020"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Cobalt Strike)",
+"n": "Booz Allen Hamilton Inc.",
+"s": "40f5660a90301e7a8a8c3b42"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: PrivateLoader)",
+"n": "Astori LLC",
+"s": "dfc1f1b0f205cc17ed7d216bb991f859"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Dridex)",
+"n": "VERONIKA 2\" OOO",
+"s": "e573d9c8b403c41bd59ffa0a8efd4168"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gh0stRAT)",
+"n": "Fahad Malik",
+"s": "2f38de4ced0b070973b9e9b9b1dcfa7f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: SystemBC)",
+"n": "OdyLab Inc",
+"s": "53e1f226cb77574f8fbeb5682da091bb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "FORWARD MUSIC AGENCY SRL",
+"s": "df2547b2cab5689a81d61de80eaaa3a2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "DICKIE MUSDALE WINDFARM LIMITED",
+"s": "58af00ce542760fc116b41fa92e18589"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "TOPFLIGHT GROUP LIMITED",
+"s": "5b1f9ec88d185631ab032dbfd5166c0d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "TASK ANNA LIMITED",
+"s": "ff52eb011bb748fee75153cbe1e50dd6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Matanbuchus)",
+"n": "ADVANCED ACCESS SERVICES LTD",
+"s": "eda0f47b3b38e781cdf6ef6be5d3f6ee"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Power Save Systems s.r.o.",
+"s": "4728189fa0f57793484cdf764f5e283d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "FLY BETTER s.r.o.",
+"s": "24e4a2b3db6be1007b9ddc91995bc0c8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "Maya logistika d.o.o.",
+"s": "772b4d1d63233d2b8771997bc8da5c4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SPIRIT CONSULTING s. r. o.",
+"s": "1deea179f5757fe529043577762419df"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Matanbuchus)",
+"n": "Westeast Tech Consulting",
+"s": "61a27a3a3771bb440fc16cadf2675c4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetWire)",
+"n": "ORANGE VIEW LIMITED",
+"s": "6675181e7b5e1030b3d40926e2a47d3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "SPIDER DEVELOPMENTS PTY LTD",
+"s": "dbc03ca7e6ae6db6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Boo\u2019s Q & Sweets Corporation",
+"s": "26f855a25890b749578f13e4b9459768"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BadNews)",
+"n": "5Y TECHNOLOGY LIMITED",
+"s": "25ba18a267d6d8e08ebc6e2457d58d1e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "exxon.com",
+"s": "a2787fbb4627c91611573e323584113"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "AMCERT",
+"s": "c81319d20c6f1f1aec3398522189d90c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "GRASS RAIN",
+"s": "77550ed697992b397e3f1ad8e2a662d1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NW0rm)",
+"n": "DIDZHITAL ART",
+"s": "b1bbef3aba79ab2eae5b8015f26b34f8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Toliz Info Tech Solutions INC.",
+"s": "5d50a0e09bb9a836ffb90a3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "GAIN AI LTD",
+"s": "623eae6a66d3a6ee80df9ccebe51181e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "FLOWER COMPUTERS LTD",
+"s": "a392f03ded5d73cdeeda75052a57176"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Hive)",
+"n": "Casta",
+"s": "e9268ed63a7d7e9dfd40a664ddfbaf18"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "DRINK AND BUBBLE LTD",
+"s": "da156922f4760e0c5f5bcf79812a27e1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "VALENTE SP Z O O",
+"s": "5226a724cfa0b4bc0164ecda3f02a3dc"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Prod Can Holdings Inc.",
+"s": "121070be1e782f206985543bc7bc58b6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "P.REGO",
+"s": "15c21dab7f4e644e4b35c4858004d8a9"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "BIC GROUP LIMITED",
+"s": "101d6a5a29d9a77807553ceac669d853"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "HURT GROUP HOLDINGS LIMITED",
+"s": "4679c5398a279318365fd77a84445699"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "OOO Betamaynd",
+"s": "282a8a04073eced658b9770bda8c0d28"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: HermeticWiper)",
+"n": "Hermetica Digital Ltd",
+"s": "c48732873ac8ccebaf8f0e1e8329cec"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: QuasarRAT)",
+"n": "NVIDIA Corporation",
+"s": "43bb437d609866286dd839e1d00309f5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "CLEVER CLOSE s.r.o.",
+"s": "da20761afbb0463c55b1ea88bbc7ec57"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "CUT AHEAD LTD",
+"s": "c51f4cf4d82bc920421e1ad93e39d490"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "PUSH BANK LIMITED",
+"s": "69a72f5591ad78a0825fbb9402ab9543"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "Mikael LLC",
+"s": "8cece6df54cf6ad63596546d77ba3581"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Smoke Loader)",
+"n": "SPSLTD PLYMOUTH LTD",
+"s": "db95b22362d46a73c39e0ac924883c5b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "HOUSE 9A s.r.o",
+"s": "d3aee8abb9948844a3ac1c04cc7e6bdf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Amadey)",
+"n": "SAY LIMITED",
+"s": "6000f8c02b0a15b1e53b8399845faddf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Numando)",
+"n": "Gary Kramlich",
+"s": "f6ad45188e5566aa317be23b4b8b2c2f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "169Teaco Limited",
+"s": "74fc9257bc86f8c618501695ad4b1606"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Office Rat s.r.o.",
+"s": "3b0914e2982be8980aa23f49848555e5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Matanbuchus)",
+"n": "SATURN CONSULTANCY LTD",
+"s": "205483936f360924e8d2a4eb6d3a9f31"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Lazarus)",
+"n": "SAMOYAJ LIMITED",
+"s": "29bf7e1cb09fe277564bd27c267de5a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Arctic Nights \u00c4k\u00e4slompolo Oy",
+"s": "984e84cfe362e278f558e2c70aaafac2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: QuakBot)",
+"n": "PAPER AND CORE SUPPLIES LTD",
+"s": "45245eef53fcf38169c715cf68f44452"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "Venezia Design SRL",
+"s": "406c4a1521a38c8d0c4aa214388e4dc"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "AMCERT",
+"s": "5ef27fc51ee80b30430947c9967db440"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "Revo Security SRL",
+"s": "6bcb74291d96096577bdb1e165dce85"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "Kompaniya Auttek",
+"s": "15c5af15afecf1c900cbab0ca9165629"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AveMariaRAT)",
+"n": "Xiamen Tongbu Networks Ltd.",
+"s": "690ee21e99b1cb3b599bba7b9262cdc"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AveMariaRAT)",
+"n": "VALVE ACTUATION LTD",
+"s": "e55be88ddbd93c423220468d430905dd"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "AXIUM NORTHWESTERN HYDRO INC.",
+"s": "aa1d84779792b57f91fe7a4bde041942"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Karma)",
+"n": "VENS CORP",
+"s": "34d42e871ddb1c92fa20b55b384e1259"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Protover LLC",
+"s": "425dc3e0ca8bcdce19d00d87e3f0ba28"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Ambidekstr LLC",
+"s": "c8442a8185082ef1ed7dc3fff2176aa7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "OOO Kodemika",
+"s": "435abf46053a0a445c54217a8c233a7f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "KULBYT LLC",
+"s": "e953ada7e8f1438e5f7680ff599ae43e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "DREAM VILLAGE s.r.o.",
+"s": "2aaa455a172f7e3a2dffb5c6b14f9c16"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Trade in Brasil s.r.o.",
+"s": "881573fc67ff7395dde5bccfbce5b088"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Cobalt Strike)",
+"n": "REI LUX UK LIMITED",
+"s": "218ebfd5a9bfd55d2f661f0d18d1d71"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "PHL E STATE ApS",
+"s": "b2f9c693a2e6634565f63c79b01dd8f8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "MIDDRA INTERNATIONAL CORP.",
+"s": "a918455c0d4da7ca474f41f11a7cf38c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Matanbuchus)",
+"n": "ALUSEN d. o. o.",
+"s": "1ef6392b2993a6f67578299659467ea8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Affairs-case s.r.o.",
+"s": "292eb1133507f42e6f36c5549c189d5e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SALES & MAINTENANCE LIMITED",
+"s": "936bc256d2057ca9b9ec3034c3ed0ee6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "TLGM ApS",
+"s": "afe8fee94b41422e01e4897bcd52d0a4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BitRAT)",
+"n": "TechnoElek s.r.o.",
+"s": "f007898afcba5f8af8ae65d01803617"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Cobalt Strike)",
+"n": "MACHINES SATU MARE SRL",
+"s": "5fbf16a33d26390a15f046c310030cf0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TA505)",
+"n": "BEAUTY CORP SRL",
+"s": "f454f2fdc800b3454059d8889bd73d67"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TA505)",
+"n": "ROB ALDERMAN FITNESS LIMITED",
+"s": "3afe693728f8406054a613f6736f89e3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "OOO Genezis",
+"s": "c318d876768258a696ab9dd825e27acd"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetWire)",
+"n": "AA PLUS INVEST d.o.o.",
+"s": "2d8cfcf04209dc7f771d8d18e462c35a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "Baltic Auto SIA",
+"s": "3d3fc30099d6c7aeb806d4181992af90"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Hive)",
+"n": "SpiffyTech Inc.",
+"s": "6df5c318759d6ea9d090bfb2faf1d94"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "HasCred ApS",
+"s": "60d94e2ccae84536654d9daf39fef1e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "HasCred ApS",
+"s": "bc9b800f480691bd6b60963466b0c75"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ElysiumStealer)",
+"n": "Solar LLC",
+"s": "6aaa62208a3a78bfac1443007d031e61"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "SIA \"MWorx",
+"s": "7ebcb54b7e0e6410b28610de0743d4dd"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "FORTH PROPERTY LTD",
+"s": "37a67cf754ee5ae284b4cf8b9d651604"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "FORTH PROPERTY LTD",
+"s": "239664c12baeb5a6d787912888051392"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "WATER",
+"s": "28c57df09ce7cc3fde2243beb4d00101"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RaccoonStealer)",
+"n": "CODE - HANDLE",
+"s": "54c793d2224bdd6ca527bb2b7b9dfe9d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "Afia Wave Enterprises Oy",
+"s": "69ad1e8b5941c93d5017b7c3fdb8e7b6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: LockScreen)",
+"n": "Bauder Ltd",
+"s": "2782171dabf21dbb7c0a155c38bc1ffb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Special Floors ApS",
+"s": "bfcea72a7a44662e74e77163bd89c2aa"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "GetScatter Ltd.",
+"s": "16558f3759ab455d5497251c51ff8f6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "Knassar DK ApS",
+"s": "25020668f51235e9ecfff8cf00da63e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "PRO SAT SRL",
+"s": "e8aa328af207ce8bcae1dc15c626188"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "Gavrilov Andrei Alekseevich",
+"s": "bdb99d5ecf8271d48e35f1039c2160ef"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "ADRIATIK PORT SERVIS",
+"s": "670c3494206b9f0c18714fdcffaaa42f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "StackUp ApS",
+"s": "400c7614f86d75fe4ee3f6192b6feda"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "A-LINE PIPE TOOLS INC.",
+"s": "be8e91ba93724ac74b5a862afcd34077"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "BedstSammen ApS",
+"s": "d1737e5a94d2aff121163df177ed7cf7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Key 4 Solutions",
+"s": "f112993ca9f2b1956adbb0c86fb42292"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "ZOMI INVEST",
+"s": "30318fc997744b5dc5ec9480bf80ad0c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Trade By International ApS",
+"s": "7a6d30a6eb2fa0c3369283725704ac4c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Hancitor)",
+"n": "Storeks LLC",
+"s": "1e5efa53a14599cc82f56f0790e20b17"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Sodinokibi)",
+"n": "PB03 TRANSPORT LTD.",
+"s": "119acead668bad57a48b4f42f294f8f0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "Amcert LLC",
+"s": "a758504e7971869d0aec2775fffa03d5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "BISOYETUTU LTD LIMITED",
+"s": "e3b80c0932b52a708477939b0d32186f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "GAS Avto",
+"s": "b06bc166fc765dacd2f7448c8cdd9205"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ZLoader)",
+"n": "NALA LIMITED",
+"s": "4797d7b279be40de071a6d59b2d7b8d4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "FESTAP s.r.o.",
+"s": "20cd4bfadbea368fb0e36af94e5fbcce"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "ART BOOK PHOTO s.r.o.",
+"s": "5b37ac3479283b6f9d75ddf0f8742d06"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Trade Hunters",
+"s": "fbb1198bd8bddb0d693eb72a8613fe3f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "IPM Skupina d.o.o.",
+"s": "846f77d9919fc4405aefe1701309bd67"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "BOOK CAF\u00c9",
+"s": "8b3333d32b2c2a1d33b41ba5db9d4d2d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TrickBot)",
+"n": "YAN CHING LIMITED",
+"s": "afc5522898143aafaab7fd52304cf00c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Smoke Loader)",
+"n": "Merkuri LLC",
+"s": "b8f726508cf1d7b7913bf4bbd1e5c19c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "ANKADA GROUP",
+"s": "bc6c43d206a360f2d6b58537c456b709"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "PIK MOTEL S.R.L.",
+"s": "e0a83917660d05cf476374659d3c7b85"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "1.A Connect GmbH",
+"s": "a7e4ded4bf949d15aa4201843f1ab64d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "U.K. STEEL EXPORTS LIMITED",
+"s": "addb899f8229fd53e6435e08bbd3a733"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "Software Two Pty Ltd",
+"s": "c1a1db95d7bf80290aa6e82d8f8f996a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "NAILS UNLIMITED LIMITED",
+"s": "c667ffe3a5b0a5ae7cf3a9e41682e91b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "HANGA GIP d.o.o.",
+"s": "aa07d4f2857119cee514a0bd412f8201"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Ts Trade ApS",
+"s": "2e36360538624c9b1afd78a2fb756028"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ServHelper)",
+"n": "Alpeks LLC",
+"s": "44fe73f320aa8b7b4f5ca910aa22333a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "ACTIVUS LIMITED",
+"s": "1ffc9825644caf5b1f521780c5c7f42c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "PARTYNET LIMITED",
+"s": "1ae3c4eccecda2127d43be390a850dda"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Nemty)",
+"n": "AATB ApS",
+"s": "84a4a0d0657e217b176b455e2465aee0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "HALL HAULAGE LTD LTD",
+"s": "289051a83f350a2c600187c99b6c0a73"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: LegionLoader)",
+"n": "GALAKTIKA",
+"s": "269fb93ccbafafe2b5f144b5befe93f3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "LAEN ApS",
+"s": "d0eda76c13d30c97015708790bb94214"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "AUTO RESPONSE LTD CYF",
+"s": "634e16e38f12e9a71aca08e4c6b2dbb9"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Dridex)",
+"n": "STAND ALONE MUSIC LTD",
+"s": "3b777165b125bccc181d0bac3f5b55b3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRat)",
+"n": "Sein\u00e4joen Squash ja Bowling Oy",
+"s": "d1b8f1fe56381befdb2e73ffef2a4b28"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "IQ Trade ApS",
+"s": "66276af2f2c7e246d3b1cab1b4aa42e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Sodinokibi)",
+"n": "OOO Dibies",
+"s": "8d4dc90047b8470ccaf3924dfbd8b5f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Quicktech.com",
+"s": "70d896117e15302c7eefecb289b3bfe0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RaccoonStealer)",
+"n": "Evetrans Ltd",
+"s": "1895433ee9e2bd48619d75132262616f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "EKO-KHIM TOV",
+"s": "f2d693aad63e6920782a0027dfc97d91"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "ABBYMAJUTA LTD LIMITED",
+"s": "54cd7ae1c27f1421136ed25088f4979a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Amadey)",
+"n": "5 th Dimension LTD Oy",
+"s": "f8e8f6c92ba666b0688a8cacce9acccf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "Mht Holding Vinderup ApS",
+"s": "a73b6d821f84db4451d6eedd62c42848"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "OASIS COURT LIMITED",
+"s": "e4e795fd1fd25595b869ce22aa7dc49f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Medium LLC",
+"s": "59a57e8ba3dcf2b6f59981fda14b03"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "Al-Faris group d.o.o.",
+"s": "c79f817f082986bef3209f6723c8da97"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Cobalt Strike)",
+"n": "PRESTO Co.",
+"s": "c4188d6b70b4bd3b977b19abd04c1157"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "LTD SERVICES LIMITED",
+"s": "7d36cbb64bc9add17ba71737d3ecceca"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Amadey C&C)",
+"n": "OOO Semantic",
+"s": "e69a6de0074ece38c2f30f0d4a808456"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemoteManipulator)",
+"n": "ELISTREID",
+"s": "ca4822e6905aa4fca9e28523f04f14a3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Toko Saya ApS",
+"s": "7dcd19a94535f034ee36af4676740633"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "HOLGAN LIMITED",
+"s": "24c1ef800f275ab2780280c595de3464"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "ACTIV GROUP ApS",
+"s": "6401831b46588b9d872b02076c3a7b00"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "SFB Regnskabsservice ApS",
+"s": "3fd3661533eef209153c9afec3ba4d8a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "GLG Rental ApS",
+"s": "801689896ed339237464a41a2900a969"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "AM El-Teknik ApS",
+"s": "7ed801843fa001b8add52d3a97b25931"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BitRAT)",
+"n": "FoodLehto Oy",
+"s": "d9e834182dec62c654e775e809ac1d1b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "GEN Sistemi",
+"s": "cc95d6ebf18a3711e196aea210465a19"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BitRAT)",
+"n": "S-PRO d.o.o.",
+"s": "b97f66bb221772dc07ef1d4bed8f6085"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "LoL d.o.o.",
+"s": "fed006fbf85cd1c6ba6b4345b198e1e6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RaccoonStealer)",
+"n": "SIES UPRAVLENIE PROTSESSAMI",
+"s": "f0ed5318848703405d40f7c62d0f39a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "ALPHA AME LIMITED LLP",
+"s": "537aa4f1bae48f052c3e57c3e2e1ee61"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "For M d.o.o.",
+"s": "4e7545c9fc5938f5198ab9f1749ca31c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "OOO Skalari",
+"s": "61b11ef9726ab2e78132e01bd791b336"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BitRAT)",
+"n": "Creator Soft Limited",
+"s": "ced87bd70b092cb93b182fac32655f6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "LICHFIELD STUDIO GLASS LIMITED",
+"s": "47801d5b55c800b48411fd8c320ca5b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "Rubin LLC",
+"s": "ef9d0cf071d463cd63d13083046a7b8d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "OOO Procion Telekom",
+"s": "444f1b88c5a003dd114705149619afe6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BuerLoader)",
+"n": "MAVE MEDIA",
+"s": "8fe807310d98357a59382090634b93f0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "A.B. gostinstvo trgovina posredni\u0161tvo in druge storitve",
+"s": "142aac4217e22b525c8587589773ba9b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Orca System",
+"s": "2de1cc6c487954592f1bf574ca2b000"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "CCL TRADING LIMITED",
+"s": "3b27d7f4ee21a462a064a17eef70d6c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "DILA d.o.o.",
+"s": "2b6656292310b84022db5541bc48faf"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RaccoonStealer)",
+"n": "Volpayk LLC",
+"s": "b0a308fc2e71ac4ac40677b9c27ccbad"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "OOO SMART",
+"s": "3c98b6872fbb1f4ae37a4caa749d24c2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemoteManipulator)",
+"n": "OOO Fobos",
+"s": "7ddd3796a427b42f2e52d7c7af0ca54f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "OOO Apladis",
+"s": "6a568f85de2061f67ded98707d4988df"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "OOO Fudl",
+"s": "d609b6c95428954a999a8a99d4f198af"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "PKV Trading ApS",
+"s": "17d99cc2f5b29522d422332e681f3e18"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Ryuk)",
+"n": "BBT KLA d.o.o.",
+"s": "31d852f5fca1a5966b5ed08a14825c54"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "RotA Games ApS",
+"s": "38989ec61ecdb7391ff5647f7d58ad18"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "KOTO TRADE",
+"s": "29685cda1c8233d2409a31206f78f9f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Lazarus)",
+"n": "CELAS LLC",
+"s": "9a73550b8376863bd9430faa8b5a2987"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Lazarus)",
+"n": "JMT TRADING GROUP INC",
+"s": "913ba16962cd7eee25965a6d0eeffa10"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "Fubon Technologies Ltd",
+"s": "7cef66a71c35bc3aed6d100c6493863"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Amadey)",
+"n": "OOO Tochka",
+"s": "ac0a7b9420b369af3ddb748385b981"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "ADV TOURS d.o.o.",
+"s": "d3356318924c8c42959bf1d1574e6482"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "OOO Optima",
+"s": "38fc745523b41b40d653b83aa381b80"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "Gallopers Software Solutions Limited",
+"s": "a2253aeb5b0ff1aecbfd412c18ccf07a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "MANILA Solution as",
+"s": "64c2505c7306639fc8eae544b0305338"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Tecno trade d.o.o.",
+"s": "aa28c9bd16d9d304f18af223b27bfa1e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SILVER d.o.o.",
+"s": "1aec3d3f752a38617c1d7a677d0b5591"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "PROTIP d.o.o. - v ste\u010daju",
+"s": "cf2d0b5bfdd68cf777a0c12f806a569"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Sore Loser Games ApS",
+"s": "37f3384b16d4eef0a9b3344b50f1d8a3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Kayak Republic af 2015 APS",
+"s": "8622b9dd9d78e67678ecc21e026522e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "REIGN BROS ApS",
+"s": "d4ef1ab6ab5d3cb35e4efb7984def7a2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "ABC BIOS d.o.o.",
+"s": "7ab21306b11ff280a93fc445876988ab"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Danalis LLC",
+"s": "4a7f07c5d4ad2e23f9e8e03f0e229dd4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Cobalt Strike)",
+"n": "Ub30 Limited",
+"s": "84888d5a12228e8950683ecdab62fe7a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Farad LLC",
+"s": "a5b4f67ad8b22afc2debe6ce5f8f679"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "OOO Nova soft",
+"s": "d9d419c9095a79b1f764297addb935da"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "CAVANAGH NETS LIMITED",
+"s": "ea720222d92dc8d48e3b3c3b0fc360a6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Cobalt Strike)",
+"n": "PROFF LAIN",
+"s": "940fa9a4080f35052b2077333769c2f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "FSE",
+"s": "333ca7d100b139b0d9c1a97cb458e226"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Formbook)",
+"n": "OOO Kolorit",
+"s": "9ae5b177ac3a7ce2aadf1c891b574924"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "DREVOKAPITAL",
+"s": "a03ea3a4fa772b17037a0b80f1f968aa"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Amadey)",
+"n": "TGN Nedelica d.o.o.",
+"s": "e161f76da3b5e4623892c8e6fda1ea3d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BuerLoader)",
+"n": "Tekhnokod LLC",
+"s": "9faf8705a3eaef9340800cc4fd38597c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Paarcopy Oy",
+"s": "c8edcfe8be174c2f204d858c5b91dea5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "STROI RENOV SARL",
+"s": "4743e140c05b33f0449023946bd05acb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "OOO Artmarket",
+"s": "2c1ee9b583310b5e34a1ee6945a34b26"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SAGUARO ApS",
+"s": "d338f8a490e37e6c2be80a0e349929fa"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Kymijoen Projektipalvelut Oy",
+"s": "121fca3cfa4bd011669f5cc4e053aa3f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "BS TEHNIK d.o.o.",
+"s": "f675139ea68b897a865a98f8e4611f00"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "Osnova OOO",
+"s": "a55c15f733bf1633e9ffae8a6e3b37d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "STAFFORD MEAT COMPANY",
+"s": "54a6d33f73129e0ef059ccf51be0c35e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "RZOH ApS",
+"s": "3990362c34015ce4c23ecc3377fd3c06"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "Kubit LLC",
+"s": "d875b3e3f2db6c3eb426e24946066111"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "APOTHEKA",
+"s": "e267fdbdc16f22e8185d35c437f84c87"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SHOECORP LIMITED",
+"s": "ca646b4275406df639cf603756f63d77"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Aqua Direct s.r.o.",
+"s": "ac307e5257bb814b818d3633b630326f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "NONO spol. s r.o.",
+"s": "b4f42e2c153c904fda64c957ed7e1028"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "HELP",
+"s": "6a241ffe96a6349df608d22c02942268"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Clop Ransomware)",
+"n": "Insta Software Solution Inc.",
+"s": "1e74cfe7de8c5f57840a61034414ca9f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Rada SP Z o o",
+"s": "9272607cfc982b782a5d36c4b78f5e7b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "Foxstyle LLC",
+"s": "32fbf8cfa43dca3f85efabe96dfefa49"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Orangetree B.V.",
+"s": "7e0ccda0ef37acef6c2ebe4538627e5c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "OOO KBI",
+"s": "7b91468122273aa32b7cfc80c331ea13"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemcosRAT)",
+"n": "Sportsonline24 B.V.",
+"s": "82cb93593b658100cdd7a00c874287f2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "Osatokio Oy",
+"s": "df683d46d8c3832489672cc4e82d3d5d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: AgentTesla)",
+"n": "CRYPTOLAYER SRL",
+"s": "105440f57e9d04419f5a3e72195110e6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Malware)",
+"n": "BurnAware",
+"s": "c01e41ff29078e6626a640c5a19a8d80"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ModiLoader)",
+"n": "Kommservice LLC",
+"s": "95e5793f2abe0b4ec9be54fd24f76ae5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Nemty)",
+"n": "DIG IN VISION SP Z O O",
+"s": "fc7065abf8303fb472b8af85918f5c24"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Pivo ZLoun s.r.o.",
+"s": "fd8c468cc1b45c9cfb41cbd8c835cc9e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "APP DIVISION ApS",
+"s": "b61b8e71514059adc604da05c283e514"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Osiris)",
+"n": "Unicom Ltd",
+"s": "fa3dcac19b884b44ef4f81541184d6b0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Equal Cash Technologies Limited",
+"s": "70e1ebd170db8102d8c28e58392e5632"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Elite Web Development Ltd.",
+"s": "6cfa5050c819c4acbb8fa75979688dff"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TA505)",
+"n": "Ekitai Data Inc.",
+"s": "b8164f7143e1a313003ab0c834562f1f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "DNS KOMPLEKT",
+"s": "e3c7cc0950152e9ceead4304d01f6c89"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Netfilim)",
+"n": "DES SP Z O O",
+"s": "c04f5d17af872cb2c37e3367fe761d0d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Cubic Information Systems",
+"s": "5c7e78f53c31d6aa5b45de14b47eb5c4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "BOREC",
+"s": "7156ec47ef01ab8359ef4304e5af1a05"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Bamboo Connect s.r.o.",
+"s": "b2e730b0526f36faf7d093d48d6d9997"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "AntiFIX s.r.o.",
+"s": "2c90eaf4de3afc03ba924c719435c2a3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "ALM4U GmbH",
+"s": "bdc81bc76090dae0eee2e1eb744a4f9a"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Akhirah Technologies Inc.",
+"s": "e38259cf24cc702ce441b683ad578911"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TA505)",
+"n": "Everything Wow s.r.o.",
+"s": "4929ab561c812af93ddb9758b545f546"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "F.A.T. SARL",
+"s": "b649a966410f62999c939384af553919"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Highweb Ireland Operations Limited",
+"s": "e04a344b397f752a45b128a594a3d6b5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Instamix Limited",
+"s": "a7989f8be0c82d35a19e7b3dd4be30e5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Nefilim)",
+"n": "Inter Med Pty. Ltd.",
+"s": "39f56251df2088223cc03494084e6081"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Kivaliz Prest s.r.l.",
+"s": "9cfbb4c69008821aaacecde97ee149ab"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "KRAFT BOKS OOO",
+"s": "8cff807edaf368a60e4106906d8df319"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetSupport)",
+"n": "Neoopt LLC",
+"s": "2924785fd7990b2d510675176dae2bed"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "OLIMP STROI",
+"s": "690910dc89d7857c3500fb74bed2b08d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "PETROYL GROUP",
+"s": "f4d2def53bccb0dd2b7d54e4853a2fc5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Various malware)",
+"n": "Silvo LLC",
+"s": "56d576a062491ea0a5877ced418203a1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "SMACKTECH SOFTWARE LIMITED",
+"s": "4152169f22454ed604d03555b7afb175"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Rov SP Z O O",
+"s": "41d05676e0d31908be4dead3486aeae3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "THE WIZARD GIFT CORPORATION",
+"s": "13c7b92282aae782bfb00baf879935f4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "THREE D CORPORATION PTY LTD",
+"s": "d627f1000d12485995514bfbdefc55d9"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: NetWire)",
+"n": "UNITEKH-S",
+"s": "62205361a758b00572d417cba014f007"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "Unirad LLC",
+"s": "566ac16a57b132d3f64dced14de790ee"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Unique Digital Services Ltd.",
+"s": "661ba8f3c9d1b348413484e9a49502f7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "UPLagga Systems s.r.o.",
+"s": "92d9b92f8cf7a1ba8b2c025be730c300"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "VESNA",
+"s": "e5ad42c509a7c24605530d35832c091e"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "Zaryad LLC",
+"s": "3e57584db26a2c2ebc24ae3e1954fff6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Carmel group LLC",
+"s": "13794371c052ec0559e9b492abb25c26"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TA505)",
+"n": "Corsair Software Solution Inc.",
+"s": "51aead5a9ab2d841b449fa82de3a8a00"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Digital Capital Management Ireland Limited",
+"s": "dadf44e4046372313ee97b8e394c4079"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "DocsGen Software Solutions Inc.",
+"s": "f8c2e08438bb0e9adc955e4b493e5821"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "FANATOR",
+"s": "d2caf7908aaebfa1a8f3e2136fece024"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "FORTUNE STAR TRADING",
+"s": "3223b4616c2687c04865bee8321726a8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "KLAKSON",
+"s": "fa13ae98e17ae23fcfe7ae873d0c120"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Korist Networks Incorporated",
+"s": "3696883055975d571199c6b5d48f3cd5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Lets Start SP Z O O",
+"s": "aff762e907f0644e76ed8a7485fb12a1"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Master Networking s.r.o.",
+"s": "5b440a47e8ce3dd202271e5c7a666c78"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Milsean Software Limited",
+"s": "fe41941464b9992a69b7317418ae8eb7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Programavimo paslaugos",
+"s": "29128a56e7b3bfb230742591ac8b4718"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "Rooth Media Enterprises Limited",
+"s": "c2bb11cfc5e80bf4e8db2ed0aa7e50c5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: QuasarRAT)",
+"n": "Softland SRL",
+"s": "40cc2255db4e48da1b4f242f5edfa73"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "StarY Media Inc.",
+"s": "3bcaed3ef678f2f9bf38d09e149b8d70"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "ELEKSIR",
+"s": "91736d368a5980ebeb433a0ecb49fbb"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "Bespoke Software Solutions Limited",
+"s": "4332c16724ffeda5868d22af56aea43"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "BESPOKE SOFTWARE SOLUTIONS LIMITED",
+"s": "e48cb3314977d77dedcd4c77dd144c50"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Unknown malware)",
+"n": "Best Fud",
+"s": "85b70224253486624fc36fa658a1e32"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "Buket and Co.",
+"s": "1e72a72351aecf884df9cdb77a16fd84"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Gozi)",
+"n": "Elekon",
+"s": "b383658885e271129a43d19de40c1fc6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: IcedID)",
+"n": "FABO SP Z O O",
+"s": "ca7d54577243934f665fd1d443855a3d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RedLineStealer)",
+"n": "Futumarket LLC",
+"s": "30012f134e64347669f3256c7d050c5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RaccoonStealer)",
+"n": "Grina LLC",
+"s": "7709d2df39e9a4f7db2f3cbc29b49743"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Hairis LLC",
+"s": "186d49fac34ce99775b8e7ffbf50679d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "Information Civilized System Oy",
+"s": "97df46acb26b7c81a13cc467b47688c8"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "Katarzyna Galganek mim e coc",
+"s": "2a52acb34bd075ac9f58771d2a4bbfba"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BazaLoader)",
+"n": "Klarens LLC",
+"s": "5a9d897077a22afe7ad4c4a01df6c418"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "LLC",
+"s": "d7c432e8d4edef515bfb9d1c214ff0f5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Shiotob)",
+"n": "Makke Digital Works",
+"s": "85e1af2be0f380e5a5d11513ddf45fc6"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Egregor Ransomware)",
+"n": "MATCHLESS GIFTS",
+"s": "2aa497d39320fc979ad96160d90d410"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BazaLoader)",
+"n": "NOSOV SP Z O O",
+"s": "bab6a2aa84b495d9e554a4c42c0126d"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ModiLoader)",
+"n": "Nsasoft US LLC",
+"s": "d0b094274c761f367a8eaea08e1d9c8f"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Olymp LLC",
+"s": "d59a05955a4a421500f9561ce983aac4"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "OOO Largos",
+"s": "35590ebe4a02dc23317d8ce47a947a9b"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "OOO Ringen",
+"s": "1f23f001458716d435cca1a55d660ec5"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "OOO Vertical",
+"s": "c2fc83d458e653837fcfc132c9b03062"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "RASSVET",
+"s": "4b03cabe6a0481f17a2dbeb9aefad425"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Service lab LLC",
+"s": "539015999e304a5952985a994f9c3a53"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SERVICE STREAM LIMITED",
+"s": "16836311fc39fbb8e6f308bb03cc2b3"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "SMART TOYS AND GAMES",
+"s": "9bd81a9adaf71f1ff081c1f4a05d7fd7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: TrickBot)",
+"n": "STA-R TOV",
+"s": "82023879112289bf351d297cc8efcfc"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: RemoteManipulator)",
+"n": "THRANE AGENTUR ApS",
+"s": "ece6cbf67dc41635a5e5d075f286af23"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Various malware)",
+"n": "Tramplink LLC",
+"s": "5fb6bae8834edd8d3d58818edc86d7d7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "TRAUMALAB INTERNATIONAL APS",
+"s": "6e0ccbdfb4777e10ea6221b90dc350c2"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "Umbrella LLC",
+"s": "1249aa2ada4967969b71ce63bf187c38"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: CobaltStrike)",
+"n": "VENTE DE TOUT",
+"s": "2dcd0699da08915dde6d044cb474157c"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ParallaxRAT)",
+"n": "VThink Software Consulting Inc.",
+"s": "8d52fb12a2511e86bbb0ba75c517eab0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: BazaLoader)",
+"n": "Absolut LLC",
+"s": "b1aea98bf0ce789b6c952310f14edde0"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "ABEL RENOVATIONS",
+"s": "f097e59809ae2e771b7b9ae5fc3408d7"
+},
+{
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: Quakbot)",
+"n": "APPI CZ a.s",
+"s": "51cd5393514f7ace2b407c3dbfb09d8d"
+}
+],
+"source": "abuse.ch Code Signing Certificate Blocklist (CC0)"
+}

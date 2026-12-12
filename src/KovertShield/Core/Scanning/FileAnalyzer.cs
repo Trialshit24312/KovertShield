@@ -64,6 +64,20 @@ public static class FileAnalyzer
 
         var ext = fi.Extension;
         var name = fi.Name;
+        if (KnownLocations.IsWindowsComponentStore(path))
+        {
+            // Windows' own copies and generated caches: only a known-malware hash says anything here.
+            if (PeExts.Contains(ext))
+            {
+                ev.Sha256 ??= PeAnalyzer.Sha256(path);
+                if (ThreatIntel.IsKnownBad(ev.Sha256))
+                {
+                    ev.Signature = FileTrust.Check(path);
+                    AddHashMatch(ev);
+                }
+            }
+            return;
+        }
         var isPeExt = PeExts.Contains(ext);
         var isScript = ScriptExts.Contains(ext);
         // A file an installer (admin) put in a ProgramData folder isn't a "malware location" just because ordinary
@@ -85,6 +99,8 @@ public static class FileAnalyzer
             if (fi.CreationTime > DateTime.Now.AddDays(-7)) ev.Add(new Signal(SignalKind.Recent, W.Recent, $"Downloaded recently ({fi.CreationTime:MMM d})"));
             if (userWritable) { AddWebOrigin(ev, path, false); AddLaunchContext(ev, path, name); }
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
+            if (ReleaseIntel.Lookup(ev.Sha256) is { } zipRel)
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {zipRel.App} {zipRel.Tag} ({zipRel.File}) from github.com/{zipRel.Repo}"));
             return;
         }
 
@@ -141,7 +157,7 @@ public static class FileAnalyzer
                 ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
                     blocked.Leaked
                         ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}) — anyone could sign files with it"
-                        : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, ReversingLabs)"));
+                        : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, {blocked.Source})"));
 
             if (!sig.IsTrusted)
             {
@@ -163,10 +179,7 @@ public static class FileAnalyzer
                 ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {rel.App} {rel.Tag} ({rel.File}) from github.com/{rel.Repo}"));
         }
 
-        if (ThreatIntel.IsKnownBad(ev.Sha256))
-            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, BigIntel.HashName(ev.Sha256) is { } named
-                ? $"SHA-256 matches a known malware sample: {named} (signature-base)"
-                : "SHA-256 matches a known malware sample (threat-intel feed)"));
+        if (ThreatIntel.IsKnownBad(ev.Sha256)) AddHashMatch(ev);
 
         // Drivers are checked against LOLDrivers even when validly signed — vulnerable drivers are signed by design.
         if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase))
@@ -246,6 +259,11 @@ public static class FileAnalyzer
             string text; // same decoding as File.ReadAllText: UTF-16 PowerShell scripts keep their byte-order mark
             using (var reader = new StreamReader(new MemoryStream(bytes), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
                 text = reader.ReadToEnd();
+            if (IsImplicitRemotingProxy(path, text))
+            {
+                YaraIntel.AddSignals(scratch, bytes); // its cmdlet list only; real malware rules still run
+                return scratch.SignalsSnapshot();
+            }
             var reasons = CommandLine.Suspicious(text);
             if (reasons.Count > 0)
             {
@@ -256,12 +274,39 @@ public static class FileAnalyzer
                     "Script behaviour: " + string.Join("; ", reasons)));
             }
             AddIndicatorSignals(scratch, IndicatorCatalog.MatchText(text));
+            foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path))) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
             KovertIntel.AddSignals(scratch, bytes, "script", false, userWritable);
             YaraIntel.AddSignals(scratch, bytes);
         }
         catch { }
         return scratch.SignalsSnapshot();
     }
+
+    /// <summary>
+    /// A hash-list match. Malware databases also hold the genuine Windows programs that malware ships alongside
+    /// (DLL sideloading hosts), so a match on a file validly signed by Microsoft is shown as a lead, not a verdict,
+    /// unless a named indicator list (signature-base) lists it. Other signed files keep the verdict: stolen and
+    /// bought code-signing certificates are common.
+    /// </summary>
+    private static void AddHashMatch(FileEvidence ev)
+    {
+        if (BigIntel.HashName(ev.Sha256) is { } named)
+            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, $"SHA-256 matches a known malware sample: {named} (signature-base)"));
+        else if (ev.Signature is { IsTrusted: true, IsMicrosoft: true })
+            ev.Add(new Signal(SignalKind.IntelRule, 30, "A malware database holds a copy of this file, but it's validly signed by Microsoft: malware often ships genuine Windows programs alongside itself"));
+        else
+            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
+    }
+
+    /// <summary>
+    /// PowerShell 7 writes a proxy module for each Windows PowerShell module it loads through implicit remoting
+    /// (remoteIpMoProxy_ConfigDefender_….psm1 in Temp): it lists the module's cmdlets, Add-MpPreference included.
+    /// </summary>
+    internal static bool IsImplicitRemotingProxy(string path, string text) =>
+        Path.GetFileName(path).StartsWith("remoteIpMoProxy_", StringComparison.OrdinalIgnoreCase)
+        && Path.GetExtension(path).Equals(".psm1", StringComparison.OrdinalIgnoreCase)
+        && text.Contains("Get-PSImplicitRemotingSession", StringComparison.OrdinalIgnoreCase)
+        && text.Contains("Implicit remoting", StringComparison.OrdinalIgnoreCase);
 
     private static IReadOnlyList<Signal> LargeScriptContent(string path, long length, bool userWritable)
     {
@@ -283,6 +328,8 @@ public static class FileAnalyzer
                 }
                 var text = encoding.GetString(w.Buffer);
                 foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
+                foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path)))
+                    if (!scratch.SignalsSnapshot().Any(x => x.Kind == f.Kind && x.Weight >= f.Weight)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
                 foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
                     (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
                 filler += Chunked.FillerBytes(w.Offset == 0 ? w.Buffer : w.Buffer.AsSpan(Math.Min(Chunked.Overlap, w.Buffer.Length)));
@@ -531,10 +578,64 @@ public static class FileAnalyzer
             // Other admin-only folders (C:\msys64, C:\Strawberry, tool caches…): same idea, a bit less trust.
             else if (!signals.Any(s => s.Kind == SignalKind.UserWritable) && !KnownLocations.IsUserWritable(ev.Path)) score = (int)(score * 0.5);
         }
+        // Where a file is, whether it's signed, starts with Windows, runs or talks to the internet describes half the
+        // programs on a gaming or developer PC. Those signals can raise a file that also shows something malicious,
+        // but on their own they never add up to a threat (this was the biggest source of false alarms).
+        if (!_noContextCap && !signals.Any(IsEvidence))
+            score = Math.Min(score, StealthyContext(signals) ? ContextOnlyStealthyCap : ContextOnlyCap);
         // A blocklisted signing certificate is evidence against the publisher itself: the trust discount above doesn't apply.
         var blockedCert = signals.Where(s => s.Kind == SignalKind.BlockedCertificate).Select(s => s.Weight).DefaultIfEmpty(0).Max();
         score = Math.Max(score, blockedCert);
         return Math.Clamp(score, 0, 100);
+    }
+
+    [ThreadStatic] private static bool _noContextCap;
+
+    /// <summary>The score without the context-only cap: the benchmark reports both, to measure what the cap changes.</summary>
+    internal static int ScoreWithoutContextCap(FileEvidence ev)
+    {
+        _noContextCap = true;
+        try { return Score(ev); }
+        finally { _noContextCap = false; }
+    }
+
+    /// <summary>Highest score for a file with only context signals: below the reporting line.</summary>
+    public const int ContextOnlyCap = 29;
+    /// <summary>Context that is itself a hiding trick: reported, but only as Low ("worth a look").</summary>
+    public const int ContextOnlyStealthyCap = 39;
+
+    /// <summary>
+    /// A signal that says something about what the file IS or DOES (a rule or hash match, a disguise, a broken or
+    /// blocklisted signature, stealer/keylogger/ransomware capabilities, a malicious command line), as opposed to
+    /// context: location, missing signature, autostart, running, network, age, compression, a download.
+    /// Weak capability hits (a couple of input or memory APIs, which games, overlays and debuggers use) are context.
+    /// </summary>
+    public static bool IsEvidence(Signal s) => s.Kind switch
+    {
+        SignalKind.Running or SignalKind.Persistence or SignalKind.UserWritable or SignalKind.Unsigned or SignalKind.Recent
+            or SignalKind.Network or SignalKind.Packed or SignalKind.HiddenFile or SignalKind.HiddenTask or SignalKind.ExcludedFromDefender
+            or SignalKind.WebDownload or SignalKind.PackagedScript or SignalKind.ArchiveTemp or SignalKind.LureName
+            or SignalKind.Downloader or SignalKind.OfficialRelease => false,
+        SignalKind.DisguisedExecutable => s.Weight >= W.Disguised,   // "no extension" alone is context
+        SignalKind.BadSignature => s.Weight >= W.BadSignature,         // an expired/unknown-issuer certificate is context
+        SignalKind.Injection => s.Weight >= 30,                        // 3+ injection APIs AND stealer/keylogger/ransom capabilities
+        SignalKind.Keylogger => s.Weight >= 18,                        // keyboard APIs plus a way to send or fetch data
+        SignalKind.DefenderTamper => s.Weight >= 35,                   // the cmdlets, not just the policy names
+        SignalKind.AntiAnalysis => false,
+        _ => s.Weight > 0,
+    };
+
+    /// <summary>Context that hides the file or points at a fake-cheat/crack delivery.</summary>
+    private static bool StealthyContext(List<Signal> signals)
+    {
+        bool Has(SignalKind k) => signals.Any(s => s.Kind == k);
+        if (Has(SignalKind.HiddenFile) || Has(SignalKind.ExcludedFromDefender) || Has(SignalKind.HiddenTask)) return true;
+        if (Has(SignalKind.LureName) && (Has(SignalKind.ArchiveTemp) || signals.Any(s => s.Kind == SignalKind.WebDownload && s.Weight >= 12))) return true;
+        // A known packer (UPX, MPRESS…) on an unsigned program in a user folder: rare in real software, everyday in malware.
+        if (Has(SignalKind.Unsigned) && Has(SignalKind.UserWritable)
+            && signals.Any(s => s.Kind == SignalKind.Packed && s.Reason.StartsWith("Packed/obfuscated", StringComparison.Ordinal))) return true;
+        // A packed, unsigned program that put itself into autostart from a user folder: the classic shape of a RAT.
+        return Has(SignalKind.Packed) && Has(SignalKind.Persistence) && Has(SignalKind.UserWritable) && Has(SignalKind.Unsigned);
     }
 
     public static Severity? SeverityFor(int score) => score switch
