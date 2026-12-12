@@ -1,6 +1,6 @@
 {
- "version": 2026121207,
- "updated": "2026-12-12T07:28:39Z",
+ "version": 2026121211,
+ "updated": "2026-12-12T11:40:17Z",
  "notes": 2644,
  "rules": 15,
  "files": [
@@ -110,9 +110,9 @@
   },
   {
    "path": "big/hashes.bin.gz",
-   "sha256": "90c071073bd5b53d063287e6a20ee5b92774a094f28a59609028429822c5dd45",
-   "items": 12857,
-   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/hashes-90c071073bd5.bin.gz"
+   "sha256": "48a414b0db19495ae7898c52211132ee711481a996fe9104391f513e974f1eec",
+   "items": 12859,
+   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/hashes-48a414b0db19.bin.gz"
   },
   {
    "path": "big/hashes-named.txt.gz",
