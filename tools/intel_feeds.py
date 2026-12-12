@@ -225,6 +225,7 @@ def _download_resumable(url, path, attempts=25):
     import time
     have = 0
     total = None
+    limited = 0  # rate-limit answers in a row with no progress: the day's quota is used up, so try again tomorrow
     if os.path.exists(path):
         os.remove(path)
     for attempt in range(attempts):
@@ -249,14 +250,19 @@ def _download_resumable(url, path, attempts=25):
                         have += len(chunk)
             if total is None or have >= total:
                 return
+            limited = 0
         except Exception as e:
             wait = 5 * (attempt + 1)
-            if getattr(e, "code", None) == 429:  # rate limited: honour Retry-After, else back off for minutes
+            if getattr(e, "code", None) == 429:  # rate limited: honour Retry-After (up to 2 minutes)
+                limited += 1
+                if limited >= 3:
+                    raise IOError(f"rate limited 3 times in a row at {have:,} bytes; trying again on the next run")
                 try:
-                    wait = max(30, min(600, int(e.headers.get("Retry-After", "0"))))
+                    wait = max(30, min(120, int(e.headers.get("Retry-After", "0"))))
                 except (TypeError, ValueError):
-                    wait = 0
-                wait = wait or min(600, 60 * (attempt + 1))
+                    wait = 60
+            else:
+                limited = 0
             print(f"  download interrupted at {have:,} bytes ({e}); retrying in {wait}s")
             time.sleep(wait)
     raise IOError(f"gave up after {attempts} attempts at {have:,} of {total or '?'} bytes")
