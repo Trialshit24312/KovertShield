@@ -35,12 +35,12 @@ public sealed class ScoreRing : FrameworkElement
         ring.BeginAnimation(AnimatedProperty, anim);
     }
 
-    // A healthy score is gold, like the rest of Kovert Shield; amber and red only when something needs doing.
+    // A healthy score is Kovert violet into blue, like the rest of the app; amber and red only when something needs doing.
     private static (Color From, Color To) ColorFor(double v) => v switch
     {
-        >= 80 => (Color.FromRgb(0xA8, 0x83, 0x40), Color.FromRgb(0xF1, 0xDE, 0xA8)),
-        >= 55 => (Color.FromRgb(0xA8, 0x6A, 0x22), Color.FromRgb(0xE8, 0x9F, 0x3C)),
-        _ => (Color.FromRgb(0x9A, 0x3A, 0x36), Color.FromRgb(0xE0, 0x60, 0x5A)),
+        >= 80 => (Palette.AccentDeep, Palette.Blue),
+        >= 55 => (Palette.WarnDeep, Palette.Warn),
+        _ => (Palette.BadDeep, Palette.Bad),
     };
 
     protected override void OnRender(DrawingContext dc)
@@ -49,10 +49,10 @@ public sealed class ScoreRing : FrameworkElement
         if (size <= 0) return;
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
         var radius = size / 2 - StrokeWidth / 2 - 1;
-        var track = new Pen(new SolidColorBrush(Color.FromArgb(0x22, 0xB5, 0xAF, 0xA3)), StrokeWidth);
+        var track = new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x30)), StrokeWidth);
         dc.DrawEllipse(null, track, center, radius, radius);
-        // Watch-bezel ticks just inside the ring: 60 minutes, every fifth one longer.
-        var tickPen = new Pen(new SolidColorBrush(Color.FromArgb(0x55, 0xD4, 0xB2, 0x6A)), 1);
+        // Fine ticks just inside the ring: 60 of them, every fifth one longer.
+        var tickPen = new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Accent, 0x55)), 1);
         var inner = radius - StrokeWidth / 2 - 4;
         for (int i = 0; i < 60; i++)
         {
@@ -86,9 +86,9 @@ public sealed class ScoreRing : FrameworkElement
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var face = new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         var number = new FormattedText(unknown ? "–" : ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight, face, size * 0.26, new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)), dpi);
+            FlowDirection.LeftToRight, face, size * 0.26, new SolidColorBrush(Palette.Text), dpi);
         var label = new FormattedText((Label ?? "").ToUpperInvariant(), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal), Math.Max(9, size * 0.065), new SolidColorBrush(Color.FromRgb(0xB5, 0xAF, 0xA3)), dpi);
+            new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal), Math.Max(9, size * 0.065), new SolidColorBrush(Palette.Text2), dpi);
         var total = number.Height + label.Height * 0.9;
         dc.DrawText(number, new Point(center.X - number.Width / 2, center.Y - total / 2));
         dc.DrawText(label, new Point(center.X - label.Width / 2, center.Y - total / 2 + number.Height * 0.95));
@@ -125,7 +125,7 @@ public sealed class Spinner : FrameworkElement
         if (s <= 0) return;
         var r = s / 2 - 2;
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
-        var pen = new Pen(new LinearGradientBrush(Color.FromRgb(0xB8, 0x91, 0x4A), Color.FromRgb(0xE9, 0xD7, 0xA6), 0), 2.5)
+        var pen = new Pen(new LinearGradientBrush(Palette.Accent, Palette.BlueLight, 0), 2.5)
         { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         var geo = new StreamGeometry();
         using (var ctx = geo.Open())
@@ -181,12 +181,12 @@ public sealed class PulseGlow : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        var brush = new RadialGradientBrush(Color.FromArgb(150, 0xD4, 0xB2, 0x6A), Color.FromArgb(0, 0xE9, 0xD7, 0xA6));
+        var brush = new RadialGradientBrush(Palette.WithAlpha(Palette.Accent, 150), Palette.WithAlpha(Palette.Blue, 0));
         dc.DrawRoundedRectangle(brush, null, new Rect(-12, -12, ActualWidth + 24, ActualHeight + 24), 24, 24);
     }
 }
 
-/// <summary>270° gauge like a speedometer: blue gradient arc, big number, "/100" and a rating word.</summary>
+/// <summary>270° gauge like a speedometer: violet-to-blue arc, big number, "/100" and a rating word.</summary>
 public sealed class HealthGauge : FrameworkElement
 {
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
@@ -235,10 +235,10 @@ public sealed class HealthGauge : FrameworkElement
         const double start = 135, sweep = 270;
 
         // glow halo
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(60, 0xD4, 0xB2, 0x6A), Colors.Transparent), null, c, r + thick * 1.6, r + thick * 1.6);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Color.FromArgb(0x40, 0x6B, 0x66, 0x5C)), thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Arc(c, r, start, sweep));
+        dc.DrawEllipse(new RadialGradientBrush(Palette.WithAlpha(Palette.Accent, 60), Colors.Transparent), null, c, r + thick * 1.6, r + thick * 1.6);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x48)), thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Arc(c, r, start, sweep));
         // tick marks
-        var tickPen = new Pen(new SolidColorBrush(Color.FromArgb(0x50, 0xB5, 0xAF, 0xA3)), 1.2);
+        var tickPen = new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Text2, 0x50)), 1.2);
         for (int i = 0; i <= 20; i++)
         {
             var a = start + sweep * i / 20;
@@ -249,21 +249,21 @@ public sealed class HealthGauge : FrameworkElement
         if (Value >= 0 && v > 0.5)
         {
             var brush = new LinearGradientBrush(
-                new GradientStopCollection { new GradientStop(Color.FromRgb(0x9A, 0x76, 0x34), 0), new GradientStop(Color.FromRgb(0xD4, 0xB2, 0x6A), 0.55), new GradientStop(Color.FromRgb(0xF6, 0xE7, 0xBD), 1) },
+                new GradientStopCollection { new GradientStop(Palette.AccentDeep, 0), new GradientStop(Palette.Accent, 0.5), new GradientStop(Palette.Blue, 1) },
                 new Point(0, 1), new Point(1, 0));
             var pen = new Pen(brush, thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawGeometry(null, pen, Arc(c, r, start, sweep * v / 100));
             var tip = On(c, r, start + sweep * v / 100);
-            dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(200, 0xF2, 0xE6, 0xC4), Colors.Transparent), null, tip, thick * 1.3, thick * 1.3);
+            dc.DrawEllipse(new RadialGradientBrush(Palette.WithAlpha(Palette.BlueLight, 200), Colors.Transparent), null, tip, thick * 1.3, thick * 1.3);
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var bold = new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         var num = new FormattedText(Value < 0 ? "–" : ((int)Math.Round(v)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight, bold, size * 0.27, new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)), dpi);
+            FlowDirection.LeftToRight, bold, size * 0.27, new SolidColorBrush(Palette.Text), dpi);
         var of = new FormattedText("/100", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.075,
-            new SolidColorBrush(Color.FromRgb(0xB5, 0xAF, 0xA3)), dpi);
-        var color = Value >= 70 ? Color.FromRgb(0xD4, 0xB2, 0x6A) : Value >= 50 ? Color.FromRgb(0xE8, 0x9F, 0x3C) : Value >= 0 ? Color.FromRgb(0xE0, 0x60, 0x5A) : Color.FromRgb(0xB5, 0xAF, 0xA3);
+            new SolidColorBrush(Palette.Text2), dpi);
+        var color = Value >= 70 ? Palette.AccentLight : Value >= 50 ? Palette.Warn : Value >= 0 ? Palette.Bad : Palette.Text2;
         var cap = new FormattedText(Caption ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
             new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size * 0.085, new SolidColorBrush(color), dpi);
         var top = c.Y - num.Height * 0.62;
@@ -365,9 +365,9 @@ public sealed class HeroShield : Grid
 
     private (Color Main, Color Light) Colors2 => Level switch
     {
-        3 => (Color.FromRgb(0xD0, 0x54, 0x4E), Color.FromRgb(0xF2, 0xA8, 0x9F)),
-        2 => (Color.FromRgb(0xD8, 0x8A, 0x30), Color.FromRgb(0xF3, 0xD3, 0x96)),
-        _ => (Color.FromRgb(0xB8, 0x91, 0x4A), Color.FromRgb(0xF1, 0xDE, 0xA8)),
+        3 => (Palette.Bad, Palette.BadLight),
+        2 => (Palette.Warn, Palette.WarnLight),
+        _ => (Palette.Accent, Palette.BlueLight),
     };
 
     private double S => Math.Min(ActualWidth, ActualHeight * 1.1);
@@ -425,7 +425,7 @@ public sealed class HeroShield : Grid
         var (cx, top, hw, sh) = ShieldBox();
         dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(255, light.R, light.G, light.B), main, 70), null, ShieldGeometry(1.0));
         dc.PushTransform(new TranslateTransform(0, sh * 0.06));
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x14, 0x12, 0x10), Color.FromArgb(255, (byte)(main.R / 4), (byte)(main.G / 4), (byte)(main.B / 4)), 90),
+        dc.DrawGeometry(new LinearGradientBrush(Palette.ShieldInner, Color.FromArgb(255, (byte)(main.R / 4), (byte)(main.G / 4), (byte)(main.B / 4)), 90),
             new Pen(new SolidColorBrush(Color.FromArgb(120, light.R, light.G, light.B)), 1.2), ShieldGeometry(0.84));
         dc.Pop();
         var markPen = new Pen(new LinearGradientBrush(light, main, 45), S * 0.05) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
@@ -511,11 +511,11 @@ public sealed class IssueDonut : FrameworkElement
         var r = size / 2 - thick / 2 - 1;
         var parts = new (int n, Color col)[]
         {
-            (Critical, Color.FromRgb(0xE0, 0x60, 0x5A)), (High, Color.FromRgb(0xE0, 0x80, 0x3C)),
-            (Medium, Color.FromRgb(0xE8, 0x9F, 0x3C)), (Low, Color.FromRgb(0xA8, 0xA1, 0x96)),
+            (Critical, Palette.Bad), (High, Palette.Orange),
+            (Medium, Palette.Warn), (Low, Palette.Low),
         };
         var total = parts.Sum(p => p.n);
-        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0xB5, 0xAF, 0xA3)), thick), c, r, r);
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x38)), thick), c, r, r);
         if (total > 0)
         {
             double angle = -90;
@@ -536,9 +536,9 @@ public sealed class IssueDonut : FrameworkElement
         }
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var num = new FormattedText(total.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size * 0.24, new SolidColorBrush(Color.FromRgb(0xF4, 0xF1, 0xEA)), dpi);
+            new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size * 0.24, new SolidColorBrush(Palette.Text), dpi);
         var lbl = new FormattedText("Total issues", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.09,
-            new SolidColorBrush(Color.FromRgb(0xB5, 0xAF, 0xA3)), dpi);
+            new SolidColorBrush(Palette.Text2), dpi);
         dc.DrawText(num, new Point(c.X - num.Width / 2, c.Y - num.Height * 0.72));
         dc.DrawText(lbl, new Point(c.X - lbl.Width / 2, c.Y + num.Height * 0.22));
     }
@@ -552,7 +552,7 @@ public sealed class Sparkline : FrameworkElement
     public static readonly DependencyProperty MaxProperty = DependencyProperty.Register(
         nameof(Max), typeof(double), typeof(Sparkline), new FrameworkPropertyMetadata(100.0, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
-        nameof(Stroke), typeof(Brush), typeof(Sparkline), new FrameworkPropertyMetadata(Brushes.DeepSkyBlue, FrameworkPropertyMetadataOptions.AffectsRender));
+        nameof(Stroke), typeof(Brush), typeof(Sparkline), new FrameworkPropertyMetadata(Palette.Brush(Palette.Accent), FrameworkPropertyMetadataOptions.AffectsRender));
 
     public double[]? Values { get => (double[]?)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
     public double Max { get => (double)GetValue(MaxProperty); set => SetValue(MaxProperty, value); }
@@ -577,7 +577,7 @@ public sealed class Sparkline : FrameworkElement
             ctx.BeginFigure(new Point(0, h), true, true);
             ctx.PolyLineTo(pts.Append(new Point(w, h)).ToList(), true, true);
         }
-        var color = (Stroke as SolidColorBrush)?.Color ?? Colors.DeepSkyBlue;
+        var color = (Stroke as SolidColorBrush)?.Color ?? Palette.Accent;
         dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(90, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90), null, fill);
         dc.DrawGeometry(null, new Pen(Stroke, 1.6) { LineJoin = PenLineJoin.Round }, line);
     }

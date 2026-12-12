@@ -35,7 +35,7 @@
                                     </Trigger>
                                     <DataTrigger Binding="{Binding IsSelected}" Value="True">
                                         <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Accent}" />
-                                        <Setter TargetName="Tile" Property="Background" Value="#1AD4B26A" />
+                                        <Setter TargetName="Tile" Property="Background" Value="#1A8B7CFF" />
                                         <Setter TargetName="Glyph" Property="Foreground" Value="{StaticResource Accent}" />
                                     </DataTrigger>
                                 </ControlTemplate.Triggers>

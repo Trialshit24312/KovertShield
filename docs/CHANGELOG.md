@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (redesign-carbon → main, 2026-12-12)
+### A new look: Kovert Carbon
+- **New colours everywhere:** cool graphite surfaces, crisp white text and one electric violet accent that fades into Kovert blue, in place of black and gold. Safe, warning and risk colours are brighter, so the state of your PC reads at a glance.
+- **New logo and window icon:** a violet-to-blue shield with a white K on a graphite tile.
+- **Sidebar in sections:** pages are grouped under Protect, Optimize and Insight. The open page is a soft violet pill, and Kovert Intel sits in its own violet card.
+- **Home:** a hero panel with a violet glow and dot grid; quick-action tiles with coloured icon chips and names that no longer get cut off; Recent activity shows the time under each item, so titles have room.
+- **Status bar:** real-time protection, definitions and administrator status sit in small rounded chips.
+- The title bar is slimmer and shows the version; the close button turns red on hover.
+- Every colour now lives in two files, `Themes/Dark.xaml` and `Controls/Palette.cs` (see `docs/DESIGN.md`), so later restyles are quick.
+
 ## Unreleased (fp-accuracy → main, 2026-12-12)
 ### Fewer false alarms on real PCs
 - **Context alone can't make a threat.** A file that is only unsigned, in your own folders, starting with Windows, running or talking to the internet now scores at most "below Low" (29). Hidden or Defender-excluded files, packed programs that start themselves, and downloaded lures can still reach Low (39). It takes real evidence (stealer or keylogger behaviour, a disguised system file, a known-bad hash, a rule match) to go higher.

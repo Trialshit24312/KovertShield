@@ -119,16 +119,19 @@ public sealed class SharedState : ObservableBase
 
 public sealed class NavItem
 {
-    public NavItem(string title, string glyph, object viewModel)
+    public NavItem(string title, string glyph, object viewModel, string group = "")
     {
         Title = title;
         Glyph = glyph;
         ViewModel = viewModel;
+        Group = group;
     }
 
     public string Title { get; }
     public string Glyph { get; }
     public object ViewModel { get; }
+    /// <summary>The sidebar section this page is listed under (Protect, Optimize, Insight).</summary>
+    public string Group { get; }
 }
 
 public sealed class InfoRow
