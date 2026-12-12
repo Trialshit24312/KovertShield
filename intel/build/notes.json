@@ -136974,6 +136974,24 @@
    "backlinks": []
   },
   {
+   "id": "dshbackdoor",
+   "title": "DSHBackdoor",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/dshbackdoor.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# DSHBackdoor\n\n> Auto-created by the intel pipeline: seen 208 times in abuse.ch feeds (first 2026-12-12, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "fakeupdates",
    "title": "FAKEUPDATES",
    "type": "family",
@@ -137562,6 +137580,24 @@
     "malware-families"
    ],
    "body": "# PureRAT\n\n> Auto-created by the intel pipeline: seen 21 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "quasarrat",
+   "title": "QuasarRAT",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/quasarrat.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# QuasarRAT\n\n> Auto-created by the intel pipeline: seen 186 times in abuse.ch feeds (first 2026-12-02, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -138697,6 +138733,7 @@
     "ddosagent",
     "dostealer",
     "drifter",
+    "dshbackdoor",
     "fakeupdates",
     "formbook",
     "funstealer",
@@ -138728,6 +138765,7 @@
     "potassium",
     "prometei",
     "purerat",
+    "quasarrat",
     "raven-stealer",
     "remcos",
     "remcosrat",
