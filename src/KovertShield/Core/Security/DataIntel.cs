@@ -358,6 +358,57 @@ public static class RmmIntel
         "msmpeng.exe", "nissrv.exe", "lsm.exe", "logonui.exe", "consent.exe", "werfault.exe", "sppsvc.exe", "trustedinstaller.exe",
     };
 
+    /// <summary>
+    /// Programs that connect OUT to another computer (SSH, RDP and file-transfer clients). LOLRMM lists them because
+    /// attackers use them to move between servers, but having one running doesn't let anyone into this PC.
+    /// </summary>
+    internal static readonly HashSet<string> OutboundClients = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "mstsc.exe", "msrdc.exe", "putty.exe", "plink.exe", "pscp.exe", "psftp.exe", "kitty.exe", "puttytray.exe", "mremoteng.exe",
+        "remotedesktopmanager.exe", "bvsshclient-inst.exe", "nxplayer.exe", "extraputty-0.30-2016-01-28-installer.exe", "zoc.exe",
+        "winpty-agent.exe", "winpty-agent64.exe", // VS Code's and Git Bash's terminal helper, listed under an employee monitor
+    };
+
+    /// <summary>Words in tool names that say nothing about which product a file belongs to.</summary>
+    private static readonly HashSet<string> GenericWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "remote", "desktop", "control", "access", "support", "agent", "client", "manager", "management", "server", "service", "services",
+        "cloud", "connect", "viewer", "tool", "tools", "also", "known", "formerly", "edition", "software", "online", "help", "assist",
+        "monitor", "monitoring", "sharing", "screen", "share", "admin", "administrator", "console", "suite", "light", "plus", "free",
+        "personal", "enterprise", "business", "network", "secure", "quick", "instant", "endpoint", "employees", "anywhere", "tunnel",
+    };
+
+    /// <summary>Distinctive words of a tool's name (AnyDesk → "anydesk", "NetSupport Manager" → "netsupport").</summary>
+    internal static IReadOnlyList<string> Tokens(string toolName) =>
+        System.Text.RegularExpressions.Regex.Split(toolName.ToLowerInvariant(), "[^a-z0-9]+")
+            .Where(w => w.Length >= 4 && !GenericWords.Contains(w)).Distinct().ToList();
+
+    /// <summary>
+    /// True when the running program really is <paramref name="tool"/>. A file named after the product (anydesk.exe)
+    /// counts on its name. A generic name (client32.exe, connect.exe, autoupdate.exe, rdp.exe…) counts only when the
+    /// file's own version information names the product's maker or product, because many unrelated programs share it.
+    /// </summary>
+    public static bool Confirmed(RmmTool tool, string fileName, string? path, Func<string, string?>? versionText = null)
+    {
+        if (OutboundClients.Contains(fileName)) return false;
+        var tokens = Tokens(tool.Name);
+        var stem = Path.GetFileNameWithoutExtension(fileName).ToLowerInvariant();
+        if (tokens.Any(t => stem.Contains(t))) return true;
+        if (path is null || tokens.Count == 0) return false;
+        var text = (versionText ?? VersionText)(path)?.ToLowerInvariant();
+        return text is not null && tokens.Any(t => text.Contains(t));
+    }
+
+    private static string? VersionText(string path)
+    {
+        try
+        {
+            var v = System.Diagnostics.FileVersionInfo.GetVersionInfo(path);
+            return string.Join(" | ", v.CompanyName, v.ProductName, v.FileDescription, v.OriginalFilename, v.LegalCopyright, v.InternalName);
+        }
+        catch { return null; }
+    }
+
     private static Dictionary<string, RmmTool> Load()
     {
         var map = new Dictionary<string, RmmTool>(StringComparer.OrdinalIgnoreCase);

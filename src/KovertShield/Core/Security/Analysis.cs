@@ -137,6 +137,9 @@ public static class PeAnalyzer
                 if (PackerSections.Any(p => s.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
                     report.PackerHints.Add($"section {s.Name}");
                 long off = s.PointerToRawData, size = s.SizeOfRawData;
+                // Icons, images and compressed assets in the resource section are high-entropy in every installer and
+                // game, and relocations say nothing about code: only code and data sections can show a packer.
+                if (IsResourceLike(s.Name)) continue;
                 if (size > 4096 && off >= 0 && off + size <= data.Length)
                     report.MaxEntropy = Math.Max(report.MaxEntropy, Entropy(data.AsSpan((int)off, (int)size)));
             }
@@ -149,6 +152,9 @@ public static class PeAnalyzer
         report.Data = data;
         return report;
     }
+
+    internal static bool IsResourceLike(string sectionName) =>
+        sectionName.Equals(".rsrc", StringComparison.OrdinalIgnoreCase) || sectionName.Equals(".reloc", StringComparison.OrdinalIgnoreCase);
 
     private static readonly (string Name, byte[] Marker)[] Packagers =
     {
@@ -491,6 +497,24 @@ public static class KnownLocations
     }
 
     /// <summary>A system binary name running/stored outside its real folder.</summary>
+    private static readonly string[] ComponentStores =
+    {
+        @"WinSxS\", @"servicing\", @"assembly\NativeImages_", @"assembly\GAC", @"Microsoft.NET\assembly\",
+    };
+
+    /// <summary>
+    /// Windows' own component stores: side-by-side copies and update deltas of system files (WinSxS, including the
+    /// \r\ and \f\ delta files that aren't runnable programs), and the .NET native-image and assembly caches that
+    /// Windows generates (unsigned by design, and full of PowerShell's own AMSI and keyboard API names).
+    /// Only TrustedInstaller and Windows' optimisation service write there.
+    /// </summary>
+    public static bool IsWindowsComponentStore(string path)
+    {
+        if (!IsUnder(path, WinDir)) return false;
+        var rest = path[(WinDir.TrimEnd('\\').Length + 1)..];
+        return ComponentStores.Any(s => rest.StartsWith(s, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static string? MasqueradeOf(string path)
     {
         var name = Path.GetFileName(path);
@@ -557,7 +581,18 @@ public static class ThreatIntel
         _bad = set;
     }
 
-    public static bool IsKnownBad(string? sha256) => sha256 is not null && (_bad.Contains(sha256) || BigIntel.KnownBadHash(sha256));
+    public static bool IsKnownBad(string? sha256) => !_noHashLookups && sha256 is not null && (_bad.Contains(sha256) || BigIntel.KnownBadHash(sha256));
+
+    [ThreadStatic] private static bool _noHashLookups;
+
+    /// <summary>Runs <paramref name="work"/> on this thread as if the hash lists were empty (detection benchmark: how new malware fares).</summary>
+    internal static void WithoutHashLookups(Action work)
+    {
+        var was = _noHashLookups;
+        _noHashLookups = true;
+        try { work(); }
+        finally { _noHashLookups = was; }
+    }
 
     /// <summary>Hash feeds now come from the Kovert Intel vault (built daily from abuse.ch by the repo's workflow).</summary>
     public static async Task<int> UpdateAsync(CancellationToken ct)

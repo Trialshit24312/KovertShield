@@ -605,13 +605,16 @@ def fetch_oss_releases(keep=15):
     import fnmatch
     cfg = json.load(open(os.path.join(INTEL, "static", "oss-releases.json"), encoding="utf-8"))
     out_path = os.path.join(BUILD, "releases.json")
-    prev = {}
+    prev, prev_members = {}, {}
     if os.path.exists(out_path):
         try:
             for it in json.load(open(out_path, encoding="utf-8")).get("items", []):
-                prev[it["asset"]] = it
+                if "!" in it.get("file", ""):
+                    prev_members.setdefault(it["asset"], []).append(it)
+                else:
+                    prev[it["asset"]] = it
         except Exception:
-            prev = {}
+            prev, prev_members = {}, {}
     headers = {"User-Agent": "KovertIntel", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     if token:
@@ -626,7 +629,11 @@ def fetch_oss_releases(keep=15):
         except Exception as e:
             print(f"Releases {repo}: fetch failed ({e}); keeping the previous list")
             items.extend(v for v in prev.values() if v["repo"] == repo)
+            items.extend(v for vs in prev_members.values() for v in vs if v["repo"] == repo)
             continue
+        members = app.get("members")  # programs inside a release zip (AutoHotkey, x64dbg ship zips only)
+        if members:
+            releases = [r for r in releases if not r.get("draft")][: app.get("keep", 5)]
         for rel in releases:
             if rel.get("draft"):
                 continue
@@ -635,6 +642,27 @@ def fetch_oss_releases(keep=15):
                 if not any(fnmatch.fnmatch(name.lower(), p.lower()) for p in app["assets"]):
                     continue
                 aid = str(a.get("id"))
+                if members and name.lower().endswith(".zip"):
+                    if aid in prev_members:
+                        # Reuse earlier hashes, but only for members the config still asks for.
+                        items.extend(v for v in prev_members[aid]
+                                     if any(fnmatch.fnmatch(v["file"].rsplit("/", 1)[-1].rsplit("!", 1)[-1].lower(), m.lower()) for m in members))
+                        reused += 1
+                    elif a.get("size", 0) <= 200 * 1024 * 1024:
+                        try:
+                            import io, zipfile
+                            dl = urllib.request.Request(a["browser_download_url"], headers={"User-Agent": "KovertIntel"})
+                            with urllib.request.urlopen(dl, timeout=300) as resp:
+                                z = zipfile.ZipFile(io.BytesIO(resp.read()))
+                            for info in z.infolist():
+                                base = info.filename.rsplit("/", 1)[-1]
+                                if info.is_dir() or not any(fnmatch.fnmatch(base.lower(), m.lower()) for m in members):
+                                    continue
+                                items.append({"sha256": hashlib.sha256(z.read(info)).hexdigest().upper(), "app": app["name"], "repo": repo,
+                                              "tag": rel.get("tag_name", ""), "file": f"{name}!{info.filename}", "asset": aid})
+                            hashed += 1
+                        except Exception as e:
+                            print(f"Releases {repo}: couldn't read {name}: {e}")
                 digest = a.get("digest") or ""
                 sha = digest[7:] if digest.startswith("sha256:") else None
                 if not sha and aid in prev:

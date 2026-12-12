@@ -220,6 +220,48 @@ def _previous_asset(name):
         return None
 
 
+def _download_resumable(url, path, attempts=25):
+    """Stream a large file to disk, resuming with a Range request after a dropped connection."""
+    import time
+    have = 0
+    total = None
+    if os.path.exists(path):
+        os.remove(path)
+    for attempt in range(attempts):
+        headers = {"User-Agent": "KovertIntel"}
+        if have:
+            headers["Range"] = f"bytes={have}-"
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=300) as r:
+                if have and r.status != 206:  # server ignored the range: start over
+                    have = 0
+                    open(path, "wb").close()
+                if total is None:
+                    cl = r.headers.get("Content-Length")
+                    total = int(cl) + have if cl else None
+                with open(path, "ab") as f:
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        have += len(chunk)
+            if total is None or have >= total:
+                return
+        except Exception as e:
+            wait = 5 * (attempt + 1)
+            if getattr(e, "code", None) == 429:  # rate limited: honour Retry-After, else back off for minutes
+                try:
+                    wait = max(30, min(600, int(e.headers.get("Retry-After", "0"))))
+                except (TypeError, ValueError):
+                    wait = 0
+                wait = wait or min(600, 60 * (attempt + 1))
+            print(f"  download interrupted at {have:,} bytes ({e}); retrying in {wait}s")
+            time.sleep(wait)
+    raise IOError(f"gave up after {attempts} attempts at {have:,} of {total or '?'} bytes")
+
+
 def build_hashes(ib, recent, key):
     """recent: SHA-256 strings collected this run (MalwareBazaar 48-hour export, ThreatFox, signature-base)."""
     prefixes = set()
@@ -228,22 +270,29 @@ def build_hashes(ib, recent, key):
         raw = gzip.decompress(prev)
         prefixes.update(struct.unpack(f">{len(raw) // 8}Q", raw[: len(raw) // 8 * 8]))
         print(f"Big hash list: {len(prefixes):,} hashes carried over")
-    # MalwareBazaar full dump, when the account's export allows it (zip of every sample's SHA-256).
+    # MalwareBazaar full dump: every sample's SHA-256 (about a million), as a zipped CSV of several hundred MB.
+    # It's streamed to disk and resumed with Range requests, because the connection often drops part way.
     if key:
-        for name in ("full_sha256.zip", "full.zip"):
-            try:
-                data = ib._get(f"https://mb-api.abuse.ch/v2/files/exports/{key}/{name}", 600)
-                with zipfile.ZipFile(io.BytesIO(data)) as z:
-                    n0 = len(prefixes)
-                    for member in z.namelist():
-                        for line in z.open(member).read().decode("utf-8", "replace").splitlines():
+        url = f"https://mb-api.abuse.ch/v2/files/exports/{key}/full.csv.zip"
+        path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mb-full.csv.zip")
+        try:
+            _download_resumable(url, path)
+            n0 = len(prefixes)
+            with zipfile.ZipFile(path) as z:
+                for member in z.namelist():
+                    with z.open(member) as f:
+                        for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
                             m = re.search(r"\b([A-Fa-f0-9]{64})\b", line)
                             if m:
                                 prefixes.add(int(m.group(1)[:16], 16))
-                    print(f"MalwareBazaar full dump ({name}): +{len(prefixes) - n0:,}")
-                break
-            except Exception as e:
-                print(f"MalwareBazaar full dump {name} not available: {e}")
+            print(f"MalwareBazaar full dump: {os.path.getsize(path):,} bytes, +{len(prefixes) - n0:,} hashes")
+        except Exception as e:
+            print(f"MalwareBazaar full dump not available: {e}")
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
     named = {}
     try:
         for line in ib._get(SIGBASE + "hash-iocs.txt", 120).decode("utf-8", "replace").splitlines():

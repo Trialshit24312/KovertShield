@@ -137412,6 +137412,24 @@
    "backlinks": []
   },
   {
+   "id": "phantomstealer",
+   "title": "PhantomStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/phantomstealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# PhantomStealer\n\n> Auto-created by the intel pipeline: seen 182 times in abuse.ch feeds (first 2026-12-02, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "phorpiex",
    "title": "Phorpiex",
    "type": "family",
@@ -137455,6 +137473,29 @@
     "malware-families"
    ],
    "body": "# php.shin_webshell\n\n> Auto-created by the intel pipeline: seen 198 times in abuse.ch feeds (first 2026-12-06, last 2026-12-07). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "potassium",
+   "title": "Potassium",
+   "type": "family",
+   "tags": [
+    "auto",
+    "DDoS",
+    "Mirai",
+    "botnet",
+    "potassium",
+    "woof"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/potassium.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Potassium\n\n> Auto-created by the intel pipeline: seen 232 times in abuse.ch feeds (first 2026-12-03, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -138540,8 +138581,10 @@
     "netwire-rc",
     "odysseystealer",
     "ottercandy",
+    "phantomstealer",
     "phorpiex",
     "php-shin-webshell",
+    "potassium",
     "prometei",
     "purerat",
     "raven-stealer",

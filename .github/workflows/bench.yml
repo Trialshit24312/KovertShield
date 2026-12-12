@@ -1,0 +1,212 @@
+name: Detection benchmark
+
+# Measures both sides of accuracy on a real Windows machine, without running anything it scans:
+#  * false positives: a GitHub Windows runner (Visual Studio, SDKs, browsers, Docker…) plus the software a gamer or
+#    developer typically has (Steam, Discord, OBS, Afterburner, Cheat Engine, x64dbg, AutoHotkey, PyInstaller tools…);
+#  * detections: recent Windows malware from MalwareBazaar (needs the ABUSECH_AUTH_KEY secret), scored with and without
+#    the hash lists so brand-new malware is measured honestly.
+# The samples stay inside the runner (password-protected zips, extracted only to be read). Only scores and file
+# paths are published, to the bench-reports branch.
+on:
+  # On a work branch, a commit whose message contains [bench] runs it (workflow_dispatch needs the file on main first).
+  push:
+    branches-ignore: [ main, bench-reports, fp-reports, ui-screenshots, ui-screenshots-preview ]
+  workflow_dispatch:
+    inputs:
+      full_scan:
+        description: 'Also run a full scan of the whole runner after installing the apps (adds ~40 min)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  bench:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[bench]')
+    runs-on: windows-latest
+    timeout-minutes: 300
+    steps:
+      - name: Checkout (SHA-256 repo)
+        shell: bash
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git fetch --depth 1 origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        shell: bash
+        run: |
+          pip install pyyaml
+          python tools/intel_build.py
+          python - <<'PY'
+          import hashlib, json, os, urllib.request
+          if os.path.exists("intel/big-manifest.json"):
+              for f in json.load(open("intel/big-manifest.json"))["files"]:
+                  try:
+                      data = urllib.request.urlopen(urllib.request.Request(f["url"], headers={"User-Agent": "KovertBuild"}), timeout=300).read()
+                  except Exception as e:
+                      print(f"::warning::{f['path']} not embedded: {e}"); continue
+                  if hashlib.sha256(data).hexdigest() != f["sha256"]:
+                      print(f"::warning::{f['path']} hash mismatch"); continue
+                  dst = os.path.join("intel", f["path"]); os.makedirs(os.path.dirname(dst), exist_ok=True)
+                  open(dst, "wb").write(data)
+          PY
+          dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true \
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+
+      - name: Install a gamer's and developer's software (clean corpus)
+        shell: pwsh
+        timeout-minutes: 75
+        continue-on-error: true
+        run: |
+          $pkgs = 'discord','steam','obs-studio','7zip','notepadplusplus','vlc','msiafterburner','hwinfo','cpu-z','gpu-z',
+                  'cheatengine','x64dbg.portable','autohotkey','wireshark','epicgameslauncher','obsidian','parsec','godot',
+                  'goggalaxy','ubisoft-connect','telegram','qbittorrent','winrar','rufus','everything','sharex','voicemeeter',
+                  'processhacker','sysinternals','ilspy','dnspy','hxd','putty','winscp','filezilla','audacity','gimp','handbrake'
+          foreach ($p in $pkgs) {
+            $t = [Diagnostics.Stopwatch]::StartNew()
+            # One package that hangs (a GUI installer waiting for a click) must not eat the whole step.
+            $proc = Start-Process choco -ArgumentList "install $p -y --no-progress --limit-output --execution-timeout 240" `
+                      -RedirectStandardOutput "choco-$p.log" -NoNewWindow -PassThru
+            if (-not $proc.WaitForExit(300000)) { taskkill /T /F /PID $proc.Id *> $null; Write-Host "$p timed out"; continue }
+            Write-Host ("{0,-20} exit {1} in {2:n0}s" -f $p, $proc.ExitCode, $t.Elapsed.TotalSeconds)
+          }
+          exit 0
+
+      - name: Developer files in the user's own folders (clean corpus)
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $dl = Join-Path $env:USERPROFILE 'Downloads\kbench\clean'
+          New-Item -ItemType Directory -Force $dl | Out-Null
+          # Python libraries installed for the user (AppData), including keyboard/input libraries games and macros use
+          python -m pip install --user --quiet pyinstaller pynput keyboard pywin32 numpy requests pygame psutil 2>&1 | Select-Object -Last 3
+          # A developer's own PyInstaller tool and a .NET single-file app in Downloads
+          Set-Content "$dl\hello.py" 'import requests, psutil, sys; print("hello", psutil.cpu_count(), sys.version)'
+          Push-Location $dl
+          python -m PyInstaller --onefile --noconfirm --log-level WARN hello.py 2>&1 | Select-Object -Last 3
+          Pop-Location
+          dotnet new console -o "$dl\dotnettool" --force | Out-Null
+          dotnet publish "$dl\dotnettool" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$dl\dotnettool\out" 2>&1 | Select-Object -Last 2
+          # Electron/Node tooling a FiveM/Roblox/Discord-bot developer has
+          npm install --prefix "$dl\node" --silent electron discord.js 2>&1 | Select-Object -Last 2
+          Get-ChildItem $dl -Recurse -File | Measure-Object | Select-Object -ExpandProperty Count
+
+      - name: Recent malware from MalwareBazaar (detection corpus)
+        shell: bash
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+        run: |
+          [ -n "$ABUSECH_AUTH_KEY" ] || { echo "::warning::ABUSECH_AUTH_KEY not set; no malware corpus"; exit 0; }
+          mkdir -p "$RUNNER_TEMP/mb" && cd "$RUNNER_TEMP/mb"
+          python - <<'PY'
+          import json, os, time, urllib.parse, urllib.request
+          key = os.environ["ABUSECH_AUTH_KEY"]
+          def api(data):
+              req = urllib.request.Request("https://mb-api.abuse.ch/api/v1/", data=urllib.parse.urlencode(data).encode(),
+                                           headers={"Auth-Key": key, "User-Agent": "KovertBench"})
+              return urllib.request.urlopen(req, timeout=120).read()
+          want = {"exe": 260, "dll": 90, "ps1": 30, "js": 30, "vbs": 25, "bat": 25}
+          picked = []
+          for ft, n in want.items():
+              try:
+                  r = json.loads(api({"query": "get_file_type", "file_type": ft, "limit": 1000}))
+              except Exception as e:
+                  print("list", ft, e); continue
+              rows = [x for x in (r.get("data") or []) if x.get("sha256_hash")]
+              # spread across families rather than 200 copies of one campaign
+              seen, chosen = {}, []
+              for x in rows:
+                  fam = x.get("signature") or "unknown"
+                  if seen.get(fam, 0) >= 6: continue
+                  seen[fam] = seen.get(fam, 0) + 1
+                  chosen.append(x)
+                  if len(chosen) >= n: break
+              print(f"{ft}: {len(rows)} listed, {len(chosen)} chosen, {len(seen)} families")
+              picked += [(ft, x) for x in chosen]
+          # The newest uploads are mostly a handful of campaigns: add the families people actually get hit by.
+          have = {x["sha256_hash"] for _, x in picked}
+          families = ["AgentTesla", "Formbook", "RedLineStealer", "LummaStealer", "AsyncRAT", "RemcosRAT", "XWorm", "njrat",
+                      "QuasarRAT", "DCRat", "SnakeKeylogger", "Vidar", "Stealc", "GuLoader", "NetSupport", "AmosStealer",
+                      "VIPKeylogger", "PureLogsStealer", "ValleyRAT", "Rhadamanthys", "DarkGate", "Amadey", "SmokeLoader", "MassLogger"]
+          for fam in families:
+              try:
+                  r = json.loads(api({"query": "get_siginfo", "signature": fam, "limit": 100}))
+              except Exception as e:
+                  print("siginfo", fam, e); continue
+              rows = [x for x in (r.get("data") or []) if x.get("sha256_hash") and x.get("file_type") in want and x["sha256_hash"] not in have]
+              for x in rows[:8]:
+                  have.add(x["sha256_hash"]); picked.append((x.get("file_type"), x))
+              print(f"{fam}: {len(rows)} usable, {min(8, len(rows))} added")
+          meta = []
+          for ft, x in picked:
+              h = x["sha256_hash"]
+              try:
+                  data = api({"query": "get_file", "sha256_hash": h})
+              except Exception as e:
+                  print("get", h, e); continue
+              if not data.startswith(b"PK"): continue
+              open(f"{h}.zip", "wb").write(data)
+              meta.append({"sha256": h, "type": ft, "family": x.get("signature"), "first_seen": x.get("first_seen"), "tags": x.get("tags")})
+              time.sleep(0.3)
+          json.dump(meta, open("meta.json", "w"))
+          print(f"downloaded {len(meta)} samples")
+          PY
+
+      - name: Extract the samples (never run) into the user's Downloads
+        shell: pwsh
+        run: |
+          $src = Join-Path $env:RUNNER_TEMP 'mb'
+          $dst = Join-Path $env:USERPROFILE 'Downloads\kbench\malware'
+          New-Item -ItemType Directory -Force $dst | Out-Null
+          Get-ChildItem $src -Filter *.zip -ErrorAction SilentlyContinue | ForEach-Object {
+            & 7z x -y -p"infected" -o"$dst\$($_.BaseName)" $_.FullName *> $null
+          }
+          Copy-Item "$src\meta.json" "$PWD\malware-meta.json" -ErrorAction SilentlyContinue
+          Write-Host "samples on disk: $((Get-ChildItem $dst -Recurse -File).Count)"
+          Get-MpComputerStatus | Select-Object RealTimeProtectionEnabled, AntivirusEnabled | Format-List
+
+      - name: Score everything (file engine, nothing is run)
+        shell: pwsh
+        timeout-minutes: 120
+        run: |
+          $u = $env:USERPROFILE
+          $sets = @("malware=$u\Downloads\kbench\malware", "clean-downloads=$u\Downloads\kbench\clean",
+                    "clean-programfiles=C:\Program Files", "clean-programfiles86=C:\Program Files (x86)", "clean-programdata=C:\ProgramData",
+                    "clean-localappdata=$env:LOCALAPPDATA", "clean-roaming=$env:APPDATA", "clean-tools=C:\tools")
+          $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList (@('--bench', "$PWD\bench.json") + ($sets | ForEach-Object { "`"$_`"" })) -PassThru
+          if (-not $p.WaitForExit(115 * 60 * 1000)) { Write-Warning "Benchmark still running; killing it"; $p.Kill($true) }
+          python -c "import json;d=json.load(open('bench.json'));print(json.dumps(d['summary'],indent=1));print(d['seconds'],'s')"
+
+      - name: Full scan of the whole runner (read-only)
+        if: github.event_name == 'push' || inputs.full_scan
+        shell: pwsh
+        timeout-minutes: 100
+        run: |
+          # The samples and their zips aren't part of a clean PC
+          Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE 'Downloads\kbench\malware'), (Join-Path $env:RUNNER_TEMP 'mb') -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList '--fp-audit', "$PWD\fp-audit.md" -PassThru
+          if (-not $p.WaitForExit(95 * 60 * 1000)) { Write-Warning "Audit still running; killing it"; $p.Kill($true) }
+          Get-Content fp-audit.md -ErrorAction SilentlyContinue | Select-Object -First 60
+
+      - name: Publish results to the bench-reports branch
+        if: always()
+        shell: bash
+        run: |
+          [ -f bench.json ] || [ -f fp-audit.md ] || exit 0
+          name="$(date -u +%Y%m%d-%H%M)-${GITHUB_REF_NAME//\//-}-${GITHUB_SHA::10}"
+          mkdir /tmp/rep && cd /tmp/rep
+          git init -q --object-format=sha256 .
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          if git fetch -q --depth 1 origin bench-reports 2>/dev/null; then git checkout -q -B bench-reports FETCH_HEAD; else git checkout -q -b bench-reports; fi
+          mkdir -p "$name"
+          for f in bench.json fp-audit.md fp-audit.evidence.json malware-meta.json; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" "$name/"; done
+          git add .
+          git -c user.name="Kovert CI" -c user.email="ci@users.noreply.github.com" commit -qm "Benchmark $name"
+          git push -q origin HEAD:bench-reports

@@ -1,7 +1,7 @@
 {
- "version": 2026121205,
- "updated": "2026-12-12T05:51:37Z",
- "notes": 2642,
+ "version": 2026121207,
+ "updated": "2026-12-12T07:28:39Z",
+ "notes": 2644,
  "rules": 15,
  "files": [
   {
@@ -10,7 +10,7 @@
   },
   {
    "path": "build/notes.json",
-   "sha256": "925265665c26500fa90451422b96515be450e1ad1c31eb9fecb6bcdec6fea1e2"
+   "sha256": "86c439a831b60b1162fba7d0bc907b66f2d844c0742a8dbb7758d4823c44dc70"
   },
   {
    "path": "build/indicators.json",
@@ -28,8 +28,8 @@
   },
   {
    "path": "build/network.json",
-   "sha256": "1dbc442f7445aee5dae1d98f76210990d387645d4983153f662d035dc29cdec2",
-   "items": 12820
+   "sha256": "73af7f1b7981f28f4dd49a2624f858b502110a20b04e7bd046d4534ab5837006",
+   "items": 12877
   },
   {
    "path": "build/rmm.json",
@@ -53,13 +53,13 @@
   },
   {
    "path": "build/kev.json",
-   "sha256": "d864d69c7a7af4d89bae0ee28c73e10a319830e312160d176c62c5cd1a2c7cb9",
-   "items": 1825
+   "sha256": "a0a68398f589ffd1d8d39b575dea1bf5f9d9a86cf3b46ffc4989b0a23f5f212d",
+   "items": 1826
   },
   {
    "path": "build/releases.json",
-   "sha256": "be9ee0a8587a32b7840fd1054bbbdbe4530a7b0bb0fdb3236a6d7eab0096d4c7",
-   "items": 405
+   "sha256": "b7ba943cf27720b96d3a146b8dac0a7ad58eceef776b098ab1248a7d946f587c",
+   "items": 2815
   },
   {
    "path": "build/certs.json",
@@ -88,31 +88,31 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "0a53bb4431af0b587acdbbf30b9456e1f975b8f3d98c68b5a87f65f98e0a6085",
-   "hashes": 11649
+   "sha256": "2a5782c33a2a1a6fb4003a9b29d395ac59e1634e64cdcb63df855a6f45e05c38",
+   "hashes": 11682
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "97c84e18d9691613381c6decd161fe595e94ccf0f7fa0388302899f61da88e04",
-   "domains": 46527
+   "sha256": "fd09aa5cefd267210f2f24040050423eb7589ed9bf1e51a78c233a1f12288540",
+   "domains": 46556
   },
   {
    "path": "big/domains.txt.gz",
-   "sha256": "0423a11be04d0d14ed162fa0f40061c4c94526d839ef333e25d6ec500e60fafc",
-   "items": 1669648,
-   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/domains-0423a11be04d.txt.gz"
+   "sha256": "8f20c2bd2869034c8d2ec87d75d6ed1ff48f8d9836c92265831010b49483092b",
+   "items": 1669677,
+   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/domains-8f20c2bd2869.txt.gz"
   },
   {
    "path": "big/ips.txt.gz",
-   "sha256": "3aefc1965fc90e5655ad9105d15b6353aa0aaecda14ad7c7dd95d29ad42124f8",
-   "items": 47451,
-   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/ips-3aefc1965fc9.txt.gz"
+   "sha256": "420d768845f9800f59f2e9c05622c5cf570a896bd397f70cdca3af32b861fcc7",
+   "items": 47481,
+   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/ips-420d768845f9.txt.gz"
   },
   {
    "path": "big/hashes.bin.gz",
-   "sha256": "6ac7ce4d56302a4ee601bd5e3a7983ccf3c7211c383e281cd48c1387e64dd73d",
-   "items": 12826,
-   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/hashes-6ac7ce4d5630.bin.gz"
+   "sha256": "90c071073bd5b53d063287e6a20ee5b92774a094f28a59609028429822c5dd45",
+   "items": 12857,
+   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/hashes-90c071073bd5.bin.gz"
   },
   {
    "path": "big/hashes-named.txt.gz",
