@@ -12,6 +12,8 @@ namespace KovertShield.Core.Scanning.Modules;
 public static class HandsOnChecks
 {
     internal static Func<string, SignatureInfo> Trust = FileTrust.Check;
+    /// <summary>A file's version text (company, product…); replaceable in tests.</summary>
+    internal static Func<string, string?>? VersionText;
 
     // ------------------------------------------------------------------ remote-access tools
 
@@ -39,7 +41,9 @@ public static class HandsOnChecks
     {
         running ??= Running();
         var findings = new List<Finding>();
-        foreach (var g in running.Select(r => (r, tool: RmmIntel.ByFile(r.FileName))).Where(x => x.tool is not null).GroupBy(x => x.tool!.Name))
+        foreach (var g in running.Select(r => (r, tool: RmmIntel.ByFile(r.FileName)))
+                     .Where(x => x.tool is not null && RmmIntel.Confirmed(x.tool, x.r.FileName, x.r.Path, VersionText))
+                     .GroupBy(x => x.tool!.Name))
         {
             var tool = g.First().tool!;
             var paths = g.Select(x => x.r.Path).Where(p => p is not null).Select(p => p!).Distinct(StringComparer.OrdinalIgnoreCase).ToList();

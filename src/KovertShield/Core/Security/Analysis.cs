@@ -137,6 +137,9 @@ public static class PeAnalyzer
                 if (PackerSections.Any(p => s.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase)))
                     report.PackerHints.Add($"section {s.Name}");
                 long off = s.PointerToRawData, size = s.SizeOfRawData;
+                // Icons, images and compressed assets in the resource section are high-entropy in every installer and
+                // game, and relocations say nothing about code: only code and data sections can show a packer.
+                if (IsResourceLike(s.Name)) continue;
                 if (size > 4096 && off >= 0 && off + size <= data.Length)
                     report.MaxEntropy = Math.Max(report.MaxEntropy, Entropy(data.AsSpan((int)off, (int)size)));
             }
@@ -149,6 +152,9 @@ public static class PeAnalyzer
         report.Data = data;
         return report;
     }
+
+    internal static bool IsResourceLike(string sectionName) =>
+        sectionName.Equals(".rsrc", StringComparison.OrdinalIgnoreCase) || sectionName.Equals(".reloc", StringComparison.OrdinalIgnoreCase);
 
     private static readonly (string Name, byte[] Marker)[] Packagers =
     {

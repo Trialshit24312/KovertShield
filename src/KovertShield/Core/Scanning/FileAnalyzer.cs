@@ -531,10 +531,51 @@ public static class FileAnalyzer
             // Other admin-only folders (C:\msys64, C:\Strawberry, tool caches…): same idea, a bit less trust.
             else if (!signals.Any(s => s.Kind == SignalKind.UserWritable) && !KnownLocations.IsUserWritable(ev.Path)) score = (int)(score * 0.5);
         }
+        // Where a file is, whether it's signed, starts with Windows, runs or talks to the internet describes half the
+        // programs on a gaming or developer PC. Those signals can raise a file that also shows something malicious,
+        // but on their own they never add up to a threat (this was the biggest source of false alarms).
+        if (!signals.Any(IsEvidence))
+            score = Math.Min(score, StealthyContext(signals) ? ContextOnlyStealthyCap : ContextOnlyCap);
         // A blocklisted signing certificate is evidence against the publisher itself: the trust discount above doesn't apply.
         var blockedCert = signals.Where(s => s.Kind == SignalKind.BlockedCertificate).Select(s => s.Weight).DefaultIfEmpty(0).Max();
         score = Math.Max(score, blockedCert);
         return Math.Clamp(score, 0, 100);
+    }
+
+    /// <summary>Highest score for a file with only context signals: below the reporting line.</summary>
+    public const int ContextOnlyCap = 29;
+    /// <summary>Context that is itself a hiding trick: reported, but only as Low ("worth a look").</summary>
+    public const int ContextOnlyStealthyCap = 39;
+
+    /// <summary>
+    /// A signal that says something about what the file IS or DOES (a rule or hash match, a disguise, a broken or
+    /// blocklisted signature, stealer/keylogger/ransomware capabilities, a malicious command line), as opposed to
+    /// context: location, missing signature, autostart, running, network, age, compression, a download.
+    /// Weak capability hits (a couple of input or memory APIs, which games, overlays and debuggers use) are context.
+    /// </summary>
+    public static bool IsEvidence(Signal s) => s.Kind switch
+    {
+        SignalKind.Running or SignalKind.Persistence or SignalKind.UserWritable or SignalKind.Unsigned or SignalKind.Recent
+            or SignalKind.Network or SignalKind.Packed or SignalKind.HiddenFile or SignalKind.HiddenTask or SignalKind.ExcludedFromDefender
+            or SignalKind.WebDownload or SignalKind.PackagedScript or SignalKind.ArchiveTemp or SignalKind.LureName
+            or SignalKind.Downloader or SignalKind.OfficialRelease => false,
+        SignalKind.DisguisedExecutable => s.Weight >= W.Disguised,   // "no extension" alone is context
+        SignalKind.BadSignature => s.Weight >= W.BadSignature,         // an expired/unknown-issuer certificate is context
+        SignalKind.Injection => s.Weight >= 30,                        // 3+ injection APIs AND stealer/keylogger/ransom capabilities
+        SignalKind.Keylogger => s.Weight >= 18,                        // keyboard APIs plus a way to send or fetch data
+        SignalKind.DefenderTamper => s.Weight >= 35,                   // the cmdlets, not just the policy names
+        SignalKind.AntiAnalysis => false,
+        _ => s.Weight > 0,
+    };
+
+    /// <summary>Context that hides the file or points at a fake-cheat/crack delivery.</summary>
+    private static bool StealthyContext(List<Signal> signals)
+    {
+        bool Has(SignalKind k) => signals.Any(s => s.Kind == k);
+        if (Has(SignalKind.HiddenFile) || Has(SignalKind.ExcludedFromDefender) || Has(SignalKind.HiddenTask)) return true;
+        if (Has(SignalKind.LureName) && (Has(SignalKind.ArchiveTemp) || signals.Any(s => s.Kind == SignalKind.WebDownload && s.Weight >= 12))) return true;
+        // A packed, unsigned program that put itself into autostart from a user folder: the classic shape of a RAT.
+        return Has(SignalKind.Packed) && Has(SignalKind.Persistence) && Has(SignalKind.UserWritable) && Has(SignalKind.Unsigned);
     }
 
     public static Severity? SeverityFor(int score) => score switch
