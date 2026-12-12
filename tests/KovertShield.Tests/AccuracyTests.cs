@@ -27,7 +27,6 @@ public class ContextOnlyScoreTests
         new Signal(SignalKind.Running, W.Running, "Currently running"),
         new Signal(SignalKind.Network, W.Network, "Has network connections"),
         new Signal(SignalKind.Recent, W.Recent, "Modified recently"),
-        new Signal(SignalKind.Packed, W.Packed, "High entropy"),
     };
 
     [Fact]
@@ -40,6 +39,13 @@ public class ContextOnlyScoreTests
         var signals = new System.Collections.Generic.List<Signal>(Everyday) { new(SignalKind.HiddenFile, W.HiddenFile, "Hidden file") };
         var score = ScoreOf(UserApp, signals.ToArray());
         Assert.InRange(score, 30, 39);
+    }
+
+    [Fact]
+    public void Packed_unsigned_autostart_from_a_user_folder_is_only_low()
+    {
+        var signals = new System.Collections.Generic.List<Signal>(Everyday) { new(SignalKind.Packed, W.Packed, "High entropy") };
+        Assert.InRange(ScoreOf(UserApp, signals.ToArray()), 30, 39);
     }
 
     [Fact]
