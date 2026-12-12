@@ -12,8 +12,8 @@
                 </StackPanel>
                 <Button Style="{StaticResource PrimaryButton}" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OneClickCommand}">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="#17130B" FontSize="13" />
-                        <TextBlock Text="One-click clean-up" Foreground="#17130B" FontWeight="SemiBold" Margin="8,0,0,0" />
+                        <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="13" />
+                        <TextBlock Text="One-click clean-up" Foreground="{StaticResource OnAccent}" FontWeight="SemiBold" Margin="8,0,0,0" />
                     </StackPanel>
                 </Button>
             </Grid>

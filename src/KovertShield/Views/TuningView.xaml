@@ -17,8 +17,8 @@
                     <Button Style="{StaticResource SmallButton}" Content="Revert all" Command="{Binding RevertAllCommand}" Margin="8,0,0,0" />
                     <Button Style="{StaticResource PrimaryButton}" Command="{Binding ApplyRecommendedCommand}" Margin="8,0,0,0">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="#17130B" FontSize="13" />
-                            <TextBlock Text="Apply recommended" Foreground="#17130B" FontWeight="SemiBold" Margin="8,0,0,0" />
+                            <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="13" />
+                            <TextBlock Text="Apply recommended" Foreground="{StaticResource OnAccent}" FontWeight="SemiBold" Margin="8,0,0,0" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -137,7 +137,7 @@
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding CanInstall}" Value="True">
                                                                     <Setter Property="Background" Value="{StaticResource AccentGradient}" />
-                                                                    <Setter Property="Foreground" Value="#17130B" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
                                                                     <Setter Property="BorderThickness" Value="0" />
                                                                     <Setter Property="FontWeight" Value="SemiBold" />
                                                                 </DataTrigger>

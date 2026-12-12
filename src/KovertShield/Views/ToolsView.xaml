@@ -57,7 +57,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Border Width="44" Height="44" CornerRadius="12" Background="{StaticResource AccentGradient}" VerticalAlignment="Top">
-                                <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="20" Foreground="#17130B" HorizontalAlignment="Center" />
+                                <TextBlock Text="&#xE7FC;" Style="{StaticResource Icon}" FontSize="20" Foreground="{StaticResource OnAccent}" HorizontalAlignment="Center" />
                             </Border>
                             <StackPanel Grid.Column="1" Margin="14,0">
                                 <TextBlock Text="Game Optimizer" Style="{StaticResource H2}" />

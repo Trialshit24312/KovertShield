@@ -31,18 +31,21 @@ public sealed class MainViewModel : ObservableBase
 
         _allNav = new List<(NavItem Item, bool AdvancedOnly)>
         {
-            (new("Home", "\uE80F", Dashboard), false),
-            (new("Scan", "\uE721", Scan), true),
-            (new("Protection", "\uEA18", Protection), false),
-            (new("Performance", "\uEC4A", Tuning), false),
-            (new("Optimizer", "\uE74D", Optimizer), false),
-            (new("Tools", "\uE90F", Tools), false),
-            (new("Research", "\uE82D", Research), true),
-            (new("History", "\uE823", History), false), // Segoe MDL2 "Recent"
-            (new("Recovery Vault", "\uE72E", Vault), false),
-            (new("Activity", "\uE81C", Activity), true),
+            (new("Home", "\uE80F", Dashboard, "Protect"), false),
+            (new("Scan", "\uE721", Scan, "Protect"), true),
+            (new("Protection", "\uEA18", Protection, "Protect"), false),
+            (new("Performance", "\uEC4A", Tuning, "Optimize"), false),
+            (new("Optimizer", "\uE74D", Optimizer, "Optimize"), false),
+            (new("Tools", "\uE90F", Tools, "Optimize"), false),
+            (new("Research", "\uE82D", Research, "Insight"), true),
+            (new("History", "\uE823", History, "Insight"), false), // Segoe MDL2 "Recent"
+            (new("Recovery Vault", "\uE72E", Vault, "Insight"), false),
+            (new("Activity", "\uE81C", Activity, "Insight"), true),
         };
         NavItems = new ObservableCollection<NavItem>();
+        // the sidebar lists pages under their section (Protect, Optimize, Insight)
+        NavView = new System.Windows.Data.ListCollectionView(NavItems);
+        NavView.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(NavItem.Group)));
         RebuildNav();
         _selected = NavItems[0];
         ToggleModeCommand = new RelayCommand(() => { Advanced = !Advanced; });
@@ -144,6 +147,8 @@ public sealed class MainViewModel : ObservableBase
         else if (NavItems.Count > 0 && current is not null) Selected = NavItems[0];
     }
     public ObservableCollection<NavItem> NavItems { get; }
+    /// <summary>NavItems grouped by section, for the sidebar.</summary>
+    public System.Windows.Data.ListCollectionView NavView { get; }
 
     public string Title => $"{AppInfo.Name}";
     public string Version => AppInfo.VersionText;

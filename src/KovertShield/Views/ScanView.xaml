@@ -49,8 +49,8 @@
                         <CheckBox Content="Include registry &amp; startup cleanup" IsChecked="{Binding IncludeCleanup}" Margin="0,8,0,0" />
                         <Button Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" Padding="16,11" Command="{Binding StartCommand}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="#17130B" FontSize="13" />
-                                <TextBlock Text="Start scan" Margin="10,0,0,0" Foreground="#17130B" FontWeight="SemiBold" />
+                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="13" />
+                                <TextBlock Text="Start scan" Margin="10,0,0,0" Foreground="{StaticResource OnAccent}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -106,10 +106,10 @@
                     <StackPanel DockPanel.Dock="Top" Margin="20,18,20,12">
                         <TextBlock Text="Results" Style="{StaticResource H2}" />
                         <WrapPanel Margin="-4,10,0,0">
-                            <Border Style="{StaticResource Pill}" Background="#26E0605A" Margin="4,0"><TextBlock Foreground="{StaticResource Bad}" FontSize="12"><Run Text="{Binding CriticalCount, Mode=OneWay}" /><Run Text=" critical" /></TextBlock></Border>
-                            <Border Style="{StaticResource Pill}" Background="#26E0803C" Margin="4,0"><TextBlock Foreground="{StaticResource Orange}" FontSize="12"><Run Text="{Binding HighCount, Mode=OneWay}" /><Run Text=" high" /></TextBlock></Border>
+                            <Border Style="{StaticResource Pill}" Background="#26F2626B" Margin="4,0"><TextBlock Foreground="{StaticResource Bad}" FontSize="12"><Run Text="{Binding CriticalCount, Mode=OneWay}" /><Run Text=" critical" /></TextBlock></Border>
+                            <Border Style="{StaticResource Pill}" Background="#26F08A4B" Margin="4,0"><TextBlock Foreground="{StaticResource Orange}" FontSize="12"><Run Text="{Binding HighCount, Mode=OneWay}" /><Run Text=" high" /></TextBlock></Border>
                             <Border Style="{StaticResource Pill}" Background="{StaticResource WarnSoft}" Margin="4,0"><TextBlock Foreground="{StaticResource Warn}" FontSize="12"><Run Text="{Binding MediumCount, Mode=OneWay}" /><Run Text=" medium" /></TextBlock></Border>
-                            <Border Style="{StaticResource Pill}" Background="#26A8A196" Margin="4,0"><TextBlock Foreground="{StaticResource InfoBlue}" FontSize="12"><Run Text="{Binding LowCount, Mode=OneWay}" /><Run Text=" low" /></TextBlock></Border>
+                            <Border Style="{StaticResource Pill}" Background="#267C8BA6" Margin="4,0"><TextBlock Foreground="{StaticResource InfoBlue}" FontSize="12"><Run Text="{Binding LowCount, Mode=OneWay}" /><Run Text=" low" /></TextBlock></Border>
                             <Border Style="{StaticResource Pill}" Background="{StaticResource GoodSoft}" Margin="4,0"><TextBlock Foreground="{StaticResource Good}" FontSize="12"><Run Text="{Binding FixedCount, Mode=OneWay}" /><Run Text=" fixed" /></TextBlock></Border>
                         </WrapPanel>
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,10,0,0" Visibility="{Binding Summary, Converter={StaticResource HasValueVis}}" />
@@ -118,7 +118,7 @@
                                     <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource Orange}" FontSize="14" />
                                     <TextBlock Text="Something here steals passwords — what to do now" FontWeight="SemiBold" Foreground="{StaticResource Orange}" Margin="8,0,0,0" />
                                 </StackPanel>
-                            <Border Background="#1AE0803C" BorderBrush="#44E0803C" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,8,0,0">
+                            <Border Background="#1AF08A4B" BorderBrush="#44F08A4B" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,8,0,0">
                                 <ItemsControl ItemsSource="{Binding Recovery}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -127,7 +127,7 @@
                                                     <ColumnDefinition Width="28" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <Border Width="20" Height="20" CornerRadius="10" Background="#33E0803C" VerticalAlignment="Top">
+                                                <Border Width="20" Height="20" CornerRadius="10" Background="#33F08A4B" VerticalAlignment="Top">
                                                     <TextBlock Text="{Binding Number}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Orange}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                                 </Border>
                                                 <StackPanel Grid.Column="1">
@@ -158,8 +158,8 @@
                             <Button Style="{StaticResource GhostButton}" Content="Export report" Command="{Binding ExportCommand}" Margin="8,0,0,0" />
                             <Button Style="{StaticResource SmallPrimary}" Command="{Binding FixSelectedCommand}" Margin="8,0,0,0" Padding="16,7">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" Foreground="#17130B" FontSize="12" />
-                                    <TextBlock Text="Fix selected" Foreground="#17130B" Margin="8,0,0,0" FontWeight="SemiBold" />
+                                    <TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="12" />
+                                    <TextBlock Text="Fix selected" Foreground="{StaticResource OnAccent}" Margin="8,0,0,0" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -211,7 +211,7 @@
                                                            Visibility="{Binding Location, Converter={StaticResource HasValueVis}}" />
                                                 <TextBlock Text="{Binding ReasonsText}" Style="{StaticResource Caption}" Foreground="{StaticResource Text2}" Margin="0,8,0,0"
                                                            Visibility="{Binding HasReasons, Converter={StaticResource BoolVis}}" />
-                                                <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="#33D4B26A" BorderThickness="1"
+                                                <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="#338B7CFF" BorderThickness="1"
                                                         Visibility="{Binding HasFamily, Converter={StaticResource BoolVis}}">
                                                     <StackPanel>
                                                         <StackPanel Orientation="Horizontal">
@@ -231,7 +231,7 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <Button Margin="3" Padding="9,3" Cursor="Hand" Command="{x:Static vm:ResearchViewModel.OpenGlobalCommand}" CommandParameter="{Binding Id}"
-                                                                    Background="#1AC8C2B6" BorderBrush="#44C8C2B6" BorderThickness="1">
+                                                                    Background="#1A6FA8FF" BorderBrush="#446FA8FF" BorderThickness="1">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TonePurple}" VerticalAlignment="Center" />
                                                                     <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="6,0,0,0" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
