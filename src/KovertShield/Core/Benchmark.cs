@@ -14,8 +14,8 @@ namespace KovertShield.Core;
 /// </summary>
 public static class Benchmark
 {
-    public sealed record FileResult(string Label, string Path, int Score, int ScoreNoHashes, string? Signature, string? Sha256,
-        IReadOnlyList<string> Signals);
+    public sealed record FileResult(string Label, string Path, int Score, int ScoreNoHashes, int ScoreUncapped, int ScoreNoHashesUncapped,
+        string? Signature, string? Sha256, IReadOnlyList<string> Signals);
 
     public static async Task<int> RunAsync(string output, IReadOnlyList<string> sets)
     {
@@ -45,7 +45,7 @@ public static class Benchmark
         }
 
         // Keep every malware result, but only clean files that scored something (the rest are counted, not listed).
-        var listed = results.Where(r => r.Label.StartsWith("malware", StringComparison.OrdinalIgnoreCase) || r.Score >= 10 || r.ScoreNoHashes >= 10).ToList();
+        var listed = results.Where(r => r.Label.StartsWith("malware", StringComparison.OrdinalIgnoreCase) || r.Score >= 10 || r.ScoreNoHashes >= 10 || r.ScoreUncapped >= 10).ToList();
         var summary = results.GroupBy(r => r.Label).Select(g => new
         {
             label = g.Key,
@@ -56,6 +56,12 @@ public static class Benchmark
             noHashesAtLeastLow = g.Count(r => r.ScoreNoHashes >= 30),
             noHashesAtLeastMedium = g.Count(r => r.ScoreNoHashes >= 40),
             noHashesAtLeastHigh = g.Count(r => r.ScoreNoHashes >= 60),
+            uncappedAtLeastLow = g.Count(r => r.ScoreUncapped >= 30),
+            uncappedAtLeastMedium = g.Count(r => r.ScoreUncapped >= 40),
+            uncappedAtLeastHigh = g.Count(r => r.ScoreUncapped >= 60),
+            noHashesUncappedAtLeastLow = g.Count(r => r.ScoreNoHashesUncapped >= 30),
+            noHashesUncappedAtLeastMedium = g.Count(r => r.ScoreNoHashesUncapped >= 40),
+            noHashesUncappedAtLeastHigh = g.Count(r => r.ScoreNoHashesUncapped >= 60),
         }).ToList();
         await File.WriteAllTextAsync(output, JsonSerializer.Serialize(new
         {
@@ -79,7 +85,8 @@ public static class Benchmark
         ThreatIntel.WithoutHashLookups(() => FileAnalyzer.Analyze(ctx, noHashes));
         var scoreNoHashes = FileAnalyzer.Score(noHashes);
 
-        return new FileResult(label, path, score, scoreNoHashes, withHashes.Signature?.State.ToString(), withHashes.Sha256,
+        return new FileResult(label, path, score, scoreNoHashes, FileAnalyzer.ScoreWithoutContextCap(withHashes),
+            FileAnalyzer.ScoreWithoutContextCap(noHashes), withHashes.Signature?.State.ToString(), withHashes.Sha256,
             withHashes.SignalsSnapshot().OrderByDescending(s => s.Weight).Select(s => $"{s.Kind}|{s.Weight}|{s.Reason}").ToList());
     }
 
@@ -87,13 +94,14 @@ public static class Benchmark
     public static void WriteEvidence(string path, ScanContext ctx)
     {
         var rows = ctx.Evidence.All
-            .Select(ev => (ev, score: FileAnalyzer.Score(ev)))
-            .Where(x => x.score >= 10)
+            .Select(ev => (ev, score: FileAnalyzer.Score(ev), uncapped: FileAnalyzer.ScoreWithoutContextCap(ev)))
+            .Where(x => x.score >= 10 || x.uncapped >= 10)
             .OrderByDescending(x => x.score)
             .Select(x => new
             {
                 path = x.ev.Path,
                 score = x.score,
+                uncapped = x.uncapped,
                 signature = x.ev.Signature?.State.ToString(),
                 signer = x.ev.Signature?.Signer,
                 signals = x.ev.SignalsSnapshot().OrderByDescending(s => s.Weight).Select(s => $"{s.Kind}|{s.Weight}|{s.Reason}").ToList(),

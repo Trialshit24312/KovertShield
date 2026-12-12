@@ -534,12 +534,22 @@ public static class FileAnalyzer
         // Where a file is, whether it's signed, starts with Windows, runs or talks to the internet describes half the
         // programs on a gaming or developer PC. Those signals can raise a file that also shows something malicious,
         // but on their own they never add up to a threat (this was the biggest source of false alarms).
-        if (!signals.Any(IsEvidence))
+        if (!_noContextCap && !signals.Any(IsEvidence))
             score = Math.Min(score, StealthyContext(signals) ? ContextOnlyStealthyCap : ContextOnlyCap);
         // A blocklisted signing certificate is evidence against the publisher itself: the trust discount above doesn't apply.
         var blockedCert = signals.Where(s => s.Kind == SignalKind.BlockedCertificate).Select(s => s.Weight).DefaultIfEmpty(0).Max();
         score = Math.Max(score, blockedCert);
         return Math.Clamp(score, 0, 100);
+    }
+
+    [ThreadStatic] private static bool _noContextCap;
+
+    /// <summary>The score without the context-only cap: the benchmark reports both, to measure what the cap changes.</summary>
+    internal static int ScoreWithoutContextCap(FileEvidence ev)
+    {
+        _noContextCap = true;
+        try { return Score(ev); }
+        finally { _noContextCap = false; }
     }
 
     /// <summary>Highest score for a file with only context signals: below the reporting line.</summary>

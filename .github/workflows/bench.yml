@@ -62,7 +62,8 @@ jobs:
 
       - name: Install a gamer's and developer's software (clean corpus)
         shell: pwsh
-        timeout-minutes: 60
+        timeout-minutes: 75
+        continue-on-error: true
         run: |
           $pkgs = 'discord','steam','obs-studio','7zip','notepadplusplus','vlc','msiafterburner','hwinfo','cpu-z','gpu-z',
                   'cheatengine','x64dbg.portable','autohotkey','wireshark','epicgameslauncher','obsidian','parsec','godot',
@@ -70,8 +71,11 @@ jobs:
                   'processhacker','sysinternals','ilspy','dnspy','hxd','putty','winscp','filezilla','audacity','gimp','handbrake'
           foreach ($p in $pkgs) {
             $t = [Diagnostics.Stopwatch]::StartNew()
-            choco install $p -y --no-progress --limit-output --execution-timeout 900 *> "choco-$p.log"
-            Write-Host ("{0,-20} exit {1} in {2:n0}s" -f $p, $LASTEXITCODE, $t.Elapsed.TotalSeconds)
+            # One package that hangs (a GUI installer waiting for a click) must not eat the whole step.
+            $proc = Start-Process choco -ArgumentList "install $p -y --no-progress --limit-output --execution-timeout 240" `
+                      -RedirectStandardOutput "choco-$p.log" -NoNewWindow -PassThru
+            if (-not $proc.WaitForExit(300000)) { taskkill /T /F /PID $proc.Id *> $null; Write-Host "$p timed out"; continue }
+            Write-Host ("{0,-20} exit {1} in {2:n0}s" -f $p, $proc.ExitCode, $t.Elapsed.TotalSeconds)
           }
           exit 0
 
