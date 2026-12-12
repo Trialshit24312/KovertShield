@@ -93,6 +93,17 @@ public partial class App : Application
             return;
         }
 
+        if (mode == "--bench")
+        {
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            var output = e.Args.Length >= 2 ? e.Args[1] : Path.Combine(AppContext.BaseDirectory, "bench.json");
+            int code;
+            try { code = Task.Run(() => Benchmark.RunAsync(output, e.Args.Skip(2).ToList())).GetAwaiter().GetResult(); }
+            catch (Exception ex) { File.WriteAllText(output, ex.ToString()); code = 2; }
+            Shutdown(code);
+            return;
+        }
+
         if (mode == "--scheduled-scan")
         {
             Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));

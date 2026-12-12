@@ -1764,6 +1764,8 @@ public static class SelfTest
         sb.AppendLine();
         foreach (var f in other) sb.AppendLine($"- **{f.Severity}** {Md(f.Title)} — {Md(f.Detail)}");
         await File.WriteAllTextAsync(reportPath, sb.ToString());
+        try { Benchmark.WriteEvidence(Path.ChangeExtension(reportPath, ".evidence.json"), ctx); }
+        catch (Exception ex) { Log.Warn("FP audit: couldn't write the evidence file: " + ex.Message); }
         return 0;
 
         static string Md(string s) => s.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");

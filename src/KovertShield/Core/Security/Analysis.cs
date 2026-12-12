@@ -557,7 +557,18 @@ public static class ThreatIntel
         _bad = set;
     }
 
-    public static bool IsKnownBad(string? sha256) => sha256 is not null && (_bad.Contains(sha256) || BigIntel.KnownBadHash(sha256));
+    public static bool IsKnownBad(string? sha256) => !_noHashLookups && sha256 is not null && (_bad.Contains(sha256) || BigIntel.KnownBadHash(sha256));
+
+    [ThreadStatic] private static bool _noHashLookups;
+
+    /// <summary>Runs <paramref name="work"/> on this thread as if the hash lists were empty (detection benchmark: how new malware fares).</summary>
+    internal static void WithoutHashLookups(Action work)
+    {
+        var was = _noHashLookups;
+        _noHashLookups = true;
+        try { work(); }
+        finally { _noHashLookups = was; }
+    }
 
     /// <summary>Hash feeds now come from the Kovert Intel vault (built daily from abuse.ch by the repo's workflow).</summary>
     public static async Task<int> UpdateAsync(CancellationToken ct)
