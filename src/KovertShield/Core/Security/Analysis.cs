@@ -497,6 +497,24 @@ public static class KnownLocations
     }
 
     /// <summary>A system binary name running/stored outside its real folder.</summary>
+    private static readonly string[] ComponentStores =
+    {
+        @"WinSxS\", @"servicing\", @"assembly\NativeImages_", @"assembly\GAC", @"Microsoft.NET\assembly\",
+    };
+
+    /// <summary>
+    /// Windows' own component stores: side-by-side copies and update deltas of system files (WinSxS, including the
+    /// \r\ and \f\ delta files that aren't runnable programs), and the .NET native-image and assembly caches that
+    /// Windows generates (unsigned by design, and full of PowerShell's own AMSI and keyboard API names).
+    /// Only TrustedInstaller and Windows' optimisation service write there.
+    /// </summary>
+    public static bool IsWindowsComponentStore(string path)
+    {
+        if (!IsUnder(path, WinDir)) return false;
+        var rest = path[(WinDir.TrimEnd('\\').Length + 1)..];
+        return ComponentStores.Any(s => rest.StartsWith(s, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static string? MasqueradeOf(string path)
     {
         var name = Path.GetFileName(path);

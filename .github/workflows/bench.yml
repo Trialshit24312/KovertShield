@@ -130,6 +130,20 @@ jobs:
                   if len(chosen) >= n: break
               print(f"{ft}: {len(rows)} listed, {len(chosen)} chosen, {len(seen)} families")
               picked += [(ft, x) for x in chosen]
+          # The newest uploads are mostly a handful of campaigns: add the families people actually get hit by.
+          have = {x["sha256_hash"] for _, x in picked}
+          families = ["AgentTesla", "Formbook", "RedLineStealer", "LummaStealer", "AsyncRAT", "RemcosRAT", "XWorm", "njrat",
+                      "QuasarRAT", "DCRat", "SnakeKeylogger", "Vidar", "Stealc", "GuLoader", "NetSupport", "AmosStealer",
+                      "VIPKeylogger", "PureLogsStealer", "ValleyRAT", "Rhadamanthys", "DarkGate", "Amadey", "SmokeLoader", "MassLogger"]
+          for fam in families:
+              try:
+                  r = json.loads(api({"query": "get_siginfo", "signature": fam, "limit": 100}))
+              except Exception as e:
+                  print("siginfo", fam, e); continue
+              rows = [x for x in (r.get("data") or []) if x.get("sha256_hash") and x.get("file_type") in want and x["sha256_hash"] not in have]
+              for x in rows[:8]:
+                  have.add(x["sha256_hash"]); picked.append((x.get("file_type"), x))
+              print(f"{fam}: {len(rows)} usable, {min(8, len(rows))} added")
           meta = []
           for ft, x in picked:
               h = x["sha256_hash"]

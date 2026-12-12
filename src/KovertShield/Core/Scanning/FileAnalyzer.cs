@@ -64,6 +64,17 @@ public static class FileAnalyzer
 
         var ext = fi.Extension;
         var name = fi.Name;
+        if (KnownLocations.IsWindowsComponentStore(path))
+        {
+            // Windows' own copies and generated caches: only a known-malware hash says anything here.
+            if (PeExts.Contains(ext))
+            {
+                ev.Sha256 ??= PeAnalyzer.Sha256(path);
+                if (ThreatIntel.IsKnownBad(ev.Sha256))
+                    ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
+            }
+            return;
+        }
         var isPeExt = PeExts.Contains(ext);
         var isScript = ScriptExts.Contains(ext);
         // A file an installer (admin) put in a ProgramData folder isn't a "malware location" just because ordinary
@@ -85,6 +96,8 @@ public static class FileAnalyzer
             if (fi.CreationTime > DateTime.Now.AddDays(-7)) ev.Add(new Signal(SignalKind.Recent, W.Recent, $"Downloaded recently ({fi.CreationTime:MMM d})"));
             if (userWritable) { AddWebOrigin(ev, path, false); AddLaunchContext(ev, path, name); }
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
+            if (ReleaseIntel.Lookup(ev.Sha256) is { } zipRel)
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {zipRel.App} {zipRel.Tag} ({zipRel.File}) from github.com/{zipRel.Repo}"));
             return;
         }
 
@@ -246,6 +259,11 @@ public static class FileAnalyzer
             string text; // same decoding as File.ReadAllText: UTF-16 PowerShell scripts keep their byte-order mark
             using (var reader = new StreamReader(new MemoryStream(bytes), System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true))
                 text = reader.ReadToEnd();
+            if (IsImplicitRemotingProxy(path, text))
+            {
+                YaraIntel.AddSignals(scratch, bytes); // its cmdlet list only; real malware rules still run
+                return scratch.SignalsSnapshot();
+            }
             var reasons = CommandLine.Suspicious(text);
             if (reasons.Count > 0)
             {
@@ -256,12 +274,23 @@ public static class FileAnalyzer
                     "Script behaviour: " + string.Join("; ", reasons)));
             }
             AddIndicatorSignals(scratch, IndicatorCatalog.MatchText(text));
+            foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path))) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
             KovertIntel.AddSignals(scratch, bytes, "script", false, userWritable);
             YaraIntel.AddSignals(scratch, bytes);
         }
         catch { }
         return scratch.SignalsSnapshot();
     }
+
+    /// <summary>
+    /// PowerShell 7 writes a proxy module for each Windows PowerShell module it loads through implicit remoting
+    /// (remoteIpMoProxy_ConfigDefender_….psm1 in Temp): it lists the module's cmdlets, Add-MpPreference included.
+    /// </summary>
+    internal static bool IsImplicitRemotingProxy(string path, string text) =>
+        Path.GetFileName(path).StartsWith("remoteIpMoProxy_", StringComparison.OrdinalIgnoreCase)
+        && Path.GetExtension(path).Equals(".psm1", StringComparison.OrdinalIgnoreCase)
+        && text.Contains("Get-PSImplicitRemotingSession", StringComparison.OrdinalIgnoreCase)
+        && text.Contains("Implicit remoting", StringComparison.OrdinalIgnoreCase);
 
     private static IReadOnlyList<Signal> LargeScriptContent(string path, long length, bool userWritable)
     {
@@ -283,6 +312,8 @@ public static class FileAnalyzer
                 }
                 var text = encoding.GetString(w.Buffer);
                 foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
+                foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path)))
+                    if (!scratch.SignalsSnapshot().Any(x => x.Kind == f.Kind && x.Weight >= f.Weight)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
                 foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
                     (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
                 filler += Chunked.FillerBytes(w.Offset == 0 ? w.Buffer : w.Buffer.AsSpan(Math.Min(Chunked.Overlap, w.Buffer.Length)));
@@ -584,6 +615,9 @@ public static class FileAnalyzer
         bool Has(SignalKind k) => signals.Any(s => s.Kind == k);
         if (Has(SignalKind.HiddenFile) || Has(SignalKind.ExcludedFromDefender) || Has(SignalKind.HiddenTask)) return true;
         if (Has(SignalKind.LureName) && (Has(SignalKind.ArchiveTemp) || signals.Any(s => s.Kind == SignalKind.WebDownload && s.Weight >= 12))) return true;
+        // A known packer (UPX, MPRESS…) on an unsigned program in a user folder: rare in real software, everyday in malware.
+        if (Has(SignalKind.Unsigned) && Has(SignalKind.UserWritable)
+            && signals.Any(s => s.Kind == SignalKind.Packed && s.Reason.StartsWith("Packed/obfuscated", StringComparison.Ordinal))) return true;
         // A packed, unsigned program that put itself into autostart from a user folder: the classic shape of a RAT.
         return Has(SignalKind.Packed) && Has(SignalKind.Persistence) && Has(SignalKind.UserWritable) && Has(SignalKind.Unsigned);
     }

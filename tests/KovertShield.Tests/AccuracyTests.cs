@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using KovertShield.Core;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Security;
@@ -117,4 +119,95 @@ public class RemoteToolConfirmationTests
     [Fact]
     public void Generic_words_are_not_product_tokens() =>
         Assert.Equal(new[] { "netsupport" }, RmmIntel.Tokens("NetSupport Manager"));
+}
+
+public class ScriptHeuristicTests
+{
+    private static List<ScriptHeuristics.Finding> Run(string text, string ext) => ScriptHeuristics.Analyze(text, ext);
+    private static int Max(List<ScriptHeuristics.Finding> f, SignalKind k) => f.Where(x => x.Kind == k).Select(x => x.Weight).DefaultIfEmpty(0).Max();
+
+    [Fact]
+    public void Wsh_dropper_hidden_behind_escapes_is_found()
+    {
+        // new ActiveXObject("MSXML2.XMLHTTP") ... .Run(  written with \x escapes and "a"+"b" joins
+        var js = "var a = new this[\"\\x41ctive\" + \"XObject\"](\"MSXML2.XML\"+\"HTTP\"); var s = new ActiveXObject(\"WScr\"+\"ipt.Shell\"); s[\"Run\"](\"powershell -nop\");";
+        var f = Run(js, ".js");
+        Assert.True(Max(f, SignalKind.ScriptPayload) >= 30);
+    }
+
+    [Fact]
+    public void Ordinary_node_module_is_clean()
+    {
+        var js = "'use strict';\nconst fs = require('fs');\nmodule.exports = function read(p) { return fs.readFileSync(p, 'utf8').split('\\n'); };\n";
+        Assert.Empty(Run(js, ".js"));
+    }
+
+    [Fact]
+    public void Obfuscator_names_are_obfuscation()
+    {
+        var js = string.Join(";", Enumerable.Range(0, 60).Select(i => $"var _0x{i:x4}a=_0x{i + 1:x4}b"));
+        Assert.True(Max(Run(js, ".js"), SignalKind.Obfuscated) >= 30);
+    }
+
+    [Fact]
+    public void Batch_variable_slicing_is_obfuscation()
+    {
+        var bat = "@echo off\nset x=abcdefghijklmnopqrstuvwxyz\n" + string.Concat(Enumerable.Repeat("%x:~15,1%%x:~14,1%%x:~22,1%\n", 25));
+        Assert.True(Max(Run(bat, ".bat"), SignalKind.Obfuscated) >= 30);
+    }
+
+    [Fact]
+    public void Plain_batch_file_is_clean() =>
+        Assert.Empty(Run("@echo off\r\ncd /d %~dp0\r\nset PATH=%PATH%;C:\\tools\r\nnode server.js %*\r\n", ".bat"));
+
+    [Fact]
+    public void Amsi_bypass_and_in_memory_loading_are_payloads()
+    {
+        Assert.True(Max(Run("[Ref].Assembly.GetType('System.Management.Automation.AmsiUtils').GetField('amsiInitFailed','NonPublic,Static').SetValue($null,$true)", ".ps1"), SignalKind.ScriptPayload) >= 45);
+        Assert.True(Max(Run("$b=[Convert]::FromBase64String($d);[System.Reflection.Assembly]::Load($b).EntryPoint.Invoke($null,$null)", ".ps1"), SignalKind.ScriptPayload) >= 35);
+    }
+
+    [Fact]
+    public void Powershell_escape_codes_are_not_backtick_obfuscation()
+    {
+        var ps = string.Concat(Enumerable.Repeat("Write-Host \"line`nnext`ttab\"\n", 40));
+        Assert.Equal(0, Max(Run(ps, ".ps1"), SignalKind.Obfuscated));
+    }
+
+    [Fact]
+    public void Vbs_chr_chains_are_obfuscation()
+    {
+        var vbs = "x = " + string.Join(" & ", Enumerable.Range(0, 50).Select(i => $"Chr({65 + i % 26})")) + "\nExecute x";
+        Assert.True(Max(Run(vbs, ".vbs"), SignalKind.Obfuscated) >= 18);
+    }
+
+    [Fact]
+    public void Script_encoder_marker_is_obfuscation() =>
+        Assert.True(Max(Run("#@~^XQAAAA==@#@&0;mDkWP7nDb0M+~,J3^Wk+.!5", ".vbe"), SignalKind.Obfuscated) >= 30);
+
+    [Fact]
+    public void Powershell_remoting_proxy_module_is_recognised()
+    {
+        var text = "<#\n # Description: Implicit remoting for http://localhost\n#>\nfunction Get-PSImplicitRemotingSession {}\nfunction Add-MpPreference {}";
+        Assert.True(FileAnalyzer.IsImplicitRemotingProxy(@"C:\Users\a\AppData\Local\Temp\remoteIpMoProxy_ConfigDefender_1.0_localhost_x\remoteIpMoProxy_ConfigDefender_1.0_localhost_x.psm1", text));
+        Assert.False(FileAnalyzer.IsImplicitRemotingProxy(@"C:\Users\a\Downloads\evil.psm1", text));
+    }
+
+    [Fact]
+    public void Dual_use_admin_tool_rules_are_recognised()
+    {
+        Assert.True(YaraIntel.IsDualUseToolRule("SEKOIA_Tool_Nssm_Strings"));
+        Assert.False(YaraIntel.IsDualUseToolRule("SEKOIA_Crimeware_Njrat_Strings"));
+        Assert.False(YaraIntel.IsDualUseToolRule("SIGNATURE_BASE_HKTL_Mimikatz"));
+    }
+
+    [Fact]
+    public void Windows_component_stores_are_recognised()
+    {
+        Assert.True(KnownLocations.IsWindowsComponentStore(Path.Combine(KnownLocations.WinDir, @"WinSxS\amd64_microsoft-windows-s..e_31bf3856ad364e35_10.0.1_none_x\r\svchost.exe")));
+        Assert.True(KnownLocations.IsWindowsComponentStore(Path.Combine(KnownLocations.WinDir, @"assembly\NativeImages_v4.0.30319_64\System.Manaa57fc8cc#\x\System.Management.Automation.ni.dll")));
+        Assert.False(KnownLocations.IsWindowsComponentStore(Path.Combine(KnownLocations.WinDir, @"System32\svchost.exe")));
+        Assert.False(KnownLocations.IsWindowsComponentStore(Path.Combine(KnownLocations.WinDir, @"Temp\WinSxS\evil.exe")));
+        Assert.False(KnownLocations.IsWindowsComponentStore(@"C:\Users\a\Downloads\WinSxS\evil.exe"));
+    }
 }
