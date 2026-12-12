@@ -222,15 +222,12 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Margin="5" CornerRadius="16" Padding="14,14,14,12" Background="{StaticResource Card}" BorderBrush="{StaticResource CardEdge}" BorderThickness="1">
+                            <Border Margin="5" CornerRadius="16" Padding="12,14,12,12" Background="{StaticResource Card}" BorderBrush="{StaticResource CardEdge}" BorderThickness="1">
                                 <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" Command="{Binding Command}" Padding="8,6" BorderThickness="1" HorizontalAlignment="Stretch" Margin="0,12,0,0"
+                                    <Button DockPanel.Dock="Bottom" Command="{Binding Command}" Padding="4,6" MinWidth="0" BorderThickness="1" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,12,0,0"
                                             Background="{Binding Tone, Converter={StaticResource ToneBrush}, ConverterParameter=soft}"
                                             BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}, ConverterParameter=glow}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Button}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
-                                            <TextBlock Text="&#xE72A;" Style="{StaticResource Icon}" FontSize="10" Margin="6,1,0,0" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
-                                        </StackPanel>
+                                        <TextBlock Text="{Binding Button}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                                     </Button>
                                     <StackPanel>
                                         <Border Width="38" Height="38" CornerRadius="11" HorizontalAlignment="Left"
