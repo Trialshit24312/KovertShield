@@ -137458,6 +137458,29 @@
    "backlinks": []
   },
   {
+   "id": "potassium",
+   "title": "Potassium",
+   "type": "family",
+   "tags": [
+    "auto",
+    "DDoS",
+    "Mirai",
+    "botnet",
+    "potassium",
+    "woof"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/potassium.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Potassium\n\n> Auto-created by the intel pipeline: seen 232 times in abuse.ch feeds (first 2026-12-03, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "prometei",
    "title": "Prometei",
    "type": "family",
@@ -138542,6 +138565,7 @@
     "ottercandy",
     "phorpiex",
     "php-shin-webshell",
+    "potassium",
     "prometei",
     "purerat",
     "raven-stealer",
