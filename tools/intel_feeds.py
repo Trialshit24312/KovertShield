@@ -220,7 +220,7 @@ def _previous_asset(name):
         return None
 
 
-def _download_resumable(url, path, attempts=8):
+def _download_resumable(url, path, attempts=25):
     """Stream a large file to disk, resuming with a Range request after a dropped connection."""
     import time
     have = 0
@@ -250,8 +250,15 @@ def _download_resumable(url, path, attempts=8):
             if total is None or have >= total:
                 return
         except Exception as e:
-            print(f"  download interrupted at {have:,} bytes ({e}); retrying")
-            time.sleep(5 * (attempt + 1))
+            wait = 5 * (attempt + 1)
+            if getattr(e, "code", None) == 429:  # rate limited: honour Retry-After, else back off for minutes
+                try:
+                    wait = max(30, min(600, int(e.headers.get("Retry-After", "0"))))
+                except (TypeError, ValueError):
+                    wait = 0
+                wait = wait or min(600, 60 * (attempt + 1))
+            print(f"  download interrupted at {have:,} bytes ({e}); retrying in {wait}s")
+            time.sleep(wait)
     raise IOError(f"gave up after {attempts} attempts at {have:,} of {total or '?'} bytes")
 
 
