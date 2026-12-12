@@ -1,6 +1,6 @@
 {
- "version": 2026121205,
- "updated": "2026-12-12T05:36:37Z",
+ "version": 2026121207,
+ "updated": "2026-12-12T07:17:40Z",
  "notes": 2642,
  "rules": 15,
  "files": [
@@ -28,8 +28,8 @@
   },
   {
    "path": "build/network.json",
-   "sha256": "1dbc442f7445aee5dae1d98f76210990d387645d4983153f662d035dc29cdec2",
-   "items": 12820
+   "sha256": "73af7f1b7981f28f4dd49a2624f858b502110a20b04e7bd046d4534ab5837006",
+   "items": 12877
   },
   {
    "path": "build/rmm.json",
@@ -53,13 +53,13 @@
   },
   {
    "path": "build/kev.json",
-   "sha256": "d864d69c7a7af4d89bae0ee28c73e10a319830e312160d176c62c5cd1a2c7cb9",
-   "items": 1825
+   "sha256": "a0a68398f589ffd1d8d39b575dea1bf5f9d9a86cf3b46ffc4989b0a23f5f212d",
+   "items": 1826
   },
   {
    "path": "build/releases.json",
-   "sha256": "341eab8664646b493574a34752744420c79066b8371e74e5a95efecfd2c1d08f",
-   "items": 5613
+   "sha256": "b7ba943cf27720b96d3a146b8dac0a7ad58eceef776b098ab1248a7d946f587c",
+   "items": 2815
   },
   {
    "path": "build/certs.json",
@@ -88,13 +88,13 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "ed04a05c4e0aed4d07fd211ffd102981dca2fd3bcd05c2cff14ca31dc94042bb",
-   "hashes": 11638
+   "sha256": "92da9e6a094f34b58f1cc44b3f23fa487fc2889cd85c2d57e4a5c6e2ea002d0d",
+   "hashes": 11680
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "7eab52710d50f61c1165e236856e16e622672fa9558ca83644b77f7288bed68d",
-   "domains": 46525
+   "sha256": "fd09aa5cefd267210f2f24040050423eb7589ed9bf1e51a78c233a1f12288540",
+   "domains": 46556
   },
   {
    "path": "big/domains.txt.gz",
