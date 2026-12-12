@@ -157,7 +157,7 @@ public static class FileAnalyzer
                 ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
                     blocked.Leaked
                         ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}) — anyone could sign files with it"
-                        : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, ReversingLabs)"));
+                        : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, {blocked.Source})"));
 
             if (!sig.IsTrusted)
             {

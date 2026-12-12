@@ -271,6 +271,29 @@ def fetch_abusech(key):
     except Exception as e:
         print("ThreatFox fetch failed:", e)
 
+    # Code Signing Certificate Blocklist (CC0): certificates abuse.ch saw signing malware. A valid signature only says
+    # who signed a file; these are signers that criminals bought, stole or set up.
+    try:
+        cs = post("https://mb-api.abuse.ch/api/v1/", b"query=get_cscb")
+        rows = cs.get("data") if isinstance(cs.get("data"), list) else []
+        certs = []
+        for c in rows:
+            serial = re.sub(r"[^0-9a-f]", "", str(c.get("serial_number") or "").lower()).lstrip("0")
+            if len(serial) < 8 or c.get("cscb_listed") is False:  # short serials are too easy to collide
+                continue
+            cn = str(c.get("subject_cn") or "").split(",")[0].strip().strip('"')[:80]
+            reason = re.sub(r"\s+", " ", str(c.get("cscb_reason") or "")).strip()[:60]
+            stolen = re.search(r"stolen|leak|compromis", reason, re.I) is not None
+            certs.append({"s": serial, "n": cn,
+                          "d": ("Stolen certificate that leaked to criminals" if stolen else "Certificate used for digitally signing malware")
+                               + f" (abuse.ch CSCB{': ' + reason if reason else ''})"})
+        if certs:
+            json.dump({"source": "abuse.ch Code Signing Certificate Blocklist (CC0)", "certs": certs},
+                      open(os.path.join(FEEDS, "cscb.json"), "w"), indent=0, sort_keys=True)
+        print(f"Code-signing certificate blocklist: {len(certs)} certificates")
+    except Exception as e:
+        print("Code-signing certificate blocklist failed:", e)
+
     # Rolling hash feed (newest first, deduped, capped)
     feed = os.path.join(FEEDS, "abusech-sha256.txt")
     old = [l.strip().upper() for l in open(feed)] if os.path.exists(feed) else []
@@ -1083,6 +1106,20 @@ def build():
     print(f"Built {len(notes)} notes, {len(rules)} rules, {sum(f['hashes'] for f in feeds)} feed hashes.")
 
 
+def merge_cscb():
+    """Add abuse.ch's certificate blocklist (intel/feeds/cscb.json) to certs.json, next to ReversingLabs' entries."""
+    path, extra = os.path.join(BUILD, "certs.json"), os.path.join(FEEDS, "cscb.json")
+    if not os.path.exists(extra):
+        return
+    base = json.load(open(path)) if os.path.exists(path) else {"source": "", "certs": []}
+    rl = [c for c in base.get("certs", []) if "abuse.ch" not in c.get("d", "")]  # drop the last merge, keep ReversingLabs
+    have = {c["s"] for c in rl}
+    cscb = [c for c in json.load(open(extra)).get("certs", []) if c.get("s") and c["s"] not in have]
+    src = "ReversingLabs YARA rules certificate blocklist (MIT); abuse.ch Code Signing Certificate Blocklist (CC0)"
+    json.dump({"source": src, "certs": rl + sorted(cscb, key=lambda c: c["s"])}, open(path, "w"), separators=(",", ":"))
+    print(f"Certificate blocklist: {len(rl)} ReversingLabs + {len(cscb)} abuse.ch")
+
+
 def refresh_engines(force=False):
     """YARA Forge -> yara.json, SigmaHQ -> sigma.json, NVD/KEV/EPSS -> vulns.json. Weekly: each is a few MB of churn."""
     stamps_path = os.path.join(BUILD, "engine-stamps.json")
@@ -1155,4 +1192,5 @@ if __name__ == "__main__":
         build_big_feeds(os.environ.get("ABUSECH_AUTH_KEY", "").strip())
     elif "--engines" in sys.argv:
         refresh_engines(force=True)
+    merge_cscb()
     build()

@@ -11,6 +11,9 @@
 - **Official open-source builds** of AutoHotkey, x64dbg and dnSpyEx are recognised byte for byte, including the programs inside their release zips.
 
 ### Better at catching real malware
+- **Many more known-malware hashes, every day.** Besides MalwareBazaar's full dump (which abuse.ch rate limits), the daily intel job now asks MalwareBazaar for the newest 1,000 samples of each of about 150 families (Lumma, Rhadamanthys, DarkGate, WannaCry, NetSupport, ValleyRAT, RedLine, AgentTesla…) and of each Windows file type. The list keeps growing because every run carries the previous hashes over.
+- **Blocklisted signers from abuse.ch.** abuse.ch's Code Signing Certificate Blocklist joins ReversingLabs' list, so malware signed with a bought or stolen certificate (common for DarkGate) is reported even though its signature is valid.
+- **New research notes with rules:** WannaCry (its own file, service and password names), NetSupport RAT (scripts that secretly install the NetSupport client), plus notes on DarkGate, Rhadamanthys, ValleyRAT and why packed loaders are hard to see.
 - **Script droppers:** JavaScript, VBScript, batch and PowerShell files are checked for obfuscation (escape-code walls, `_0x` names, Chr/fromCharCode chains, batch variable slicing, the Windows script encoder, huge base64 blobs) and, after undoing simple tricks, for what they do: download and run, add themselves to startup, `certutil -decode`, AMSI tampering, in-memory .NET loading and shellcode loaders.
 
 ### Under the hood

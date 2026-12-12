@@ -1,16 +1,16 @@
 {
- "version": 2026121211,
- "updated": "2026-12-12T11:42:17Z",
- "notes": 2645,
- "rules": 15,
+ "version": 2026121213,
+ "updated": "2026-12-12T13:16:27Z",
+ "notes": 2649,
+ "rules": 17,
  "files": [
   {
    "path": "build/rules.json",
-   "sha256": "d953745b1681ee670101b72edb05bf1345f26cbdb6a87a9f7d698cfc24422c9e"
+   "sha256": "f62ead66b6c2c8548ec2eeccc454cd37b60ebde4f03dd696d136a9f22eb18c2f"
   },
   {
    "path": "build/notes.json",
-   "sha256": "a169440126178781d9bf0678dbd526b7ff8d3b5b17b906e6941f8e6900bc630e"
+   "sha256": "ce25bcc21195bea6fd00e30a0565c4ae464eea09bc088537523bed5cc0eae893"
   },
   {
    "path": "build/indicators.json",

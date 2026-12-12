@@ -283,11 +283,13 @@ public sealed record BlockedCert(string Serial, string Subject, string Descripti
 {
     /// <summary>Leaked certificates also signed real software, so a match is weaker than "bought to sign malware".</summary>
     public bool Leaked => Description.Contains("leaked", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Who listed it: abuse.ch's Code Signing Certificate Blocklist or ReversingLabs' YARA blocklist.</summary>
+    public string Source => Description.Contains("abuse.ch", StringComparison.OrdinalIgnoreCase) ? "abuse.ch" : "ReversingLabs";
 }
 
 /// <summary>
 /// Code-signing certificates that were stolen, leaked or bought to sign malware (ReversingLabs YARA certificate
-/// blocklist, MIT). A valid signature only proves who signed a file, not that they're trustworthy.
+/// blocklist, MIT, and abuse.ch's Code Signing Certificate Blocklist, CC0). A valid signature only proves who signed a file, not that they're trustworthy.
 /// </summary>
 public static class CertIntel
 {

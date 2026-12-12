@@ -268,6 +268,71 @@ def _download_resumable(url, path, attempts=25):
     raise IOError(f"gave up after {attempts} attempts at {have:,} of {total or '?'} bytes")
 
 
+# Families home PCs actually get hit by. Their samples are fetched through MalwareBazaar's query API (1,000 newest per
+# family per run), which works even on days when the full export is rate limited; the list keeps growing because each
+# run carries the previous hashes over.
+CORE_FAMILIES = [
+    "AgentTesla", "Formbook", "RedLineStealer", "LummaStealer", "AsyncRAT", "RemcosRAT", "XWorm", "njrat", "QuasarRAT",
+    "DCRat", "SnakeKeylogger", "Vidar", "Stealc", "GuLoader", "NetSupport", "VIPKeylogger", "PureLogsStealer", "ValleyRAT",
+    "Rhadamanthys", "DarkGate", "Amadey", "SmokeLoader", "MassLogger", "WannaCry", "Phorpiex", "CoinMiner", "XMRig",
+    "Socks5Systemz", "PrivateLoader", "RisePro", "MetaStealer", "Lokibot", "NanoCore", "DarkCloud", "Mekotio", "Grandoreiro",
+    "IcedID", "Qakbot", "Emotet", "CobaltStrike", "Sliver", "HijackLoader", "SystemBC", "Pikabot", "Latrodectus", "Gozi",
+    "BlankGrabber", "AveMariaRAT", "WarzoneRAT", "PureCrypter", "PureMiner", "Neshta", "Expiro", "Virut", "Ramnit", "Sality",
+    "Mofksys", "BitRAT", "SilverFox", "Gh0stRAT", "Kimsuky", "Rozena", "Meterpreter", "Glupteba", "Tofsee", "Berbew",
+]
+BAZAAR_FILE_TYPES = ["exe", "dll", "msi", "ps1", "js", "vbs", "bat", "hta", "lnk", "zip", "rar", "7z", "iso"]
+
+
+def bazaar_query_hashes(key, families=(), per_family=1000, file_types=BAZAAR_FILE_TYPES):
+    """SHA-256 of recent samples per malware family and per file type, from MalwareBazaar's query API (CC0)."""
+    import time
+    import urllib.parse
+    found, stopped = set(), 0
+    queries = [{"query": "get_siginfo", "signature": f, "limit": per_family} for f in families]
+    queries += [{"query": "get_file_type", "file_type": t, "limit": 1000} for t in file_types]
+    done = 0
+    for q in queries:
+        req = urllib.request.Request("https://mb-api.abuse.ch/api/v1/", data=urllib.parse.urlencode(q).encode(),
+                                     headers={"Auth-Key": key, "User-Agent": "KovertIntel"})
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = json.loads(r.read().decode("utf-8", "replace"))
+            stopped = 0
+        except Exception as e:
+            stopped += 1
+            print(f"  MalwareBazaar {q.get('signature') or q.get('file_type')}: {e}")
+            if stopped >= 3:  # rate limited or down: keep what we have, the next run continues
+                print("  MalwareBazaar query API failed 3 times in a row; stopping here for this run")
+                break
+            time.sleep(10 if getattr(e, "code", None) != 429 else 60)
+            continue
+        done += 1
+        rows = data.get("data") if isinstance(data.get("data"), list) else []  # "no_results" etc. come back as a string
+        for s in rows:
+            h = (s.get("sha256_hash") or "").strip()
+            if re.fullmatch(r"[A-Fa-f0-9]{64}", h):
+                found.add(h.upper())
+        time.sleep(1)
+    print(f"MalwareBazaar query API: {done}/{len(queries)} queries, {len(found):,} sample hashes")
+    return found
+
+
+def family_names(ib, limit=150):
+    """CORE_FAMILIES plus the families seen most often in abuse.ch feeds (intel/feeds/families.json)."""
+    names = list(CORE_FAMILIES)
+    try:
+        stats = json.load(open(os.path.join(INTEL, "feeds", "families.json")))
+        for fam, e in sorted(stats.items(), key=lambda kv: -kv[1].get("total", 0)):
+            if len(names) >= limit:
+                break
+            if re.fullmatch(r"[A-Za-z0-9 ._-]{2,40}", fam) and fam.lower() not in {n.lower() for n in names} \
+                    and not fam.lower().startswith("unknown"):
+                names.append(fam)
+    except Exception as e:
+        print("families.json not read:", e)
+    return names
+
+
 def build_hashes(ib, recent, key):
     """recent: SHA-256 strings collected this run (MalwareBazaar 48-hour export, ThreatFox, signature-base)."""
     prefixes = set()
@@ -299,6 +364,11 @@ def build_hashes(ib, recent, key):
                 os.remove(path)
             except OSError:
                 pass
+    if key:
+        n0 = len(prefixes)
+        for h in bazaar_query_hashes(key, family_names(ib)):
+            prefixes.add(int(h[:16], 16))
+        print(f"MalwareBazaar family and file-type samples: +{len(prefixes) - n0:,} new hashes")
     named = {}
     try:
         for line in ib._get(SIGBASE + "hash-iocs.txt", 120).decode("utf-8", "replace").splitlines():
