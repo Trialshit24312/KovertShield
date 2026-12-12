@@ -136691,6 +136691,24 @@
    "backlinks": []
   },
   {
+   "id": "bankbot",
+   "title": "BankBot",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/bankbot.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# BankBot\n\n> Auto-created by the intel pipeline: seen 169 times in abuse.ch feeds (first 2026-12-10, last 2026-12-12). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "btmob-rat",
    "title": "BTMOB RAT",
    "type": "family",
@@ -138485,6 +138503,7 @@
     "amadey",
     "amos",
     "amosstealer",
+    "bankbot",
     "btmob-rat",
     "btmobrat",
     "clearfake",
