@@ -8,6 +8,11 @@ on:
   push:
     paths: [ 'intel/notes/**', 'tools/intel_build.py', 'tools/intel_feeds.py' ]
   workflow_dispatch:
+    inputs:
+      big:
+        description: 'Rebuild the big feeds now (domains, IPs, malware hashes) instead of waiting for the daily rebuild'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -37,7 +42,7 @@ jobs:
         env:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
           GITHUB_TOKEN: ${{ github.token }}   # public release metadata (digests); raises the API rate limit
-        run: python tools/intel_build.py --fetch
+        run: python tools/intel_build.py --fetch ${{ inputs.big && '--big' || '' }}
 
       - name: Publish big feeds to the intel-feeds release
         env:
