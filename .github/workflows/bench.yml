@@ -207,6 +207,9 @@ jobs:
           if git fetch -q --depth 1 origin bench-reports 2>/dev/null; then git checkout -q -B bench-reports FETCH_HEAD; else git checkout -q -b bench-reports; fi
           mkdir -p "$name"
           for f in bench.json fp-audit.md fp-audit.evidence.json malware-meta.json; do [ -f "$GITHUB_WORKSPACE/$f" ] && cp "$GITHUB_WORKSPACE/$f" "$name/"; done
+          # Which hash list was embedded (and when it was built): a sample first seen after that time can only be
+          # caught without hashes, which is the honest measure for brand-new malware.
+          [ -f "$GITHUB_WORKSPACE/intel/big-manifest.json" ] && cp "$GITHUB_WORKSPACE/intel/big-manifest.json" "$name/hash-list.json"
           git add .
           git -c user.name="Kovert CI" -c user.email="ci@users.noreply.github.com" commit -qm "Benchmark $name"
           git push -q origin HEAD:bench-reports
