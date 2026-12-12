@@ -1,6 +1,6 @@
 {
  "version": 2026121213,
- "updated": "2026-12-12T13:29:56Z",
+ "updated": "2026-12-12T13:42:03Z",
  "notes": 2649,
  "rules": 17,
  "files": [
@@ -28,8 +28,8 @@
   },
   {
    "path": "build/network.json",
-   "sha256": "63c4852e592313a96c3db71897058f70b43e79b159f0c6e48c458f0a183eb020",
-   "items": 13002
+   "sha256": "60a543a850b88d3f73c9be1a30ed8960ffd0d6b44af1bd88d2c76e218d6f21d4",
+   "items": 13003
   },
   {
    "path": "build/rmm.json",
@@ -88,8 +88,8 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "ed067d21f46da6427d648a6b84eddef06de4cb40da07c973b16d85c173405525",
-   "hashes": 11909
+   "sha256": "f415b32d7ab6a8bc49ab6eba10253702de7dbce2f2150c4710146f971ed8b220",
+   "hashes": 11944
   },
   {
    "path": "web/blocklist.txt",
