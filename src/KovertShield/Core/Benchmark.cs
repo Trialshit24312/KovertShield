@@ -42,8 +42,14 @@ public static class Benchmark
                 return ValueTask.CompletedTask;
             });
             results.AddRange(bag.OrderBy(r => r.Path, StringComparer.OrdinalIgnoreCase));
+            // Written after every folder, so a run that is cut short still leaves the folders it finished.
+            await WriteAsync(output, results, sw);
         }
+        return 0;
+    }
 
+    private static Task WriteAsync(string output, List<FileResult> results, Stopwatch sw)
+    {
         // Keep every malware result, but only clean files that scored something (the rest are counted, not listed).
         var listed = results.Where(r => r.Label.StartsWith("malware", StringComparison.OrdinalIgnoreCase) || r.Score >= 10 || r.ScoreNoHashes >= 10 || r.ScoreUncapped >= 10).ToList();
         var summary = results.GroupBy(r => r.Label).Select(g => new
@@ -63,14 +69,13 @@ public static class Benchmark
             noHashesUncappedAtLeastMedium = g.Count(r => r.ScoreNoHashesUncapped >= 40),
             noHashesUncappedAtLeastHigh = g.Count(r => r.ScoreNoHashesUncapped >= 60),
         }).ToList();
-        await File.WriteAllTextAsync(output, JsonSerializer.Serialize(new
+        return File.WriteAllTextAsync(output, JsonSerializer.Serialize(new
         {
             version = AppInfo.VersionText,
             seconds = (int)sw.Elapsed.TotalSeconds,
             summary,
             results = listed,
         }, new JsonSerializerOptions { WriteIndented = false }));
-        return 0;
     }
 
     private static FileResult ScoreOne(string label, string path)
