@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased (fp-accuracy → main, 2026-12-12)
+### Fewer false alarms on real PCs
+- **Context alone can't make a threat.** A file that is only unsigned, in your own folders, starting with Windows, running or talking to the internet now scores at most "below Low" (29). Hidden or Defender-excluded files, packed programs that start themselves, and downloaded lures can still reach Low (39). It takes real evidence (stealer or keylogger behaviour, a disguised system file, a known-bad hash, a rule match) to go higher.
+- **Windows' own component stores** (WinSxS, servicing, the .NET native-image and assembly caches) only get a known-malware hash check. Their update delta files looked like fake svchost.exe or lsass.exe, and PowerShell's native image looked like a keylogger, in every Full scan.
+- **PowerShell remoting proxy modules** (`remoteIpMoProxy_*.psm1`, which Windows writes to Temp) are no longer read as Defender tampering.
+- **Admin tools that malware also abuses** (NSSM, rclone, PuTTY, WinSCP, AnyDesk, TeamViewer, PsExec and similar) score at most 12 from their YARA rule alone; the rest of the file's evidence still counts.
+- **Remote-access tools** are matched on their real program names and version info, so mstsc, PuTTY's plink or a game's own "remote" helper aren't reported as RMM software.
+- **Resource sections** (icons, images) no longer count as packed code, which cleared high-entropy alarms on GIMP plug-ins and game DLLs.
+- **Official open-source builds** of AutoHotkey, x64dbg and dnSpyEx are recognised byte for byte, including the programs inside their release zips.
+
+### Better at catching real malware
+- **Script droppers:** JavaScript, VBScript, batch and PowerShell files are checked for obfuscation (escape-code walls, `_0x` names, Chr/fromCharCode chains, batch variable slicing, the Windows script encoder, huge base64 blobs) and, after undoing simple tricks, for what they do: download and run, add themselves to startup, `certutil -decode`, AMSI tampering, in-memory .NET loading and shellcode loaders.
+
+### Under the hood
+- **Kovert Intel:** the daily intel job retries its push and no longer fails when another job pushed first (the Dec 10 failure).
+- **Detection benchmark** (`bench.yml`, `--bench`): installs a gamer's and developer's software on a clean runner, downloads the newest malware from MalwareBazaar (never run), scores everything with and without hash lookups and the context cap, and publishes the numbers to the `bench-reports` branch.
+
 ## Unreleased (premium → main, 2026-12-10)
 ### A brand-new look: Obsidian & Gold
 - New colours everywhere: near-black obsidian surfaces, warm ivory text and champagne-gold accents with thin gold lines, in place of the blue Kovert Midnight theme.

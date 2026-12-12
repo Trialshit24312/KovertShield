@@ -182,6 +182,14 @@ public class ScriptHeuristicTests
     }
 
     [Fact]
+    public void Webassembly_bundled_as_base64_in_javascript_is_not_obfuscation()
+    {
+        var wasm = "'use strict'\nconst { Buffer } = require('node:buffer')\nmodule.exports = Buffer.from('"
+                   + string.Concat(Enumerable.Repeat("AGFzbQEAAAABMAhgAX8Bf2ADf39/AX9gBH9/f38Bf2ACf38AYAF/AGAAAGADf39/AGAE", 120)) + "', 'base64')\n";
+        Assert.Equal(0, Max(Run(wasm, ".js"), SignalKind.Obfuscated));
+    }
+
+    [Fact]
     public void Script_encoder_marker_is_obfuscation() =>
         Assert.True(Max(Run("#@~^XQAAAA==@#@&0;mDkWP7nDb0M+~,J3^Wk+.!5", ".vbe"), SignalKind.Obfuscated) >= 30);
 

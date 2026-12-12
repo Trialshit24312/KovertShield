@@ -13,6 +13,6 @@
     { "repo": "LGUG2Z/komorebi", "name": "komorebi", "assets": ["*.msi", "*windows*.zip"] },
     { "repo": "AutoHotkey/AutoHotkey", "name": "AutoHotkey", "assets": ["*.zip"], "members": ["*.exe"], "keep": 6 },
     { "repo": "x64dbg/x64dbg", "name": "x64dbg", "assets": ["snapshot_*.zip"], "members": ["*.exe", "*.dll"], "keep": 4 },
-    { "repo": "dnSpyEx/dnSpy", "name": "dnSpy (dnSpyEx)", "assets": ["*.zip"], "members": ["*.exe", "*.dll"], "keep": 2 }
+    { "repo": "dnSpyEx/dnSpy", "name": "dnSpy (dnSpyEx)", "assets": ["*.zip"], "members": ["dnSpy*.exe", "dnSpy*.dll"], "keep": 2 }
   ]
 }

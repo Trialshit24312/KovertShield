@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: '17 */6 * * *'
   push:
-    paths: [ 'intel/notes/**', 'tools/intel_build.py' ]
+    paths: [ 'intel/notes/**', 'tools/intel_build.py', 'tools/intel_feeds.py' ]
   workflow_dispatch:
 
 permissions:

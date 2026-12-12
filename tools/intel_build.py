@@ -644,7 +644,10 @@ def fetch_oss_releases(keep=15):
                 aid = str(a.get("id"))
                 if members and name.lower().endswith(".zip"):
                     if aid in prev_members:
-                        items.extend(prev_members[aid]); reused += 1
+                        # Reuse earlier hashes, but only for members the config still asks for.
+                        items.extend(v for v in prev_members[aid]
+                                     if any(fnmatch.fnmatch(v["file"].rsplit("/", 1)[-1].rsplit("!", 1)[-1].lower(), m.lower()) for m in members))
+                        reused += 1
                     elif a.get("size", 0) <= 200 * 1024 * 1024:
                         try:
                             import io, zipfile

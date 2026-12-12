@@ -129,7 +129,8 @@ public static class ScriptHeuristics
                 found.Add(new Finding(SignalKind.ScriptPayload, 40, "Decodes raw machine code and runs it in memory (shellcode loader)"));
         }
 
-        if (LongBlobRx.IsMatch(text) && (ps || bat || vbs || js))
+        // Web apps bundle WebAssembly as one big base64 string (undici, sql.js): in JavaScript a blob only adds to other tricks.
+        if (LongBlobRx.IsMatch(text) && (ps || bat || vbs || (js && obf.Count > 0)))
             obf.Add("carries a large encoded blob");
 
         if (obf.Count > 0)

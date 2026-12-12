@@ -228,22 +228,35 @@ def build_hashes(ib, recent, key):
         raw = gzip.decompress(prev)
         prefixes.update(struct.unpack(f">{len(raw) // 8}Q", raw[: len(raw) // 8 * 8]))
         print(f"Big hash list: {len(prefixes):,} hashes carried over")
-    # MalwareBazaar full dump, when the account's export allows it (zip of every sample's SHA-256).
+    # MalwareBazaar full dump: every sample's SHA-256 (about a million). abuse.ch has moved these exports more than once,
+    # so try the known locations and say in the log which one answered.
     if key:
-        for name in ("full_sha256.zip", "full.zip"):
+        base = "https://mb-api.abuse.ch/v2/files/exports/" + key
+        tries = [(base + "/full_sha256.zip", {}), (base + "/full.zip", {}), (base + "/sha256_full.zip", {}),
+                 (base + "/full.csv.zip", {}), (base + "/full_sha256.txt.zip", {}),
+                 ("https://bazaar.abuse.ch/export/txt/sha256/full/", {"Auth-Key": key}),
+                 ("https://bazaar.abuse.ch/export/csv/full/", {"Auth-Key": key})]
+        for url, extra in tries:
+            shown = url.replace(key, "<key>")
             try:
-                data = ib._get(f"https://mb-api.abuse.ch/v2/files/exports/{key}/{name}", 600)
-                with zipfile.ZipFile(io.BytesIO(data)) as z:
-                    n0 = len(prefixes)
-                    for member in z.namelist():
-                        for line in z.open(member).read().decode("utf-8", "replace").splitlines():
-                            m = re.search(r"\b([A-Fa-f0-9]{64})\b", line)
-                            if m:
-                                prefixes.add(int(m.group(1)[:16], 16))
-                    print(f"MalwareBazaar full dump ({name}): +{len(prefixes) - n0:,}")
-                break
+                req = urllib.request.Request(url, headers={"User-Agent": "KovertIntel", **extra})
+                with urllib.request.urlopen(req, timeout=900) as r:
+                    data = r.read()
+                n0 = len(prefixes)
+                if data[:2] == b"PK":
+                    with zipfile.ZipFile(io.BytesIO(data)) as z:
+                        texts = [z.open(m).read() for m in z.namelist()]
+                else:
+                    texts = [data]
+                for t in texts:
+                    for m in re.finditer(rb"\b([A-Fa-f0-9]{64})\b", t):
+                        prefixes.add(int(m.group(1)[:16], 16))
+                added = len(prefixes) - n0
+                print(f"MalwareBazaar full dump ({shown}): {len(data):,} bytes, +{added:,} hashes")
+                if added > 1000:
+                    break
             except Exception as e:
-                print(f"MalwareBazaar full dump {name} not available: {e}")
+                print(f"MalwareBazaar full dump {shown} not available: {e}")
     named = {}
     try:
         for line in ib._get(SIGBASE + "hash-iocs.txt", 120).decode("utf-8", "replace").splitlines():

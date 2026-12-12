@@ -71,7 +71,10 @@ public static class FileAnalyzer
             {
                 ev.Sha256 ??= PeAnalyzer.Sha256(path);
                 if (ThreatIntel.IsKnownBad(ev.Sha256))
-                    ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
+                {
+                    ev.Signature = FileTrust.Check(path);
+                    AddHashMatch(ev);
+                }
             }
             return;
         }
@@ -176,10 +179,7 @@ public static class FileAnalyzer
                 ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {rel.App} {rel.Tag} ({rel.File}) from github.com/{rel.Repo}"));
         }
 
-        if (ThreatIntel.IsKnownBad(ev.Sha256))
-            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, BigIntel.HashName(ev.Sha256) is { } named
-                ? $"SHA-256 matches a known malware sample: {named} (signature-base)"
-                : "SHA-256 matches a known malware sample (threat-intel feed)"));
+        if (ThreatIntel.IsKnownBad(ev.Sha256)) AddHashMatch(ev);
 
         // Drivers are checked against LOLDrivers even when validly signed — vulnerable drivers are signed by design.
         if (ext.Equals(".sys", StringComparison.OrdinalIgnoreCase))
@@ -280,6 +280,22 @@ public static class FileAnalyzer
         }
         catch { }
         return scratch.SignalsSnapshot();
+    }
+
+    /// <summary>
+    /// A hash-list match. Malware databases also hold the genuine Windows programs that malware ships alongside
+    /// (DLL sideloading hosts), so a match on a file validly signed by Microsoft is shown as a lead, not a verdict,
+    /// unless a named indicator list (signature-base) lists it. Other signed files keep the verdict: stolen and
+    /// bought code-signing certificates are common.
+    /// </summary>
+    private static void AddHashMatch(FileEvidence ev)
+    {
+        if (BigIntel.HashName(ev.Sha256) is { } named)
+            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, $"SHA-256 matches a known malware sample: {named} (signature-base)"));
+        else if (ev.Signature is { IsTrusted: true, IsMicrosoft: true })
+            ev.Add(new Signal(SignalKind.IntelRule, 30, "A malware database holds a copy of this file, but it's validly signed by Microsoft: malware often ships genuine Windows programs alongside itself"));
+        else
+            ev.Add(new Signal(SignalKind.KnownBad, W.KnownBad, "SHA-256 matches a known malware sample (threat-intel feed)"));
     }
 
     /// <summary>
