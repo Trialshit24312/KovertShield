@@ -74,8 +74,28 @@ public static class Benchmark
             version = AppInfo.VersionText,
             seconds = (int)sw.Elapsed.TotalSeconds,
             summary,
+            hashCheck = HashCheck(results),
             results = listed,
         }, new JsonSerializerOptions { WriteIndented = false }));
+    }
+
+    /// <summary>
+    /// Whether the hash lists are loaded and answer for the malware samples: looked up directly, apart from the file
+    /// engine, so a run where no sample scores a hash match shows whether the list or the engine is the reason.
+    /// </summary>
+    private static object HashCheck(List<FileResult> results)
+    {
+        var malware = results.Where(r => r.Label.StartsWith("malware", StringComparison.OrdinalIgnoreCase) && r.Sha256 is not null).ToList();
+        return new
+        {
+            bigHashes = BigIntel.HashCount,
+            allHashes = ThreatIntel.Count,
+            eicarKnown = ThreatIntel.IsKnownBad("275A021BBFB6489E54D471899F7DB9D1663FC695EC2FE2A2C4538AABF651FD0F"),
+            malwareSamples = malware.Count,
+            onBigList = malware.Count(r => BigIntel.KnownBadHash(r.Sha256)),
+            knownBadByLookup = malware.Count(r => ThreatIntel.IsKnownBad(r.Sha256)),
+            knownBadByEngine = malware.Count(r => r.Signals.Any(s => s.StartsWith("KnownBad|", StringComparison.Ordinal))),
+        };
     }
 
     private static FileResult ScoreOne(string label, string path)

@@ -182,7 +182,7 @@ jobs:
                     "clean-localappdata=$env:LOCALAPPDATA", "clean-roaming=$env:APPDATA", "clean-tools=C:\tools")
           $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList (@('--bench', "$PWD\bench.json") + ($sets | ForEach-Object { "`"$_`"" })) -PassThru
           if (-not $p.WaitForExit(115 * 60 * 1000)) { Write-Warning "Benchmark still running; killing it"; $p.Kill($true) }
-          python -c "import json;d=json.load(open('bench.json'));print(json.dumps(d['summary'],indent=1));print(d['seconds'],'s')"
+          python -c "import json;d=json.load(open('bench.json'));print(json.dumps(d['summary'],indent=1));print(json.dumps(d.get('hashCheck')));print(d['seconds'],'s')"
 
       - name: Full scan of the whole runner (read-only)
         if: github.event_name == 'push' || inputs.full_scan
