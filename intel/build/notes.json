@@ -137824,6 +137824,24 @@
    "backlinks": []
   },
   {
+   "id": "silentnet",
+   "title": "SilentNet",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/silentnet.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# SilentNet\n\n> Auto-created by the intel pipeline: seen 213 times in abuse.ch feeds (first 2026-12-02, last 2026-12-13). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "sliver",
    "title": "Sliver",
    "type": "family",
@@ -138778,6 +138796,7 @@
     "rustystealer",
     "saberloader",
     "salatstealer",
+    "silentnet",
     "sliver",
     "smartloader",
     "snappyclient",
