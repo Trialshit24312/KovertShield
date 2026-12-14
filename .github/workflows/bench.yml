@@ -55,8 +55,13 @@ jobs:
                   if hashlib.sha256(data).hexdigest() != f["sha256"]:
                       print(f"::warning::{f['path']} hash mismatch"); continue
                   dst = os.path.join("intel", f["path"]); os.makedirs(os.path.dirname(dst), exist_ok=True)
-                  open(dst, "wb").write(data)
+                  with open(dst, "wb") as out:
+                      out.write(data)
+                  print(f"embedding {f['path']} ({len(data):,} bytes, {f.get('items', 0):,} items)")
           PY
+          ls -l intel/big
+          # The hash list is what catches known malware: a benchmark without it measures the wrong build.
+          [ -s intel/big/hashes.bin.gz ] || { echo "::error::intel/big/hashes.bin.gz is missing, so it won't be built in"; exit 1; }
           dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
 
