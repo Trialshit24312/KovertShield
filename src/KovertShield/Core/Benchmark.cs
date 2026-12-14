@@ -89,6 +89,9 @@ public static class Benchmark
         return new
         {
             bigHashes = BigIntel.HashCount,
+            hashLoad = BigIntel.HashLoadNote,
+            builtIn = typeof(BigIntel).Assembly.GetManifestResourceNames().Where(n => n.Contains(".big.", StringComparison.OrdinalIgnoreCase)).ToArray(),
+            localBig = Directory.Exists(Path.Combine(KovertIntel.LocalDir, "big")) ? Directory.GetFiles(Path.Combine(KovertIntel.LocalDir, "big")).Select(f => $"{Path.GetFileName(f)} {new FileInfo(f).Length}").ToArray() : Array.Empty<string>(),
             allHashes = ThreatIntel.Count,
             eicarKnown = ThreatIntel.IsKnownBad("275A021BBFB6489E54D471899F7DB9D1663FC695EC2FE2A2C4538AABF651FD0F"),
             malwareSamples = malware.Count,
