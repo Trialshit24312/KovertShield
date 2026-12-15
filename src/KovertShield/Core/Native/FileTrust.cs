@@ -243,12 +243,36 @@ public static class FileTrust
         finally { Marshal.FreeHGlobal(dataPtr); }
     }
 
+    private static readonly string?[] CatalogAlgorithms = ["SHA256", null];
+
+    // Opening the catalog database costs more than most lookups, so each scan thread keeps its own handles (they
+    // can't be shared between threads) and reopens them after a minute so newly installed catalogs are seen.
+    [ThreadStatic] private static IntPtr[]? _catAdmins;
+    [ThreadStatic] private static long _catAdminsOpened;
+    private static readonly long CatAdminLifetime = System.Diagnostics.Stopwatch.Frequency * 60;
+
+    private static IntPtr CatalogAdmin(int index)
+    {
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_catAdmins is { } open && now - _catAdminsOpened > CatAdminLifetime)
+        {
+            foreach (var h in open) if (h != IntPtr.Zero) CryptCATAdminReleaseContext(h, 0);
+            _catAdmins = null;
+        }
+        if (_catAdmins is null) { _catAdmins = new IntPtr[CatalogAlgorithms.Length]; _catAdminsOpened = now; }
+        if (_catAdmins[index] == IntPtr.Zero &&
+            CryptCATAdminAcquireContext2(out var admin, IntPtr.Zero, CatalogAlgorithms[index], IntPtr.Zero, 0))
+            _catAdmins[index] = admin;
+        return _catAdmins[index];
+    }
+
     /// <summary>Returns the catalog file path if the file is validly catalog-signed, else null.</summary>
     private static string? VerifyCatalog(string path)
     {
-        foreach (var alg in new[] { "SHA256", null })
+        for (int a = 0; a < CatalogAlgorithms.Length; a++)
         {
-            if (!CryptCATAdminAcquireContext2(out var admin, IntPtr.Zero, alg, IntPtr.Zero, 0)) continue;
+            var admin = CatalogAdmin(a);
+            if (admin == IntPtr.Zero) continue;
             try
             {
                 using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -300,7 +324,6 @@ public static class FileTrust
                 finally { CryptCATAdminReleaseCatalogContext(admin, catInfo, 0); }
             }
             catch { }
-            finally { CryptCATAdminReleaseContext(admin, 0); }
         }
         return null;
     }
