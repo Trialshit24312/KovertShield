@@ -1803,6 +1803,13 @@ public static class SelfTest
                       $"{Environment.ProcessorCount} logical CPUs · peak memory {me.PeakWorkingSet64 / (1024 * 1024):N0} MB · " +
                       $"managed heap {GC.GetTotalMemory(false) / (1024 * 1024):N0} MB · full GCs {GC.CollectionCount(2):N0}");
         sb.AppendLine();
+        var gc = GC.GetGCMemoryInfo(GCKind.Any);
+        long Mb(long b) => b / (1024 * 1024);
+        sb.AppendLine($"Memory: peak private {Mb(me.PeakPagedMemorySize64):N0} MB · private now {Mb(me.PrivateMemorySize64):N0} MB · " +
+                      $"working set now {Mb(me.WorkingSet64):N0} MB · GC committed {Mb(gc.TotalCommittedBytes):N0} MB · GC fragmented {Mb(gc.FragmentedBytes):N0} MB · " +
+                      $"large objects {Mb(gc.GenerationInfo.Length > 3 ? gc.GenerationInfo[3].SizeAfterBytes : 0):N0} MB · allocated in total {Mb(GC.GetTotalAllocatedBytes()):N0} MB · " +
+                      $"GCs {GC.CollectionCount(0):N0}/{GC.CollectionCount(1):N0}/{GC.CollectionCount(2):N0}");
+        sb.AppendLine();
         sb.AppendLine($"Cache: hashes/signatures {summary.CacheHits:N0} reused, {summary.CacheMisses:N0} worked out; contents {summary.ContentReused:N0} reused, {summary.ContentRead:N0} read; {FileCache.Count:N0} entries kept");
         sb.AppendLine();
         sb.AppendLine("| Phase | Seconds |");

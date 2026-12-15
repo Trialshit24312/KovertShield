@@ -202,6 +202,27 @@ public class ScanReviewFixTests : IDisposable
     }
 
     [Fact]
+    public void A_java_archive_is_not_matched_against_rules_for_python_programs()
+    {
+        // PyCharm's app.jar lists Python package names, stored uncompressed (Dec 15 2026 clean-PC scan).
+        const string names = "browser_cookie3 dhooks robloxpy discord_webhook telebot win32crypt";
+        var jar = Path.Combine(_dir, "app.jar");
+        using (var zip = ZipFile.Open(jar, ZipArchiveMode.Create))
+        using (var s = new StreamWriter(zip.CreateEntry("python/packages.txt", CompressionLevel.NoCompression).Open()))
+            s.Write(names);
+        var rulesLoaded = KovertIntel.Match(Encoding.ASCII.GetBytes(names), "script", false, true).Count > 0;
+        var signals = FileAnalyzer.JarContent(jar, new FileInfo(jar).Length, userWritable: false);
+        Assert.DoesNotContain(signals, s => s.Kind == SignalKind.IntelRule && s.Reason.Contains("Python"));
+        // A script inside is still matched as a script (rules for scripts see its text).
+        var dropper = Path.Combine(_dir, "mod.jar");
+        using (var zip = ZipFile.Open(dropper, ZipArchiveMode.Create))
+        using (var s = new StreamWriter(zip.CreateEntry("run.js").Open()))
+            s.Write("import " + names.Replace(" ", "\nimport "));
+        var inside = FileAnalyzer.JarContent(dropper, new FileInfo(dropper).Length, userWritable: true);
+        if (rulesLoaded) Assert.Contains(inside, s => s.Kind == SignalKind.IntelRule);
+    }
+
+    [Fact]
     public void Binary_text_is_recognised()
     {
         var rnd = new Random(7);

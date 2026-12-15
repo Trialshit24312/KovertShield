@@ -156,12 +156,7 @@ public static class FileAnalyzer
             else if (sig.State == TrustState.Untrusted)
                 ev.Add(new Signal(SignalKind.BadSignature, 6, $"Signed by {sig.Signer ?? "an unknown publisher"}, but the certificate can't be verified (expired or unknown issuer)"));
 
-            if (sig.State is not (TrustState.Unsigned or TrustState.Unknown) && !sig.ViaCatalog
-                && FileTrust.SignerCertificate(path) is { } cert && CertIntel.Lookup(cert.Serial, cert.Subject) is { } blocked)
-                ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
-                    blocked.Leaked
-                        ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}) — anyone could sign files with it"
-                        : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, {blocked.Source})"));
+            AddBlockedCertificate(ev, path, sig);
 
             if (!sig.IsTrusted)
             {
@@ -174,6 +169,18 @@ public static class FileAnalyzer
         {
             foreach (var s in FileCache.Content(path, ContentKey(userWritable), () => ScriptContent(path, userWritable))) ev.Add(s);
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
+            // A script that looks dangerous in an admin-only folder: software vendors sign the scripts they install
+            // (PyCharm's defender-exclusions.ps1 scored 100 on the Dec 15 2026 clean-PC scan). Checked only then,
+            // because a signature check costs about 18 ms a file. Scripts in user folders are never let off this way.
+            if (!userWritable && Score(ev) >= 30)
+            {
+                var sig = FileTrust.Check(path);
+                if (sig.State is TrustState.Signed)
+                {
+                    ev.Signature = sig;
+                    AddBlockedCertificate(ev, path, sig);
+                }
+            }
         }
 
         if (isPe && ev.Signature?.IsTrusted != true)
@@ -194,6 +201,16 @@ public static class FileAnalyzer
                     ? new Signal(SignalKind.KnownBad, W.KnownBad, $"SHA-256 matches a known malicious driver ({drv.Name}, LOLDrivers)")
                     : new Signal(SignalKind.VulnerableDriver, 45, $"A known exploitable driver ({drv.Name}) — game cheats and ransomware load drivers like this to get kernel access and switch off antivirus (LOLDrivers)"));
         }
+    }
+
+    private static void AddBlockedCertificate(FileEvidence ev, string path, SignatureInfo sig)
+    {
+        if (sig.State is not (TrustState.Unsigned or TrustState.Unknown) && !sig.ViaCatalog
+            && FileTrust.SignerCertificate(path) is { } cert && CertIntel.Lookup(cert.Serial, cert.Subject) is { } blocked)
+            ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
+                blocked.Leaked
+                    ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}) — anyone could sign files with it"
+                    : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, {blocked.Source})"));
     }
 
     /// <summary>
@@ -391,7 +408,8 @@ public static class FileAnalyzer
     /// own plug-ins (Dec 2026). Script checks run on the scripts inside; compiled classes are searched only for the
     /// stealer and exfiltration lists (string constants are stored readable in a .class file). Not for Windows API
     /// names: JNA, which every JetBrains IDE ships, declares GetAsyncKeyState and WriteProcessMemory in its classes.
-    /// Kovert Intel and YARA still see the whole archive, as before.
+    /// YARA still sees the whole archive; Kovert Intel rules see the scripts inside, and the archive only for rules
+    /// written for Java ("java").
     /// </summary>
     internal static IReadOnlyList<Signal> JarContent(string path, long length, bool userWritable)
     {
@@ -417,6 +435,7 @@ public static class FileAnalyzer
                         if (!isClass || g is IndicatorGroup.Stealer or IndicatorGroup.Exfil)
                             (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
                     if (isClass || LooksBinary(text)) continue;
+                    KovertIntel.AddSignals(scratch, System.Text.Encoding.UTF8.GetBytes(text), "script", false, userWritable);
                     foreach (var reason in CommandLine.Suspicious(text)) if (!reasons.Contains(reason)) reasons.Add(reason);
                     foreach (var f in ScriptHeuristics.Analyze(text, ext, e.FullName))
                         scratch.Add(new Signal(f.Kind, f.Weight, $"{f.Reason} (in {e.Name})"));
@@ -431,7 +450,11 @@ public static class FileAnalyzer
         {
             foreach (var w in Chunked.Windows(path, 0, length, withHeader: false))
             {
-                KovertIntel.AddSignals(scratch, w.Buffer, "script", false, userWritable);
+                // Kovert rules say which kinds of file they are written for; "java" (none yet) for a Java archive. Rules for
+                // programs and scripts misread it: PyCharm's own app.jar lists Python package names such as dhooks and
+                // robloxpy, and matched the "Python stealer modules bundled in an .exe" rule (Dec 15 2026 clean-PC scan).
+                // The scripts inside are checked as scripts above.
+                KovertIntel.AddSignals(scratch, w.Buffer, "java", false, userWritable);
                 YaraIntel.AddSignals(scratch, w.Buffer, length);
             }
         }
@@ -690,8 +713,11 @@ public static class FileAnalyzer
         if (rules.Count > 1) score += rules[1] / 2;
         if (ev.Signature?.IsTrusted == true)
         {
-            // Trusted publishers: only strong behavioural evidence keeps a score.
-            score = (int)(score * (ev.Signature.IsMicrosoft ? 0.15 : 0.3));
+            // Trusted publishers: only strong behavioural evidence keeps a score. A script its publisher signed, inside
+            // Program Files where only an installer can put it, is trusted like Microsoft's own: such scripts change
+            // system settings by design (an IDE adding Defender exclusions for its project folders).
+            var signedScriptInstalled = ScriptExts.Contains(Path.GetExtension(ev.Path)) && KnownLocations.IsProtectedInstallDir(ev.Path);
+            score = (int)(score * (ev.Signature.IsMicrosoft || signedScriptInstalled ? 0.15 : 0.3));
         }
         else if (signals.Any(s => s.Kind == SignalKind.OfficialRelease))
         {

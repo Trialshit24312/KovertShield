@@ -65,7 +65,11 @@ public static class FileCache
 
     /// <summary>Bump to throw away every saved entry (a change to how signatures or hashes are worked out).</summary>
     public const int FormatVersion = 2;
-    public const int MaxEntries = 60_000;
+    /// <summary>
+    /// Enough for a whole Full scan: the Dec 15 2026 benchmark PC had 192,000 files to check, and with room for only
+    /// 60,000 a second scan found 55,000 of them still remembered and worked out the rest again (13 minutes, not 3).
+    /// </summary>
+    public const int MaxEntries = 250_000;
     /// <summary>Certificates can be revoked after the fact: signature results are re-checked after a week.</summary>
     public static readonly TimeSpan SignatureLifetime = TimeSpan.FromDays(7);
 
