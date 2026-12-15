@@ -348,14 +348,14 @@
     <Style x:Key="HubTab" TargetType="ListBoxItem">
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Margin" Value="2,0" />
+        <Setter Property="Margin" Value="1,0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid Height="36">
                         <Border x:Name="Hover" CornerRadius="18" Background="#0FFFFFFF" Opacity="0" />
                         <Border x:Name="Sel" CornerRadius="18" Background="{StaticResource NavSelected}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1" Opacity="0" />
-                        <ContentPresenter Margin="16,0" VerticalAlignment="Center" />
+                        <ContentPresenter Margin="12,0" VerticalAlignment="Center" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">

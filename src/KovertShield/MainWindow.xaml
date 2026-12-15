@@ -63,7 +63,7 @@
                         </StackPanel>
 
                         <!-- hubs -->
-                        <Border Grid.Column="1" Margin="36,0,0,0" VerticalAlignment="Center" CornerRadius="21" Padding="3" Background="{StaticResource CardInset}"
+                        <Border Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center" CornerRadius="21" Padding="3" Background="{StaticResource CardInset}"
                                 BorderBrush="{StaticResource Line}" BorderThickness="1" WindowChrome.IsHitTestVisibleInChrome="True">
                             <ListBox ItemsSource="{Binding Hubs}" SelectedItem="{Binding SelectedHub}" Background="Transparent" BorderThickness="0"
                                      ItemContainerStyle="{StaticResource HubTab}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
@@ -85,7 +85,7 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <TextBlock Text="{Binding Name}" Margin="9,0,0,0" FontSize="13.5" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Margin="7,0,0,0" FontSize="13.5" VerticalAlignment="Center">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                                         <Setter Property="Foreground" Value="{StaticResource Text2}" />
@@ -106,7 +106,7 @@
                         </Border>
 
                         <!-- live status and settings -->
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
                             <Border Style="{StaticResource StatusPill}" ToolTip="{Binding Dashboard.Definitions}" ToolTipService.InitialShowDelay="300">
                                 <StackPanel Orientation="Horizontal">
                                     <Grid Width="10" Height="10" VerticalAlignment="Center">
@@ -116,19 +116,19 @@
                                     <TextBlock FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Text2}"><Run Text="Real-time " /><Run Text="{Binding Dashboard.RealtimeText, Mode=OneWay}" Foreground="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" FontWeight="Bold" /></TextBlock>
                                 </StackPanel>
                             </Border>
-                            <Border Style="{StaticResource StatusPill}" Margin="10,0,0,0" Padding="12,4,6,4">
+                            <Border Style="{StaticResource StatusPill}" Margin="8,0,0,0" Padding="12,4,6,4">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="Advanced" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Text2}" Margin="0,0,8,0" />
                                     <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Advanced, Mode=OneWay}" Command="{Binding ToggleModeCommand}" ToolTip="{Binding ModeText}" />
                                 </StackPanel>
                             </Border>
-                            <Border Width="34" Height="34" CornerRadius="17" Margin="10,0,0,0" BorderBrush="{StaticResource Line}" BorderThickness="1" ToolTip="{Binding AdminText}">
+                            <Border Width="34" Height="34" CornerRadius="17" Margin="8,0,0,0" BorderBrush="{StaticResource Line}" BorderThickness="1" ToolTip="{Binding AdminText}">
                                 <TextBlock Text="&#xE7EF;" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Center" Foreground="{Binding AdminLevel, Converter={StaticResource LevelBrush}}" />
                             </Border>
-                            <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" Command="{Binding SuggestCommand}" ToolTip="Suggest a feature">
+                            <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Command="{Binding SuggestCommand}" ToolTip="Suggest a feature">
                                 <TextBlock Text="&#xED15;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
                             </Button>
-                            <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" Command="{Binding HelpCommand}" ToolTip="Help">
+                            <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Command="{Binding HelpCommand}" ToolTip="Help">
                                 <TextBlock Text="&#xE897;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
                             </Button>
                         </StackPanel>
@@ -236,7 +236,7 @@
             </DockPanel>
 
             <!-- dim the top bar (but not the window buttons) while the welcome screen is up -->
-            <Border Background="#C8060A13" Margin="0,0,150,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
+            <Border Background="#C8060A13" Margin="0,0,138,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
 
             <!-- ======================================================== first-run onboarding -->
             <Grid Grid.Row="1" Grid.RowSpan="2" Background="#F2060A13" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
