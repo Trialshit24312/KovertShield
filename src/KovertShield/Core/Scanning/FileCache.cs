@@ -139,7 +139,10 @@ public static class FileCache
         SignatureInfo sig;
         using (ScanProfile.Time(ScanProfile.Stage.Signature)) sig = check(path);
         if (sig.State != TrustState.Unknown && Fresh(path) == s)
+        {
+            sig = sig with { Signer = Shared(sig.Signer) };
             Put(path, s, e is not null && e.Stamp == s ? e with { Signature = sig, SignatureCheckedUtcTicks = now } : new Entry(s, null, sig, now));
+        }
         return sig;
     }
 
@@ -163,7 +166,8 @@ public static class FileCache
         using (ScanProfile.Time(ScanProfile.Stage.Content)) result = analyze();
         if (Fresh(path) == s)
         {
-            var list = result.ToList();
+            IReadOnlyList<Signal> list = result.Count == 0 ? Array.Empty<Signal>() : result.ToList(); // most files: nothing found, one shared empty list
+            key = Shared(key)!;
             Put(path, s, e is not null && e.Stamp == s ? e with { ContentKey = key, Content = list } : new Entry(s, null, null, 0, key, list));
         }
         return result;
@@ -202,6 +206,18 @@ public static class FileCache
         using (ScanProfile.Time(ScanProfile.Stage.Stamp)) s = StampOf(path);
         if (InScope(path)) { _fileStamp = s; _fileStampRead = true; }
         return s;
+    }
+
+    // Tens of thousands of entries carry the same few strings (the content key, "Microsoft Windows" and other signers):
+    // keep one copy of each instead of one per file.
+    private static readonly ConcurrentDictionary<string, string> Strings = new(StringComparer.Ordinal);
+
+    private static string? Shared(string? s)
+    {
+        if (s is null) return null;
+        if (Strings.TryGetValue(s, out var one)) return one;
+        if (Strings.Count >= 4096) return s;
+        return Strings.GetOrAdd(s, s);
     }
 
     private static void Put(string path, FileStamp s, Entry e)
@@ -291,19 +307,20 @@ public static class FileCache
             {
                 var state = (TrustState)r.ReadInt32();
                 var signer = r.ReadString();
-                sig = new SignatureInfo(state, signer.Length == 0 ? null : signer, r.ReadBoolean(), r.ReadBoolean());
+                sig = new SignatureInfo(state, signer.Length == 0 ? null : Shared(signer), r.ReadBoolean(), r.ReadBoolean());
                 checkedAt = r.ReadInt64();
             }
             var contentKey = r.ReadString();
             var n = r.ReadInt32();
-            List<Signal>? content = null;
+            IReadOnlyList<Signal>? content = null;
             if (n >= 0)
             {
                 if (n > 200) return new(); // not something this code wrote
-                content = new List<Signal>(n);
-                for (int j = 0; j < n; j++) content.Add(new Signal((SignalKind)r.ReadInt32(), r.ReadInt32(), r.ReadString()));
+                var signals = n == 0 ? null : new List<Signal>(n);
+                for (int j = 0; j < n; j++) signals!.Add(new Signal((SignalKind)r.ReadInt32(), r.ReadInt32(), r.ReadString()));
+                content = signals ?? (IReadOnlyList<Signal>)Array.Empty<Signal>();
             }
-            list.Add(new(path, new Entry(stamp, sha.Length == 0 ? null : sha, sig, checkedAt, contentKey.Length == 0 ? null : contentKey, content)));
+            list.Add(new(path, new Entry(stamp, sha.Length == 0 ? null : sha, sig, checkedAt, contentKey.Length == 0 ? null : Shared(contentKey), content)));
         }
         return list;
     }
