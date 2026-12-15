@@ -253,14 +253,13 @@ public class PackerShapeTests
     }
 
     [Fact]
-    public void Traits_of_an_ordinary_dotnet_library()
+    public void Traits_of_an_ordinary_dotnet_program()
     {
         var path = typeof(PackerShapeTests).Assembly.Location;
         var pe = PeAnalyzer.Analyze(path);
         var t = PeTraits.Read(pe.Data!, new FileInfo(path).Length);
         Assert.NotNull(t);
-        Assert.True(t!.Dll);
-        Assert.True(t.DotNet);
+        Assert.True(t!.DotNet); // the test project builds as an .exe or a .dll depending on the xUnit version
         Assert.Contains(t.EntrySection, new[] { ".text", "" }); // .NET libraries may have no native entry point at all
         Assert.Null(t.NetProtector);
         Assert.Null(FileAnalyzer.PackerShape(pe, path));
