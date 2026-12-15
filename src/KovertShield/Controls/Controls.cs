@@ -84,21 +84,23 @@ public sealed class ScoreRing : FrameworkElement
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var face = new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        var face = new Typeface(Fonts.Display, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
         var number = new FormattedText(unknown ? "–" : ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, face, size * 0.26, new SolidColorBrush(Palette.Text), dpi);
         var label = new FormattedText((Label ?? "").ToUpperInvariant(), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal), Math.Max(9, size * 0.065), new SolidColorBrush(Palette.Text2), dpi);
+            new Typeface(Fonts.Ui, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal), Math.Max(9, size * 0.065), new SolidColorBrush(Palette.Text2), dpi);
         var total = number.Height + label.Height * 0.9;
         dc.DrawText(number, new Point(center.X - number.Width / 2, center.Y - total / 2));
         dc.DrawText(label, new Point(center.X - label.Width / 2, center.Y - total / 2 + number.Height * 0.95));
     }
 }
 
-/// <summary>Kovert Shield's bundled typeface for text drawn in code.</summary>
+/// <summary>Kovert Shield's bundled typefaces for text drawn in code: Space Grotesk for scores and numbers,
+/// Manrope for labels.</summary>
 public static class Fonts
 {
-    public static readonly FontFamily Inter = new(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Inter, Segoe UI");
+    public static readonly FontFamily Display = new(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Space Grotesk, Segoe UI");
+    public static readonly FontFamily Ui = new(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Manrope, Segoe UI");
 }
 
 /// <summary>Small rotating arc used while something is working.</summary>
@@ -258,14 +260,14 @@ public sealed class HealthGauge : FrameworkElement
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var bold = new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
+        var bold = new Typeface(Fonts.Display, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
         var num = new FormattedText(Value < 0 ? "–" : ((int)Math.Round(v)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, bold, size * 0.27, new SolidColorBrush(Palette.Text), dpi);
-        var of = new FormattedText("/100", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.075,
+        var of = new FormattedText("/100", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Fonts.Ui, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.075,
             new SolidColorBrush(Palette.Text2), dpi);
         var color = Value >= 70 ? Palette.AccentLight : Value >= 50 ? Palette.Warn : Value >= 0 ? Palette.Bad : Palette.Text2;
         var cap = new FormattedText(Caption ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size * 0.085, new SolidColorBrush(color), dpi);
+            new Typeface(Fonts.Ui, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), size * 0.085, new SolidColorBrush(color), dpi);
         var top = c.Y - num.Height * 0.62;
         dc.DrawText(num, new Point(c.X - num.Width / 2, top));
         dc.DrawText(of, new Point(c.X - of.Width / 2, top + num.Height * 0.9));
@@ -536,8 +538,8 @@ public sealed class IssueDonut : FrameworkElement
         }
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var num = new FormattedText(total.ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size * 0.24, new SolidColorBrush(Palette.Text), dpi);
-        var lbl = new FormattedText("Total issues", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Fonts.Inter, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.09,
+            new Typeface(Fonts.Display, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), size * 0.24, new SolidColorBrush(Palette.Text), dpi);
+        var lbl = new FormattedText("Total issues", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Fonts.Ui, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.09,
             new SolidColorBrush(Palette.Text2), dpi);
         dc.DrawText(num, new Point(c.X - num.Width / 2, c.Y - num.Height * 0.72));
         dc.DrawText(lbl, new Point(c.X - lbl.Width / 2, c.Y + num.Height * 0.22));

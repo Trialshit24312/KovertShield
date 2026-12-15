@@ -3,13 +3,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Name="Page">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="36,4,36,36">
+        <StackPanel Margin="24,8,24,36">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource PageIcon}"><TextBlock Text="&#xE72E;" Style="{StaticResource PageIconGlyph}" /></Border>
+                    <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Recovery Vault" Style="{StaticResource H1}" />
                     <TextBlock Text="{Binding TotalText}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
+                </DockPanel>
                 <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Style="{StaticResource GhostButton}" Content="Open vault folder" Command="{Binding OpenFolderCommand}" />
                     <Button Style="{StaticResource SmallButton}" Content="Purge old backups" Command="{Binding PurgeCommand}" Margin="8,0,0,0" />

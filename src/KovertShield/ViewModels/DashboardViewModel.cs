@@ -70,6 +70,7 @@ public sealed class DashboardViewModel : ObservableBase, IPage
             new() { Title = "App Updates", Description = "Outdated, risky apps", Glyph = "\uEA18", Tone = "orange", Button = "Check Now", Command = QuickScanCommand },
             new() { Title = "Deep Scan", Description = "Every file, every drive", Glyph = "\uE7BA", Tone = "purple", Button = "Scan Now", Command = FullScanCommand },
             new() { Title = "Optimize PC", Description = "Tuned to your hardware", Glyph = "\uEC4A", Tone = "green", Button = "Tune Now", Command = OptimizeCommand },
+            new() { Title = "Clean Up Junk", Description = "Temp files, caches, leftovers", Glyph = "\uE74D", Tone = "blue", Button = "Clean Now", Command = CleanCommand },
         };
         _main.State.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SharedState.Hardware)) OnPropertyChanged(nameof(Hardware)); };
         _main.State.Guard.Events.CollectionChanged += (_, _) => RefreshSoon();

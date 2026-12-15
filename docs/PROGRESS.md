@@ -18,7 +18,7 @@
   - Backups go to UserState\game-backups (last 5).
   - `Watch` polls every 30 s and offers once when a profiled game closes.
   - Covered by GamePerfTests (18).
-- Look: Obsidian & Gold palette (`Themes/Dark.xaml`); Inter embedded (`Assets/Fonts`, OFL); gold logo/icon; new sidebar; gold ScoreRing/HealthGauge with bezel ticks; gold buttons use #17130B text.
+- Look: Kovert Shield 2.0 (Kovert Navy), see `docs/DESIGN.md`: top bar with four hubs and sub-tabs instead of a sidebar; Manrope and Space Grotesk embedded (`Assets/Fonts`, OFL); new home layout. Earlier looks: Kovert Carbon (Dec 12), Obsidian & Gold with Inter (Dec 10).
 - Self-test "Light footprint, GPU maker drivers, PC checks, game settings".
 
 ## 2026-12-09 — performance round 2
