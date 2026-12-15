@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (hash-check → main, 2026-12-15)
+### The built-in malware hash list really is built in
+- **Fixed:** the 76,671-sample known-malware hash list was being packed into a side file that the program never reads, because the build tool took the ".bin" in its file name for a language code. Your copy only got the list after its first Kovert Intel update. Now a fresh install has it from the first scan.
+- The self-test now says where the hash list was loaded from, and the detection benchmark stops if the list is missing, so this can't come back unnoticed.
+
 ## Unreleased (redesign-carbon → main, 2026-12-12)
 ### A new look: Kovert Carbon
 - **New colours everywhere:** cool graphite surfaces, crisp white text and one electric violet accent that fades into Kovert blue, in place of black and gold. Safe, warning and risk colours are brighter, so the state of your PC reads at a glance.

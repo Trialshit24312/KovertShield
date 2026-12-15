@@ -38,30 +38,32 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="..\..\knowledge\knowledge.json" LogicalName="KovertShield.knowledge.json" />
-    <EmbeddedResource Include="..\..\elevator\KovertShield.Elevate.exe" LogicalName="KovertShield.elevate.exe" Condition="Exists('..\..\elevator\KovertShield.Elevate.exe')" />
-    <EmbeddedResource Include="..\..\intel\build\rules.json.gz" LogicalName="KovertShield.intel.rules.json.gz" />
-    <EmbeddedResource Include="..\..\intel\build\notes.json.gz" LogicalName="KovertShield.intel.notes.json.gz" />
-    <EmbeddedResource Include="..\..\intel\build\indicators.json.gz" LogicalName="KovertShield.intel.indicators.json.gz" />
-    <EmbeddedResource Include="..\..\intel\build\drivers.json.gz" LogicalName="KovertShield.intel.drivers.json.gz" />
-    <EmbeddedResource Include="..\..\intel\build\extensions.json.gz" LogicalName="KovertShield.intel.extensions.json.gz" />
-    <EmbeddedResource Include="..\..\intel\build\network.json.gz" LogicalName="KovertShield.intel.network.json.gz" />
-    <EmbeddedResource Include="..\..\intel\build\rmm.json.gz" LogicalName="KovertShield.intel.rmm.json.gz" Condition="Exists('..\..\intel\build\rmm.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\sideload.json.gz" LogicalName="KovertShield.intel.sideload.json.gz" Condition="Exists('..\..\intel\build\sideload.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\posture.json.gz" LogicalName="KovertShield.intel.posture.json.gz" Condition="Exists('..\..\intel\build\posture.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\gaming.json.gz" LogicalName="KovertShield.intel.gaming.json.gz" Condition="Exists('..\..\intel\build\gaming.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\kev.json.gz" LogicalName="KovertShield.intel.kev.json.gz" Condition="Exists('..\..\intel\build\kev.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\releases.json.gz" LogicalName="KovertShield.intel.releases.json.gz" Condition="Exists('..\..\intel\build\releases.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\certs.json.gz" LogicalName="KovertShield.intel.certs.json.gz" Condition="Exists('..\..\intel\build\certs.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\gpu-drivers.json.gz" LogicalName="KovertShield.intel.gpu-drivers.json.gz" Condition="Exists('..\..\intel\build\gpu-drivers.json.gz')" />
+    <EmbeddedResource Include="..\..\knowledge\knowledge.json" LogicalName="KovertShield.knowledge.json" WithCulture="false" />
+    <EmbeddedResource Include="..\..\elevator\KovertShield.Elevate.exe" LogicalName="KovertShield.elevate.exe" WithCulture="false" Condition="Exists('..\..\elevator\KovertShield.Elevate.exe')" />
+    <EmbeddedResource Include="..\..\intel\build\rules.json.gz" LogicalName="KovertShield.intel.rules.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="..\..\intel\build\notes.json.gz" LogicalName="KovertShield.intel.notes.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="..\..\intel\build\indicators.json.gz" LogicalName="KovertShield.intel.indicators.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="..\..\intel\build\drivers.json.gz" LogicalName="KovertShield.intel.drivers.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="..\..\intel\build\extensions.json.gz" LogicalName="KovertShield.intel.extensions.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="..\..\intel\build\network.json.gz" LogicalName="KovertShield.intel.network.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="..\..\intel\build\rmm.json.gz" LogicalName="KovertShield.intel.rmm.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\rmm.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\sideload.json.gz" LogicalName="KovertShield.intel.sideload.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\sideload.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\posture.json.gz" LogicalName="KovertShield.intel.posture.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\posture.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\gaming.json.gz" LogicalName="KovertShield.intel.gaming.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\gaming.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\kev.json.gz" LogicalName="KovertShield.intel.kev.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\kev.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\releases.json.gz" LogicalName="KovertShield.intel.releases.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\releases.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\certs.json.gz" LogicalName="KovertShield.intel.certs.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\certs.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\gpu-drivers.json.gz" LogicalName="KovertShield.intel.gpu-drivers.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\gpu-drivers.json.gz')" />
+    <!-- WithCulture="false" on every resource: MSBuild otherwise reads "hashes.bin.gz" as culture "bin" (Bini) and moves it
+         into a satellite assembly, so the main program never sees the built-in hash list. -->
     <!-- Kovert Intel detection engines and big feeds (big feeds come from the intel-feeds release; see tools/intel_feeds.py) -->
-    <EmbeddedResource Include="..\..\intel\build\yara.json.gz" LogicalName="KovertShield.intel.yara.json.gz" Condition="Exists('..\..\intel\build\yara.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\sigma.json.gz" LogicalName="KovertShield.intel.sigma.json.gz" Condition="Exists('..\..\intel\build\sigma.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\build\vulns.json.gz" LogicalName="KovertShield.intel.vulns.json.gz" Condition="Exists('..\..\intel\build\vulns.json.gz')" />
-    <EmbeddedResource Include="..\..\intel\big\domains.txt.gz" LogicalName="KovertShield.intel.big.domains.txt.gz" Condition="Exists('..\..\intel\big\domains.txt.gz')" />
-    <EmbeddedResource Include="..\..\intel\big\ips.txt.gz" LogicalName="KovertShield.intel.big.ips.txt.gz" Condition="Exists('..\..\intel\big\ips.txt.gz')" />
-    <EmbeddedResource Include="..\..\intel\big\hashes.bin.gz" LogicalName="KovertShield.intel.big.hashes.bin.gz" Condition="Exists('..\..\intel\big\hashes.bin.gz')" />
-    <EmbeddedResource Include="..\..\intel\big\hashes-named.txt.gz" LogicalName="KovertShield.intel.big.hashes-named.txt.gz" Condition="Exists('..\..\intel\big\hashes-named.txt.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\yara.json.gz" LogicalName="KovertShield.intel.yara.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\yara.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\sigma.json.gz" LogicalName="KovertShield.intel.sigma.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\sigma.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\build\vulns.json.gz" LogicalName="KovertShield.intel.vulns.json.gz" WithCulture="false" Condition="Exists('..\..\intel\build\vulns.json.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\domains.txt.gz" LogicalName="KovertShield.intel.big.domains.txt.gz" WithCulture="false" Condition="Exists('..\..\intel\big\domains.txt.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\ips.txt.gz" LogicalName="KovertShield.intel.big.ips.txt.gz" WithCulture="false" Condition="Exists('..\..\intel\big\ips.txt.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\hashes.bin.gz" LogicalName="KovertShield.intel.big.hashes.bin.gz" WithCulture="false" Condition="Exists('..\..\intel\big\hashes.bin.gz')" />
+    <EmbeddedResource Include="..\..\intel\big\hashes-named.txt.gz" LogicalName="KovertShield.intel.big.hashes-named.txt.gz" WithCulture="false" Condition="Exists('..\..\intel\big\hashes-named.txt.gz')" />
     <Resource Include="Assets\kovert.ico" />
     <Resource Include="Assets\kovert.png" />
     <Resource Include="Assets\Fonts\*.ttf" />

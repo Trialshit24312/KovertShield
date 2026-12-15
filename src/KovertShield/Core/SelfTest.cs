@@ -504,7 +504,7 @@ public static class SelfTest
             var ok = drivers > 1500 && malicious > 100 && kdmapper is { Malicious: false } && exts > 5000;
             return Task.FromResult((ok, $"{drivers:N0} driver hashes ({malicious} malicious), kdmapper driver: {kdmapper?.Name ?? "missing"}, " +
                                         $"{exts:N0} bad extension IDs, {c2} C2 servers, {kev:N0} CISA KEV CVEs, " +
-                                        $"big feeds: {bigDomains:N0} domains / {bigIps:N0} IPs / {bigHashes:N0} hashes, {yara:N0} YARA rules, {sigma:N0} Sigma rules ({SigmaIntel.LiveCount:N0} live) — loaded in {sw.ElapsedMilliseconds} ms"));
+                                        $"big feeds: {bigDomains:N0} domains / {bigIps:N0} IPs / {bigHashes:N0} hashes ({BigIntel.HashLoadNote}), {yara:N0} YARA rules, {sigma:N0} Sigma rules ({SigmaIntel.LiveCount:N0} live) — loaded in {sw.ElapsedMilliseconds} ms"));
         });
 
         await Run("Drivers: path resolving, LOLDrivers match, real driver inventory", () =>
