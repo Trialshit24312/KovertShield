@@ -31,21 +31,31 @@ public sealed class MainViewModel : ObservableBase
 
         _allNav = new List<(NavItem Item, bool AdvancedOnly)>
         {
-            (new("Home", "\uE80F", Dashboard, "Protect"), false),
+            (new("Home", "\uE80F", Dashboard, "Home"), false),
             (new("Scan", "\uE721", Scan, "Protect"), true),
             (new("Protection", "\uEA18", Protection, "Protect"), false),
+            (new("Recovery Vault", "\uE72E", Vault, "Protect"), false),
             (new("Performance", "\uEC4A", Tuning, "Optimize"), false),
             (new("Optimizer", "\uE74D", Optimizer, "Optimize"), false),
             (new("Tools", "\uE90F", Tools, "Optimize"), false),
             (new("Research", "\uE82D", Research, "Insight"), true),
             (new("History", "\uE823", History, "Insight"), false), // Segoe MDL2 "Recent"
-            (new("Recovery Vault", "\uE72E", Vault, "Insight"), false),
             (new("Activity", "\uE81C", Activity, "Insight"), true),
         };
+        // The top bar shows four hubs; the open hub's pages show as tabs underneath.
+        Hubs = new List<NavHub>
+        {
+            new("Home", "\uE80F"),
+            new("Protect", "\uEA18"),
+            new("Optimize", "\uEC4A"),
+            new("Insight", "\uE82D"),
+        };
+        _selectedHub = Hubs[0];
         NavItems = new ObservableCollection<NavItem>();
-        // the sidebar lists pages under their section (Protect, Optimize, Insight)
-        NavView = new System.Windows.Data.ListCollectionView(NavItems);
-        NavView.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(NavItem.Group)));
+        HubPages = new System.Windows.Data.ListCollectionView(NavItems)
+        {
+            Filter = o => o is NavItem n && n.Group == _selectedHub.Name,
+        };
         RebuildNav();
         _selected = NavItems[0];
         ToggleModeCommand = new RelayCommand(() => { Advanced = !Advanced; });
@@ -145,10 +155,47 @@ public sealed class MainViewModel : ObservableBase
             if (!adv || State.Advanced) NavItems.Add(item);
         if (current is not null && NavItems.Contains(current)) Selected = current;
         else if (NavItems.Count > 0 && current is not null) Selected = NavItems[0];
+        HubPages?.Refresh();
+        OnPropertyChanged(nameof(ShowSubNav));
     }
     public ObservableCollection<NavItem> NavItems { get; }
-    /// <summary>NavItems grouped by section, for the sidebar.</summary>
-    public System.Windows.Data.ListCollectionView NavView { get; }
+
+    /// <summary>The four hubs in the top bar.</summary>
+    public List<NavHub> Hubs { get; }
+    private NavHub _selectedHub;
+    private readonly Dictionary<string, NavItem> _lastInHub = new();
+
+    /// <summary>The open hub. Picking one opens the page you last used in it (or its first page).</summary>
+    public NavHub SelectedHub
+    {
+        get => _selectedHub;
+        set
+        {
+            if (value is null || value == _selectedHub) return;
+            var page = _lastInHub.TryGetValue(value.Name, out var last) && NavItems.Contains(last)
+                ? last
+                : NavItems.FirstOrDefault(n => n.Group == value.Name);
+            if (page is not null) Selected = page;
+        }
+    }
+
+    /// <summary>The open hub's pages, shown as tabs under the top bar.</summary>
+    public System.Windows.Data.ListCollectionView HubPages { get; }
+    /// <summary>Tabs only appear when the hub has more than one page.</summary>
+    public bool ShowSubNav => HubPages.Count > 1;
+
+    private void SyncHub(NavItem page)
+    {
+        _lastInHub[page.Group] = page;
+        var hub = Hubs.FirstOrDefault(h => h.Name == page.Group);
+        if (hub is not null && hub != _selectedHub)
+        {
+            _selectedHub = hub;
+            OnPropertyChanged(nameof(SelectedHub));
+        }
+        HubPages.Refresh();
+        OnPropertyChanged(nameof(ShowSubNav));
+    }
 
     public string Title => $"{AppInfo.Name}";
     public string Version => AppInfo.VersionText;
@@ -186,6 +233,7 @@ public sealed class MainViewModel : ObservableBase
         set
         {
             if (value is null || !Set(ref _selected, value)) return;
+            SyncHub(value);
             OnPropertyChanged(nameof(CurrentPage));
             if (value.ViewModel is IPage page) _ = page.OnShownAsync();
         }
@@ -201,6 +249,7 @@ public sealed class MainViewModel : ObservableBase
         var hidden = _allNav.Select(n => n.Item).FirstOrDefault(n => n.ViewModel == vm);
         if (hidden is null) return;
         _selected = hidden;
+        SyncHub(hidden);
         OnPropertyChanged(nameof(Selected));
         OnPropertyChanged(nameof(CurrentPage));
         if (vm is IPage page) _ = page.OnShownAsync();

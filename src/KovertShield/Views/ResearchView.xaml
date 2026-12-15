@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:KovertShield.ViewModels"
              x:Name="Page">
-    <Grid Margin="36,4,36,28">
+    <Grid Margin="24,8,24,28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />

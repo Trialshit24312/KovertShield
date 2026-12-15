@@ -5,7 +5,7 @@
              xmlns:c="clr-namespace:KovertShield.Controls"
              xmlns:vm="clr-namespace:KovertShield.ViewModels">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="36,4,36,36">
+        <StackPanel Margin="24,8,24,36">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                 <StackPanel>

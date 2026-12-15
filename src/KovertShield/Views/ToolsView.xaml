@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Name="Page">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="36,4,36,36">
+        <StackPanel Margin="24,8,24,36">
             <TextBlock Text="Tools" Style="{StaticResource H1}" />
             <TextBlock Text="Game booster, privacy and housekeeping tools." Style="{StaticResource Muted}" Margin="0,4,0,0" />
 

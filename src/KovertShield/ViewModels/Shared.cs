@@ -130,8 +130,21 @@ public sealed class NavItem
     public string Title { get; }
     public string Glyph { get; }
     public object ViewModel { get; }
-    /// <summary>The sidebar section this page is listed under (Protect, Optimize, Insight).</summary>
+    /// <summary>The hub in the top bar this page lives under (Home, Protect, Optimize, Insight).</summary>
     public string Group { get; }
+}
+
+/// <summary>One of the four hubs in the top bar. Its pages show as tabs under the bar.</summary>
+public sealed class NavHub
+{
+    public NavHub(string name, string glyph)
+    {
+        Name = name;
+        Glyph = glyph;
+    }
+
+    public string Name { get; }
+    public string Glyph { get; }
 }
 
 public sealed class InfoRow
