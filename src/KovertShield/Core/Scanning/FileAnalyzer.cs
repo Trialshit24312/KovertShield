@@ -215,6 +215,7 @@ public static class FileAnalyzer
         if (pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4)
             scratch.Add(new Signal(SignalKind.Packed, W.Packed,
                 pe.PackerHints.Count > 0 ? $"Packed/obfuscated ({string.Join(", ", pe.PackerHints)})" : $"Highly compressed/encrypted code (entropy {pe.MaxEntropy:0.0})"));
+        if (userWritable && pe.IsPe && pe.Data is not null && PackerShape(pe, path) is { } shape) scratch.Add(shape);
 
         // The first 8 MB and last 4 MB are read above; for bigger programs read the rest too, in chunks.
         long length;
@@ -243,6 +244,34 @@ public static class FileAnalyzer
         }
         return Chunked.OnePerRule(scratch.SignalsSnapshot());
     }
+
+    /// <summary>
+    /// Structural tricks of crypters and protectors that real software in a user folder doesn't show (measured on the
+    /// benchmark: none of ~500 unsigned programs in user folders had any of them, a third of the malware did).
+    /// Only for unsigned or untrusted programs in user folders (the caller checks); a DLL needs two of them.
+    /// </summary>
+    internal static Signal? PackerShape(PeReport pe, string path)
+    {
+        long length;
+        try { length = new FileInfo(path).Length; } catch { return null; }
+        if (PeTraits.Read(pe.Data!, length) is not { } t) return null;
+        bool upx = pe.PackerHints.Any(h => h.Contains("UPX", StringComparison.OrdinalIgnoreCase)); // a plain compressor: already counted as Packed
+        bool packed = pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4;
+        var found = new List<string>();
+        if (t.WritableCode && !upx) found.Add("code that can rewrite itself");
+        if (t.EntryInLastSection) found.Add("starts from its last section, where unpacking stubs go");
+        if (!StandardEntrySections.Contains(t.EntrySection) && !t.EntrySection.StartsWith("UPX", StringComparison.OrdinalIgnoreCase))
+            found.Add($"starts in an unusual section (\"{t.EntrySection}\")");
+        if (t.EntryEntropy > 7.2) found.Add($"its starting code is encrypted (entropy {t.EntryEntropy:0.0})");
+        if (!t.DotNet && packed && !upx && t.ImportDlls <= 2) found.Add($"imports almost nothing ({t.ImportDlls} {(t.ImportDlls == 1 ? "library" : "libraries")}), so its real code is unpacked when it runs");
+        if (t.DotNet && packed) found.Add(".NET program with encrypted contents");
+        if (t.NetProtector is "ConfuserEx" or "SmartAssembly" or ".NET Reactor" or "Babel" or "Agile.NET") found.Add($".NET code scrambled with {t.NetProtector}");
+        if (found.Count == 0 || (t.Dll && found.Count < 2)) return null;
+        var weight = found.Count switch { 1 => 6, 2 => 14, _ => 22 };
+        return new Signal(SignalKind.PackerShape, weight, "Built like packed malware: " + string.Join("; ", found));
+    }
+
+    private static readonly HashSet<string> StandardEntrySections = new(StringComparer.OrdinalIgnoreCase) { ".text", "CODE", ".itext", ".code", "text", "" };
 
     /// <summary>Scripts up to this size are read in one go; bigger ones (obfuscated or padded) in chunks.</summary>
     private const long WholeScriptBytes = 8L * 1024 * 1024;

@@ -1,9 +1,10 @@
 # Changelog
 
 ## Unreleased (detect → main, 2026-12-15)
-### Fewer false alarms on AutoHotkey, groundwork for catching packed malware
+### Catches packed malware that no hash list knows yet, fewer false alarms on AutoHotkey
+- **New check:** an unsigned program in a user folder (Downloads, Temp, AppData) that is built like packed malware is now reported. Kovert Shield looks for seven tricks of crypters and protectors: code that can rewrite itself, starting from the last section, an unusual starting section, encrypted starting code, importing almost nothing, encrypted .NET contents and .NET scramblers such as ConfuserEx. None of about 500 unsigned programs in user folders on the test PC showed any of them; a third of current malware does. One trick makes a packed download Medium, three make it High. Libraries need two.
 - **Fixed:** AutoHotkey downloaded from its own website (the zip and the programs inside it) was flagged as a keylogger, because only the GitHub builds were on Kovert Shield's list of official releases and the website's builds are different files. Kovert Intel now also records the official zips from autohotkey.com (2.0 and 1.1).
-- The detection benchmark now records each program's structure (imports, version details, icon, appended data), to tune checks for packed stealers that aren't on a hash list yet.
+- The detection benchmark now records each program's structure (imports, version details, icon, appended data), so checks like this one are tuned on real numbers.
 
 ## Unreleased (hash-check → main, 2026-12-15)
 ### The built-in malware hash list really is built in
