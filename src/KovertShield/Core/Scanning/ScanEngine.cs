@@ -72,6 +72,9 @@ public sealed class ScanEngine
 
     public event Action<int, PhaseStatus, string?>? PhaseChanged;
 
+    /// <summary>How long each phase of the last run took.</summary>
+    public List<(string Name, TimeSpan Time)> PhaseTimes { get; } = new();
+
     /// <summary>Full description (type, message, stack) of each failed phase, for the service and the self-test.</summary>
     public System.Collections.Concurrent.ConcurrentDictionary<int, string> Errors { get; } = new();
 
@@ -82,6 +85,8 @@ public sealed class ScanEngine
         var summary = new ScanSummary { Mode = ctx.Options.Mode };
         long hits0 = FileCache.Hits, misses0 = FileCache.Misses, weak0 = FileCache.Uncacheable, content0 = FileCache.ContentHits, contentMiss0 = FileCache.ContentMisses;
         var timings = new List<string>();
+        PhaseTimes.Clear();
+        ScanProfile.Reset();
         Log.Info($"{ctx.Options.Mode} scan started.");
         try
         {
@@ -97,6 +102,7 @@ public sealed class ScanEngine
                 {
                     await Task.Run(() => m.RunAsync(ctx), ctx.Token);
                     timings.Add($"{m.Name} {sw.Elapsed.TotalSeconds:0.0}s");
+                    PhaseTimes.Add((m.Name, sw.Elapsed));
                     var added = ctx.Findings.Count - before;
                     PhaseChanged?.Invoke(i, PhaseStatus.Done, added == 0 ? "No issues" : $"{added} found");
                 }
@@ -139,6 +145,7 @@ public sealed class ScanEngine
         Log.Info($"Scan finished in {summary.Duration:mm\\:ss}: {summary.Critical} critical, {summary.High} high, {summary.Medium} medium, {summary.Low} low " +
                  $"(engine {summary.Engine}; hashes/signatures {summary.CacheHits} reused, {summary.CacheMisses} checked; contents {summary.ContentReused} reused, {summary.ContentRead} read; {weak} on drives without a change journal).");
         Log.Info("Scan phases: " + string.Join(", ", timings));
+        Log.Info("Scan time: " + ScanProfile.Line());
         return summary;
     }
 }

@@ -72,6 +72,7 @@ public sealed class FileSystemModule : IScanModule
 
         var full = ctx.Options.Mode == ScanMode.Full;
         ctx.Report("Enumerating files (including hidden folders)");
+        var enumerating = System.Diagnostics.Stopwatch.StartNew();
         foreach (var target in targets)
         {
             ctx.Token.ThrowIfCancellationRequested();
@@ -105,7 +106,9 @@ public sealed class FileSystemModule : IScanModule
             catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { }
         }
 
+        ScanProfile.Wall("Finding files", enumerating.Elapsed);
         int total = candidates.Count, done = 0;
+        var analyzing = System.Diagnostics.Stopwatch.StartNew();
         Log.Info($"File system: {total:N0} candidate files across {targets.Count} locations.");
         await Parallel.ForEachAsync(candidates, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 2, 12), CancellationToken = ctx.Token },
             (file, _) =>
@@ -135,6 +138,7 @@ public sealed class FileSystemModule : IScanModule
                 catch { }
                 return ValueTask.CompletedTask;
             });
+        ScanProfile.Wall("Reading files", analyzing.Elapsed);
     }
 }
 
@@ -164,6 +168,7 @@ public sealed class HeuristicsModule : IScanModule
         {
             // Ask Defender's engine about every suspect (three at a time; the time limit grows with the file's size).
             var toVerify = suspects.Select(x => x.ev).ToList();
+            var verifying = System.Diagnostics.Stopwatch.StartNew();
             int n = 0;
             await Parallel.ForEachAsync(toVerify, new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = ctx.Token }, async (ev, ct) =>
             {
@@ -180,7 +185,8 @@ public sealed class HeuristicsModule : IScanModule
                 one.CancelAfter(timeout.Value);
                 try
                 {
-                    var (detected, threat) = await Defender.ScanFileAsync(ctx.MpCmdRun, ev.Path, one.Token);
+                    bool? detected; string? threat;
+                    using (ScanProfile.Time(ScanProfile.Stage.Defender)) { (detected, threat) = await Defender.ScanFileAsync(ctx.MpCmdRun, ev.Path, one.Token); }
                     if (detected == true)
                     {
                         ev.DefenderThreat = threat;
@@ -189,6 +195,7 @@ public sealed class HeuristicsModule : IScanModule
                 }
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Log.Warn($"Defender check timed out after {timeout.Value.TotalSeconds:N0}s for {ev.Path}"); }
             });
+            ScanProfile.Wall("Asking Defender", verifying.Elapsed);
             suspects = suspects.Select(x => (x.ev, score: FileAnalyzer.Score(x.ev))).OrderByDescending(x => x.score).ToList();
         }
 

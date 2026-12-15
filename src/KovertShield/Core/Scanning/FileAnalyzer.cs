@@ -91,7 +91,7 @@ public static class FileAnalyzer
         }
         if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            ArchiveInspector.Analyze(ctx, ev, fi);
+            using (ScanProfile.Time(ScanProfile.Stage.Archive)) ArchiveInspector.Analyze(ctx, ev, fi);
             bool hasContent;
             lock (ev.Signals) hasContent = ev.Signals.Any(x => x.Kind is SignalKind.ArchiveContent or SignalKind.EncryptedArchive);
             if (!hasContent) return; // no programs inside: nothing to say about it

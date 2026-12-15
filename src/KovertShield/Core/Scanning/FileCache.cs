@@ -112,13 +112,14 @@ public static class FileCache
     public static string? Sha256(string path, Func<string, string?> compute)
     {
         EnsureLoaded();
-        var before = StampOf(path);
-        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); return compute(path); }
+        var before = Stamp(path);
+        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); using (ScanProfile.Time(ScanProfile.Stage.Hash)) return compute(path); }
         if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.Sha256 is not null) { Interlocked.Increment(ref _hits); return e.Sha256; }
         Interlocked.Increment(ref _misses);
-        var sha = compute(path);
+        string? sha;
+        using (ScanProfile.Time(ScanProfile.Stage.Hash)) sha = compute(path);
         // Only remember it if nothing changed while it was being read.
-        if (sha is not null && StampOf(path) == s) Put(path, s, e is not null && e.Stamp == s ? e with { Sha256 = sha } : new Entry(s, sha, null, 0));
+        if (sha is not null && Stamp(path) == s) Put(path, s, e is not null && e.Stamp == s ? e with { Sha256 = sha } : new Entry(s, sha, null, 0));
         return sha;
     }
 
@@ -126,8 +127,8 @@ public static class FileCache
     public static SignatureInfo Signature(string path, Func<string, SignatureInfo> check)
     {
         EnsureLoaded();
-        var before = StampOf(path);
-        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); return check(path); }
+        var before = Stamp(path);
+        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); using (ScanProfile.Time(ScanProfile.Stage.Signature)) return check(path); }
         var now = DateTime.UtcNow.Ticks;
         if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.Signature is not null && now - e.SignatureCheckedUtcTicks < SignatureLifetime.Ticks)
         {
@@ -135,8 +136,9 @@ public static class FileCache
             return e.Signature;
         }
         Interlocked.Increment(ref _misses);
-        var sig = check(path);
-        if (sig.State != TrustState.Unknown && StampOf(path) == s)
+        SignatureInfo sig;
+        using (ScanProfile.Time(ScanProfile.Stage.Signature)) sig = check(path);
+        if (sig.State != TrustState.Unknown && Stamp(path) == s)
             Put(path, s, e is not null && e.Stamp == s ? e with { Signature = sig, SignatureCheckedUtcTicks = now } : new Entry(s, null, sig, now));
         return sig;
     }
@@ -149,21 +151,27 @@ public static class FileCache
     public static IReadOnlyList<Signal> Content(string path, string key, Func<IReadOnlyList<Signal>> analyze)
     {
         EnsureLoaded();
-        var before = StampOf(path);
-        if (before is not { Strong: true } s) return analyze();
+        var before = Stamp(path);
+        if (before is not { Strong: true } s) { using (ScanProfile.Time(ScanProfile.Stage.Content)) return analyze(); }
         if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.ContentKey == key && e.Content is not null)
         {
             Interlocked.Increment(ref _contentHits);
             return e.Content;
         }
         Interlocked.Increment(ref _contentMisses);
-        var result = analyze();
-        if (StampOf(path) == s)
+        IReadOnlyList<Signal> result;
+        using (ScanProfile.Time(ScanProfile.Stage.Content)) result = analyze();
+        if (Stamp(path) == s)
         {
             var list = result.ToList();
             Put(path, s, e is not null && e.Stamp == s ? e with { ContentKey = key, Content = list } : new Entry(s, null, null, 0, key, list));
         }
         return result;
+    }
+
+    private static FileStamp? Stamp(string path)
+    {
+        using (ScanProfile.Time(ScanProfile.Stage.Stamp)) return StampOf(path);
     }
 
     private static void Put(string path, FileStamp s, Entry e)
