@@ -743,6 +743,66 @@
    ],
    "requireUnsigned": true,
    "userWritableOnly": false
+  },
+  {
+   "id": "blackbone-kernel-driver",
+   "title": "BlackBone memory-hacking driver (used by game cheats and injectors)",
+   "note": "blackbone",
+   "kind": "Injection",
+   "weight": 45,
+   "min": 2,
+   "strings": [
+    {
+     "text": "\\Device\\BlackBone",
+     "nocase": false
+    },
+    {
+     "text": "\\DosDevices\\BlackBone",
+     "nocase": false
+    }
+   ],
+   "exclude": [],
+   "fileTypes": [
+    "pe"
+   ],
+   "requireUnsigned": false,
+   "userWritableOnly": false
+  },
+  {
+   "id": "blackbone-driver-loader",
+   "title": "Program that loads the BlackBone driver (cheat/injector)",
+   "note": "blackbone",
+   "kind": "Injection",
+   "weight": 35,
+   "min": 2,
+   "strings": [
+    {
+     "text": "\\\\.\\BlackBone",
+     "nocase": false
+    },
+    {
+     "text": "BlackBoneDrv7.sys",
+     "nocase": false
+    },
+    {
+     "text": "BlackBoneDrv8.sys",
+     "nocase": false
+    },
+    {
+     "text": "BlackBoneDrv81.sys",
+     "nocase": false
+    },
+    {
+     "text": "BlackBoneDrv10.sys",
+     "nocase": false
+    }
+   ],
+   "exclude": [],
+   "fileTypes": [
+    "pe"
+   ],
+   "requireUnsigned": true,
+   "userWritableOnly": false
   }
  ]
 }
