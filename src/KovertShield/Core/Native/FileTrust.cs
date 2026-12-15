@@ -136,7 +136,8 @@ public static class FileTrust
         try
         {
             if (!File.Exists(path)) return new(TrustState.Unknown, null, false, false);
-            int rc = VerifyEmbedded(path);
+            int rc;
+            using (Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Embedded)) rc = VerifyEmbedded(path);
             if (rc == 0 || rc == CERT_E_EXPIRED && HasTimestampedSigner(path))
             {
                 var signer = GetSigner(path);
@@ -144,7 +145,8 @@ public static class FileTrust
             }
             if (rc is TRUST_E_NOSIGNATURE or TRUST_E_SUBJECT_FORM_UNKNOWN or TRUST_E_PROVIDER_UNKNOWN)
             {
-                var cat = VerifyCatalog(path);
+                string? cat;
+                using (Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Catalog)) cat = VerifyCatalog(path);
                 if (cat is not null)
                 {
                     var winCat = cat.Contains(@"\CatRoot\", StringComparison.OrdinalIgnoreCase);
@@ -173,6 +175,7 @@ public static class FileTrust
 
     private static string? GetSigner(string path)
     {
+        using var _ = Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Certificate);
         try
         {
 #pragma warning disable SYSLIB0057
@@ -186,6 +189,7 @@ public static class FileTrust
     /// <summary>Serial number and subject of the certificate that signed the file (embedded signatures only).</summary>
     public static (string Serial, string Subject)? SignerCertificate(string path)
     {
+        using var _ = Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Certificate);
         try
         {
 #pragma warning disable SYSLIB0057
