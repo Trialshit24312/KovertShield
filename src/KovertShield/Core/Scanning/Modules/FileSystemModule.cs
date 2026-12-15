@@ -114,6 +114,9 @@ public sealed class FileSystemModule : IScanModule
                 var n = Interlocked.Increment(ref done);
                 ctx.CountFile();
                 if (n % 25 == 0 || n == total) ctx.Report(file, n * 100.0 / Math.Max(1, total));
+                // Full scans read 500,000+ files for an hour or more: leave a trail, so a scan that never finishes
+                // (closed, crashed, stuck on one file) shows in the log how far it got (Dec 2026: two did, silently).
+                if (n % 50_000 == 0) Log.Info($"File system: {n:N0} of {total:N0} files read (now {file}).");
                 try
                 {
                     // Analyze into a scratch evidence; only keep files that earned signals beyond "it's an exe".
@@ -168,7 +171,13 @@ public sealed class HeuristicsModule : IScanModule
                 using var one = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 long size = 0;
                 try { size = new FileInfo(ev.Path).Length; } catch { }
-                one.CancelAfter(TimeSpan.FromSeconds(60 + 30 * (size / (100L * 1024 * 1024))));
+                var timeout = DefenderTimeout(ev.Path, size);
+                if (timeout is null)
+                {
+                    Log.Info($"Defender check skipped for {Path.GetFileName(ev.Path)}: a {size / (1024 * 1024):N0} MB archive takes longer to unpack than a scan can wait (Defender's own real-time scan already checked it when it was written)");
+                    return;
+                }
+                one.CancelAfter(timeout.Value);
                 try
                 {
                     var (detected, threat) = await Defender.ScanFileAsync(ctx.MpCmdRun, ev.Path, one.Token);
@@ -178,7 +187,7 @@ public sealed class HeuristicsModule : IScanModule
                         ev.Add(new Signal(SignalKind.DefenderDetection, W.DefenderDetection, $"Microsoft Defender detects it as {threat}"));
                     }
                 }
-                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Log.Warn($"Defender check timed out for {ev.Path}"); }
+                catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Log.Warn($"Defender check timed out after {timeout.Value.TotalSeconds:N0}s for {ev.Path}"); }
             });
             suspects = suspects.Select(x => (x.ev, score: FileAnalyzer.Score(x.ev))).OrderByDescending(x => x.score).ToList();
         }
@@ -202,6 +211,13 @@ public sealed class HeuristicsModule : IScanModule
 
             var evidence = ev;
             var cleanups = ev.Cleanups.ToList();
+            // Part of a signed app's install (FiveM's libcef.dll, Dec 2026) and flagged by heuristics alone: show it,
+            // but only remove it when the user picks this item and confirms.
+            var home = AppBundles.SignedAppHome(ev.Path, signals);
+            var reasons = signals.Where(s => s.Weight > 0 || s.Kind == SignalKind.Persistence).Select(s => s.Reason).ToList();
+            if (home is not null)
+                reasons.Insert(0, $"Installed as part of {home}. Removing it can break that app, so Kovert Shield won't remove it automatically: " +
+                                  "check it first (Microsoft Defender, an online multi-engine scan) and remove it yourself if you're sure.");
             ctx.Add(new Finding
             {
                 Key = "file:" + ev.Path.ToLowerInvariant(), Area = ScanArea.Heuristics, Severity = sev.Value, Score = score,
@@ -210,8 +226,9 @@ public sealed class HeuristicsModule : IScanModule
                 Title = title,
                 Detail = $"Threat score {score}/100. {ev.Signature?.Describe() ?? ""}".Trim(),
                 Location = ev.Path,
-                Reasons = signals.Where(s => s.Weight > 0 || s.Kind == SignalKind.Persistence).Select(s => s.Reason).ToList(),
-                Fix = new FixAction(cleanups.Count > 0 ? "Quarantine + remove startup" : "Quarantine",
+                Reasons = reasons,
+                ManualOnly = home is not null,
+                Fix = new FixAction((cleanups.Count > 0 ? "Quarantine + remove startup" : "Quarantine") + (home is not null ? " (check first)" : ""),
                     ct => SafeOps.WithVaultAsync($"Threat: {name}", "Threat", title, async tx =>
                     {
                         var results = new List<FixResult>();
@@ -221,5 +238,22 @@ public sealed class HeuristicsModule : IScanModule
                     })),
             });
         }
+    }
+
+    private static readonly HashSet<string> ArchiveExts = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".jar", ".7z", ".rar", ".cab", ".msi" };
+
+    /// <summary>
+    /// How long to wait for MpCmdRun on one file. Programs: a minute plus 30 s per 100 MB, as before. Archives over
+    /// 50 MB are unpacked member by member and took longer every time (an 86 MB IntelliJ plug-in timed out on every
+    /// scan in Dec 2026): 3 minutes plus a minute per 100 MB. Archives over 1 GB are skipped (null): no scan can wait
+    /// for them, and Defender's real-time protection already scanned them when they were written.
+    /// </summary>
+    internal static TimeSpan? DefenderTimeout(string path, long size)
+    {
+        const long MB = 1024 * 1024;
+        if (!ArchiveExts.Contains(Path.GetExtension(path)) || size <= 50 * MB)
+            return TimeSpan.FromSeconds(60 + 30 * (size / (100 * MB)));
+        if (size > 1024 * MB) return null;
+        return TimeSpan.FromSeconds(180 + 60 * (size / (100 * MB)));
     }
 }
