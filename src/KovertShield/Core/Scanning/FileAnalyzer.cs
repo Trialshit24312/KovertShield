@@ -223,7 +223,8 @@ public static class FileAnalyzer
     private static IReadOnlyList<Signal> PeContent(string path, bool userWritable)
     {
         var scratch = new FileEvidence(path);
-        var pe = PeAnalyzer.Analyze(path);
+        PeReport pe;
+        using (ScanProfile.Time(ScanProfile.Stage.ProgramRead)) pe = PeAnalyzer.Analyze(path);
         // Most programs are read whole here: hash those bytes now instead of reading the file again for its SHA-256.
         if (pe.Data is { } whole && pe.DataIsWholeFile)
             FileCache.KnownHash(path, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(whole)));

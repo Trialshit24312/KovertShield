@@ -46,6 +46,7 @@ public static class IndicatorCatalog
 
     public static Dictionary<IndicatorGroup, List<string>> Match(ReadOnlySpan<byte> data)
     {
+        using var _ = Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Indicators);
         var hits = new Dictionary<IndicatorGroup, List<string>>();
         foreach (var p in Patterns)
         {
@@ -60,6 +61,7 @@ public static class IndicatorCatalog
 
     public static Dictionary<IndicatorGroup, List<string>> MatchText(string text)
     {
+        using var _ = Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Indicators);
         var hits = new Dictionary<IndicatorGroup, List<string>>();
         foreach (var (t, g) in All)
         {

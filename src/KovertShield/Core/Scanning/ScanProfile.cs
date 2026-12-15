@@ -11,8 +11,9 @@ namespace KovertShield.Core.Scanning;
 public static class ScanProfile
 {
     /// <summary>Embedded, Catalog and Certificate are parts of Signature (the embedded-signature check, the Windows
-    /// catalog lookup for files without one, and reading the signer's certificate).</summary>
-    public enum Stage { Stamp, Hash, Signature, Content, Archive, Defender, Embedded, Catalog, Certificate }
+    /// catalog lookup for files without one, and reading the signer's certificate). ProgramRead, Yara, Rules and
+    /// Indicators are parts of Content (reading and parsing a program, YARA, Kovert rules, the indicator lists).</summary>
+    public enum Stage { Stamp, Hash, Signature, Content, Archive, Defender, Embedded, Catalog, Certificate, ProgramRead, Yara, Rules, Indicators }
 
     private static readonly long[] Ticks = new long[Enum.GetValues<Stage>().Length];
     private static readonly long[] Calls = new long[Ticks.Length];

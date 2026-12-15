@@ -287,7 +287,9 @@ public static class KovertIntel
 
     public static void AddSignals(FileEvidence ev, ReadOnlySpan<byte> data, string fileType, bool signed, bool userWritable)
     {
-        foreach (var (rule, hits) in Match(data, fileType, signed, userWritable))
+        List<(IntelRule Rule, List<string> Hits)> matched;
+        using (Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Rules)) matched = Match(data, fileType, signed, userWritable);
+        foreach (var (rule, hits) in matched)
             ev.Add(new Signal(SignalKind.IntelRule, rule.Weight,
                 $"Kovert Intel rule \"{rule.Title}\" ({string.Join(", ", hits.Take(4))}) — see note [[{rule.Note}]]"));
     }

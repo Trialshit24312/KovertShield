@@ -62,7 +62,7 @@ public static class YaraIntel
     public static void AddSignals(FileEvidence ev, byte[] data, long? fileSize = null)
     {
         List<YaraLite.Hit> hits;
-        try { hits = Scan(data, fileSize); }
+        try { using (Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Yara)) hits = Scan(data, fileSize); }
         catch (Exception ex) { Log.Warn($"YARA scan of {ev.Path} failed: {ex.Message}"); return; }
         foreach (var h in hits.OrderByDescending(h => h.Score).Take(5))
         {
