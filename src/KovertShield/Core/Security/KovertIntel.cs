@@ -244,53 +244,46 @@ public static class KovertIntel
     public static List<(IntelRule Rule, List<string> Hits)> Match(ReadOnlySpan<byte> data, string fileType, bool signed, bool userWritable)
     {
         var results = new List<(IntelRule, List<string>)>();
-        // The lower-cased copy is as big as the data (up to 16 MB a chunk): borrow it from the pool instead of making a
-        // new one for every file and chunk.
-        byte[]? rented = null;
-        ReadOnlySpan<byte> lower = default;
-        try
+        // A fresh copy, not one borrowed from the shared pool: pooled 16-32 MB arrays stay held per thread and raised a
+        // Full scan's peak memory from 2.1 to 3.5 GB in the Dec 15 benchmark, with no fewer allocations overall.
+        byte[]? lower = null;
+        foreach (var r in _rules)
         {
-            foreach (var r in _rules)
+            if (!r.FileTypes.Contains(fileType)) continue;
+            if (r.RequireUnsigned && signed) continue;
+            if (r.UserWritableOnly && !userWritable) continue;
+            var hits = new List<string>();
+            for (int i = 0; i < r.Compiled.Count; i++)
             {
-                if (!r.FileTypes.Contains(fileType)) continue;
-                if (r.RequireUnsigned && signed) continue;
-                if (r.UserWritableOnly && !userWritable) continue;
-                var hits = new List<string>();
-                for (int i = 0; i < r.Compiled.Count; i++)
+                var (variants, nocase) = r.Compiled[i];
+                if (nocase) lower ??= ToLowerAscii(data);
+                ReadOnlySpan<byte> hay = nocase ? lower : data;
+                bool hit = false;
+                foreach (var (a, w) in variants)
                 {
-                    var (variants, nocase) = r.Compiled[i];
-                    if (nocase && rented is null) lower = ToLowerAscii(data, out rented);
-                    ReadOnlySpan<byte> hay = nocase ? lower : data;
-                    bool hit = false;
-                    foreach (var (a, w) in variants)
-                    {
-                        if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { hit = true; break; }
-                    }
-                    if (hit) hits.Add(r.Strings[i].Text);
+                    if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { hit = true; break; }
                 }
-                if (hits.Count < r.Min) continue;
-                var excluded = false;
-                foreach (var (variants, nocase) in r.CompiledExclude)
-                {
-                    if (nocase && rented is null) lower = ToLowerAscii(data, out rented);
-                    ReadOnlySpan<byte> hay = nocase ? lower : data;
-                    foreach (var (a, w) in variants)
-                        if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { excluded = true; break; }
-                    if (excluded) break;
-                }
-                if (!excluded) results.Add((r, hits));
+                if (hit) hits.Add(r.Strings[i].Text);
             }
+            if (hits.Count < r.Min) continue;
+            var excluded = false;
+            foreach (var (variants, nocase) in r.CompiledExclude)
+            {
+                if (nocase) lower ??= ToLowerAscii(data);
+                ReadOnlySpan<byte> hay = nocase ? lower : data;
+                foreach (var (a, w) in variants)
+                    if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { excluded = true; break; }
+                if (excluded) break;
+            }
+            if (!excluded) results.Add((r, hits));
         }
-        finally { if (rented is not null) System.Buffers.ArrayPool<byte>.Shared.Return(rented); }
         return results;
     }
 
-    private static ReadOnlySpan<byte> ToLowerAscii(ReadOnlySpan<byte> data, out byte[] rented)
+    private static byte[] ToLowerAscii(ReadOnlySpan<byte> data)
     {
-        rented = System.Buffers.ArrayPool<byte>.Shared.Rent(Math.Max(1, data.Length));
-        var b = rented.AsSpan(0, data.Length);
-        // Not Ascii.ToLower: it stops at the first byte above 127, and programs are full of them.
-        for (int i = 0; i < data.Length; i++) { var c = data[i]; b[i] = c is >= (byte)'A' and <= (byte)'Z' ? (byte)(c + 32) : c; }
+        var b = data.ToArray();
+        for (int i = 0; i < b.Length; i++) if (b[i] >= 'A' && b[i] <= 'Z') b[i] += 32;
         return b;
     }
 
