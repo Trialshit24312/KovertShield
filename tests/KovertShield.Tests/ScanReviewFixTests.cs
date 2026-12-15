@@ -212,6 +212,20 @@ public class ScanReviewFixTests : IDisposable
         Assert.False(FileAnalyzer.LooksBinary(""));
     }
 
+    [Fact]
+    public void A_script_padded_with_zeros_is_still_read_as_a_script()
+    {
+        // The size-limit trick: a hidden-window command after megabytes of zero bytes (self-test, Dec 15 2026).
+        var padded = "Write-Output 'start'\r\n" + new string('\0', 200_000) + "\r\npowershell.exe -NoProfile -WindowStyle Hidden -Command x\r\n";
+        Assert.False(FileAnalyzer.LooksBinary(padded));
+        Assert.False(FileAnalyzer.LooksBinary(new string('\0', 70_000)));
+        var rnd = new Random(11);
+        var bytes = new byte[40000];
+        rnd.NextBytes(bytes);
+        for (int i = 0; i < bytes.Length; i += 2) bytes[i] = 0; // a program's mix of zeros and other bytes
+        Assert.True(FileAnalyzer.LooksBinary(Encoding.Latin1.GetString(bytes)));
+    }
+
     // ------------------------------------------------------------------ 4. BetterDiscord plugins
 
     private const string BdPlugin = """

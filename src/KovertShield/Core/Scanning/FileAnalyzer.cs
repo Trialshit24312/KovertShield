@@ -360,19 +360,21 @@ public static class FileAnalyzer
 
     /// <summary>
     /// More than 5% control characters or undecodable bytes in the first 64K characters: not text. Tabs, line breaks
-    /// and form feeds are text; UTF-16 scripts are decoded by their byte-order mark before this is asked.
+    /// and form feeds are text; UTF-16 scripts are decoded by their byte-order mark before this is asked. Zero bytes
+    /// are left out of the count: a script padded with megabytes of zeros to slip past size limits is still a script,
+    /// and a real program still shows plenty of other control bytes once its zeros are set aside.
     /// </summary>
     internal static bool LooksBinary(string text)
     {
-        var n = Math.Min(text.Length, 64 * 1024);
-        if (n == 0) return false;
-        int odd = 0;
-        for (int i = 0; i < n; i++)
+        int seen = 0, odd = 0;
+        for (int i = 0; i < text.Length && seen < 64 * 1024; i++)
         {
             var c = text[i];
+            if (c == '\0') continue;
+            seen++;
             if (c == '\uFFFD' || c < 0x20 && c is not ('\t' or '\n' or '\r' or '\f')) odd++;
         }
-        return odd * 20 > n;
+        return seen > 0 && odd * 20 > seen;
     }
 
     /// <summary>Members of a Java archive that are scripts: the only ones whose text the script checks are meant for.</summary>
