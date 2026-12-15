@@ -338,10 +338,14 @@ public class ScanReviewFixTests : IDisposable
         Assert.Null(AppBundles.SignedAppHome(p, new[] { new Signal(SignalKind.Stealer, 30, "x") }));
     }
 
-    /// <summary>An app folder outside %TEMP% (the guard never trusts Temp): next to the test binaries.</summary>
+    /// <summary>
+    /// An app folder outside %TEMP% (the guard never trusts Temp), under the test binaries. One empty folder sits in
+    /// between: the guard looks up to three folders up for a signed program, and the test folder itself holds
+    /// Microsoft-signed testhost.exe, which would make every test app look like part of a signed install.
+    /// </summary>
     private static string AppFolder(string name)
     {
-        var dir = Path.Combine(AppContext.BaseDirectory, "ks-home-" + name + "-" + Guid.NewGuid().ToString("N")[..8]);
+        var dir = Path.Combine(AppContext.BaseDirectory, "ks-homes-" + Guid.NewGuid().ToString("N")[..8], name);
         Directory.CreateDirectory(Path.Combine(dir, "bin"));
         for (int i = 0; i < 10; i++) File.WriteAllText(Path.Combine(dir, "bin", $"part{i}.dll"), "MZ");
         return dir;
@@ -358,7 +362,7 @@ public class ScanReviewFixTests : IDisposable
             File.WriteAllText(Path.Combine(app, "Tool.exe"), "MZ not signed");
             Assert.Null(AppBundles.SignedAppHome(Path.Combine(app, "bin", "part0.dll"), new[] { new Signal(SignalKind.Stealer, 30, "x") }));
         }
-        finally { Directory.Delete(app, true); }
+        finally { Directory.Delete(Path.GetDirectoryName(app)!, true); }
     }
 
     [Fact]
@@ -378,7 +382,7 @@ public class ScanReviewFixTests : IDisposable
             // ...but not when the same file also matches a malware rule
             Assert.Null(AppBundles.SignedAppHome(Path.Combine(app, "bin", "part0.dll"), new[] { new Signal(SignalKind.IntelRule, 60, "rule") }));
         }
-        finally { Directory.Delete(app, true); }
+        finally { Directory.Delete(Path.GetDirectoryName(app)!, true); }
     }
 
     // ------------------------------------------------------------------ 8. Full scan event-log query
