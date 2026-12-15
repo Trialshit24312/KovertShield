@@ -8,10 +8,13 @@
         <StackPanel Margin="24,8,24,36">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource PageIcon}"><TextBlock Text="&#xEA18;" Style="{StaticResource PageIconGlyph}" /></Border>
+                    <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Protection" Style="{StaticResource H1}" />
                     <TextBlock Text="{Binding DefenderText}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 </StackPanel>
+                </DockPanel>
                 <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Style="{StaticResource GhostButton}" Content="Open Windows Security" Command="{Binding OpenSecurityCommand}" />
                     <Button Style="{StaticResource SmallButton}" Content="Update definitions" Command="{Binding UpdateCommand}" Margin="8,0,0,0" />
@@ -62,7 +65,7 @@
                                 <Setter Property="Padding" Value="12,10" />
                                 <Setter Property="CornerRadius" Value="12" />
                                 <Setter Property="Background" Value="#33000000" />
-                                <Setter Property="BorderBrush" Value="#228B7CFF" />
+                                <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
                                 <Setter Property="BorderThickness" Value="1" />
                             </Style>
                         </UniformGrid.Resources>
@@ -242,7 +245,7 @@
                                             <TextBlock Text="{Binding Action}" Foreground="{StaticResource Accent2}" FontSize="12.5" Margin="0,2,0,0" />
                                             <TextBlock Text="{Binding Path}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{StaticResource Text2}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding ReasonsText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                                            <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="#338B7CFF" BorderThickness="1"
+                                            <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
                                                     Visibility="{Binding HasFamily, Converter={StaticResource BoolVis}}">
                                                 <StackPanel>
                                                     <StackPanel Orientation="Horizontal">
@@ -262,7 +265,7 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Button Margin="3" Padding="9,3" Cursor="Hand" Command="{x:Static vm:ResearchViewModel.OpenGlobalCommand}" CommandParameter="{Binding Id}"
-                                                                Background="#1A6FA8FF" BorderBrush="#446FA8FF" BorderThickness="1">
+                                                                Background="#1AA78BFA" BorderBrush="#44A78BFA" BorderThickness="1">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TonePurple}" VerticalAlignment="Center" />
                                                                 <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="6,0,0,0" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
@@ -327,7 +330,7 @@
                                         <StackPanel Grid.Column="1" Margin="6,0,14,0">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="{Binding Name}" Style="{StaticResource H3}" />
-                                                <Border Style="{StaticResource Pill}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="#1F8B7CFF">
+                                                <Border Style="{StaticResource Pill}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="{StaticResource AccentSoft}">
                                                     <TextBlock Text="{Binding CountText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent2}" />
                                                 </Border>
                                             </StackPanel>

@@ -4,8 +4,13 @@
              x:Name="Page">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24,8,24,36">
-            <TextBlock Text="Tools" Style="{StaticResource H1}" />
-            <TextBlock Text="Game booster, privacy and housekeeping tools." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Style="{StaticResource PageIcon}"><TextBlock Text="&#xE90F;" Style="{StaticResource PageIconGlyph}" /></Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Tools" Style="{StaticResource H1}" />
+                    <TextBlock Text="Game booster, privacy and housekeeping tools." Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
 
             <Border Margin="0,16,0,0" CornerRadius="10" Padding="14,10" Background="{StaticResource AccentSoft}" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />

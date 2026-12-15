@@ -5,11 +5,14 @@
         <StackPanel Margin="24,8,24,36">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <StackPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource PageIcon}"><TextBlock Text="&#xE74D;" Style="{StaticResource PageIconGlyph}" /></Border>
+                    <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Optimizer" Style="{StaticResource H1}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
                                Text="Remove bloatware, clear junk and control what starts with Windows. Everything removed is zipped to the Recovery Vault first." />
                 </StackPanel>
+                </DockPanel>
                 <Button Style="{StaticResource PrimaryButton}" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OneClickCommand}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="13" />

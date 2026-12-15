@@ -9,11 +9,14 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="0,0,0,18">
+        <DockPanel Margin="0,0,0,18">
+            <Border DockPanel.Dock="Left" Style="{StaticResource PageIcon}"><TextBlock Text="&#xE721;" Style="{StaticResource PageIconGlyph}" /></Border>
+            <StackPanel VerticalAlignment="Center">
             <TextBlock Text="Scan" Style="{StaticResource H1}" />
             <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
                        Text="Checks updates, memory, startup, registry, files (including hidden folders), Defender exclusions and Windows settings, then scores everything with heuristics." />
         </StackPanel>
+        </DockPanel>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
@@ -27,15 +30,41 @@
                 <!-- options (idle) -->
                 <Border DockPanel.Dock="Top" Style="{StaticResource CardBorder}" Visibility="{Binding IsIdle, Converter={StaticResource BoolVis}}">
                     <StackPanel>
-                        <TextBlock Text="Scan type" Style="{StaticResource H3}" Margin="0,0,0,10" />
-                        <Border Background="{StaticResource CardInset}" CornerRadius="10" Padding="4">
-                            <UniformGrid Columns="3">
-                                <RadioButton Style="{StaticResource Segment}" Content="Quick" GroupName="mode" IsChecked="{Binding IsQuick}" />
-                                <RadioButton Style="{StaticResource Segment}" Content="Full" GroupName="mode" IsChecked="{Binding IsFull}" />
-                                <RadioButton Style="{StaticResource Segment}" Content="Custom" GroupName="mode" IsChecked="{Binding IsCustom}" />
-                            </UniformGrid>
-                        </Border>
-                        <Grid Margin="0,10,0,0" Visibility="{Binding IsCustom, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="Choose a scan" Style="{StaticResource H3}" Margin="0,0,0,12" />
+                        <RadioButton Style="{StaticResource ChoiceCard}" GroupName="mode" IsChecked="{Binding IsQuick}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="36" Height="36" CornerRadius="18" Background="{StaticResource AccentSoft}">
+                                    <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Quick scan" FontWeight="Bold" FontSize="13.5" />
+                                    <TextBlock Text="Where malware hides most · minutes" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ChoiceCard}" GroupName="mode" IsChecked="{Binding IsFull}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="36" Height="36" CornerRadius="18" Background="#2E22D3EE">
+                                    <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource ToneTeal}" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Full scan" FontWeight="Bold" FontSize="13.5" />
+                                    <TextBlock Text="Every file on every drive" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource ChoiceCard}" GroupName="mode" IsChecked="{Binding IsCustom}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="36" Height="36" CornerRadius="18" Background="#2EA78BFA">
+                                    <TextBlock Text="&#xE8B7;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource TonePurple}" />
+                                </Border>
+                                <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="Custom scan" FontWeight="Bold" FontSize="13.5" />
+                                    <TextBlock Text="A folder or file you pick" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </RadioButton>
+                        <Grid Margin="0,2,0,0" Visibility="{Binding IsCustom, Converter={StaticResource BoolVis}}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -43,14 +72,14 @@
                             <TextBox Text="{Binding CustomPath, UpdateSourceTrigger=PropertyChanged}" />
                             <Button Grid.Column="1" Content="Browse" Style="{StaticResource SmallButton}" Margin="8,0,0,0" Command="{Binding BrowseCommand}" />
                         </Grid>
-                        <TextBlock Style="{StaticResource Caption}" Margin="2,10,0,0" Text="Quick: running programs, startup, registry, settings and the folders malware uses most. Full: every file on every drive." />
-                        <CheckBox Content="Update Defender definitions first" IsChecked="{Binding UpdateDefinitions}" Margin="0,14,0,0" />
+                        <Border Height="1" Background="{StaticResource Line}" Margin="0,10,0,0" />
+                        <CheckBox Content="Update Defender definitions first" IsChecked="{Binding UpdateDefinitions}" Margin="0,12,0,0" />
                         <CheckBox IsChecked="{Binding VerifyWithDefender}" Margin="0,8,0,0" ToolTip="Every suspect file is re-checked by Microsoft Defender before it is reported"><TextBlock Text="Double-check suspects with Defender" TextWrapping="Wrap" /></CheckBox>
                         <CheckBox Content="Include registry &amp; startup cleanup" IsChecked="{Binding IncludeCleanup}" Margin="0,8,0,0" />
-                        <Button Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" Padding="16,11" Command="{Binding StartCommand}">
+                        <Button Style="{StaticResource PrimaryButton}" Margin="0,18,0,0" Padding="16,13" Command="{Binding StartCommand}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="13" />
-                                <TextBlock Text="Start scan" Margin="10,0,0,0" Foreground="{StaticResource OnAccent}" FontWeight="SemiBold" />
+                                <TextBlock Text="&#xE768;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="14" />
+                                <TextBlock Text="Start scan" Margin="10,0,0,0" Foreground="{StaticResource OnAccent}" FontWeight="ExtraBold" FontSize="14" />
                             </StackPanel>
                         </Button>
                     </StackPanel>
@@ -74,19 +103,24 @@
                 </Border>
 
                 <!-- phases -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="16">
+                <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Padding="18,16">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Phases}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Grid Margin="0,6">
+                                    <!-- a vertical stepper: each phase is a dot on one line -->
+                                    <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="26" />
+                                            <ColumnDefinition Width="38" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="13" VerticalAlignment="Top" Margin="0,2,0,0"
-                                                   Foreground="{Binding Status, Converter={StaticResource PhaseBrush}}" />
-                                        <StackPanel Grid.Column="1">
+                                        <Border Width="2" Background="{StaticResource Line}" HorizontalAlignment="Left" Margin="13,28,0,0" />
+                                        <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top" HorizontalAlignment="Left" Background="{StaticResource CardInset}"
+                                                BorderBrush="{Binding Status, Converter={StaticResource PhaseBrush}}" BorderThickness="1.5">
+                                            <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="12" HorizontalAlignment="Center"
+                                                       Foreground="{Binding Status, Converter={StaticResource PhaseBrush}}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="0,4,0,14">
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
                                             <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" />
                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" Foreground="{Binding Status, Converter={StaticResource PhaseBrush}}"
@@ -104,21 +138,48 @@
             <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="0">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top" Margin="20,18,20,12">
-                        <TextBlock Text="Results" Style="{StaticResource H2}" />
-                        <WrapPanel Margin="-4,10,0,0">
-                            <Border Style="{StaticResource Pill}" Background="#26F2626B" Margin="4,0"><TextBlock Foreground="{StaticResource Bad}" FontSize="12"><Run Text="{Binding CriticalCount, Mode=OneWay}" /><Run Text=" critical" /></TextBlock></Border>
-                            <Border Style="{StaticResource Pill}" Background="#26F08A4B" Margin="4,0"><TextBlock Foreground="{StaticResource Orange}" FontSize="12"><Run Text="{Binding HighCount, Mode=OneWay}" /><Run Text=" high" /></TextBlock></Border>
-                            <Border Style="{StaticResource Pill}" Background="{StaticResource WarnSoft}" Margin="4,0"><TextBlock Foreground="{StaticResource Warn}" FontSize="12"><Run Text="{Binding MediumCount, Mode=OneWay}" /><Run Text=" medium" /></TextBlock></Border>
-                            <Border Style="{StaticResource Pill}" Background="#267C8BA6" Margin="4,0"><TextBlock Foreground="{StaticResource InfoBlue}" FontSize="12"><Run Text="{Binding LowCount, Mode=OneWay}" /><Run Text=" low" /></TextBlock></Border>
-                            <Border Style="{StaticResource Pill}" Background="{StaticResource GoodSoft}" Margin="4,0"><TextBlock Foreground="{StaticResource Good}" FontSize="12"><Run Text="{Binding FixedCount, Mode=OneWay}" /><Run Text=" fixed" /></TextBlock></Border>
-                        </WrapPanel>
+                        <Grid>
+                            <TextBlock Text="Results" Style="{StaticResource H2}" />
+                        </Grid>
+                        <UniformGrid Columns="5" Margin="-4,12,-4,0">
+                            <Border Margin="4,0" CornerRadius="14" Padding="12,8" Background="#1FF2626B">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding CriticalCount}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Bad}" />
+                                    <TextBlock Text="Critical" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="4,0" CornerRadius="14" Padding="12,8" Background="#1FF08A4B">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding HighCount}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Orange}" />
+                                    <TextBlock Text="High" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="4,0" CornerRadius="14" Padding="12,8" Background="{StaticResource WarnSoft}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding MediumCount}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Warn}" />
+                                    <TextBlock Text="Medium" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="4,0" CornerRadius="14" Padding="12,8" Background="#1F7C8BA6">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding LowCount}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource InfoBlue}" />
+                                    <TextBlock Text="Low" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="4,0" CornerRadius="14" Padding="12,8" Background="{StaticResource GoodSoft}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding FixedCount}" FontFamily="{StaticResource DisplayFont}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource Good}" />
+                                    <TextBlock Text="Fixed" Style="{StaticResource Caption}" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,10,0,0" Visibility="{Binding Summary, Converter={StaticResource HasValueVis}}" />
                         <StackPanel Margin="0,12,0,0" Visibility="{Binding HasRecovery, Converter={StaticResource BoolVis}}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE7BA;" Style="{StaticResource Icon}" Foreground="{StaticResource Orange}" FontSize="14" />
                                     <TextBlock Text="Something here steals passwords — what to do now" FontWeight="SemiBold" Foreground="{StaticResource Orange}" Margin="8,0,0,0" />
                                 </StackPanel>
-                            <Border Background="#1AF08A4B" BorderBrush="#44F08A4B" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,8,0,0">
+                            <Border Background="#1AF08A4B" BorderBrush="#44F08A4B" BorderThickness="1" CornerRadius="14" Padding="14,10" Margin="0,8,0,0">
                                 <ItemsControl ItemsSource="{Binding Recovery}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -145,7 +206,7 @@
                                 </ItemsControl>
                             </Border>
                         </StackPanel>
-                        <Border Background="{StaticResource CardInset}" CornerRadius="10" Padding="4" HorizontalAlignment="Left" Margin="0,14,0,0">
+                        <Border Background="{StaticResource CardInset}" CornerRadius="18" Padding="4" HorizontalAlignment="Left" Margin="0,14,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <RadioButton Style="{StaticResource Segment}" Content="All" GroupName="filter" IsChecked="True" Command="{Binding FilterCommand}" CommandParameter="All" />
                                 <RadioButton Style="{StaticResource Segment}" Content="Threats" GroupName="filter" Command="{Binding FilterCommand}" CommandParameter="Threats" />
@@ -194,7 +255,7 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <Border CornerRadius="10,0,0,10" Background="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+                                            <Border CornerRadius="14,0,0,14" Background="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                                             <CheckBox Grid.Column="1" Margin="14,16,0,0" VerticalAlignment="Top" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanFix}" />
                                             <StackPanel Grid.Column="2" Margin="12,12,12,12">
                                                 <StackPanel Orientation="Horizontal">
@@ -211,7 +272,7 @@
                                                            Visibility="{Binding Location, Converter={StaticResource HasValueVis}}" />
                                                 <TextBlock Text="{Binding ReasonsText}" Style="{StaticResource Caption}" Foreground="{StaticResource Text2}" Margin="0,8,0,0"
                                                            Visibility="{Binding HasReasons, Converter={StaticResource BoolVis}}" />
-                                                <Border Margin="0,10,0,0" CornerRadius="10" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="#338B7CFF" BorderThickness="1"
+                                                <Border Margin="0,10,0,0" CornerRadius="14" Padding="12,9" Background="{StaticResource AccentSoft}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
                                                         Visibility="{Binding HasFamily, Converter={StaticResource BoolVis}}">
                                                     <StackPanel>
                                                         <StackPanel Orientation="Horizontal">
@@ -231,7 +292,7 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <Button Margin="3" Padding="9,3" Cursor="Hand" Command="{x:Static vm:ResearchViewModel.OpenGlobalCommand}" CommandParameter="{Binding Id}"
-                                                                    Background="#1A6FA8FF" BorderBrush="#446FA8FF" BorderThickness="1">
+                                                                    Background="#1AA78BFA" BorderBrush="#44A78BFA" BorderThickness="1">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TonePurple}" VerticalAlignment="Center" />
                                                                     <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="6,0,0,0" Foreground="{StaticResource Text}" VerticalAlignment="Center" />

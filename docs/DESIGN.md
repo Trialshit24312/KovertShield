@@ -53,6 +53,7 @@ Soft variants (`AccentSoft`, `GoodSoft`, `WarnSoft`, `BadSoft`) are the same col
 - Cards: 20–22 px corners (26 for the home status stage), 1 px `CardEdge` border, 20–22 px padding. Rows inside cards: 14 px corners.
 - Spacing between cards: 18 px. Page margins: 24 px inside an 8 px window gutter.
 - Buttons are pills (19 px corners): `PrimaryButton` (gradient, white text) for the one main action on a screen, default button for secondary, `GhostButton` for quiet actions, `DangerButton` for removals, `IconButton` for round icon-only buttons, `CardButton` when a whole row is the button.
+- `ChoiceCard`: a whole card as one of several choices (the Scan page's scan types). `PageIcon` / `PageIconGlyph`: the icon tile beside each page title.
 - Type: **Space Grotesk** (bundled) for page titles, card titles and big numbers; **Manrope** (bundled) for everything else. Page titles 28 px Bold, card titles 15.5 px Bold, captions 11.5 px.
 
 - Sidebar: pages grouped under Protect, Optimize and Insight (`NavItem.Group`). The selected page is a soft violet pill with a gradient bar on its left.

@@ -9,6 +9,9 @@
 - **New typefaces:** Space Grotesk for titles and big numbers, Manrope for everything else, both built into the app (they replace Inter).
 - **New logo:** a solid blue shield with a white K on a navy tile.
 - Rounder cards and pill-shaped buttons throughout.
+- **Scan page:** pick Quick, Full or Custom from three cards with an icon and a one-line summary; results open with five big counters (critical, high, medium, low, fixed); scan phases show as a step-by-step line.
+- **Page headers:** every page title has its own icon tile.
+- **Clean Up Junk** joins the home quick actions.
 
 ## Unreleased (redesign-carbon → main, 2026-12-12)
 ### A new look: Kovert Carbon
