@@ -153,11 +153,30 @@ public sealed class YaraLite
 
     // ------------------------------------------------------------------ scanning
 
-    private sealed class ScanState
+    private sealed class ScanState : IDisposable
     {
         public readonly Dictionary<(int, int), List<int>> Matches = new();
         public readonly HashSet<(int, int)> RegexAtoms = new();
-        public string? Latin1;
+        // The data as text for regular expressions, one char per byte (Latin-1). Borrowed from the pool: a new string
+        // was twice the size of the data (up to 32 MB for one 16 MB chunk) for every file a regex atom fired on.
+        private char[]? _chars;
+        private int _length;
+
+        public ReadOnlySpan<char> Latin1(byte[] data)
+        {
+            if (_chars is null)
+            {
+                _chars = System.Buffers.ArrayPool<char>.Shared.Rent(Math.Max(1, data.Length));
+                _length = Encoding.Latin1.GetChars(data.AsSpan(), _chars.AsSpan());
+            }
+            return _chars.AsSpan(0, _length);
+        }
+
+        public void Dispose()
+        {
+            if (_chars is { } c) System.Buffers.ArrayPool<char>.Shared.Return(c);
+            _chars = null;
+        }
     }
 
     public List<Hit> Scan(ReadOnlySpan<byte> data) => Scan(data.ToArray());
@@ -172,7 +191,7 @@ public sealed class YaraLite
     {
         var hits = new List<Hit>();
         if (_rules.Count == 0) return hits;
-        var st = new ScanState();
+        using var st = new ScanState();
         _exact.Search(arr, false, (id, end) => OnAtom(st, arr, id, end));
         _folded.Search(arr, true, (id, end) => OnAtom(st, arr, id, end));
         foreach (var (ri, si) in st.RegexAtoms) RunRegex(st, arr, ri, si);
@@ -232,11 +251,12 @@ public sealed class YaraLite
                 Record(st, ri, si, start);
                 break;
             case 2:
-                st.Latin1 ??= Encoding.Latin1.GetString(data);
+                var text = st.Latin1(data);
                 for (int p = start - s.PMax; p <= start - s.PMin; p++)
                 {
                     if (p < 0 || p >= data.Length) continue;
-                    try { if (s.Rx!.Match(st.Latin1, p).Success) { Record(st, ri, si, p); } }
+                    // Anchored with \G, so the first match from p is a match at p (as Match(string, p) was).
+                    try { foreach (var _ in s.Rx!.EnumerateMatches(text, p)) { Record(st, ri, si, p); break; } }
                     catch (RegexMatchTimeoutException) { return; }
                 }
                 break;
@@ -249,10 +269,10 @@ public sealed class YaraLite
     private void RunRegex(ScanState st, byte[] data, int ri, int si)
     {
         var s = _rules[ri].Strings[si];
-        st.Latin1 ??= Encoding.Latin1.GetString(data);
+        var text = st.Latin1(data);
         try
         {
-            foreach (Match m in s.Rx!.Matches(st.Latin1))
+            foreach (var m in s.Rx!.EnumerateMatches(text))
             {
                 if (s.Fullword && !Fullword(data, m.Index, m.Length, 1)) continue;
                 Record(st, ri, si, m.Index);
@@ -265,7 +285,7 @@ public sealed class YaraLite
     /// <summary>For tests: every string's match offsets (rule, string) after the automata and verification.</summary>
     internal Dictionary<(int, int), List<int>> MatchMap(byte[] arr)
     {
-        var st = new ScanState();
+        using var st = new ScanState();
         _exact.Search(arr, false, (id, end) => OnAtom(st, arr, id, end));
         _folded.Search(arr, true, (id, end) => OnAtom(st, arr, id, end));
         foreach (var (ri, si) in st.RegexAtoms) RunRegex(st, arr, ri, si);
