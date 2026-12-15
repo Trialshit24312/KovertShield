@@ -64,7 +64,7 @@ public sealed record PeTraits(
                 overlayEntropy = PeAnalyzer.Entropy(data.AsSpan((int)end, (int)Math.Min(overlay, Math.Min(data.Length - end, 4L << 20))));
 
             // The section the program starts in, and whether code can rewrite itself (unpackers need that).
-            string entry = "";
+            string entryName = "";
             double entryEntropy = 0;
             bool entryLast = false, writableCode = false;
             for (int i = 0; i < sections.Length; i++)
@@ -75,7 +75,7 @@ public sealed record PeTraits(
                 var ep = ph.AddressOfEntryPoint;
                 if (ep >= s.VirtualAddress && ep < s.VirtualAddress + Math.Max(s.VirtualSize, s.SizeOfRawData))
                 {
-                    entry = s.Name;
+                    entryName = s.Name;
                     entryLast = i == sections.Length - 1 && sections.Length > 1;
                     long off = s.PointerToRawData, size = s.SizeOfRawData;
                     if (size > 1024 && off >= 0 && off + size <= data.Length) entryEntropy = PeAnalyzer.Entropy(data.AsSpan((int)off, (int)size));
@@ -92,8 +92,8 @@ public sealed record PeTraits(
 
             return new PeTraits(h.IsDll, h.CorHeader is not null, sections.Length, dlls, funcs, ph.ThreadLocalStorageTableDirectory.Size > 0,
                 types.Contains(16), company, types.Contains(3) || types.Contains(14), types.Contains(24), overlay, Math.Round(overlayEntropy, 2),
-                writableCode, entry, Math.Round(entryEntropy, 2), entryLast, year, rich, ph.CheckSum != 0, ph.Subsystem.ToString(),
-                Language(data), h.CorHeader is not null ? NetProtector(data) : null, cert.Size > 0, fileLength);
+                writableCode, entryName, Math.Round(entryEntropy, 2), entryLast, year, rich, ph.CheckSum != 0, ph.Subsystem.ToString(),
+                DetectLanguage(data), h.CorHeader is not null ? DetectProtector(data) : null, cert.Size > 0, fileLength);
         }
         catch (BadImageFormatException) { return null; }
         catch (InvalidOperationException) { return null; }
@@ -141,7 +141,7 @@ public sealed record PeTraits(
         ("Qt", "QtCore"u8.ToArray()),
     };
 
-    private static string? Language(byte[] data)
+    private static string? DetectLanguage(byte[] data)
     {
         foreach (var (name, marker) in Languages)
             if (data.AsSpan().IndexOf(marker) >= 0) return name;
@@ -159,7 +159,7 @@ public sealed record PeTraits(
         ("Costura", "costura."u8.ToArray()),
     };
 
-    private static string? NetProtector(byte[] data)
+    private static string? DetectProtector(byte[] data)
     {
         foreach (var (name, marker) in Protectors)
             if (data.AsSpan().IndexOf(marker) >= 0) return name;

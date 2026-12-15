@@ -100,7 +100,7 @@ public static class FileAnalyzer
             if (userWritable) { AddWebOrigin(ev, path, false); AddLaunchContext(ev, path, name); }
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
             if (ReleaseIntel.Lookup(ev.Sha256) is { } zipRel)
-                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {zipRel.App} {zipRel.Tag} ({zipRel.File}) from github.com/{zipRel.Repo}"));
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {zipRel.App} {zipRel.Tag} ({zipRel.File}) from {zipRel.Source}"));
             return;
         }
 
@@ -176,7 +176,7 @@ public static class FileAnalyzer
         {
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
             if (ReleaseIntel.Lookup(ev.Sha256) is { } rel)
-                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {rel.App} {rel.Tag} ({rel.File}) from github.com/{rel.Repo}"));
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {rel.App} {rel.Tag} ({rel.File}) from {rel.Source}"));
         }
 
         if (ThreatIntel.IsKnownBad(ev.Sha256)) AddHashMatch(ev);

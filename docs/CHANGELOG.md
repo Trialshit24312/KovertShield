@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (detect → main, 2026-12-15)
+### Fewer false alarms on AutoHotkey, groundwork for catching packed malware
+- **Fixed:** AutoHotkey downloaded from its own website (the zip and the programs inside it) was flagged as a keylogger, because only the GitHub builds were on Kovert Shield's list of official releases and the website's builds are different files. Kovert Intel now also records the official zips from autohotkey.com (2.0 and 1.1).
+- The detection benchmark now records each program's structure (imports, version details, icon, appended data), to tune checks for packed stealers that aren't on a hash list yet.
+
 ## Unreleased (hash-check → main, 2026-12-15)
 ### The built-in malware hash list really is built in
 - **Fixed:** the 76,671-sample known-malware hash list was being packed into a side file that the program never reads, because the build tool took the ".bin" in its file name for a language code. Your copy only got the list after its first Kovert Intel update. Now a fresh install has it from the first scan.

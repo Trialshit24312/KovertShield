@@ -15,5 +15,9 @@
     { "repo": "x64dbg/x64dbg", "name": "x64dbg", "assets": ["snapshot_*.zip"], "members": ["*.exe", "*.dll"], "keep": 4 },
     { "repo": "dnSpyEx/dnSpy", "name": "dnSpy (dnSpyEx)", "assets": ["*.zip"], "members": ["dnSpy*.exe", "dnSpy*.dll"], "keep": 2 },
     { "repo": "electron/electron", "name": "Electron runtime", "assets": ["electron-v*-win32-x64.zip", "electron-v*-win32-ia32.zip", "electron-v*-win32-arm64.zip"] }
+  ],
+  "direct": [
+    { "name": "AutoHotkey", "site": "autohotkey.com", "version_url": "https://www.autohotkey.com/download/2.0/version.txt", "url": "https://www.autohotkey.com/download/2.0/AutoHotkey_{version}.zip", "members": ["*.exe"], "keep": 6 },
+    { "name": "AutoHotkey", "site": "autohotkey.com", "version_url": "https://www.autohotkey.com/download/1.1/version.txt", "url": "https://www.autohotkey.com/download/1.1/AutoHotkey_{version}.zip", "members": ["*.exe"], "keep": 3 }
   ]
 }
