@@ -15,7 +15,7 @@ namespace KovertShield.Core;
 public static class Benchmark
 {
     public sealed record FileResult(string Label, string Path, int Score, int ScoreNoHashes, int ScoreUncapped, int ScoreNoHashesUncapped,
-        string? Signature, string? Sha256, IReadOnlyList<string> Signals);
+        string? Signature, string? Sha256, IReadOnlyList<string> Signals, PeTraits? Pe = null);
 
     public static async Task<int> RunAsync(string output, IReadOnlyList<string> sets)
     {
@@ -115,7 +115,19 @@ public static class Benchmark
 
         return new FileResult(label, path, score, scoreNoHashes, FileAnalyzer.ScoreWithoutContextCap(withHashes),
             FileAnalyzer.ScoreWithoutContextCap(noHashes), withHashes.Signature?.State.ToString(), withHashes.Sha256,
-            withHashes.SignalsSnapshot().OrderByDescending(s => s.Weight).Select(s => $"{s.Kind}|{s.Weight}|{s.Reason}").ToList());
+            withHashes.SignalsSnapshot().OrderByDescending(s => s.Weight).Select(s => $"{s.Kind}|{s.Weight}|{s.Reason}").ToList(),
+            Traits(path));
+    }
+
+    /// <summary>The program's structure (imports, version details, appended data…), to find shapes that tell packed malware from real software.</summary>
+    private static PeTraits? Traits(string path)
+    {
+        if (!PeAnalyzer.HasMzHeader(path)) return null;
+        var pe = PeAnalyzer.Analyze(path);
+        if (!pe.IsPe || pe.Data is null) return null;
+        long length;
+        try { length = new FileInfo(path).Length; } catch { return null; }
+        return PeTraits.Read(pe.Data, length);
     }
 
     /// <summary>Every piece of file evidence a full scan collected (score 10 and up), for tuning scores offline.</summary>
