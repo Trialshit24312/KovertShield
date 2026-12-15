@@ -86,7 +86,7 @@ public sealed class SmartScanViewModel : ObservableBase
         sec.Status = PhaseStatus.Running;
         Headline = "Checking for viruses and threats…";
         var summary = await _main.Scan.RunScanAsync(ScanMode.Quick);
-        _toFix = _main.Scan.AllFindings.Where(f => f.CanFix && f.Severity >= Severity.Medium).ToList();
+        _toFix = _main.Scan.AllFindings.Where(f => f.AutoSelect).ToList();
         if (summary is null) { sec.Status = PhaseStatus.Skipped; }
         else
         {

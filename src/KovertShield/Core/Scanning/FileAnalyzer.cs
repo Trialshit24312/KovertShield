@@ -101,6 +101,9 @@ public static class FileAnalyzer
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
             if (ReleaseIntel.Lookup(ev.Sha256) is { } zipRel)
                 ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {zipRel.App} {zipRel.Tag} ({zipRel.File}) from github.com/{zipRel.Repo}"));
+            else if (AppBundles.ElectronCacheRelease(path, ev.Sha256) is { } electron)
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0,
+                    $"Electron {electron} runtime downloaded by Electron's own installer (npm install electron): its SHA-256 matches the official checksum list saved with it"));
             return;
         }
 
@@ -203,7 +206,11 @@ public static class FileAnalyzer
     {
         var scratch = new FileEvidence(path);
         var pe = PeAnalyzer.Analyze(path);
-        AddIndicatorSignals(scratch, ApiIndicatorsFromImports(pe));
+        // A Chromium engine (libcef.dll, electron.exe) carries a password manager, raw keyboard input and sandbox
+        // process plumbing: those lists say nothing about it. Hash lists, YARA and Kovert Intel rules still run.
+        var browserRuntime = AppBundles.IsBrowserRuntime(path);
+        var apiHits = ApiIndicatorsFromImports(pe);
+        AddIndicatorSignals(scratch, browserRuntime ? AppBundles.WithoutBrowserEngineGroups(apiHits) : apiHits);
         if (pe.Data is not null)
         {
             KovertIntel.AddSignals(scratch, pe.Data, "pe", false, userWritable);
@@ -237,7 +244,7 @@ public static class FileAnalyzer
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
-            AddIndicatorSignals(scratch, indicators);
+            AddIndicatorSignals(scratch, browserRuntime ? AppBundles.WithoutBrowserEngineGroups(indicators) : indicators);
             if (length >= Chunked.InflatedThreshold && filler * 10 >= length * 6)
                 scratch.Add(Chunked.Inflated(length, filler));
         }
@@ -251,6 +258,7 @@ public static class FileAnalyzer
     {
         long length;
         try { length = new FileInfo(path).Length; } catch { return Array.Empty<Signal>(); }
+        if (Path.GetExtension(path).Equals(".jar", StringComparison.OrdinalIgnoreCase)) return JarContent(path, length, userWritable);
         if (length > WholeScriptBytes) return LargeScriptContent(path, length, userWritable);
         var scratch = new FileEvidence(path);
         try
@@ -264,17 +272,7 @@ public static class FileAnalyzer
                 YaraIntel.AddSignals(scratch, bytes); // its cmdlet list only; real malware rules still run
                 return scratch.SignalsSnapshot();
             }
-            var reasons = CommandLine.Suspicious(text);
-            if (reasons.Count > 0)
-            {
-                // Admin/dev scripts download files all the time; hidden/encoded execution is what's rare.
-                var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
-                                                || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
-                scratch.Add(new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
-                    "Script behaviour: " + string.Join("; ", reasons)));
-            }
-            AddIndicatorSignals(scratch, IndicatorCatalog.MatchText(text));
-            foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path))) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
+            AddScriptTextSignals(scratch, text, path);
             KovertIntel.AddSignals(scratch, bytes, "script", false, userWritable);
             YaraIntel.AddSignals(scratch, bytes);
         }
@@ -308,6 +306,102 @@ public static class FileAnalyzer
         && text.Contains("Get-PSImplicitRemotingSession", StringComparison.OrdinalIgnoreCase)
         && text.Contains("Implicit remoting", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Command-line patterns, indicator lists and script heuristics over a script's text.</summary>
+    private static void AddScriptTextSignals(FileEvidence scratch, string text, string path)
+    {
+        AddIndicatorSignals(scratch, IndicatorCatalog.MatchText(text));
+        // A file with a script extension that is really binary (a renamed program, a compressed blob) decodes to
+        // random characters, in which short patterns such as "iex" or "-w h" turn up by chance. The indicator lists
+        // above (whole strings like "Login Data") still count.
+        if (LooksBinary(text)) return;
+        var reasons = CommandLine.Suspicious(text);
+        if (reasons.Count > 0) scratch.Add(ScriptBehaviour(reasons));
+        foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path), path)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
+    }
+
+    private static Signal ScriptBehaviour(ICollection<string> reasons)
+    {
+        // Admin/dev scripts download files all the time; hidden/encoded execution is what's rare.
+        var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
+                                        || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
+        return new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
+            "Script behaviour: " + string.Join("; ", reasons));
+    }
+
+    /// <summary>
+    /// More than 5% control characters or undecodable bytes in the first 64K characters: not text. Tabs, line breaks
+    /// and form feeds are text; UTF-16 scripts are decoded by their byte-order mark before this is asked.
+    /// </summary>
+    internal static bool LooksBinary(string text)
+    {
+        var n = Math.Min(text.Length, 64 * 1024);
+        if (n == 0) return false;
+        int odd = 0;
+        for (int i = 0; i < n; i++)
+        {
+            var c = text[i];
+            if (c == '\uFFFD' || c < 0x20 && c is not ('\t' or '\n' or '\r' or '\f')) odd++;
+        }
+        return odd * 20 > n;
+    }
+
+    /// <summary>Members of a Java archive that are scripts: the only ones whose text the script checks are meant for.</summary>
+    private static readonly HashSet<string> JarScriptMembers = new(StringComparer.OrdinalIgnoreCase)
+        { ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".sh" };
+
+    /// <summary>
+    /// A .jar is a zip. Reading the compressed bytes as text found "IEX" and "hidden window" by chance in IntelliJ's
+    /// own plug-ins (Dec 2026). Script checks run on the scripts inside; compiled classes are searched only for the
+    /// stealer and exfiltration lists (string constants are stored readable in a .class file). Not for Windows API
+    /// names: JNA, which every JetBrains IDE ships, declares GetAsyncKeyState and WriteProcessMemory in its classes.
+    /// Kovert Intel and YARA still see the whole archive, as before.
+    /// </summary>
+    internal static IReadOnlyList<Signal> JarContent(string path, long length, bool userWritable)
+    {
+        var scratch = new FileEvidence(path);
+        try
+        {
+            var indicators = new Dictionary<IndicatorGroup, List<string>>();
+            var reasons = new List<string>();
+            long budget = 64L * 1024 * 1024; // decompressed bytes read per archive
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(path))
+            {
+                foreach (var e in zip.Entries)
+                {
+                    if (e.FullName.EndsWith('/') || e.Length == 0 || e.Length > WholeScriptBytes || e.Length > budget) continue;
+                    var ext = Path.GetExtension(e.Name);
+                    var isClass = ext.Equals(".class", StringComparison.OrdinalIgnoreCase);
+                    if (!isClass && !JarScriptMembers.Contains(ext)) continue;
+                    budget -= e.Length;
+                    string text;
+                    using (var r = new StreamReader(e.Open(), isClass ? System.Text.Encoding.Latin1 : System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: !isClass))
+                        text = r.ReadToEnd();
+                    foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
+                        if (!isClass || g is IndicatorGroup.Stealer or IndicatorGroup.Exfil)
+                            (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
+                    if (isClass || LooksBinary(text)) continue;
+                    foreach (var reason in CommandLine.Suspicious(text)) if (!reasons.Contains(reason)) reasons.Add(reason);
+                    foreach (var f in ScriptHeuristics.Analyze(text, ext, e.FullName))
+                        scratch.Add(new Signal(f.Kind, f.Weight, $"{f.Reason} (in {e.Name})"));
+                }
+            }
+            if (reasons.Count > 0) scratch.Add(ScriptBehaviour(reasons));
+            foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
+            AddIndicatorSignals(scratch, indicators);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or NotSupportedException) { }
+        try
+        {
+            foreach (var w in Chunked.Windows(path, 0, length, withHeader: false))
+            {
+                KovertIntel.AddSignals(scratch, w.Buffer, "script", false, userWritable);
+                YaraIntel.AddSignals(scratch, w.Buffer, length);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return Chunked.OnePerRule(scratch.SignalsSnapshot());
+    }
+
     private static IReadOnlyList<Signal> LargeScriptContent(string path, long length, bool userWritable)
     {
         var scratch = new FileEvidence(path);
@@ -327,24 +421,21 @@ public static class FileAnalyzer
                     encoding = r.CurrentEncoding;
                 }
                 var text = encoding.GetString(w.Buffer);
-                foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
-                foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path)))
-                    if (!scratch.SignalsSnapshot().Any(x => x.Kind == f.Kind && x.Weight >= f.Weight)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
                 foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
                     (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
+                if (!LooksBinary(text))
+                {
+                    foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
+                    foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path), path))
+                        if (!scratch.SignalsSnapshot().Any(x => x.Kind == f.Kind && x.Weight >= f.Weight)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
+                }
                 filler += Chunked.FillerBytes(w.Offset == 0 ? w.Buffer : w.Buffer.AsSpan(Math.Min(Chunked.Overlap, w.Buffer.Length)));
                 KovertIntel.AddSignals(scratch, w.Buffer, "script", false, userWritable);
                 YaraIntel.AddSignals(scratch, w.Buffer, length);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        if (reasons.Count > 0)
-        {
-            var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
-                                            || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
-            scratch.Add(new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
-                "Script behaviour: " + string.Join("; ", reasons)));
-        }
+        if (reasons.Count > 0) scratch.Add(ScriptBehaviour(reasons));
         foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
         AddIndicatorSignals(scratch, indicators);
         if (length >= Chunked.InflatedThreshold && filler * 10 >= length * 6)

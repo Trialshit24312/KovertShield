@@ -55,6 +55,8 @@ public static class ArchiveInspector
                 if (!RoomFor(size)) { skippedForSpace.Add(Path.GetFileName(name)); continue; }
                 var entry = zip.GetEntry(name);
                 if (entry is null) continue;
+                // The temp copy is alone on disk: tell the runtime check what sits next to it in the archive.
+                using var _ = AppBundles.ArchiveSiblings(NeighbourNames(zip, name));
                 var (score, reasons) = ScoreEntry(ctx, entry);
                 if (score > worst) { worst = score; worstName = name; worstReasons = reasons; }
             }
@@ -75,6 +77,21 @@ public static class ArchiveInspector
         catch (InvalidDataException) { }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Names of the files in the same archive folder as <paramref name="fullName"/>, and in its resources\ folder.</summary>
+    internal static IEnumerable<string> NeighbourNames(ZipArchive zip, string fullName)
+    {
+        var slash = fullName.Replace('\\', '/').LastIndexOf('/');
+        var dir = slash < 0 ? "" : fullName[..(slash + 1)].Replace('\\', '/');
+        foreach (var e in zip.Entries)
+        {
+            var n = e.FullName.Replace('\\', '/');
+            if (!n.StartsWith(dir, StringComparison.OrdinalIgnoreCase) || n.EndsWith('/')) continue;
+            var rest = n[dir.Length..];
+            if (!rest.Contains('/') || rest.StartsWith("resources/", StringComparison.OrdinalIgnoreCase) && rest.IndexOf('/', 10) < 0)
+                yield return e.Name;
+        }
     }
 
     private static bool RoomFor(long size)

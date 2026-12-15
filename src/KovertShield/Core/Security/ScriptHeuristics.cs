@@ -61,11 +61,20 @@ public static class ScriptHeuristics
     private static readonly Regex JsStringJoinRx = new(@"([""'])\s*\+\s*\1", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex VbsStringJoinRx = new(@"""\s*&\s*""", RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    public static List<Finding> Analyze(string text, string ext)
+    /// <param name="path">Where the script is, when known: BetterDiscord plugins and webpack bundles are recognised by
+    /// their folder and name as well as their text.</param>
+    public static List<Finding> Analyze(string text, string ext, string? path = null)
     {
         var found = new List<Finding>();
         if (string.IsNullOrEmpty(text)) return found;
         var obf = new List<string>();
+
+        // BetterDiscord plugins start with a stock "install me" block for Windows Script Host: check the plugin
+        // without it. A webpack vendor bundle is megabytes of minified libraries: char-code loops, reversed strings
+        // and big base64 blobs are normal there (javascript-obfuscator names and junk padding still count).
+        bool bundle = false, plugin = false;
+        if (AppBundles.BetterDiscordPluginBody(path, text) is { } body) { text = body; plugin = true; }
+        else bundle = AppBundles.IsWebpackBundle(path, text);
 
         if (text.Contains("#@~^", StringComparison.Ordinal))
             obf.Add("encoded with the Windows Script Encoder");
@@ -77,8 +86,9 @@ public static class ScriptHeuristics
             if (hexNames >= 40) obf.Add("javascript-obfuscator style names (_0x…)");
             var escapes = Count(EscapeRx, text, 100000);
             if (escapes >= 300 && escapes * 4 * 100 >= text.Length * 15) obf.Add($"{escapes:N0} escape codes instead of readable text");
-            if (Count(FromCharCodeRx, text, 15) >= 15) obf.Add("builds its text from character codes");
-            if (ReverseJoinRx.IsMatch(text)) obf.Add("stores text backwards");
+            if (!bundle && Count(FromCharCodeRx, text, 15) >= 15) obf.Add("builds its text from character codes");
+            // Text-formatting plugins reverse strings on purpose (BetterFormattingRedux's "reverse" button).
+            if (!bundle && !plugin && ReverseJoinRx.IsMatch(text)) obf.Add("stores text backwards");
         }
         if (vbs)
         {
@@ -103,7 +113,10 @@ public static class ScriptHeuristics
 
         if (js || vbs)
         {
-            var wsh = (js && WshObjectJsRx.IsMatch(plain)) || (vbs && WshObjectVbsRx.IsMatch(plain));
+            // Old-IE fallbacks in bundled libraries say new ActiveXObject("Microsoft.XMLHTTP") and call regex.exec():
+            // in a bundle only Windows Script Host's own WScript object counts.
+            var wsh = (js && (bundle ? plain.Contains("WScript.", StringComparison.Ordinal) : WshObjectJsRx.IsMatch(plain)))
+                      || (vbs && WshObjectVbsRx.IsMatch(plain));
             var fetch = WshFetchRx.IsMatch(plain);
             var run = WshRunRx.IsMatch(plain);
             var persist = WshPersistRx.IsMatch(plain);
@@ -130,7 +143,7 @@ public static class ScriptHeuristics
         }
 
         // Web apps bundle WebAssembly as one big base64 string (undici, sql.js): in JavaScript a blob only adds to other tricks.
-        if (LongBlobRx.IsMatch(text) && (ps || bat || vbs || (js && obf.Count > 0)))
+        if (!bundle && LongBlobRx.IsMatch(text) && (ps || bat || vbs || (js && obf.Count > 0)))
             obf.Add("carries a large encoded blob");
 
         if (obf.Count > 0)

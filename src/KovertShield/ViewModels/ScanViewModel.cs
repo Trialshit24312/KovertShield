@@ -83,8 +83,8 @@ public sealed class ScanViewModel : ObservableBase, IPage
         });
         SelectAllCommand = new RelayCommand(() =>
         {
-            var target = !Visible.Where(f => f.CanFix).All(f => f.IsSelected);
-            foreach (var f in Visible.Where(f => f.CanFix)) f.IsSelected = target;
+            var target = !Visible.Where(f => f.CanFix && !f.ManualOnly).All(f => f.IsSelected);
+            foreach (var f in Visible.Where(f => f.CanFix && !f.ManualOnly)) f.IsSelected = target;
         });
         BrowseCommand = new RelayCommand(() =>
         {
@@ -244,7 +244,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
         {
             _all.Add(f);
             if (PassesFilter(f)) Visible.Add(f);
-            f.IsSelected = f.CanFix && f.Severity >= Severity.Medium;
+            f.IsSelected = f.AutoSelect;
             CountsChanged();
         });
         var engine = new ScanEngine();
@@ -339,7 +339,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
                     var f = FromService(id, d);
                     _all.Add(f);
                     if (PassesFilter(f)) Visible.Add(f);
-                    f.IsSelected = f.CanFix && f.Severity >= Severity.Medium;
+                    f.IsSelected = f.AutoSelect;
                     next = d.Id + 1;
                 }
                 if (poll.Findings.Count > 0) CountsChanged();
@@ -375,6 +375,7 @@ public sealed class ScanViewModel : ObservableBase, IPage
             Detail = d.Detail,
             Location = d.Location,
             Reasons = d.Reasons,
+            ManualOnly = d.ManualOnly,
             Fix = d.FixLabel is null ? null : new FixAction(d.FixLabel, async _ =>
             {
                 try
