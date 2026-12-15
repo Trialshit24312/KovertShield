@@ -85,6 +85,8 @@ public sealed class PeReport
     public Dictionary<IndicatorGroup, List<string>> Indicators { get; set; } = new();
     /// <summary>The bytes that were read (first few MB) so rule engines can reuse them.</summary>
     public byte[]? Data { get; set; }
+    /// <summary><see cref="Data"/> holds the whole file (it was no bigger than the read limit).</summary>
+    public bool DataIsWholeFile { get; set; }
 }
 
 public static class PeAnalyzer
@@ -108,6 +110,7 @@ public static class PeAnalyzer
     {
         var report = new PeReport();
         byte[] data;
+        bool whole;
         try
         {
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -116,6 +119,7 @@ public static class PeAnalyzer
             // Bundled scripts (PyInstaller, pkg) keep their table of contents at the END of the file — read that too.
             var extra = fs.Length > maxBytes ? (int)Math.Min(tail, fs.Length - maxBytes) : 0;
             data = new byte[len + extra];
+            whole = len == fs.Length;
             fs.ReadExactly(data, 0, len);
             if (extra > 0)
             {
@@ -150,6 +154,7 @@ public static class PeAnalyzer
         report.Packager = DetectPackager(data);
         report.Indicators = IndicatorCatalog.Match(data);
         report.Data = data;
+        report.DataIsWholeFile = whole;
         return report;
     }
 

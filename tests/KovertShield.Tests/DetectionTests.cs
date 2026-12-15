@@ -91,6 +91,23 @@ public class FileCacheTests : IDisposable
     }
 
     [Fact]
+    public void A_hash_worked_out_from_bytes_in_memory_is_used_without_reading_the_file()
+    {
+        _stamps[@"C:\e.exe"] = Strong(5);
+        using (FileCache.OneFile(@"C:\e.exe"))
+        {
+            FileCache.KnownHash(@"C:\e.exe", "FROMMEMORY");
+            FileCache.KnownHash(@"C:\other.exe", "WRONGFILE"); // only the file being analysed
+            Assert.Equal("FROMMEMORY", FileCache.Sha256(@"C:\e.exe", Hash));
+        }
+        Assert.Equal(0, _computed);
+        Assert.Equal("FROMMEMORY", FileCache.Sha256(@"C:\e.exe", Hash)); // cached like any other hash
+        // Outside the scope the offer is gone.
+        _stamps[@"C:\e.exe"] = Strong(6);
+        Assert.Equal("H1", FileCache.Sha256(@"C:\e.exe", Hash));
+    }
+
+    [Fact]
     public void Swapped_signed_file_is_checked_again()
     {
         var calls = 0;

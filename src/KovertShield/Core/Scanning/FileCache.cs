@@ -117,7 +117,7 @@ public static class FileCache
         if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.Sha256 is not null) { Interlocked.Increment(ref _hits); return e.Sha256; }
         Interlocked.Increment(ref _misses);
         string? sha;
-        using (ScanProfile.Time(ScanProfile.Stage.Hash)) sha = compute(path);
+        using (ScanProfile.Time(ScanProfile.Stage.Hash)) sha = InScope(path) && _fileHash is { } known ? known : compute(path);
         // Only remember it if nothing changed while it was being read.
         if (sha is not null && Fresh(path) == s) Put(path, s, e is not null && e.Stamp == s ? e with { Sha256 = sha } : new Entry(s, sha, null, 0));
         return sha;
@@ -179,17 +179,27 @@ public static class FileCache
     [ThreadStatic] private static string? _filePath;
     [ThreadStatic] private static FileStamp? _fileStamp;
     [ThreadStatic] private static bool _fileStampRead;
+    [ThreadStatic] private static string? _fileHash;
 
     /// <summary>Scope for analysing one file on this thread: its stamp is read once for all lookups.</summary>
     public static FileScope OneFile(string path)
     {
-        _filePath = path; _fileStamp = null; _fileStampRead = false;
+        _filePath = path; _fileStamp = null; _fileStampRead = false; _fileHash = null;
         return default;
+    }
+
+    /// <summary>
+    /// The SHA-256 of the file being analysed, worked out from bytes already in memory (a program read whole for its
+    /// contents), so the hash lookup doesn't open and read the file a second time. Only inside <see cref="OneFile"/>.
+    /// </summary>
+    public static void KnownHash(string path, string sha)
+    {
+        if (InScope(path)) _fileHash = sha;
     }
 
     public readonly struct FileScope : IDisposable
     {
-        public void Dispose() { _filePath = null; _fileStamp = null; _fileStampRead = false; }
+        public void Dispose() { _filePath = null; _fileStamp = null; _fileStampRead = false; _fileHash = null; }
     }
 
     private static bool InScope(string path) => _filePath is { } p && string.Equals(p, path, StringComparison.OrdinalIgnoreCase);

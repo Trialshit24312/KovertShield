@@ -207,6 +207,9 @@ public static class FileAnalyzer
     {
         var scratch = new FileEvidence(path);
         var pe = PeAnalyzer.Analyze(path);
+        // Most programs are read whole here: hash those bytes now instead of reading the file again for its SHA-256.
+        if (pe.Data is { } whole && pe.DataIsWholeFile)
+            FileCache.KnownHash(path, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(whole)));
         // A Chromium engine (libcef.dll, electron.exe) carries a password manager, raw keyboard input and sandbox
         // process plumbing: those lists say nothing about it. Hash lists, YARA and Kovert Intel rules still run.
         var browserRuntime = AppBundles.IsBrowserRuntime(path);
