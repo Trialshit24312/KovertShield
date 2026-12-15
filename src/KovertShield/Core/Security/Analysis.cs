@@ -158,6 +158,33 @@ public static class PeAnalyzer
         return report;
     }
 
+    /// <summary>
+    /// Whether a whole program has raw-data (RT_RCDATA) resources, where script-to-exe compilers keep the script:
+    /// true or false, or null when the resource table can't be read.
+    /// </summary>
+    public static bool? HasRawDataResources(byte[] data)
+    {
+        try
+        {
+            using var pe = new PEReader(new MemoryStream(data, false));
+            var dir = pe.PEHeaders.PEHeader?.ResourceTableDirectory;
+            if (dir is not { } d) return null;
+            if (d.Size == 0 || d.RelativeVirtualAddress == 0) return false;
+            if (!pe.PEHeaders.TryGetDirectoryOffset(d, out var offset) || offset < 0 || offset + 16 > data.Length) return null;
+            int named = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset + 12));
+            int ids = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset + 14));
+            for (int i = 0; i < named + ids; i++)
+            {
+                var at = offset + 16 + i * 8;
+                if (at + 8 > data.Length) return null;
+                var name = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(at));
+                if ((name & 0x80000000) == 0 && name == 10) return true; // RT_RCDATA
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or ArgumentOutOfRangeException) { return null; }
+    }
+
     internal static bool IsResourceLike(string sectionName) =>
         sectionName.Equals(".rsrc", StringComparison.OrdinalIgnoreCase) || sectionName.Equals(".reloc", StringComparison.OrdinalIgnoreCase);
 

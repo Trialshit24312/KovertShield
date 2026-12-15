@@ -82,6 +82,40 @@ public static class AppBundles
     public static Dictionary<IndicatorGroup, List<string>> WithoutBrowserEngineGroups(Dictionary<IndicatorGroup, List<string>> hits) =>
         hits.Where(kv => !BrowserEngineGroups.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
 
+    // ------------------------------------------------------------------ AutoHotkey's own interpreter
+
+    private static readonly Regex AutoHotkeyExeRx = new(@"^AutoHotkey(U32|U64|A32|32|64)?(_UIA)?\.exe$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    /// <summary>What the stock AutoHotkey interpreter can do for any script it runs: hotkeys need a keyboard hook, and its
+    /// own commands read and write other programs' memory.</summary>
+    public static readonly IndicatorGroup[] InterpreterGroups = { IndicatorGroup.Keyboard, IndicatorGroup.Injection };
+
+    /// <summary>
+    /// AutoHotkey's interpreter as its authors ship it (AutoHotkey64.exe and the like, unsigned): hotkeys are its whole
+    /// job, so keyboard-hook and process-memory imports say nothing about it (Chocolatey's copy and the release zip
+    /// scored 54 and 59 on a clean PC, Dec 2026). Not a script compiled into an .exe, which is the form AutoHotkey
+    /// malware takes: that carries its script as a raw-data resource, so any raw-data resource, a packer, a bundled
+    /// script marker or high entropy keeps the usual checks. Hash lists, YARA and Kovert Intel rules still run, and a
+    /// .ahk script it runs is scanned on its own.
+    /// </summary>
+    public static bool IsStockAutoHotkey(string path, PeReport pe)
+    {
+        if (!AutoHotkeyExeRx.IsMatch(Path.GetFileName(path))) return false;
+        if (!pe.IsPe || pe.Data is null || !pe.DataIsWholeFile) return false;
+        if (pe.Packager is not null || pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4) return false;
+        if (PeAnalyzer.HasRawDataResources(pe.Data) != false) return false;
+        try
+        {
+            var vi = FileVersionInfo.GetVersionInfo(path);
+            return string.Equals(vi.ProductName?.Trim(), "AutoHotkey", StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    public static Dictionary<IndicatorGroup, List<string>> Without(Dictionary<IndicatorGroup, List<string>> hits, IndicatorGroup[] groups) =>
+        hits.Where(kv => !groups.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+
     // ------------------------------------------------------------------ Electron's download cache (@electron/get)
 
     private static readonly Regex ElectronZipRx = new(@"^electron-v\d+\.\d+\.\d+(-[a-z0-9.]+)?-win32-(x64|ia32|arm64)\.zip$",

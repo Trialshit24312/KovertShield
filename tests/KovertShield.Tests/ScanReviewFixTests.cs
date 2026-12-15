@@ -422,4 +422,22 @@ public class ScanReviewFixTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(300), HeuristicsModule.DefenderTimeout(@"C:\x\big.jar", 250 * MB));
         Assert.Null(HeuristicsModule.DefenderTimeout(@"C:\x\huge.zip", 2048 * MB));
     }
+
+    // ------------------------------------------------------------------ AutoHotkey's own interpreter
+
+    [Fact]
+    public void Only_AutoHotkeys_own_interpreter_drops_the_hotkey_api_lists()
+    {
+        // A Windows program renamed to AutoHotkey64.exe: its version information isn't AutoHotkey's.
+        var fake = Path.Combine(_dir, "AutoHotkey64.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), fake);
+        Assert.False(AppBundles.IsStockAutoHotkey(fake, PeAnalyzer.Analyze(fake)));
+        // Any other name is never the interpreter.
+        var other = Path.Combine(_dir, "hotkeys.exe");
+        File.Copy(fake, other);
+        Assert.False(AppBundles.IsStockAutoHotkey(other, PeAnalyzer.Analyze(other)));
+        // Raw-data resources (where compiled scripts live) are read from the resource table.
+        Assert.Null(PeAnalyzer.HasRawDataResources(Encoding.ASCII.GetBytes("not a program at all, just text")));
+        Assert.NotNull(PeAnalyzer.HasRawDataResources(File.ReadAllBytes(fake)));
+    }
 }

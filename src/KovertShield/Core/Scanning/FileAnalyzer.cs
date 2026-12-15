@@ -214,7 +214,9 @@ public static class FileAnalyzer
         // process plumbing: those lists say nothing about it. Hash lists, YARA and Kovert Intel rules still run.
         var browserRuntime = AppBundles.IsBrowserRuntime(path);
         var apiHits = ApiIndicatorsFromImports(pe);
-        AddIndicatorSignals(scratch, browserRuntime ? AppBundles.WithoutBrowserEngineGroups(apiHits) : apiHits);
+        if (browserRuntime) apiHits = AppBundles.WithoutBrowserEngineGroups(apiHits);
+        else if (AppBundles.IsStockAutoHotkey(path, pe)) apiHits = AppBundles.Without(apiHits, AppBundles.InterpreterGroups);
+        AddIndicatorSignals(scratch, apiHits);
         if (pe.Data is not null)
         {
             KovertIntel.AddSignals(scratch, pe.Data, "pe", false, userWritable);
