@@ -64,7 +64,7 @@ public static class FileCache
         string? ContentKey = null, IReadOnlyList<Signal>? Content = null);
 
     /// <summary>Bump to throw away every saved entry (a change to how signatures or hashes are worked out).</summary>
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3; // 3: signing certificate serial and subject
     /// <summary>
     /// Enough for a whole Full scan: the Dec 15 2026 benchmark PC had 192,000 files to check, and with room for only
     /// 60,000 a second scan found 55,000 of them still remembered and worked out the rest again (13 minutes, not 3).
@@ -294,6 +294,7 @@ public static class FileCache
             if (e.Signature is { } sig)
             {
                 w.Write((int)sig.State); w.Write(sig.Signer ?? ""); w.Write(sig.IsMicrosoft); w.Write(sig.ViaCatalog);
+                w.Write(sig.CertSerial ?? ""); w.Write(sig.CertSubject ?? "");
                 w.Write(e.SignatureCheckedUtcTicks);
             }
             w.Write(e.ContentKey ?? "");
@@ -322,6 +323,8 @@ public static class FileCache
                 var state = (TrustState)r.ReadInt32();
                 var signer = r.ReadString();
                 sig = new SignatureInfo(state, signer.Length == 0 ? null : Shared(signer), r.ReadBoolean(), r.ReadBoolean());
+                var serial = r.ReadString(); var subject = r.ReadString();
+                if (serial.Length > 0) sig = sig with { CertSerial = serial, CertSubject = subject.Length == 0 ? null : Shared(subject) };
                 checkedAt = r.ReadInt64();
             }
             var contentKey = r.ReadString();

@@ -17,6 +17,12 @@ public enum TrustState
 
 public sealed record SignatureInfo(TrustState State, string? Signer, bool IsMicrosoft, bool ViaCatalog)
 {
+    /// <summary>Serial number and subject of the embedded signing certificate, read with the signer's name, so the
+    /// blocked-certificate check doesn't open the file's signature a second time (it did, for every signed file on every
+    /// scan, cached or not: 433 of the repeat scan's 760 thread-seconds in the Dec 15 benchmark).</summary>
+    public string? CertSerial { get; init; }
+    public string? CertSubject { get; init; }
+
     public bool IsTrusted => State == TrustState.Signed;
     public string Describe() => State switch
     {
@@ -138,10 +144,13 @@ public static class FileTrust
             if (!File.Exists(path)) return new(TrustState.Unknown, null, false, false);
             int rc;
             using (Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Embedded)) rc = VerifyEmbedded(path);
-            if (rc == 0 || rc == CERT_E_EXPIRED && HasTimestampedSigner(path))
+            (string? Name, string? Serial, string? Subject) cert = default;
+            if (rc is 0 or CERT_E_EXPIRED)
             {
-                var signer = GetSigner(path);
-                return new(TrustState.Signed, signer, IsMs(signer), false);
+                cert = ReadSigner(path);
+                // An expired certificate still counts when the signature was timestamped while it was valid.
+                if (rc == 0 || cert.Name is not null)
+                    return new(TrustState.Signed, cert.Name, IsMs(cert.Name), false) { CertSerial = cert.Serial, CertSubject = cert.Subject };
             }
             if (rc is TRUST_E_NOSIGNATURE or TRUST_E_SUBJECT_FORM_UNKNOWN or TRUST_E_PROVIDER_UNKNOWN)
             {
@@ -154,13 +163,15 @@ public static class FileTrust
                 }
                 return new(TrustState.Unsigned, null, false, false);
             }
-            var who = GetSigner(path);
-            return rc switch
+            if (rc != CERT_E_EXPIRED) cert = ReadSigner(path);
+            var who = cert.Name;
+            SignatureInfo result = rc switch
             {
                 TRUST_E_BAD_DIGEST or TRUST_E_CERT_SIGNATURE => new(TrustState.Invalid, who, false, false),
                 CERT_E_REVOKED => new(TrustState.Revoked, who, false, false),
                 _ => new(TrustState.Untrusted, who, IsMs(who), false),
             };
+            return result with { CertSerial = cert.Serial, CertSubject = cert.Subject };
         }
         catch
         {
@@ -171,9 +182,8 @@ public static class FileTrust
     private static bool IsMs(string? signer) =>
         signer is not null && signer.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
 
-    private static bool HasTimestampedSigner(string path) => GetSigner(path) is not null;
-
-    private static string? GetSigner(string path)
+    /// <summary>The signing certificate's display name, serial number and subject, from one read of the signature.</summary>
+    private static (string? Name, string? Serial, string? Subject) ReadSigner(string path)
     {
         using var _ = Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Certificate);
         try
@@ -181,9 +191,9 @@ public static class FileTrust
 #pragma warning disable SYSLIB0057
             using var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
 #pragma warning restore SYSLIB0057
-            return cert.GetNameInfo(X509NameType.SimpleName, false);
+            return (cert.GetNameInfo(X509NameType.SimpleName, false), cert.SerialNumber, cert.Subject);
         }
-        catch { return null; }
+        catch { return default; }
     }
 
     /// <summary>Serial number and subject of the certificate that signed the file (embedded signatures only).</summary>

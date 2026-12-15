@@ -136,6 +136,8 @@ public class FileCacheTests : IDisposable
         {
             [@"C:\x.dll"] = new(Strong(9), "ABC", new SignatureInfo(TrustState.Signed, "Microsoft Windows", true, true), 123),
             [@"C:\y.exe"] = new(Strong(3), "DEF", null, 0),
+            [@"C:\z.exe"] = new(Strong(4), "GHI", new SignatureInfo(TrustState.Signed, "Contoso", false, false)
+                { CertSerial = "0A1B2C", CertSubject = "CN=Contoso, O=Contoso" }, 456),
         };
         var ms = new MemoryStream();
         FileCache.Write(ms, entries);
@@ -143,6 +145,8 @@ public class FileCacheTests : IDisposable
         var back = FileCache.Read(ms).ToDictionary(x => x.Key, x => x.Value);
         Assert.Equal(entries[@"C:\x.dll"], back[@"C:\x.dll"]);
         Assert.Equal(entries[@"C:\y.exe"], back[@"C:\y.exe"]);
+        Assert.Equal(entries[@"C:\z.exe"], back[@"C:\z.exe"]);   // the signing certificate is kept, so it isn't read again
+        Assert.Equal("0A1B2C", back[@"C:\z.exe"].Signature!.CertSerial);
     }
 
     [Fact]

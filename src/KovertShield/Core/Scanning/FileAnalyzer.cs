@@ -205,12 +205,13 @@ public static class FileAnalyzer
 
     private static void AddBlockedCertificate(FileEvidence ev, string path, SignatureInfo sig)
     {
+        // The certificate was read with the signature check (and is cached with it): no second read of the file.
         if (sig.State is not (TrustState.Unsigned or TrustState.Unknown) && !sig.ViaCatalog
-            && FileTrust.SignerCertificate(path) is { } cert && CertIntel.Lookup(cert.Serial, cert.Subject) is { } blocked)
+            && sig.CertSerial is { } serial && CertIntel.Lookup(serial, sig.CertSubject ?? "") is { } blocked)
             ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
                 blocked.Leaked
-                    ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}) — anyone could sign files with it"
-                    : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, {blocked.Source})"));
+                    ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(serial)}) — anyone could sign files with it"
+                    : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(serial)}, {blocked.Source})"));
     }
 
     /// <summary>
