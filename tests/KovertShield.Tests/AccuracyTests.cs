@@ -265,3 +265,34 @@ public class PackerShapeTests
         Assert.Null(FileAnalyzer.PackerShape(pe, path));
     }
 }
+
+public class WeakYaraRuleTests
+{
+    private const string BuildScript = @"C:\vcpkg\ports\qtbase\windeployqt.debug.bat";
+    private static string Download => Path.Combine(KnownLocations.UserProfile, "Downloads", "run.bat");
+
+    private static Signal Yara(string rule, int weight) => new(SignalKind.IntelRule, weight, $"YARA rule {rule}: test (by someone, MIT)");
+
+    private static int ScoreOf(string path, params Signal[] signals)
+    {
+        var ev = new FileEvidence(path);
+        foreach (var s in signals) ev.Add(s);
+        return FileAnalyzer.Score(ev);
+    }
+
+    [Fact]
+    public void One_hunting_rule_on_a_build_script_is_not_a_finding() =>
+        Assert.True(ScoreOf(BuildScript, Yara("ELCEEF_BAT_Begin_Substring_Env", 40)) < 30);
+
+    [Fact]
+    public void The_same_rule_in_Downloads_still_is() =>
+        Assert.True(ScoreOf(Download, Yara("ELCEEF_BAT_Begin_Substring_Env", 40)) >= 40);
+
+    [Fact]
+    public void Malware_rules_and_agreeing_rules_keep_their_weight_anywhere()
+    {
+        Assert.True(ScoreOf(BuildScript, Yara("SIGNATURE_BASE_Some_Stealer", 55)) >= 40);
+        Assert.True(ScoreOf(BuildScript, Yara("ELCEEF_BAT_Begin_Substring_Env", 40), Yara("OTHER_BAT_Obfuscation", 40)) >= 40);
+        Assert.True(ScoreOf(BuildScript, new Signal(SignalKind.IntelRule, 40, "Kovert Intel rule \"Token grabber\" (x) — see note [[x]]")) >= 40);
+    }
+}

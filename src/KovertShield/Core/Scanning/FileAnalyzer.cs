@@ -691,8 +691,9 @@ public static class FileAnalyzer
             // Byte-for-byte the open-source project's own release: as trustworthy as a signed file from its publisher.
             score = (int)(score * 0.15);
         }
-        else if (!signals.Any(s => s.Kind is SignalKind.Persistence or SignalKind.Running or SignalKind.SuspiciousCommandLine or SignalKind.IntelRule
-                                         or SignalKind.Masquerade or SignalKind.DoubleExtension or SignalKind.RtlOverride))
+        else if (!signals.Any(s => s.Kind is SignalKind.Persistence or SignalKind.Running or SignalKind.SuspiciousCommandLine
+                                         or SignalKind.Masquerade or SignalKind.DoubleExtension or SignalKind.RtlOverride)
+                 && !StrongRuleMatch(signals))
         {
             // Program Files / Windows need admin rights to write: plenty of legit unsigned tools live there.
             if (KnownLocations.IsProtectedInstallDir(ev.Path)) score = (int)(score * 0.35);
@@ -709,6 +710,23 @@ public static class FileAnalyzer
         score = Math.Max(score, blockedCert);
         return Math.Clamp(score, 0, 100);
     }
+
+    /// <summary>
+    /// A rule match that should keep its full weight even in an admin-only folder: any Kovert Intel rule, a YARA rule
+    /// for malware (Forge score 75 and up), or two YARA rules agreeing. One YARA "hunting" rule on its own is not:
+    /// those flag syntax that obfuscated scripts use but plenty of build scripts do too (Qt's windeployqt.debug.bat in
+    /// C:\vcpkg matched a batch substring rule on the Dec 15 2026 clean-PC scan).
+    /// </summary>
+    internal static bool StrongRuleMatch(IReadOnlyCollection<Signal> signals)
+    {
+        var rules = signals.Where(s => s.Kind == SignalKind.IntelRule).ToList();
+        if (rules.Count == 0) return false;
+        var yara = rules.Where(s => s.Reason.StartsWith("YARA rule ", StringComparison.Ordinal)).ToList();
+        return yara.Count < rules.Count || yara.Count >= 2 || yara.Any(s => s.Weight > WeakYaraWeight);
+    }
+
+    /// <summary>Weight of a YARA Forge rule scored below 75 (hunting rules, not malware rules): see <see cref="YaraIntel.WeightFor"/>.</summary>
+    internal const int WeakYaraWeight = 40;
 
     [ThreadStatic] private static bool _noContextCap;
 
