@@ -20,9 +20,9 @@ internal static class Palette
     public static readonly SolidColorBrush High = B("#F08A4B");
     public static readonly SolidColorBrush Medium = B("#F5B544");
     public static readonly SolidColorBrush Low = B("#7C8BA6");
-    public static readonly SolidColorBrush Info = B("#6C7387");
+    public static readonly SolidColorBrush Info = B("#62708F");
     public static readonly SolidColorBrush Good = B("#34D399");
-    public static readonly SolidColorBrush Accent = B("#8B7CFF");
+    public static readonly SolidColorBrush Accent = B("#3D8BFF");
 }
 
 /// <summary>Severity (or "soft" background when parameter = "soft") → brush.</summary>
@@ -177,9 +177,9 @@ public sealed class ToneBrushConverter : IValueConverter
 {
     private static readonly Dictionary<string, Color> Tones = new()
     {
-        // Kovert Carbon: "blue" is the Kovert violet (the main tone); "purple" is the Kovert blue it fades into.
-        ["blue"] = Color.FromRgb(0x8B, 0x7C, 0xFF), ["teal"] = Color.FromRgb(0x2D, 0xD4, 0xBF),
-        ["orange"] = Color.FromRgb(0xF5, 0x9E, 0x5B), ["purple"] = Color.FromRgb(0x6F, 0xA8, 0xFF),
+        // Kovert Navy: "blue" is Kovert blue (the main tone), "teal" its cyan partner, "purple" a soft violet.
+        ["blue"] = Color.FromRgb(0x3D, 0x8B, 0xFF), ["teal"] = Color.FromRgb(0x22, 0xD3, 0xEE),
+        ["orange"] = Color.FromRgb(0xF5, 0x9E, 0x5B), ["purple"] = Color.FromRgb(0xA7, 0x8B, 0xFA),
         ["green"] = Color.FromRgb(0x34, 0xD3, 0x99),
     };
 

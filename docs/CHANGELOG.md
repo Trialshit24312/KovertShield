@@ -11,6 +11,19 @@
 - **Fixed:** the 76,671-sample known-malware hash list was being packed into a side file that the program never reads, because the build tool took the ".bin" in its file name for a language code. Your copy only got the list after its first Kovert Intel update. Now a fresh install has it from the first scan.
 - The self-test now says where the hash list was loaded from, and the detection benchmark stops if the list is missing, so this can't come back unnoticed.
 
+## Unreleased (redesign-v2 → main, 2026-12-15)
+### Kovert Shield 2.0: a completely new look and layout
+- **No more sidebar.** A new top bar holds the Kovert logo and four hubs: Home, Protect, Optimize and Insight. Each hub's pages sit in a row of tabs under the top bar, and a hub remembers the page you last opened in it. Pages get the full width of the window.
+- **Real-time status, the Advanced switch, administrator status, Suggest and Help** moved into the top bar; threat-definition status sits beside the page tabs. The old status bar is gone.
+- **A new home screen.** One wide status card shows your protection on the left, the shield and the one big Run Smart Scan button in the middle, and your Kovert Score with security, performance, privacy and stability on the right. Quick actions are wide rows you can click anywhere on, beside a timeline of recent activity, with issues, live performance, privacy and app updates underneath.
+- **New colours: Kovert Navy.** Deep navy surfaces with Kovert blue and a cyan partner, in place of graphite and violet.
+- **New typefaces:** Space Grotesk for titles and big numbers, Manrope for everything else, both built into the app (they replace Inter).
+- **New logo:** a solid blue shield with a white K on a navy tile.
+- Rounder cards and pill-shaped buttons throughout.
+- **Scan page:** pick Quick, Full or Custom from three cards with an icon and a one-line summary; results open with five big counters (critical, high, medium, low, fixed); scan phases show as a step-by-step line.
+- **Page headers:** every page title has its own icon tile.
+- **Clean Up Junk** joins the home quick actions.
+
 ## Unreleased (redesign-carbon → main, 2026-12-12)
 ### A new look: Kovert Carbon
 - **New colours everywhere:** cool graphite surfaces, crisp white text and one electric violet accent that fades into Kovert blue, in place of black and gold. Safe, warning and risk colours are brighter, so the state of your PC reads at a glance.

@@ -1,30 +1,45 @@
-# Kovert Shield design: "Kovert Carbon"
+# Kovert Shield design: "Kovert Shield 2.0" (Kovert Navy)
 
-The look introduced on 2026-12-12. It replaced "Obsidian & Gold" (2026-12-10), which replaced "Kovert Midnight".
+The look introduced on 2026-12-15. It replaced "Kovert Carbon" (2026-12-12), which replaced "Obsidian & Gold" (2026-12-10) and "Kovert Midnight". Unlike those, 2.0 changes the layout and navigation, not only the colours.
 
-## Where the colours live
+## Where things live
 
 | File | What it holds |
 | --- | --- |
-| `src/KovertShield/Themes/Dark.xaml` | Every brush, gradient and control style used by XAML |
+| `src/KovertShield/Themes/Dark.xaml` | Every brush, gradient and control style used by XAML (`HubTab`, `SubTab`, `IconButton`, `CardButton` included) |
 | `src/KovertShield/Controls/Palette.cs` | Colours for things drawn in code: score dials, hero shield, issue donut, spinner, sparklines |
-| `src/KovertShield/Converters/Converters.cs` | Severity colours and quick-action tones (keep in step with the two files above) |
+| `src/KovertShield/Controls/Controls.cs` (`Fonts`) | Fonts for things drawn in code |
+| `src/KovertShield/Converters/Converters.cs` | Severity colours and quick-action tones (keep in step with the files above) |
+| `src/KovertShield/Assets/Fonts` | Manrope and Space Grotesk static weights (SIL OFL, licences beside them) |
 | `src/KovertShield/Assets/kovert.png`, `kovert.ico` | Logo and window/tray icon |
 
 Views should not contain colour literals. Use a theme key; if none fits, add one to `Dark.xaml`.
+
+## Navigation
+
+- No sidebar. A 64 px top bar holds the logo and name, four **hubs** (Home, Protect, Optimize, Insight) in a pill switcher, and on the right the real-time status pill, the Advanced switch, the administrator badge, Suggest and Help.
+- Each hub's pages show as underlined **sub-tabs** in a 46 px strip under the top bar (hidden for Home, which has one page). Threat-definition status sits at the right of that strip.
+- Pages belong to hubs through `NavItem.Group`. `MainViewModel.Hubs`, `SelectedHub` and `HubPages` drive the switcher; a hub reopens the last page you used in it.
+
+## Home layout
+
+1. Greeting, with a Kovert Intel chip on the right.
+2. The **status stage**: one wide card. Left, your protection (real-time, definitions, intel update). Centre, the shield, what it means and the one big action (Run Smart Scan, its progress, then Fix everything). Right, the Kovert Score dial with security, performance, privacy and stability tiles.
+3. Quick actions as wide clickable rows (two columns) beside a timeline of recent activity.
+4. Four insight cards: issues, live performance, privacy, app updates.
 
 ## Palette
 
 | Role | Key | Value |
 | --- | --- | --- |
-| Window | `Bg0` | `#0A0B0F` |
-| Sidebar | `Bg1` | `#0D0F14` |
-| Card | `Card` / `CardHover` / `CardInset` | `#12141B` / `#1A1D27` / `#0F1117` |
-| Lines | `Line` / `LineStrong` | `#222631` / `#2E3341` |
-| Text | `Text` / `Text2` / `Text3` | `#F2F4F8` / `#A4AABA` / `#6C7387` |
-| Accent (Kovert violet) | `Accent` / `Accent2` | `#8B7CFF` / `#B9B0FF` |
-| Kovert blue | `AccentBlue` | `#4F8DFF` |
-| Primary gradient | `AccentGradient` | `#7A5CFF` → `#8B7CFF` → `#4F8DFF` |
+| Window | `Bg0` | `#060A13` |
+| Top bar | `Bg1` / `TitleBarBg` | `#09101E` / `#070C17` |
+| Card | `Card` / `CardHover` / `CardInset` | `#0E1627` / `#152038` / `#0B1322` |
+| Lines | `Line` / `LineStrong` | `#1A2540` / `#26345A` |
+| Text | `Text` / `Text2` / `Text3` | `#EEF3FF` / `#9BA9C7` / `#62708F` |
+| Accent (Kovert blue) | `Accent` / `Accent2` | `#3D8BFF` / `#8EBDFF` |
+| Cyan partner | `AccentBlue` | `#22D3EE` |
+| Primary gradient | `AccentGradient` | `#2563EB` → `#3D8BFF` → `#22C7EE` |
 | On the gradient | `OnAccent` | white |
 | Safe | `Good` | `#34D399` |
 | Warning | `Warn` / `Orange` | `#F5B544` / `#F08A4B` |
@@ -35,8 +50,12 @@ Soft variants (`AccentSoft`, `GoodSoft`, `WarnSoft`, `BadSoft`) are the same col
 
 ## Layout rules
 
-- Cards: 14–16 px corners, 1 px `CardEdge` border (a little lighter at the top), 20–22 px padding.
-- Spacing between cards: 16–18 px. Page margins: 24 px.
+- Cards: 20–22 px corners (26 for the home status stage), 1 px `CardEdge` border, 20–22 px padding. Rows inside cards: 14 px corners.
+- Spacing between cards: 18 px. Page margins: 24 px inside an 8 px window gutter.
+- Buttons are pills (19 px corners): `PrimaryButton` (gradient, white text) for the one main action on a screen, default button for secondary, `GhostButton` for quiet actions, `DangerButton` for removals, `IconButton` for round icon-only buttons, `CardButton` when a whole row is the button.
+- `ChoiceCard`: a whole card as one of several choices (the Scan page's scan types). `PageIcon` / `PageIconGlyph`: the icon tile beside each page title.
+- Type: **Space Grotesk** (bundled) for page titles, card titles and big numbers; **Manrope** (bundled) for everything else. Page titles 28 px Bold, card titles 15.5 px Bold, captions 11.5 px.
+
 - Sidebar: pages grouped under Protect, Optimize and Insight (`NavItem.Group`). The selected page is a soft violet pill with a gradient bar on its left.
 - Buttons: `PrimaryButton` (gradient, white text) for the one main action on a screen, default button for secondary, `GhostButton` for quiet actions, `DangerButton` for removals.
 - Type: Inter (bundled). Page titles 27 px SemiBold, panel titles 14 px SemiBold, captions 11.5 px.
