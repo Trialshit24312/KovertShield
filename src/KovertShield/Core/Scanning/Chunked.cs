@@ -21,7 +21,9 @@ public static class Chunked
 
     /// <summary>
     /// Windows over [<paramref name="from"/>, <paramref name="to"/>) of the file. With <paramref name="withHeader"/>, each
-    /// buffer starts with the file's first <see cref="HeaderBytes"/> bytes, then the window.
+    /// buffer starts with the file's first <see cref="HeaderBytes"/> bytes, then the window. Full-size windows share one
+    /// buffer (a 1 GB file used to cost 64 fresh 16 MB arrays), so use each window before asking for the next and keep
+    /// no reference to its buffer.
     /// </summary>
     public static IEnumerable<Window> Windows(string path, long from, long to, bool withHeader)
     {
@@ -34,10 +36,11 @@ public static class Chunked
             header = new byte[(int)Math.Min(HeaderBytes, fs.Length)];
             fs.ReadExactly(header, 0, header.Length);
         }
+        byte[]? full = null;
         for (long pos = from; pos < to; pos += ChunkBytes - Overlap)
         {
             var len = (int)Math.Min(ChunkBytes, to - pos);
-            var buf = new byte[header.Length + len];
+            var buf = len == ChunkBytes ? full ??= new byte[header.Length + len] : new byte[header.Length + len];
             header.CopyTo(buf, 0);
             fs.Seek(pos, SeekOrigin.Begin);
             fs.ReadExactly(buf, header.Length, len);

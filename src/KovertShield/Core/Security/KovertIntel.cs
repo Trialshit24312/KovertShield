@@ -244,44 +244,53 @@ public static class KovertIntel
     public static List<(IntelRule Rule, List<string> Hits)> Match(ReadOnlySpan<byte> data, string fileType, bool signed, bool userWritable)
     {
         var results = new List<(IntelRule, List<string>)>();
-        byte[]? lower = null;
-        foreach (var r in _rules)
+        // The lower-cased copy is as big as the data (up to 16 MB a chunk): borrow it from the pool instead of making a
+        // new one for every file and chunk.
+        byte[]? rented = null;
+        ReadOnlySpan<byte> lower = default;
+        try
         {
-            if (!r.FileTypes.Contains(fileType)) continue;
-            if (r.RequireUnsigned && signed) continue;
-            if (r.UserWritableOnly && !userWritable) continue;
-            var hits = new List<string>();
-            for (int i = 0; i < r.Compiled.Count; i++)
+            foreach (var r in _rules)
             {
-                var (variants, nocase) = r.Compiled[i];
-                if (nocase) lower ??= ToLowerAscii(data);
-                ReadOnlySpan<byte> hay = nocase ? lower : data;
-                bool hit = false;
-                foreach (var (a, w) in variants)
+                if (!r.FileTypes.Contains(fileType)) continue;
+                if (r.RequireUnsigned && signed) continue;
+                if (r.UserWritableOnly && !userWritable) continue;
+                var hits = new List<string>();
+                for (int i = 0; i < r.Compiled.Count; i++)
                 {
-                    if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { hit = true; break; }
+                    var (variants, nocase) = r.Compiled[i];
+                    if (nocase && rented is null) lower = ToLowerAscii(data, out rented);
+                    ReadOnlySpan<byte> hay = nocase ? lower : data;
+                    bool hit = false;
+                    foreach (var (a, w) in variants)
+                    {
+                        if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { hit = true; break; }
+                    }
+                    if (hit) hits.Add(r.Strings[i].Text);
                 }
-                if (hit) hits.Add(r.Strings[i].Text);
+                if (hits.Count < r.Min) continue;
+                var excluded = false;
+                foreach (var (variants, nocase) in r.CompiledExclude)
+                {
+                    if (nocase && rented is null) lower = ToLowerAscii(data, out rented);
+                    ReadOnlySpan<byte> hay = nocase ? lower : data;
+                    foreach (var (a, w) in variants)
+                        if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { excluded = true; break; }
+                    if (excluded) break;
+                }
+                if (!excluded) results.Add((r, hits));
             }
-            if (hits.Count < r.Min) continue;
-            var excluded = false;
-            foreach (var (variants, nocase) in r.CompiledExclude)
-            {
-                if (nocase) lower ??= ToLowerAscii(data);
-                ReadOnlySpan<byte> hay = nocase ? lower : data;
-                foreach (var (a, w) in variants)
-                    if (hay.IndexOf(a) >= 0 || hay.IndexOf(w) >= 0) { excluded = true; break; }
-                if (excluded) break;
-            }
-            if (!excluded) results.Add((r, hits));
         }
+        finally { if (rented is not null) System.Buffers.ArrayPool<byte>.Shared.Return(rented); }
         return results;
     }
 
-    private static byte[] ToLowerAscii(ReadOnlySpan<byte> data)
+    private static ReadOnlySpan<byte> ToLowerAscii(ReadOnlySpan<byte> data, out byte[] rented)
     {
-        var b = data.ToArray();
-        for (int i = 0; i < b.Length; i++) if (b[i] >= 'A' && b[i] <= 'Z') b[i] += 32;
+        rented = System.Buffers.ArrayPool<byte>.Shared.Rent(Math.Max(1, data.Length));
+        var b = rented.AsSpan(0, data.Length);
+        // Not Ascii.ToLower: it stops at the first byte above 127, and programs are full of them.
+        for (int i = 0; i < data.Length; i++) { var c = data[i]; b[i] = c is >= (byte)'A' and <= (byte)'Z' ? (byte)(c + 32) : c; }
         return b;
     }
 
