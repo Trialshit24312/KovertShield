@@ -137312,6 +137312,30 @@
    "backlinks": []
   },
   {
+   "id": "meterpreter",
+   "title": "Meterpreter",
+   "type": "family",
+   "tags": [
+    "auto",
+    "AS198953",
+    "AS211486",
+    "Android",
+    "CN",
+    "MetaSploit",
+    "Meterpreter"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/meterpreter.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Meterpreter\n\n> Auto-created by the intel pipeline: seen 283 times in abuse.ch feeds (first 2026-12-02, last 2026-12-15). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "mirai",
    "title": "Mirai",
    "type": "family",
@@ -138798,6 +138822,7 @@
     "kuiper",
     "mass-logger",
     "masslogger",
+    "meterpreter",
     "mirai",
     "mopsstealer",
     "mozi",
