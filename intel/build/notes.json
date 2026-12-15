@@ -138267,7 +138267,9 @@
    "body": "# Discord token grabber\n\nThe most common malware in gaming communities. Usually a small Python (packed with PyInstaller), Node.js or .NET\nprogram disguised as a cheat, mod menu, \"FPS booster\" or game asset \u2014 see [[fake-game-cheats-lure]].\n\n**What it does**\n- Reads Discord's local storage (`%APPDATA%\\discord\\Local Storage\\leveldb`) to steal the login token \u2014 a token is\n  as good as your password + 2FA.\n- Decrypts tokens and browser passwords using the key in Chromium's `Local State` file ([[browser-credential-theft]]).\n- Often also grabs Roblox/Steam cookies ([[steam-session-theft]]), crypto wallets ([[crypto-wallet-theft]]) and screenshots.\n- Sends everything to a Discord webhook or Telegram bot ([[exfiltration-channels]]).\n- Some \"inject\" into Discord's own JavaScript so the token is re-stolen after every password change.\n\n**If you were hit:** change your Discord password (this invalidates old tokens), turn on 2FA, check\n`%LOCALAPPDATA%\\Discord\\app-*\\modules\\discord_desktop_core-*\\discord_desktop_core\\index.js` is the original\none-liner, and review other accounts saved in your browser.\n\n```\nid: discord-token-grabber\ntitle: Discord token grabber\nkind: Stealer\nweight: 50\nmin: 4\nstrings:\n  - text: \"local storage\"\n    nocase: true\n  - \"leveldb\"\n  - \"dQw4w9WgXcQ:\"\n  - \"encrypted_key\"\n  - \"discord.com/api/webhooks\"\n  - \"discordapp.com/api/webhooks\"\n  - \"discord_desktop_core\"\nexclude:\n  - \"electron.asar\"\n  - \"Chromium Embedded Framework\"\n  - \"v8_context_snapshot\"\n  - \"CefSharp\"\n  - \"chrome_elf.dll\"\n```",
    "backlinks": [
     "fake-game-cheats-lure",
+    "legit-software-that-looks-malicious",
     "malware-families",
+    "scan-review-2026-12",
     "steam-session-theft"
    ]
   },
@@ -138701,6 +138703,33 @@
    "backlinks": []
   },
   {
+   "id": "legit-software-that-looks-malicious",
+   "title": "Legit software that looks malicious",
+   "type": "guide",
+   "tags": [
+    "false-positives",
+    "gaming",
+    "allowlist"
+   ],
+   "aliases": [
+    "known false positives",
+    "why was this flagged"
+   ],
+   "severity": null,
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/guides/legit-software-that-looks-malicious.md",
+   "links": [
+    "byovd-vulnerable-drivers",
+    "discord-token-grabber",
+    "scan-review-2026-12"
+   ],
+   "body": "# Legit software that looks malicious\n\nPrograms that a gaming/dev PC really runs, which trip \"stealer\", \"keylogger\" or \"dropper\" heuristics. Each entry says **why**\nit looks bad, **how to tell the real one** from a fake, and what Kovert Shield should do. Found in real scans \u2014 see\n[[scan-review-2026-12]]. A fake *can* hide behind any of these names, so the checks below are about the file, not the name.\n\n## Chromium runtimes: `libcef.dll`, `electron.exe`, `chrome_elf.dll`\n- **Who ships them:** every CEF app (FiveM, Spotify, Steam's web helper, game launchers, OBS browser source) and every Electron\n  app (Discord, VS Code, Slack, Streamlabs, Medal\u2026), plus Electron build tools' download cache `%LOCALAPPDATA%\\electron\\Cache`.\n- **Why they look bad:** Chromium contains the names of its own password and cookie files (`Login Data`, `Local State`,\n  `Cookies`), DPAPI (`CryptUnprotectData`), Firefox password import (`logins.json`), keyboard input APIs, and process/memory APIs\n  for its sandbox and crash handler. That's the same list a browser stealer has. Official CEF and Electron builds are **unsigned**.\n- **How to tell:** the DLL/EXE sits next to the app's validly signed main program; version info says *Chromium Embedded Framework*\n  or *Electron*; for Electron zips, the SHA-256 is in that release's `SHASUMS256.txt`.\n- **What a fake looks like:** an Electron app whose `resources\\app.asar` has a Discord webhook / Telegram bot URL \u2014 that's what\n  the `app.asar` rules check, not the runtime.\n\n## BetterDiscord plugins (`*.plugin.js`)\n- Every plugin starts with a `/*@cc_on @if (@_jscript)` block that uses `WScript.Shell`. It only runs if someone double-clicks the\n  `.js` file in Explorer, and then it **copies the plugin into the BetterDiscord plugins folder** and opens it \u2014 a helper for\n  confused users, not a dropper.\n- **How to tell:** lives in `%APPDATA%\\BetterDiscord\\plugins\\`, starts with a `/** @name \u2026 @author \u2026 */` meta block, uses `BdApi`\n  and `module.exports`.\n- **What a fake looks like:** a plugin that reads `Local Storage\\leveldb` or posts to a webhook \u2014 [[discord-token-grabber]] covers that.\n\n## Webpack bundles in Electron apps (`vendors~*.js`, `*.chunk.js`)\n- Minified third-party library code: `String.fromCharCode`, big base64 blobs (fonts, WASM, images), HTTP clients. Looks\n  \"obfuscated\" to script heuristics. Seen: Streamlabs Desktop `%APPDATA%\\slobs-client\\bundles\\`.\n\n## IDE plugin archives (JetBrains `plugins\\*.zip` / `*.jar`)\n- Jars are compiled Java, ML models and native libraries. Text heuristics written for PowerShell match fragments of Java class names\n  (e.g. `\u2026HiddenByUser\u2026`) and C++ symbols. Only scan script-type members of a jar with script rules.\n\n## Vendor \"local\" root certificates\n- **Blizzard Battle.net Local Cert, Razer Chroma SDK Local Cert, Logitech Inc** \u2014 installed so the vendor's desktop app can serve\n  HTTPS on `localhost`. A real risk only if the private key is the same on every PC; worth a Low \"explain\" finding, not \"unknown\".\n  Expired copies (Logitech has left several) are safe to delete.\n- **`USB\\VID_xxxx&PID_xxxx (libwdi autogenerated)`** \u2014 created by Zadig/libwdi when it installs a WinUSB driver for a device\n  (controllers, RGB devices, flashing tools).\n\n## Unsigned vendor utilities\n- **GIGABYTE** App Center / EasyTune / RGB Fusion: `AdjustService.exe`, `OcButtonService.exe`, `GraphicsCardEngineStarter.exe`\n  are unsigned and some run as SYSTEM; the same stack installs the vulnerable `gdrv.sys`/`gdrv2.sys` ([[byovd-vulnerable-drivers]]).\n  Real advice: update or uninstall the utility \u2014 not \"malware\".\n\n## Signers that changed\n- **FiveM** (`FiveM.exe`) is signed by **Rockstar Games, Inc.** (Cfx.re is part of Rockstar). Allowlists that expect \"Cfx.re\"\n  will treat it as unknown.\n\n## Installers for open-source tools\n- Vencord, BetterDiscord, yt-dlp, AutoHotkey, x64dbg and others ship unsigned. Kovert Shield recognises their official release files\n  by hash (`intel/static/oss-releases.json`); a repacked copy has a different hash and is scanned normally.",
+   "backlinks": [
+    "scan-review-2026-12"
+   ]
+  },
+  {
    "id": "malware-families",
    "title": "Malware families",
    "type": "guide",
@@ -138817,6 +138846,37 @@
     "wardenstealer",
     "xmrig",
     "zstealer"
+   ]
+  },
+  {
+   "id": "scan-review-2026-12",
+   "title": "Scan review \u2014 owner's gaming PC, December 2026",
+   "type": "guide",
+   "tags": [
+    "false-positives",
+    "testing",
+    "review",
+    "gaming"
+   ],
+   "aliases": [
+    "fp review 2026-12",
+    "scan review"
+   ],
+   "severity": null,
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/guides/scan-review-2026-12.md",
+   "links": [
+    "blackbone",
+    "byovd-vulnerable-drivers",
+    "discord-token-grabber",
+    "kovert-rule-format",
+    "legit-software-that-looks-malicious"
+   ],
+   "body": "# Scan review \u2014 owner's gaming PC, December 2026\n\nA review of every finding Kovert Shield recorded on the owner's own gaming/dev PC (Windows 11 Home) between\n**Dec 1 and Dec 12, 2026** (engines 1.0.0 \u2192 1.0.160), checked against the files on disk, Microsoft Defender's\ndetection history and the research vault. Goal: list what was flagged wrongly, what was missed, and what to change.\n\nEvery verdict below was checked on the PC itself (signature, SHA-256, file contents) \u2014 nothing was guessed from the\nfile name. Paths are shown with environment variables; nothing here identifies the PC or its user.\n\nRelated: [[legit-software-that-looks-malicious]] \u00b7 [[kovert-rule-format]] \u00b7 [[blackbone]] \u00b7 [[byovd-vulnerable-drivers]]\n\n## Summary\n| | Count | Notes |\n|---|---|---|\n| Findings in the last Quick scan (1.0.160) | 1 critical, 1 high, 16 medium, 35 low | 82,584 files |\n| **False positives confirmed** | **6 files** (2 of them removed after the Dec 12 scan) + earlier Dec 1 removals that can't be verified | all from built-in heuristics, none from Kovert Intel rules |\n| Real findings | 2 vulnerable drivers, 1 out-of-date set of apps, Code Integrity blocks | correct and useful |\n| Threats Defender caught that Kovert Shield had no coverage for | 2 families (PUA bundler, BlackBone driver) | both from before Kovert Shield was installed; files gone |\n| Scan coverage failures | Full scans never finished (2 of 2); event-log hunt crashed in Full mode | see *Coverage* |\n\n## False positives (clean files flagged)\n\n### 1. `libcef.dll` in FiveM \u2014 \"Possible keylogger\", Critical 90/100 \u2014 **removed**\n- Path: `%LOCALAPPDATA%\\FiveM\\FiveM.app\\bin\\libcef.dll` (260 MB). SHA-256 `68FEC2010F4F88996194C0AA7FAAC2D4CCEC63C3696D898F9C050AF18A912C52`.\n- What fired: injection APIs (`CreateRemoteThread`, `VirtualAllocEx`, `WriteProcessMemory`, `NtUnmapViewOfSection`), \"browser\n  passwords\" strings (`Login Data`, `Local State`, `CryptUnprotectData`, `logins.json`), keyboard APIs, unsigned, user folder.\n- Why it's clean: this is the **Chromium Embedded Framework** \u2014 a whole Chromium browser in one DLL. `Login Data` and `Local State`\n  are the names of Chromium's *own* profile files, `logins.json` is in Chromium's Firefox password importer, the keyboard and\n  injection APIs belong to the renderer, sandbox and crash handler. CEF builds are normally unsigned. `FiveM.exe` next to it is\n  validly signed (by **Rockstar Games, Inc.**, not \"Cfx.re\" \u2014 see below).\n- Impact: removed right after the Dec 12 scan (12:13, backed up to the Recovery Vault); the file is still missing, so FiveM's CEF-based UI\n  can't load until FiveM's updater re-downloads it. - Same class of file as already handled for Discord rules (`exclude: \"Chromium Embedded Framework\"` in [[discord-token-grabber]]),\n  but the **built-in capability heuristics don't have that exclusion** \u2014 only Kovert Intel rules do.\n\n### 2. `electron-v33.4.11-win32-x64.zip` \u2014 \"Likely malicious\", High 72/100 \u2014 **removed**\n- Path: `%LOCALAPPDATA%\\electron\\Cache\\<sha256>\\electron-v33.4.11-win32-x64.zip` \u2014 the download cache of `@electron/get`, used by\n  every Electron build tool. SHA-256 `F64C8A5A81D9B420B636FDBA13E180F49D69F2198E1D86A8B01F858B17A9483C`.\n- **Verified byte-for-byte against Electron's official `SHASUMS256.txt` for v33.4.11** \u2014 it is the genuine release.\n- What fired: `electron.exe` inside the zip \u2014 same Chromium runtime strings as #1, plus \"unsigned\" (official `electron.exe` is unsigned).\n- Fix in this PR: Electron added to `intel/static/oss-releases.json`, so current official Electron zips are recognised by hash.\n  That only covers the latest releases; older cached versions need the code fix below.\n\n### 3. `ml-llm.zip` (JetBrains DataGrip plugin) \u2014 \"Suspicious file\", Medium 44/100\n- Path: `%LOCALAPPDATA%\\JetBrains\\DataGrip<ver>\\plugins\\ml-llm.zip` (90 MB), flagged in every scan since Dec 8.\n- What fired: inside `intellij.ml.llm.inlinePromptDetector.jar` \u2014 \"executes code built at runtime (IEX)\" and \"runs PowerShell in a\n  hidden window\".\n- Why it's clean: the jar is compiled Java (`.class` files), a CatBoost model and native `.dylib`/`.dll` libraries. A search of\n  every member finds **no** `IEX`, `Invoke-Expression`, `-WindowStyle` or `powershell` text at all \u2014 only words like\n  `InlinePromptHiddenByUserReason` and C++ symbols such as `__hidden_allocator`. The **script heuristics were run on binary\n  members of a jar**, and matched fragments of identifiers.\n- Side effect: Defender's check of this file **timed out in all four scans** (90 MB archive), which slows every scan.\n\n### 4. `BetterFormattingRedux.plugin.js` (BetterDiscord plugin) \u2014 \"Suspicious file\", Medium 44/100\n- Path: `%APPDATA%\\BetterDiscord\\plugins\\`. Author Zerebos, public source on GitHub.\n- What fired: \"Windows Script Host script that starts programs\" + \"stores text backwards\".\n- Why it's clean: every BetterDiscord plugin starts with the same `/*@cc_on @if (@_jscript) \u2026 WScript.CreateObject(\"WScript.Shell\")`\n  header. It only runs if a user double-clicks the `.js` file by mistake, and then it copies the plugin into the BetterDiscord\n  plugins folder and opens it. The \"backwards text\" is `split(\"\").reverse()` in the plugin's *text formatting* feature\n  (it offers an \"upside-down/reverse\" style).\n- How to recognise it: file in `BetterDiscord\\plugins\\`, `/** @name \u2026 */` meta header, `module.exports` / `BdApi` used throughout.\n\n### 5. `vendors~renderer.<hash>.js` (Streamlabs Desktop) \u2014 \"Suspicious file\", Medium 48/100\n- Path: `%APPDATA%\\slobs-client\\bundles\\<version>\\`. A 4.9 MB webpack **vendor bundle** (third-party libraries).\n- What fired: \"builds its text from character codes\", \"large encoded blob\", \"downloads content\".\n- Why it's clean: minified library code routinely uses `String.fromCharCode`, embeds base64 fonts/WASM/images, and has HTTP\n  clients. Size alone should push a `vendors~*.js` webpack chunk under an Electron app's data folder into \"library code\" scoring.\n\n### 6. `VencordInstaller.exe` \u2014 \"Possible password/token stealer\", Medium 44/100 (engine 1.0.114 only)\n- Unsigned official Vencord installer in Downloads. Stopped appearing from engine 1.0.127 on \u2014 the official-release hash list\n  (`oss-releases.json`, Vencord/Installer) now covers it. **Fixed; no action.**\n- Note: on Dec 1 (engine 1.0.0) `VencordInstallerCli.exe` was *removed* for the same reason.\n\n### 7. Earlier removals on Dec 1 (engine 1.0.0) \u2014 most likely false positives, not verifiable now\n`Qt5Core.dll` (\"password/token stealer\"), `EasyHook64.dll`, 27 small `.ps1` files with random 4-character names and 9\n`<guid>__config.js` files were removed by the very first build. Their original paths weren't logged and the Recovery Vault\ncopies are encrypted, so they can't be checked from the logs. `Qt5Core.dll` and `EasyHook64.dll` are widely used libraries\n(Qt apps, overlays/recorders) and very unlikely to be malware.\n**Logging gap:** the log line for a removal should include the original path and SHA-256.\n\n## Findings that were right but scored or worded too harshly\n\n### Vendor \"local\" root certificates \u2014 6 \u00d7 Medium 50 (\"Unknown root certificate is trusted\")\n| Certificate | What installs it | Note |\n|---|---|---|\n| Blizzard Battle.net Local Cert | Battle.net app (local HTTPS for the launcher) | valid to 2033 |\n| Razer Chroma SDK Local Cert | Razer Synapse / Chroma SDK | valid to 2027 |\n| Logitech Inc (2 certs) | Logitech G HUB / Options+ local web service | **both already expired** (2025 and Jan 2026) |\n| `USB\\VID_xxxx&PID_xxxx (libwdi autogenerated)` (2) | Zadig / libwdi when installing a WinUSB driver for a device | per-device, generated on this PC |\n\nThese are worth showing (a trusted root is a real risk if its private key is shipped with the app), but \"unknown\" is wrong for the\nfirst three and alarming for the libwdi ones. Suggested: classify as **Vendor local certificate** (Low, explain which app) when the\nsubject matches a known vendor pattern, and **Expired leftover** (Low, \"safe to remove\") when `NotAfter` is in the past. libwdi\nroots: Low, with \"created when a USB driver was installed with Zadig\". Classification lives in `RootCertificates.Classify` \u2014\ncode change, not intel data.\n\n### Microsoft's own tasks with missing programs\nThree Microsoft tasks under `\\Microsoft\\Windows\\` point at System32 programs that aren't installed on Windows 11 Home\n(`LocationNotificationWindows.exe`, `MbaeParserTask.exe`, `UNP\\UpdateNotificationMgr.exe`). Kovert Shield correctly did **not**\nflag them; keep it that way \u2014 a missing target in an admin-only folder is not a hijack risk.\n\n## Missed or uncovered threats\n\n### A. Full scans never finished\nFull scans started on Dec 9 and Dec 10 have no \"Scan finished\" line; both logged\n`Event log hunt skipped: startIndex cannot be larger than length of string` first. So everything only a Full scan reaches\n(other drives, every `.sys` outside user folders) was **never scanned** on this PC. This is the biggest coverage gap found.\n\n### B. BlackBone kernel driver (Defender: `PUA:Win32/Occamy`)\nDefender removed `BlackBoneDrv8.sys` from a developer tools folder on a secondary drive in June 2026. Kovert Shield has no rule for\nBlackBone; LOLDrivers doesn't list it (it's an injection tool, not a vulnerable vendor driver), and `.sys` files outside user\nfolders are only read in a Full scan \u2014 see A. **New rules in this PR:** [[blackbone]].\n\n### C. Fake \"ROM download\" bundlers (Defender: `PUA:Win32/Presenoker`)\nBetween 2021 and 2024 Defender repeatedly caught installers named like `<game title>_v0.78.128.684.7.exe` in Downloads \u2014 the\nclassic pattern of fake download sites that wrap adware in a \"downloader\" named after the file you wanted. No sample is left on\nthe PC, so no string rule is added. **Idea:** a file-name heuristic \u2014 an `.exe` named after a ROM/ISO/7z (`[RMCE01]`, `(USA)`,\n`.7z_v\u2026`) with a long dotted fake version \u2014 would catch the whole family without samples.\n\n### D. GIGABYTE unsigned services running as SYSTEM\n`AdjustService.exe` (App Center) and `OcButtonService.exe` (EasyTune) start automatically as LocalSystem and are **unsigned**.\nThey live in Program Files (admin-only), so it's not a hijack, but it's the same software stack that installed the vulnerable\n`gdrv2.sys`. Kovert Shield doesn't mention them; the vault design says \"unsigned + SYSTEM service \u2192 explain (Medium)\". Showing them\nnext to the gdrv2 finding (\"GIGABYTE utilities: 1 vulnerable driver, 2 unsigned SYSTEM services \u2014 update or uninstall\") would make\nthe advice clearer.\n\n## What was right (keep)\n- **Vulnerable drivers by hash:** `ene.sys` (ENE RGB, LOLDrivers) and `gdrv2.sys` (GIGABYTE, LOLDrivers) \u2014 both correct, and the\n  CodeIntegrity \"Windows blocked gdrv2.sys\" finding correctly explains that HVCI + the vulnerable-driver blocklist worked.\n- **No other driver flagged** out of 515 checked (the PC also runs anti-cheat kernel drivers).\n- Kovert Guard rated signed RunOnce/Run entries (VC++ redist, .NET, Roblox) as \"looks fine\".\n\n## Recommended code changes (not in this PR \u2014 this PR is rules, data and notes only)\n1. **Chromium/CEF/Electron runtime recognition in the capability heuristics** (fixes #1, #2): when a PE's version info or strings\n   identify it as *Chromium Embedded Framework*, `electron.exe`, `chrome_elf.dll` or `libcef.dll`, skip the\n   Stealer/Keyboard/Injection indicator groups \u2014 the same exclusion list Kovert Intel rules already use. Hash checks, YARA and\n   intel rules still apply, so a trojanised CEF still gets caught.\n2. **`@electron/get` cache:** a zip in `%LOCALAPPDATA%\\electron\\Cache\\` whose hash matches the `SHASUMS256.txt` cached next to it\n   is the official build.\n3. **No script heuristics on binary archive members** (fixes #3): inside `.jar`/`.zip`, only run script checks on members with a\n   script extension; never on `.class`, `.dll`, `.dylib`, `.so`, models. Require word boundaries for `IEX`.\n4. **BetterDiscord plugin header** (fixes #4): under `BetterDiscord\\plugins\\`, a file with the `@name` meta block and `BdApi` usage\n   should not get the WSH-dropper signal for the standard `@cc_on` self-install block.\n5. **Webpack vendor chunks** (fixes #5): `vendors~*.js` / `*.chunk.js` over ~1 MB in an Electron app's data folder \u2192 library scoring.\n6. **Signer allowlist:** FiveM is now signed by **Rockstar Games, Inc.**; the vault and allowlist still say \"Cfx.re\".\n7. **Removal guardrail:** never offer one-click *Remove* for a file that is loaded by, or sits next to, a validly signed program in\n   the same folder (FiveM.exe \u2192 FiveM.app\\bin\\libcef.dll) without a hash/YARA/intel hit. Suggest \"Report false positive\" first.\n8. **Full scan:** fix the event-log hunt `startIndex` crash and make sure a failing phase can't stop the scan.\n9. **Defender check on big archives:** skip or extend the timeout over ~50 MB; it timed out on every scan.\n10. **FP corpus:** add FiveM, an Electron dev cache, BetterDiscord + 3 popular plugins, Streamlabs Desktop and a JetBrains IDE with\n    its bundled plugins to the `bench.yml` clean set, so these regressions are caught in CI.",
+   "backlinks": [
+    "blackbone",
+    "legit-software-that-looks-malicious"
    ]
   },
   {
@@ -139160,7 +139220,11 @@
     "fake-game-cheats-lure"
    ],
    "body": "# Bring your own vulnerable driver (BYOVD)\n\nWindows only loads kernel drivers that are signed, so attackers bring a **legitimate, signed driver that has a known hole**\nand load it as a service. The hole lets them read and write kernel memory, which they use to kill antivirus and EDR\nprocesses, hide files, or map their own unsigned driver.\n\nReal-world examples:\n- **kdmapper** (used by many game cheats and spoofers) maps unsigned drivers through Intel's `iqvw64e.sys` network-diagnostics driver (CVE-2015-2291).\n- **BlackByte** ransomware abused MSI Afterburner's `RTCore64.sys` (CVE-2019-16098) to switch off security tools.\n- **RobbinHood** ransomware loaded Gigabyte's `gdrv.sys` (CVE-2018-19320) to load its own driver.\n- \"Terminator\"/AV-killer tools abuse anti-malware vendors' own old drivers (e.g. Zemana's `zam64.sys`).\n\n## How Kovert Shield checks it\n- The **Drivers** scan phase hashes every registered kernel driver and every file in `System32\\drivers` and compares them with\n  the LOLDrivers catalogue (~2,200 hashes, refreshed daily). Malicious drivers are Critical; vulnerable ones are Medium\n  (High when loaded from a user folder such as `%TEMP%`, where kdmapper-style tools drop them).\n- Kovert Guard re-checks the driver list every minute and alerts on new matches.\n- It flags `VulnerableDriverBlocklistEnable = 0` \u2014 Microsoft's built-in blocklist (on by default in Windows 11 22H2+) switched off,\n  something cheat and \"anti-cheat bypass\" guides tell people to do.\n\n## What to do\nA vulnerable driver usually comes from a real app (fan/RGB/overclocking tools, old hardware utilities). Update or uninstall that\napp; if you don't recognise it, disable the driver and restart.\n\nRelated: [[defender-tampering]], [[fake-game-cheats-lure]], [[T1068]], [[T1562]]\n\n_Data: LOLDrivers (https://www.loldrivers.io), Apache-2.0._",
-   "backlinks": []
+   "backlinks": [
+    "blackbone",
+    "legit-software-that-looks-malicious",
+    "scan-review-2026-12"
+   ]
   },
   {
    "id": "clickfix-fake-captcha",
@@ -139443,6 +139507,7 @@
    "body": "# Fake cheats, mod menus and cracks\n\nThe #1 way gamers get infected. \"Free\" FiveM/GTA mod menus, executors, aimbots, spoofers, \"FPS unlockers\" and cracked\ngames are shared on YouTube, TikTok, Discord servers and forums. Common tricks:\n- **\"Turn off your antivirus, it's a false positive\"** \u2014 real cheat makers say this too, which is exactly why it works.\n- **Password-protected zip/rar** so scanners can't look inside.\n- **Huge padded files** (hundreds of MB of zeros) to exceed upload/scan limits.\n- **Fake download pages** that look like the real project.\n\nPayloads: [[discord-token-grabber]], [[redline-stealer]], [[lumma-stealer]], [[xworm]], [[xmrig-miner]].\n\nKovert Shield signals: unsigned program in Downloads/Temp, [[double-extension-and-rtlo]], stealer rules, Defender exclusions\nadded right before launch ([[defender-tampering]]).\n\n**MITRE ATT&CK:** [[T1204.002]]",
    "backlinks": [
     "T1204.002",
+    "blackbone",
     "byovd-vulnerable-drivers",
     "discord-token-grabber",
     "packaged-script-stealers",
@@ -139926,6 +139991,7 @@
    "body": "# Process injection\n\nWriting code into another running process (`VirtualAllocEx` + `WriteProcessMemory` + `CreateRemoteThread`, APC queueing,\nor \"process hollowing\" with `NtUnmapViewOfSection`) so malware runs inside a trusted process. Debuggers, game overlays\nand anti-cheats use some of the same APIs, so Kovert Shield only weighs this heavily when combined with other signals.\n\n**MITRE ATT&CK:** [[T1055]]",
    "backlinks": [
     "T1055",
+    "blackbone",
     "botnet-c2-connections",
     "darkgate",
     "packed-loaders",
@@ -140095,6 +140161,37 @@
    ]
   },
   {
+   "id": "blackbone",
+   "title": "BlackBone (process/kernel injection library)",
+   "type": "tool",
+   "tags": [
+    "injection",
+    "kernel",
+    "cheats",
+    "hacktool",
+    "pua"
+   ],
+   "aliases": [
+    "BlackBoneDrv",
+    "Xenos injector",
+    "PUA:Win32/Occamy"
+   ],
+   "severity": "medium",
+   "status": "reviewed",
+   "source": null,
+   "path": "notes/tools/blackbone.md",
+   "links": [
+    "byovd-vulnerable-drivers",
+    "fake-game-cheats-lure",
+    "process-injection",
+    "scan-review-2026-12"
+   ],
+   "body": "# BlackBone (process/kernel injection library)\n\n**BlackBone** (github.com/DarthTon/Blackbone, MIT) is an open-source Windows library for memory hacking: manual-mapping DLLs,\ninjecting code, and \u2014 through its kernel driver `BlackBoneDrv*.sys` \u2014 reading/writing any process's memory, changing page\nprotection, hiding memory regions (VAD hiding), granting handle access and mapping unsigned drivers. It is popular with\n**game cheats, cheat loaders and injectors** (Xenos is the best-known front end) and shows up in malware loaders too.\n\nMicrosoft Defender detects the driver as a potentially unwanted app (seen as `PUA:Win32/Occamy` on the owner's PC, June 2026).\nIt isn't a *vulnerable* vendor driver, so it isn't in LOLDrivers and the [[byovd-vulnerable-drivers]] hash check doesn't see it.\n\n**Why it matters on a gaming PC:** anti-cheats ban for it, and a cheat that installs it has full kernel access to the machine.\nDevelopers (anti-cheat research, modding) may have it on purpose \u2014 so it's shown as a Medium \"explain\" finding, not malware.\n\n## What identifies it\nFrom the public source (`src/BlackBoneDrv/BlackBoneDef.h`, `BlackBoneDrv.h`):\n- The driver creates the device `\\Device\\BlackBone` and the link `\\DosDevices\\BlackBone` (UTF-16 in the binary).\n- Programs that use the library open `\\\\.\\BlackBone` and load the driver by its versioned file names\n  `BlackBoneDrv7.sys`, `BlackBoneDrv8.sys`, `BlackBoneDrv81.sys`, `BlackBoneDrv10.sys`.\n- Renamed forks change the device name; these rules then won't fire (the injection-API heuristics still apply to the loader).\n\nNote: `.sys` files outside user folders are only read in a **Full scan**; in Downloads/Desktop/AppData they're read in every scan.\n\n```\nid: blackbone-kernel-driver\ntitle: BlackBone memory-hacking driver (used by game cheats and injectors)\nkind: Injection\nweight: 45\nmin: 2\nfiles: [pe]\nunsigned_only: false\nstrings:\n  - \"\\\\Device\\\\BlackBone\"\n  - \"\\\\DosDevices\\\\BlackBone\"\n```\n\n```\nid: blackbone-driver-loader\ntitle: Program that loads the BlackBone driver (cheat/injector)\nkind: Injection\nweight: 35\nmin: 2\nfiles: [pe]\nunsigned_only: true\nstrings:\n  - \"\\\\\\\\.\\\\BlackBone\"\n  - \"BlackBoneDrv7.sys\"\n  - \"BlackBoneDrv8.sys\"\n  - \"BlackBoneDrv81.sys\"\n  - \"BlackBoneDrv10.sys\"\n```\n\n**If it's on your PC and you didn't put it there:** treat the cheat/tool that brought it as untrusted, uninstall it, and check\n[[fake-game-cheats-lure]] \u2014 cheat loaders are a common way stealers arrive.\n\nRelated: [[process-injection]] \u00b7 [[byovd-vulnerable-drivers]] \u00b7 [[scan-review-2026-12]]",
+   "backlinks": [
+    "scan-review-2026-12"
+   ]
+  },
+  {
    "id": "kovert-rule-format",
    "title": "Kovert rule format",
    "type": "tool",
@@ -140112,6 +140209,7 @@
    "backlinks": [
     "how-to-add-research",
     "kovert-intel",
+    "scan-review-2026-12",
     "sources-and-licenses"
    ]
   },
