@@ -119,7 +119,7 @@ public static class FileCache
         string? sha;
         using (ScanProfile.Time(ScanProfile.Stage.Hash)) sha = compute(path);
         // Only remember it if nothing changed while it was being read.
-        if (sha is not null && Stamp(path) == s) Put(path, s, e is not null && e.Stamp == s ? e with { Sha256 = sha } : new Entry(s, sha, null, 0));
+        if (sha is not null && Fresh(path) == s) Put(path, s, e is not null && e.Stamp == s ? e with { Sha256 = sha } : new Entry(s, sha, null, 0));
         return sha;
     }
 
@@ -138,7 +138,7 @@ public static class FileCache
         Interlocked.Increment(ref _misses);
         SignatureInfo sig;
         using (ScanProfile.Time(ScanProfile.Stage.Signature)) sig = check(path);
-        if (sig.State != TrustState.Unknown && Stamp(path) == s)
+        if (sig.State != TrustState.Unknown && Fresh(path) == s)
             Put(path, s, e is not null && e.Stamp == s ? e with { Signature = sig, SignatureCheckedUtcTicks = now } : new Entry(s, null, sig, now));
         return sig;
     }
@@ -161,7 +161,7 @@ public static class FileCache
         Interlocked.Increment(ref _contentMisses);
         IReadOnlyList<Signal> result;
         using (ScanProfile.Time(ScanProfile.Stage.Content)) result = analyze();
-        if (Stamp(path) == s)
+        if (Fresh(path) == s)
         {
             var list = result.ToList();
             Put(path, s, e is not null && e.Stamp == s ? e with { ContentKey = key, Content = list } : new Entry(s, null, null, 0, key, list));
@@ -169,9 +169,39 @@ public static class FileCache
         return result;
     }
 
+    // One file's analysis looks the file up three times (hash, signature, contents); each lookup used to open the file
+    // and read its stamp again. Inside OneFile the stamp read before the first lookup is reused by the others. A stamp
+    // read *after* working something out (to see the file didn't change meanwhile) is always fresh.
+    [ThreadStatic] private static string? _filePath;
+    [ThreadStatic] private static FileStamp? _fileStamp;
+    [ThreadStatic] private static bool _fileStampRead;
+
+    /// <summary>Scope for analysing one file on this thread: its stamp is read once for all lookups.</summary>
+    public static FileScope OneFile(string path)
+    {
+        _filePath = path; _fileStamp = null; _fileStampRead = false;
+        return default;
+    }
+
+    public readonly struct FileScope : IDisposable
+    {
+        public void Dispose() { _filePath = null; _fileStamp = null; _fileStampRead = false; }
+    }
+
+    private static bool InScope(string path) => _filePath is { } p && string.Equals(p, path, StringComparison.OrdinalIgnoreCase);
+
     private static FileStamp? Stamp(string path)
     {
-        using (ScanProfile.Time(ScanProfile.Stage.Stamp)) return StampOf(path);
+        if (_fileStampRead && InScope(path)) return _fileStamp;
+        return Fresh(path);
+    }
+
+    private static FileStamp? Fresh(string path)
+    {
+        FileStamp? s;
+        using (ScanProfile.Time(ScanProfile.Stage.Stamp)) s = StampOf(path);
+        if (InScope(path)) { _fileStamp = s; _fileStampRead = true; }
+        return s;
     }
 
     private static void Put(string path, FileStamp s, Entry e)

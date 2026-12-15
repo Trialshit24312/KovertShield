@@ -53,6 +53,7 @@ public static class FileAnalyzer
         if (ev.Analyzed) return;
         ev.Analyzed = true;
         var path = ev.Path;
+        using var _oneFile = FileCache.OneFile(path); // read the file's stamp once for its hash, signature and contents
         if (KnownLocations.IsSelf(path) || IsKovertBuild(path)) return;
         FileInfo fi;
         try

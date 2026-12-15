@@ -60,6 +60,37 @@ public class FileCacheTests : IDisposable
     }
 
     [Fact]
+    public void One_file_reads_its_stamp_once_when_everything_is_cached()
+    {
+        var reads = 0;
+        _stamps[@"C:\d.exe"] = Strong(7);
+        FileCache.StampOf = p => { reads++; return _stamps.TryGetValue(p, out var s) ? s : null; };
+        SignatureInfo Signed(string _) => new(TrustState.Signed, "Contoso", false, false);
+        // First scan: works everything out (a stamp before and after each, to see the file didn't change meanwhile).
+        using (FileCache.OneFile(@"C:\d.exe"))
+        {
+            FileCache.Signature(@"C:\d.exe", Signed);
+            FileCache.Sha256(@"C:\d.exe", Hash);
+            FileCache.Content(@"C:\d.exe", "k", () => Array.Empty<Signal>());
+        }
+        Assert.Equal(4, reads); // one before, then one after each of the three
+        reads = 0;
+        // Next scan: all three come from the cache with a single stamp read.
+        using (FileCache.OneFile(@"C:\d.exe"))
+        {
+            Assert.True(FileCache.Signature(@"C:\d.exe", Signed).IsTrusted);
+            Assert.Equal("H1", FileCache.Sha256(@"C:\d.exe", Hash));
+            FileCache.Content(@"C:\d.exe", "k", () => throw new InvalidOperationException("should be cached"));
+        }
+        Assert.Equal(1, reads);
+        // Outside a scope every lookup reads the stamp, and a changed file is never served from the cache.
+        _stamps[@"C:\d.exe"] = Strong(8);
+        reads = 0;
+        Assert.Equal("H2", FileCache.Sha256(@"C:\d.exe", Hash));
+        Assert.Equal(2, reads);
+    }
+
+    [Fact]
     public void Swapped_signed_file_is_checked_again()
     {
         var calls = 0;
