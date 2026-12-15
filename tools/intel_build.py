@@ -705,7 +705,7 @@ def fetch_oss_releases(keep=15):
                 if sha and re.fullmatch(r"[0-9a-fA-F]{64}", sha):
                     items.append({"sha256": sha.upper(), "app": app["name"], "repo": repo, "tag": rel.get("tag_name", ""),
                                   "file": name, "asset": aid})
-    # Tools whose own website serves different builds than GitHub (AutoHotkey's site zips don't match its GitHub zips).
+    # Tools whose builds are (also) published only on their own website (AutoHotkey 1.1 isn't on GitHub releases).
     for d in cfg.get("direct", []):
         src = d["url"]
         kept = [v for v in prev.values() if v.get("src") == src] + [v for vs in prev_members.values() for v in vs if v.get("src") == src]
