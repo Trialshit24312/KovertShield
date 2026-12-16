@@ -372,24 +372,24 @@ public sealed class GpuPreferenceTweak : Tweak
         foreach (var root in roots)
         {
             IEnumerable<string> exes;
-            try { exes = Directory.EnumerateFiles(root, "*.exe", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true }).ToList(); }
+            try { exes = Directory.EnumerateFiles(root, "*.exe", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 6, IgnoreInaccessible = true }).ToList(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
             list.AddRange(exes.Where(e => names.Contains(Path.GetFileNameWithoutExtension(e)) && GameOptimizer.IsGameExe(e, roots)));
         }
         return list;
     }
 
-    protected override Task<TweakState> DetectAsync(HardwareProfile hw)
+    protected override async Task<TweakState> DetectAsync(HardwareProfile hw)
     {
-        var t = Targets(hw);
+        var t = await Task.Run(() => Targets(hw));
         Current = $"{t.Count} game(s) found";
-        return Task.FromResult(t.Count > 0 && t.All(x => (Reg.GetString(Key, x) ?? "").Contains("GpuPreference=2;")) ? TweakState.Applied : TweakState.NotApplied);
+        return t.Count > 0 && t.All(x => (Reg.GetString(Key, x) ?? "").Contains("GpuPreference=2;")) ? TweakState.Applied : TweakState.NotApplied;
     }
 
     protected override async Task<FixResult> ApplyCoreAsync(HardwareProfile hw, VaultTransaction tx)
     {
         if (Reg.KeyExists(Key)) await tx.AddRegistryKeyAsync(Key);
-        var t = Targets(hw);
+        var t = await Task.Run(() => Targets(hw));
         if (t.Count == 0) return FixResult.Fail("No games found — install or launch a game once, then try again.");
         foreach (var exe in t)
         {
