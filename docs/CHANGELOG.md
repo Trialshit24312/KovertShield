@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (ui-polish → main, 2026-12-16)
+### A calmer, more professional look
+- **One accent colour.** Buttons and links are blue. Red, orange and yellow only appear when something is actually wrong; a count of 0 is grey. Buttons come in three looks: one solid main button per section, outlined buttons for everything else, red only for buttons that remove things.
+- **A simpler top bar and a new Settings page.** The top bar shows the name, the four tabs, your protection status (click it to open Protection), a Settings gear and a Help menu (version, help, what's new, suggest a feature). The Advanced switch, Kovert Service, install location and permissions now live in Settings.
+- **Short text with "More info".** Each card has one short line under its title; the full explanation sits behind a small "More info" link. Warnings about what an action does stay visible.
+- **Flatter layout.** Plain card edges, even 16-pixel gaps, and cards side by side in a row are the same height. Empty panels say what will appear there, and offer a button where there's something to do: "Run Smart Scan" on Home, "Start scan" on Scan.
+- **Home leads with your status.** The greeting is gone; Home opens on one clear line ("You're protected", "2 threats need your attention.") with the main button under it. Kovert Intel, the version and the Research link moved to a new About card in Settings.
+
 ## Unreleased (scan-speed → main, 2026-12-15)
 ### Faster scans and fewer false alarms
 - **Faster:** the file cache now holds a whole Full scan (250,000 files, up from 60,000), so the next scan reuses every unchanged file's hash, signature check and contents. On the benchmark PC the second scan still redid 140,000 of 192,000 files. Each file's change stamp is read once per scan instead of up to six times, and programs up to 8 MB are hashed from the bytes already read for their contents instead of being read a second time. The cache keeps one copy of repeated strings and empty results. Each scan thread keeps Windows' catalog database open instead of opening it twice for every unsigned file. Big files read in 16 MB pieces reuse one buffer instead of a new one per piece. A signed file's certificate is read once, with its signature check, and kept in the cache: it used to be read again for the blocked-certificate check on every scan, which was more than half of a repeat scan's work. On the benchmark PC a second Full scan now takes 1.5 minutes instead of 13, and the first one reads certificates in half the time.
