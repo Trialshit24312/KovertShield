@@ -130,16 +130,19 @@ public static class BigIntel
     // ------------------------------------------------------------------ loading
 
     /// <summary>Downloaded copy (intel/vault/big/name) first, built-in copy as fallback.</summary>
-    internal static Stream? Open(string name)
+    internal static Stream? Open(string name) => Open(name, out _);
+
+    internal static Stream? Open(string name, out string from)
     {
         try
         {
             var local = Path.Combine(KovertIntel.LocalDir, "big", name);
-            if (File.Exists(local)) return File.OpenRead(local);
+            if (File.Exists(local)) { from = local; return File.OpenRead(local); }
         }
         catch { }
         var asm = Assembly.GetExecutingAssembly();
         var res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith("intel.big." + name, StringComparison.OrdinalIgnoreCase));
+        from = res is null ? "nowhere" : "built-in " + res;
         return res is null ? null : asm.GetManifestResourceStream(res);
     }
 
@@ -194,12 +197,15 @@ public static class BigIntel
         return new Table { Keys = ka, Values = va, Details = details.ToArray() };
     }
 
+    /// <summary>Where the hash list came from and how loading it went (self-test and benchmark report it).</summary>
+    public static string HashLoadNote { get; private set; } = "not loaded yet";
+
     private static ulong[] LoadHashes()
     {
         try
         {
-            using var s = Open("hashes.bin.gz");
-            if (s is null) return Array.Empty<ulong>();
+            using var s = Open("hashes.bin.gz", out var from);
+            if (s is null) { HashLoadNote = "no hashes.bin.gz (none downloaded, none built in)"; return Array.Empty<ulong>(); }
             using var gz = new GZipStream(s, CompressionMode.Decompress);
             using var ms = new MemoryStream();
             gz.CopyTo(ms);
@@ -208,10 +214,12 @@ public static class BigIntel
             for (int i = 0; i < arr.Length; i++)
                 arr[i] = System.Buffers.Binary.BinaryPrimitives.ReadUInt64BigEndian(bytes.Slice(i * 8, 8));
             if (!IsSorted(arr)) Array.Sort(arr);
+            HashLoadNote = $"{arr.Length:N0} hashes from {from} ({bytes.Length:N0} bytes)";
             return arr;
         }
         catch (Exception ex)
         {
+            HashLoadNote = $"unreadable: {ex.GetType().Name}: {ex.Message}";
             Log.Warn("Big intel hashes unreadable: " + ex.Message);
             return Array.Empty<ulong>();
         }

@@ -55,8 +55,13 @@ jobs:
                   if hashlib.sha256(data).hexdigest() != f["sha256"]:
                       print(f"::warning::{f['path']} hash mismatch"); continue
                   dst = os.path.join("intel", f["path"]); os.makedirs(os.path.dirname(dst), exist_ok=True)
-                  open(dst, "wb").write(data)
+                  with open(dst, "wb") as out:
+                      out.write(data)
+                  print(f"embedding {f['path']} ({len(data):,} bytes, {f.get('items', 0):,} items)")
           PY
+          ls -l intel/big
+          # The hash list is what catches known malware: a benchmark without it measures the wrong build.
+          [ -s intel/big/hashes.bin.gz ] || { echo "::error::intel/big/hashes.bin.gz is missing, so it won't be built in"; exit 1; }
           dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained true \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
 
@@ -68,7 +73,9 @@ jobs:
           $pkgs = 'discord','steam','obs-studio','7zip','notepadplusplus','vlc','msiafterburner','hwinfo','cpu-z','gpu-z',
                   'cheatengine','x64dbg.portable','autohotkey','wireshark','epicgameslauncher','obsidian','parsec','godot',
                   'goggalaxy','ubisoft-connect','telegram','qbittorrent','winrar','rufus','everything','sharex','voicemeeter',
-                  'processhacker','sysinternals','ilspy','dnspy','hxd','putty','winscp','filezilla','audacity','gimp','handbrake'
+                  'processhacker','sysinternals','ilspy','dnspy','hxd','putty','winscp','filezilla','audacity','gimp','handbrake',
+                  # Electron apps with webpack bundles and a JetBrains IDE (its plug-ins are .zip/.jar archives): Dec 2026 false positives
+                  'streamlabs-obs','pycharm-community'
           foreach ($p in $pkgs) {
             $t = [Diagnostics.Stopwatch]::StartNew()
             # One package that hangs (a GUI installer waiting for a click) must not eat the whole step.
@@ -94,9 +101,45 @@ jobs:
           Pop-Location
           dotnet new console -o "$dl\dotnettool" --force | Out-Null
           dotnet publish "$dl\dotnettool" -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o "$dl\dotnettool\out" 2>&1 | Select-Object -Last 2
-          # Electron/Node tooling a FiveM/Roblox/Discord-bot developer has
+          # Electron/Node tooling a FiveM/Roblox/Discord-bot developer has. Installing electron also leaves its runtime
+          # zip and SHASUMS256.txt in %LOCALAPPDATA%\electron\Cache (flagged as malicious in Dec 2026).
           npm install --prefix "$dl\node" --silent electron discord.js 2>&1 | Select-Object -Last 2
+          Get-ChildItem "$env:LOCALAPPDATA\electron\Cache" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "electron cache: $($_.Name)" }
           Get-ChildItem $dl -Recurse -File | Measure-Object | Select-Object -ExpandProperty Count
+
+      - name: FiveM, a CEF runtime and BetterDiscord in their real folders (clean corpus)
+        shell: pwsh
+        timeout-minutes: 20
+        continue-on-error: true
+        run: |
+          # FiveM's launcher (signed by Rockstar Games, Inc.) and, in FiveM's own layout, the unsigned Chromium Embedded
+          # Framework runtime its UI loads. Its 260 MB libcef.dll was flagged as a keylogger and removed in Dec 2026.
+          # Nothing here is run: the launcher would download the rest of FiveM, which needs GTA V.
+          $fivem = Join-Path $env:LOCALAPPDATA 'FiveM'
+          $bin = Join-Path $fivem 'FiveM.app\bin'
+          New-Item -ItemType Directory -Force $bin | Out-Null
+          Invoke-WebRequest -UseBasicParsing -UserAgent KovertBench 'https://runtime.fivem.net/client/FiveM.exe' -OutFile "$fivem\FiveM.exe"
+          $cef = (Invoke-RestMethod -UserAgent KovertBench 'https://cef-builds.spotifycdn.com/index.json').windows64.versions |
+                 Where-Object channel -eq 'stable' | Select-Object -First 1
+          $min = $cef.files | Where-Object type -eq 'minimal' | Select-Object -First 1
+          $tar = Join-Path $env:RUNNER_TEMP 'cef.tar.xz'
+          Invoke-WebRequest -UseBasicParsing -UserAgent KovertBench ("https://cef-builds.spotifycdn.com/" + [uri]::EscapeDataString($min.name)) -OutFile $tar
+          if ((Get-FileHash $tar -Algorithm SHA1).Hash -ne $min.sha1.ToUpper()) { Write-Host "::warning::CEF download hash mismatch"; exit 0 }
+          $x = Join-Path $env:RUNNER_TEMP 'cef'
+          New-Item -ItemType Directory -Force $x | Out-Null
+          tar -xf $tar -C $x
+          $rel = Get-ChildItem $x -Directory | Select-Object -First 1 | ForEach-Object { Join-Path $_.FullName 'Release' }
+          Copy-Item "$rel\*" $bin -Recurse -Force
+          $res = Get-ChildItem $x -Directory | Select-Object -First 1 | ForEach-Object { Join-Path $_.FullName 'Resources' }
+          if (Test-Path $res) { Copy-Item "$res\*" $bin -Recurse -Force }
+          Write-Host "CEF $($cef.cef_version) -> $bin"; Get-ChildItem $bin -File | Select-Object Name, Length | Format-Table -AutoSize
+
+          # BetterDiscord and a plugin with the stock Windows Script Host "install me" header (flagged as a dropper in Dec 2026)
+          $bd = Join-Path $env:APPDATA 'BetterDiscord'
+          New-Item -ItemType Directory -Force "$bd\data", "$bd\plugins" | Out-Null
+          Invoke-WebRequest -UseBasicParsing -UserAgent KovertBench 'https://github.com/BetterDiscord/BetterDiscord/releases/latest/download/betterdiscord.asar' -OutFile "$bd\data\betterdiscord.asar"
+          Invoke-WebRequest -UseBasicParsing -UserAgent KovertBench 'https://raw.githubusercontent.com/zerebos/BetterDiscordAddons/master/Plugins/BetterFormattingRedux/BetterFormattingRedux.plugin.js' -OutFile "$bd\plugins\BetterFormattingRedux.plugin.js"
+          Get-ChildItem $bd -Recurse -File | ForEach-Object { "$($_.FullName) $($_.Length)" }
 
       - name: Recent malware from MalwareBazaar (detection corpus)
         shell: bash
@@ -182,7 +225,9 @@ jobs:
                     "clean-localappdata=$env:LOCALAPPDATA", "clean-roaming=$env:APPDATA", "clean-tools=C:\tools")
           $p = Start-Process -FilePath publish\KovertShield.exe -ArgumentList (@('--bench', "$PWD\bench.json") + ($sets | ForEach-Object { "`"$_`"" })) -PassThru
           if (-not $p.WaitForExit(115 * 60 * 1000)) { Write-Warning "Benchmark still running; killing it"; $p.Kill($true) }
-          python -c "import json;d=json.load(open('bench.json'));print(json.dumps(d['summary'],indent=1));print(d['seconds'],'s')"
+          python -c "import json;d=json.load(open('bench.json'));print(json.dumps(d['summary'],indent=1));print(json.dumps(d.get('hashCheck')));print(d['seconds'],'s')"
+          # Files the packed-malware shape check fired on, per folder: on a clean folder each one is a false alarm to look at.
+          python -c "import json,collections;d=json.load(open('bench.json'));c=collections.Counter(r['Label'] for r in d['results'] if any(s.startswith('PackerShape|') for s in r['Signals']));print('packer shape:',dict(c));[print('  ',r['Path']) for r in d['results'] if not r['Label'].startswith('malware') and any(s.startswith('PackerShape|') for s in r['Signals'])]"
 
       - name: Full scan of the whole runner (read-only)
         if: github.event_name == 'push' || inputs.full_scan

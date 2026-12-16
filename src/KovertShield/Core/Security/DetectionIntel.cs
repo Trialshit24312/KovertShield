@@ -62,7 +62,7 @@ public static class YaraIntel
     public static void AddSignals(FileEvidence ev, byte[] data, long? fileSize = null)
     {
         List<YaraLite.Hit> hits;
-        try { hits = Scan(data, fileSize); }
+        try { using (Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Yara)) hits = Scan(data, fileSize); }
         catch (Exception ex) { Log.Warn($"YARA scan of {ev.Path} failed: {ex.Message}"); return; }
         foreach (var h in hits.OrderByDescending(h => h.Score).Take(5))
         {
@@ -200,7 +200,7 @@ public static class EventLogHunt
     {
         var results = new Dictionary<string, Detection>();
         if (SigmaIntel.Engine is not { } sigma) return new();
-        var since = Days <= 0 ? "*" : $"*[System[TimeCreated[timediff(@SystemTime) <= {(long)TimeSpan.FromDays(Days).TotalMilliseconds}]]]";
+        var days = Days;
 
         void Hit(SigmaLite.Rule r, Dictionary<string, string?> ev, DateTime when, string source)
         {
@@ -212,7 +212,7 @@ public static class EventLogHunt
         // Sysmon: one query, rules picked by the event's category
         report?.Invoke("Sysmon log (Sigma rules)");
         var sysmonRules = SysmonCategories.Values.Distinct().ToDictionary(c => c, c => SigmaLite.Prepare(sigma.ForCategory(c), minLevel: 1));
-        foreach (var (ev, when) in await ReadAsync(Sysmon, since, ct))
+        foreach (var (ev, when) in await ReadAsync(Sysmon, Query(null, days), ct))
             if (int.TryParse(ev.GetValueOrDefault("EventID"), out var id) && SysmonCategories.TryGetValue(id, out var cat))
                 foreach (var r in SigmaLite.MatchPrepared(ev, sysmonRules[cat])) Hit(r, ev, when, "Sysmon");
 
@@ -220,7 +220,7 @@ public static class EventLogHunt
         report?.Invoke("Process creation events (Sigma rules)");
         var procRules = SigmaLite.Prepare(sigma.ForCategory("process_creation"),
             new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Image", "CommandLine", "ParentImage", "User", "ProcessId", "ParentProcessId", "LogonId" }, minLevel: 1);
-        foreach (var (ev, when) in await ReadAsync("Security", "*[System[(EventID=4688)] and " + since[2..^1] + "]", ct))
+        foreach (var (ev, when) in await ReadAsync("Security", Query("EventID=4688", days), ct))
         {
             ev["Image"] = ev.GetValueOrDefault("NewProcessName");
             ev["ParentImage"] = ev.GetValueOrDefault("ParentProcessName");
@@ -232,13 +232,13 @@ public static class EventLogHunt
         report?.Invoke("PowerShell logs (Sigma rules)");
         var psScript = SigmaLite.Prepare(sigma.ForCategory("ps_script"), minLevel: 1);
         var psModule = SigmaLite.Prepare(sigma.ForCategory("ps_module"), minLevel: 1);
-        foreach (var (ev, when) in await ReadAsync("Microsoft-Windows-PowerShell/Operational", "*[System[(EventID=4103 or EventID=4104)] and " + since[2..^1] + "]", ct))
+        foreach (var (ev, when) in await ReadAsync("Microsoft-Windows-PowerShell/Operational", Query("EventID=4103 or EventID=4104", days), ct))
         {
             if (IsWindowsModuleScript(ev)) continue;
             foreach (var r in SigmaLite.MatchPrepared(ev, ev.GetValueOrDefault("EventID") == "4104" ? psScript : psModule)) Hit(r, ev, when, "PowerShell");
         }
         var psClassic = SigmaLite.Prepare(sigma.ForCategory("ps_classic_start").Concat(sigma.ForCategory("ps_classic_provider_start")), minLevel: 1);
-        foreach (var (ev, when) in await ReadAsync("Windows PowerShell", "*[System[(EventID=400 or EventID=600)] and " + since[2..^1] + "]", ct))
+        foreach (var (ev, when) in await ReadAsync("Windows PowerShell", Query("EventID=400 or EventID=600", days), ct))
             foreach (var r in SigmaLite.MatchPrepared(ev, psClassic)) Hit(r, ev, when, "Windows PowerShell");
 
         // Service logs (System 7045 service installs, Defender, Task Scheduler, …)
@@ -248,10 +248,24 @@ public static class EventLogHunt
             var rules = SigmaLite.Prepare(sigma.ForService(svc), minLevel: 1);
             if (rules.Count == 0) continue;
             report?.Invoke($"{channel} log (Sigma rules)");
-            foreach (var (ev, when) in await ReadAsync(channel, since, ct))
+            foreach (var (ev, when) in await ReadAsync(channel, Query(null, days), ct))
                 foreach (var r in SigmaLite.MatchPrepared(ev, rules)) Hit(r, ev, when, channel);
         }
         return results.Values.OrderByDescending(d => d.Rule.LevelRank).ThenByDescending(d => d.Last).ToList();
+    }
+
+    /// <summary>
+    /// The XPath filter for wevtutil: optional event IDs, and events of the last <paramref name="days"/> days
+    /// (0 or less = everything Windows still keeps, which the Full scan asks for). Until Dec 2026 the Full scan cut
+    /// the time clause out of "*" by position and failed with "startIndex cannot be larger than length of string",
+    /// so it read no event logs at all.
+    /// </summary>
+    public static string Query(string? eventIds, int days)
+    {
+        var parts = new List<string>(2);
+        if (!string.IsNullOrWhiteSpace(eventIds)) parts.Add($"({eventIds})");
+        if (days > 0) parts.Add($"TimeCreated[timediff(@SystemTime) <= {(long)TimeSpan.FromDays(days).TotalMilliseconds}]");
+        return parts.Count == 0 ? "*" : $"*[System[{string.Join(" and ", parts)}]]";
     }
 
     /// <summary>Newest-first events of one log as field maps (System fields + EventData/UserData), via wevtutil.</summary>

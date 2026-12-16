@@ -63,6 +63,13 @@ public sealed class Finding : ObservableBase
     public string? ResultMessage { get => _resultMessage; set => Set(ref _resultMessage, value); }
 
     public bool CanFix => Fix is not null && Status is FindingStatus.Open or FindingStatus.Failed;
+    /// <summary>
+    /// Fixable only by the user's own click on this item: never pre-ticked, never part of "Select all" or "Fix all".
+    /// Set for a file that ships inside a signed app's folder and was flagged by heuristics alone.
+    /// </summary>
+    public bool ManualOnly { get; init; }
+    /// <summary>Ticked for fixing when the scan ends, and included in "Fix all".</summary>
+    public bool AutoSelect => CanFix && Severity >= Severity.Medium && !ManualOnly;
     public string FixLabel => Fix?.Label ?? "Review only";
     public string SeverityText => Severity.ToString().ToUpperInvariant();
     public string AreaText => Area switch
@@ -107,7 +114,7 @@ public enum SignalKind
     Downloader, KnownBad, DefenderDetection, ExcludedFromDefender, SuspiciousCommandLine, Recent, SideloadedDll,
     Network, ScriptIndicators, NoFileOnDisk, IntelRule, WebDownload, PackagedScript, ArchiveTemp, LureName, InterpreterPersistence, EncryptedArchive, ArchiveContent, VulnerableDriver,
     // Append only: the file cache stores these as numbers.
-    Inflated, OfficialRelease, BlockedCertificate, DriverCapability, Obfuscated, ScriptPayload,
+    Inflated, OfficialRelease, BlockedCertificate, DriverCapability, Obfuscated, ScriptPayload, PackerShape,
 }
 
 public sealed record Signal(SignalKind Kind, int Weight, string Reason);

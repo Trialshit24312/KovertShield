@@ -655,10 +655,12 @@ public sealed class KovertGuard : ObservableBase, IDisposable
                 Title = threat is not null ? $"{threat} found in {name0}" : $"Dangerous file: {name0}",
                 Detail = $"Appeared in {System.IO.Path.GetDirectoryName(path)}",
             };
-            if (sev == Severity.Critical && Options.AutoBlock)
+            // A file inside a signed app's install, flagged by heuristics alone, waits for the user (see AppBundles.SignedAppHome).
+            var home = sev == Severity.Critical && Options.AutoBlock ? AppBundles.SignedAppHome(path, ev.SignalsSnapshot()) : null;
+            if (sev == Severity.Critical && Options.AutoBlock && home is null)
                 await QuarantineAsync(e);
             else
-                e.Action = "Waiting for your decision";
+                e.Action = home is null ? "Waiting for your decision" : $"Waiting for your decision (part of {home})";
             e.LatencyMs = (int)(DateTime.UtcNow - started).TotalMilliseconds;
             Raise(e);
             return e;

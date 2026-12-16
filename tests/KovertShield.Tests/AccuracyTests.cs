@@ -219,3 +219,80 @@ public class ScriptHeuristicTests
         Assert.False(KnownLocations.IsWindowsComponentStore(@"C:\Users\a\Downloads\WinSxS\evil.exe"));
     }
 }
+
+/// <summary>Packed loaders and stealers that no hash list knows yet: their structure is the evidence.</summary>
+public class PackerShapeTests
+{
+    private static string Download => Path.Combine(KnownLocations.UserProfile, "Downloads", "setup.exe");
+
+    private static int ScoreOf(params Signal[] signals)
+    {
+        var ev = new FileEvidence(Download);
+        foreach (var s in signals) ev.Add(s);
+        return FileAnalyzer.Score(ev);
+    }
+
+    private static readonly Signal[] PackedDownload =
+    {
+        new(SignalKind.Packed, W.Packed, "Highly compressed/encrypted code (entropy 8.0)"),
+        new(SignalKind.Unsigned, W.Unsigned, "Not digitally signed"),
+        new(SignalKind.UserWritable, W.UserWritable, "Located in a user-writable folder"),
+        new(SignalKind.Recent, W.Recent, "Created recently"),
+    };
+
+    [Fact]
+    public void Packed_unsigned_download_alone_stays_below_the_line() => Assert.True(ScoreOf(PackedDownload) < 30);
+
+    [Fact]
+    public void Packer_tricks_make_it_a_finding()
+    {
+        var one = PackedDownload.Append(new Signal(SignalKind.PackerShape, 6, "Built like packed malware: starts from its last section")).ToArray();
+        Assert.True(ScoreOf(one) >= 40);
+        var three = PackedDownload.Append(new Signal(SignalKind.PackerShape, 22, "Built like packed malware: three tricks")).ToArray();
+        Assert.True(ScoreOf(three) >= 60);
+    }
+
+    [Fact]
+    public void Traits_of_an_ordinary_dotnet_program()
+    {
+        var path = typeof(PackerShapeTests).Assembly.Location;
+        var pe = PeAnalyzer.Analyze(path);
+        var t = PeTraits.Read(pe.Data!, new FileInfo(path).Length);
+        Assert.NotNull(t);
+        Assert.True(t!.DotNet); // the test project builds as an .exe or a .dll depending on the xUnit version
+        Assert.Contains(t.EntrySection, new[] { ".text", "" }); // .NET libraries may have no native entry point at all
+        Assert.Null(t.NetProtector);
+        Assert.Null(FileAnalyzer.PackerShape(pe, path));
+    }
+}
+
+public class WeakYaraRuleTests
+{
+    private const string BuildScript = @"C:\vcpkg\ports\qtbase\windeployqt.debug.bat";
+    private static string Download => Path.Combine(KnownLocations.UserProfile, "Downloads", "run.bat");
+
+    private static Signal Yara(string rule, int weight) => new(SignalKind.IntelRule, weight, $"YARA rule {rule}: test (by someone, MIT)");
+
+    private static int ScoreOf(string path, params Signal[] signals)
+    {
+        var ev = new FileEvidence(path);
+        foreach (var s in signals) ev.Add(s);
+        return FileAnalyzer.Score(ev);
+    }
+
+    [Fact]
+    public void One_hunting_rule_on_a_build_script_is_not_a_finding() =>
+        Assert.True(ScoreOf(BuildScript, Yara("ELCEEF_BAT_Begin_Substring_Env", 40)) < 30);
+
+    [Fact]
+    public void The_same_rule_in_Downloads_still_is() =>
+        Assert.True(ScoreOf(Download, Yara("ELCEEF_BAT_Begin_Substring_Env", 40)) >= 40);
+
+    [Fact]
+    public void Malware_rules_and_agreeing_rules_keep_their_weight_anywhere()
+    {
+        Assert.True(ScoreOf(BuildScript, Yara("SIGNATURE_BASE_Some_Stealer", 55)) >= 40);
+        Assert.True(ScoreOf(BuildScript, Yara("ELCEEF_BAT_Begin_Substring_Env", 40), Yara("OTHER_BAT_Obfuscation", 40)) >= 40);
+        Assert.True(ScoreOf(BuildScript, new Signal(SignalKind.IntelRule, 40, "Kovert Intel rule \"Token grabber\" (x) — see note [[x]]")) >= 40);
+    }
+}

@@ -64,8 +64,12 @@ public static class FileCache
         string? ContentKey = null, IReadOnlyList<Signal>? Content = null);
 
     /// <summary>Bump to throw away every saved entry (a change to how signatures or hashes are worked out).</summary>
-    public const int FormatVersion = 2;
-    public const int MaxEntries = 60_000;
+    public const int FormatVersion = 3; // 3: signing certificate serial and subject
+    /// <summary>
+    /// Enough for a whole Full scan: the Dec 15 2026 benchmark PC had 192,000 files to check, and with room for only
+    /// 60,000 a second scan found 55,000 of them still remembered and worked out the rest again (13 minutes, not 3).
+    /// </summary>
+    public const int MaxEntries = 250_000;
     /// <summary>Certificates can be revoked after the fact: signature results are re-checked after a week.</summary>
     public static readonly TimeSpan SignatureLifetime = TimeSpan.FromDays(7);
 
@@ -112,13 +116,14 @@ public static class FileCache
     public static string? Sha256(string path, Func<string, string?> compute)
     {
         EnsureLoaded();
-        var before = StampOf(path);
-        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); return compute(path); }
+        var before = Stamp(path);
+        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); using (ScanProfile.Time(ScanProfile.Stage.Hash)) return compute(path); }
         if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.Sha256 is not null) { Interlocked.Increment(ref _hits); return e.Sha256; }
         Interlocked.Increment(ref _misses);
-        var sha = compute(path);
+        string? sha;
+        using (ScanProfile.Time(ScanProfile.Stage.Hash)) sha = InScope(path) && _fileHash is { } known ? known : compute(path);
         // Only remember it if nothing changed while it was being read.
-        if (sha is not null && StampOf(path) == s) Put(path, s, e is not null && e.Stamp == s ? e with { Sha256 = sha } : new Entry(s, sha, null, 0));
+        if (sha is not null && Fresh(path) == s) Put(path, s, e is not null && e.Stamp == s ? e with { Sha256 = sha } : new Entry(s, sha, null, 0));
         return sha;
     }
 
@@ -126,8 +131,8 @@ public static class FileCache
     public static SignatureInfo Signature(string path, Func<string, SignatureInfo> check)
     {
         EnsureLoaded();
-        var before = StampOf(path);
-        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); return check(path); }
+        var before = Stamp(path);
+        if (before is not { Strong: true } s) { Interlocked.Increment(ref _uncacheable); using (ScanProfile.Time(ScanProfile.Stage.Signature)) return check(path); }
         var now = DateTime.UtcNow.Ticks;
         if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.Signature is not null && now - e.SignatureCheckedUtcTicks < SignatureLifetime.Ticks)
         {
@@ -135,9 +140,13 @@ public static class FileCache
             return e.Signature;
         }
         Interlocked.Increment(ref _misses);
-        var sig = check(path);
-        if (sig.State != TrustState.Unknown && StampOf(path) == s)
+        SignatureInfo sig;
+        using (ScanProfile.Time(ScanProfile.Stage.Signature)) sig = check(path);
+        if (sig.State != TrustState.Unknown && Fresh(path) == s)
+        {
+            sig = sig with { Signer = Shared(sig.Signer) };
             Put(path, s, e is not null && e.Stamp == s ? e with { Signature = sig, SignatureCheckedUtcTicks = now } : new Entry(s, null, sig, now));
+        }
         return sig;
     }
 
@@ -149,21 +158,80 @@ public static class FileCache
     public static IReadOnlyList<Signal> Content(string path, string key, Func<IReadOnlyList<Signal>> analyze)
     {
         EnsureLoaded();
-        var before = StampOf(path);
-        if (before is not { Strong: true } s) return analyze();
+        var before = Stamp(path);
+        if (before is not { Strong: true } s) { using (ScanProfile.Time(ScanProfile.Stage.Content)) return analyze(); }
         if (Map.TryGetValue(path, out var e) && e.Stamp == s && e.ContentKey == key && e.Content is not null)
         {
             Interlocked.Increment(ref _contentHits);
             return e.Content;
         }
         Interlocked.Increment(ref _contentMisses);
-        var result = analyze();
-        if (StampOf(path) == s)
+        IReadOnlyList<Signal> result;
+        using (ScanProfile.Time(ScanProfile.Stage.Content)) result = analyze();
+        if (Fresh(path) == s)
         {
-            var list = result.ToList();
+            IReadOnlyList<Signal> list = result.Count == 0 ? Array.Empty<Signal>() : result.ToList(); // most files: nothing found, one shared empty list
+            key = Shared(key)!;
             Put(path, s, e is not null && e.Stamp == s ? e with { ContentKey = key, Content = list } : new Entry(s, null, null, 0, key, list));
         }
         return result;
+    }
+
+    // One file's analysis looks the file up three times (hash, signature, contents); each lookup used to open the file
+    // and read its stamp again. Inside OneFile the stamp read before the first lookup is reused by the others. A stamp
+    // read *after* working something out (to see the file didn't change meanwhile) is always fresh.
+    [ThreadStatic] private static string? _filePath;
+    [ThreadStatic] private static FileStamp? _fileStamp;
+    [ThreadStatic] private static bool _fileStampRead;
+    [ThreadStatic] private static string? _fileHash;
+
+    /// <summary>Scope for analysing one file on this thread: its stamp is read once for all lookups.</summary>
+    public static FileScope OneFile(string path)
+    {
+        _filePath = path; _fileStamp = null; _fileStampRead = false; _fileHash = null;
+        return default;
+    }
+
+    /// <summary>
+    /// The SHA-256 of the file being analysed, worked out from bytes already in memory (a program read whole for its
+    /// contents), so the hash lookup doesn't open and read the file a second time. Only inside <see cref="OneFile"/>.
+    /// </summary>
+    public static void KnownHash(string path, string sha)
+    {
+        if (InScope(path)) _fileHash = sha;
+    }
+
+    public readonly struct FileScope : IDisposable
+    {
+        public void Dispose() { _filePath = null; _fileStamp = null; _fileStampRead = false; _fileHash = null; }
+    }
+
+    private static bool InScope(string path) => _filePath is { } p && string.Equals(p, path, StringComparison.OrdinalIgnoreCase);
+
+    private static FileStamp? Stamp(string path)
+    {
+        if (_fileStampRead && InScope(path)) return _fileStamp;
+        return Fresh(path);
+    }
+
+    private static FileStamp? Fresh(string path)
+    {
+        FileStamp? s;
+        using (ScanProfile.Time(ScanProfile.Stage.Stamp)) s = StampOf(path);
+        if (InScope(path)) { _fileStamp = s; _fileStampRead = true; }
+        return s;
+    }
+
+    // Tens of thousands of entries carry the same few strings (the content key, "Microsoft Windows" and other signers):
+    // keep one copy of each instead of one per file.
+    private static readonly ConcurrentDictionary<string, string> Strings = new(StringComparer.Ordinal);
+
+    private static string? Shared(string? s)
+    {
+        if (s is null) return null;
+        if (Strings.TryGetValue(s, out var one)) return one;
+        if (Strings.Count >= 4096) return s;
+        return Strings.GetOrAdd(s, s);
     }
 
     private static void Put(string path, FileStamp s, Entry e)
@@ -226,6 +294,7 @@ public static class FileCache
             if (e.Signature is { } sig)
             {
                 w.Write((int)sig.State); w.Write(sig.Signer ?? ""); w.Write(sig.IsMicrosoft); w.Write(sig.ViaCatalog);
+                w.Write(sig.CertSerial ?? ""); w.Write(sig.CertSubject ?? "");
                 w.Write(e.SignatureCheckedUtcTicks);
             }
             w.Write(e.ContentKey ?? "");
@@ -253,19 +322,22 @@ public static class FileCache
             {
                 var state = (TrustState)r.ReadInt32();
                 var signer = r.ReadString();
-                sig = new SignatureInfo(state, signer.Length == 0 ? null : signer, r.ReadBoolean(), r.ReadBoolean());
+                sig = new SignatureInfo(state, signer.Length == 0 ? null : Shared(signer), r.ReadBoolean(), r.ReadBoolean());
+                var serial = r.ReadString(); var subject = r.ReadString();
+                if (serial.Length > 0) sig = sig with { CertSerial = serial, CertSubject = subject.Length == 0 ? null : Shared(subject) };
                 checkedAt = r.ReadInt64();
             }
             var contentKey = r.ReadString();
             var n = r.ReadInt32();
-            List<Signal>? content = null;
+            IReadOnlyList<Signal>? content = null;
             if (n >= 0)
             {
                 if (n > 200) return new(); // not something this code wrote
-                content = new List<Signal>(n);
-                for (int j = 0; j < n; j++) content.Add(new Signal((SignalKind)r.ReadInt32(), r.ReadInt32(), r.ReadString()));
+                var signals = n == 0 ? null : new List<Signal>(n);
+                for (int j = 0; j < n; j++) signals!.Add(new Signal((SignalKind)r.ReadInt32(), r.ReadInt32(), r.ReadString()));
+                content = signals ?? (IReadOnlyList<Signal>)Array.Empty<Signal>();
             }
-            list.Add(new(path, new Entry(stamp, sha.Length == 0 ? null : sha, sig, checkedAt, contentKey.Length == 0 ? null : contentKey, content)));
+            list.Add(new(path, new Entry(stamp, sha.Length == 0 ? null : sha, sig, checkedAt, contentKey.Length == 0 ? null : Shared(contentKey), content)));
         }
         return list;
     }

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased (scan-speed → main, 2026-12-15)
+### Faster scans and fewer false alarms
+- **Faster:** the file cache now holds a whole Full scan (250,000 files, up from 60,000), so the next scan reuses every unchanged file's hash, signature check and contents. On the benchmark PC the second scan still redid 140,000 of 192,000 files. Each file's change stamp is read once per scan instead of up to six times, and programs up to 8 MB are hashed from the bytes already read for their contents instead of being read a second time. The cache keeps one copy of repeated strings and empty results. Each scan thread keeps Windows' catalog database open instead of opening it twice for every unsigned file. Big files read in 16 MB pieces reuse one buffer instead of a new one per piece. A signed file's certificate is read once, with its signature check, and kept in the cache: it used to be read again for the blocked-certificate check on every scan, which was more than half of a repeat scan's work. On the benchmark PC a second Full scan now takes 1.5 minutes instead of 13, and the first one reads certificates in half the time.
+- **Fewer false alarms:** a single weak YARA hunting rule no longer flags a build script in an admin-only folder (two Qt build scripts in vcpkg). AutoHotkey's own program is no longer called a keylogger: when it has AutoHotkey's name and version details and carries no compiled script, its hotkey and memory APIs are left out. Compiled AutoHotkey programs, the form its malware takes, are checked as before. Three PyCharm files on the newer test PC are no longer flagged: Java archives are no longer matched against Kovert rules written for programs and scripts (its app.jar lists Python package names that a Python-stealer rule looks for), though the scripts inside still are; and a script that looks dangerous in an admin-only folder is checked for its publisher's signature, so JetBrains' signed defender-exclusions.ps1 in Program Files is no longer Critical.
+- **Fixed:** the binary-text check from the scan-review fixes skipped scripts padded with zero bytes, so a hidden-window command after megabytes of zeros went unseen. Zero bytes no longer count towards it.
+- The full-scan benchmark now reports time, files per second, memory (with a breakdown of what holds it) and where the time goes, and scans a second time to measure the file cache.
+
+## Unreleased (detect → main, 2026-12-15)
+### Catches packed malware that no hash list knows yet, recognises AutoHotkey 1.1
+- **New check:** an unsigned program in a user folder (Downloads, Temp, AppData) that is built like packed malware is now reported. Kovert Shield looks for seven tricks of crypters and protectors: code that can rewrite itself, starting from the last section, an unusual starting section, encrypted starting code, importing almost nothing, encrypted .NET contents and .NET scramblers such as ConfuserEx. None of about 500 unsigned programs in user folders on the test PC showed any of them; a third of current malware does. One trick makes a packed download Medium, three make it High. Libraries need two.
+- **Fewer false alarms:** AutoHotkey 1.1, still used for many older scripts, is now recognised as an official release. GitHub only carries AutoHotkey 2, so Kovert Intel now also records the official zips from autohotkey.com.
+- The detection benchmark now records each program's structure (imports, version details, icon, appended data), so checks like this one are tuned on real numbers.
+
+## Unreleased (hash-check → main, 2026-12-15)
+### The built-in malware hash list really is built in
+- **Fixed:** the 76,671-sample known-malware hash list was being packed into a side file that the program never reads, because the build tool took the ".bin" in its file name for a language code. Your copy only got the list after its first Kovert Intel update. Now a fresh install has it from the first scan.
+- The self-test now says where the hash list was loaded from, and the detection benchmark stops if the list is missing, so this can't come back unnoticed.
+
 ## Unreleased (redesign-v2 → main, 2026-12-15)
 ### Kovert Shield 2.0: a completely new look and layout
 - **No more sidebar.** A new top bar holds the Kovert logo and four hubs: Home, Protect, Optimize and Insight. Each hub's pages sit in a row of tabs under the top bar, and a hub remembers the page you last opened in it. Pages get the full width of the window.

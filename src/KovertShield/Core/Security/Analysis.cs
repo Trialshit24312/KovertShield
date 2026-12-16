@@ -46,6 +46,7 @@ public static class IndicatorCatalog
 
     public static Dictionary<IndicatorGroup, List<string>> Match(ReadOnlySpan<byte> data)
     {
+        using var _ = Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Indicators);
         var hits = new Dictionary<IndicatorGroup, List<string>>();
         foreach (var p in Patterns)
         {
@@ -60,6 +61,7 @@ public static class IndicatorCatalog
 
     public static Dictionary<IndicatorGroup, List<string>> MatchText(string text)
     {
+        using var _ = Scanning.ScanProfile.Time(Scanning.ScanProfile.Stage.Indicators);
         var hits = new Dictionary<IndicatorGroup, List<string>>();
         foreach (var (t, g) in All)
         {
@@ -85,6 +87,8 @@ public sealed class PeReport
     public Dictionary<IndicatorGroup, List<string>> Indicators { get; set; } = new();
     /// <summary>The bytes that were read (first few MB) so rule engines can reuse them.</summary>
     public byte[]? Data { get; set; }
+    /// <summary><see cref="Data"/> holds the whole file (it was no bigger than the read limit).</summary>
+    public bool DataIsWholeFile { get; set; }
 }
 
 public static class PeAnalyzer
@@ -108,6 +112,7 @@ public static class PeAnalyzer
     {
         var report = new PeReport();
         byte[] data;
+        bool whole;
         try
         {
             using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -116,6 +121,7 @@ public static class PeAnalyzer
             // Bundled scripts (PyInstaller, pkg) keep their table of contents at the END of the file — read that too.
             var extra = fs.Length > maxBytes ? (int)Math.Min(tail, fs.Length - maxBytes) : 0;
             data = new byte[len + extra];
+            whole = len == fs.Length;
             fs.ReadExactly(data, 0, len);
             if (extra > 0)
             {
@@ -150,7 +156,35 @@ public static class PeAnalyzer
         report.Packager = DetectPackager(data);
         report.Indicators = IndicatorCatalog.Match(data);
         report.Data = data;
+        report.DataIsWholeFile = whole;
         return report;
+    }
+
+    /// <summary>
+    /// Whether a whole program has raw-data (RT_RCDATA) resources, where script-to-exe compilers keep the script:
+    /// true or false, or null when the resource table can't be read.
+    /// </summary>
+    public static bool? HasRawDataResources(byte[] data)
+    {
+        try
+        {
+            using var pe = new PEReader(new MemoryStream(data, false));
+            var dir = pe.PEHeaders.PEHeader?.ResourceTableDirectory;
+            if (dir is not { } d) return null;
+            if (d.Size == 0 || d.RelativeVirtualAddress == 0) return false;
+            if (!pe.PEHeaders.TryGetDirectoryOffset(d, out var offset) || offset < 0 || offset + 16 > data.Length) return null;
+            int named = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset + 12));
+            int ids = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(data.AsSpan(offset + 14));
+            for (int i = 0; i < named + ids; i++)
+            {
+                var at = offset + 16 + i * 8;
+                if (at + 8 > data.Length) return null;
+                var name = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(data.AsSpan(at));
+                if ((name & 0x80000000) == 0 && name == 10) return true; // RT_RCDATA
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is BadImageFormatException or InvalidOperationException or ArgumentOutOfRangeException) { return null; }
     }
 
     internal static bool IsResourceLike(string sectionName) =>

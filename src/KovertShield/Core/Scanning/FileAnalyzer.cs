@@ -53,6 +53,7 @@ public static class FileAnalyzer
         if (ev.Analyzed) return;
         ev.Analyzed = true;
         var path = ev.Path;
+        using var _oneFile = FileCache.OneFile(path); // read the file's stamp once for its hash, signature and contents
         if (KnownLocations.IsSelf(path) || IsKovertBuild(path)) return;
         FileInfo fi;
         try
@@ -91,7 +92,7 @@ public static class FileAnalyzer
         }
         if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase))
         {
-            ArchiveInspector.Analyze(ctx, ev, fi);
+            using (ScanProfile.Time(ScanProfile.Stage.Archive)) ArchiveInspector.Analyze(ctx, ev, fi);
             bool hasContent;
             lock (ev.Signals) hasContent = ev.Signals.Any(x => x.Kind is SignalKind.ArchiveContent or SignalKind.EncryptedArchive);
             if (!hasContent) return; // no programs inside: nothing to say about it
@@ -100,7 +101,10 @@ public static class FileAnalyzer
             if (userWritable) { AddWebOrigin(ev, path, false); AddLaunchContext(ev, path, name); }
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
             if (ReleaseIntel.Lookup(ev.Sha256) is { } zipRel)
-                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {zipRel.App} {zipRel.Tag} ({zipRel.File}) from github.com/{zipRel.Repo}"));
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {zipRel.App} {zipRel.Tag} ({zipRel.File}) from {zipRel.Source}"));
+            else if (AppBundles.ElectronCacheRelease(path, ev.Sha256) is { } electron)
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0,
+                    $"Electron {electron} runtime downloaded by Electron's own installer (npm install electron): its SHA-256 matches the official checksum list saved with it"));
             return;
         }
 
@@ -152,12 +156,7 @@ public static class FileAnalyzer
             else if (sig.State == TrustState.Untrusted)
                 ev.Add(new Signal(SignalKind.BadSignature, 6, $"Signed by {sig.Signer ?? "an unknown publisher"}, but the certificate can't be verified (expired or unknown issuer)"));
 
-            if (sig.State is not (TrustState.Unsigned or TrustState.Unknown) && !sig.ViaCatalog
-                && FileTrust.SignerCertificate(path) is { } cert && CertIntel.Lookup(cert.Serial, cert.Subject) is { } blocked)
-                ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
-                    blocked.Leaked
-                        ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}) — anyone could sign files with it"
-                        : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(cert.Serial)}, {blocked.Source})"));
+            AddBlockedCertificate(ev, path, sig);
 
             if (!sig.IsTrusted)
             {
@@ -170,13 +169,25 @@ public static class FileAnalyzer
         {
             foreach (var s in FileCache.Content(path, ContentKey(userWritable), () => ScriptContent(path, userWritable))) ev.Add(s);
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
+            // A script that looks dangerous in an admin-only folder: software vendors sign the scripts they install
+            // (PyCharm's defender-exclusions.ps1 scored 100 on the Dec 15 2026 clean-PC scan). Checked only then,
+            // because a signature check costs about 18 ms a file. Scripts in user folders are never let off this way.
+            if (!userWritable && Score(ev) >= 30)
+            {
+                var sig = FileTrust.Check(path);
+                if (sig.State is TrustState.Signed)
+                {
+                    ev.Signature = sig;
+                    AddBlockedCertificate(ev, path, sig);
+                }
+            }
         }
 
         if (isPe && ev.Signature?.IsTrusted != true)
         {
             ev.Sha256 ??= PeAnalyzer.Sha256(path);
             if (ReleaseIntel.Lookup(ev.Sha256) is { } rel)
-                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {rel.App} {rel.Tag} ({rel.File}) from github.com/{rel.Repo}"));
+                ev.Add(new Signal(SignalKind.OfficialRelease, 0, $"Exact official release: {rel.App} {rel.Tag} ({rel.File}) from {rel.Source}"));
         }
 
         if (ThreatIntel.IsKnownBad(ev.Sha256)) AddHashMatch(ev);
@@ -192,6 +203,17 @@ public static class FileAnalyzer
         }
     }
 
+    private static void AddBlockedCertificate(FileEvidence ev, string path, SignatureInfo sig)
+    {
+        // The certificate was read with the signature check (and is cached with it): no second read of the file.
+        if (sig.State is not (TrustState.Unsigned or TrustState.Unknown) && !sig.ViaCatalog
+            && sig.CertSerial is { } serial && CertIntel.Lookup(serial, sig.CertSubject ?? "") is { } blocked)
+            ev.Add(new Signal(SignalKind.BlockedCertificate, blocked.Leaked ? 45 : 70,
+                blocked.Leaked
+                    ? $"Signed with a code-signing certificate that leaked to criminals ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(serial)}) — anyone could sign files with it"
+                    : $"Signed with a certificate known to be used for signing malware ({sig.Signer ?? blocked.Subject}, serial {CertIntel.NormalizeSerial(serial)}, {blocked.Source})"));
+    }
+
     /// <summary>
     /// Everything a content verdict depends on besides the file itself: this build's analyzers, the Kovert rules and the
     /// YARA set. Hash lists aren't part of it (they change several times a day and are checked with the cached hash).
@@ -202,8 +224,18 @@ public static class FileAnalyzer
     private static IReadOnlyList<Signal> PeContent(string path, bool userWritable)
     {
         var scratch = new FileEvidence(path);
-        var pe = PeAnalyzer.Analyze(path);
-        AddIndicatorSignals(scratch, ApiIndicatorsFromImports(pe));
+        PeReport pe;
+        using (ScanProfile.Time(ScanProfile.Stage.ProgramRead)) pe = PeAnalyzer.Analyze(path);
+        // Most programs are read whole here: hash those bytes now instead of reading the file again for its SHA-256.
+        if (pe.Data is { } whole && pe.DataIsWholeFile)
+            FileCache.KnownHash(path, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(whole)));
+        // A Chromium engine (libcef.dll, electron.exe) carries a password manager, raw keyboard input and sandbox
+        // process plumbing: those lists say nothing about it. Hash lists, YARA and Kovert Intel rules still run.
+        var browserRuntime = AppBundles.IsBrowserRuntime(path);
+        var apiHits = ApiIndicatorsFromImports(pe);
+        if (browserRuntime) apiHits = AppBundles.WithoutBrowserEngineGroups(apiHits);
+        else if (AppBundles.IsStockAutoHotkey(path, pe)) apiHits = AppBundles.Without(apiHits, AppBundles.InterpreterGroups);
+        AddIndicatorSignals(scratch, apiHits);
         if (pe.Data is not null)
         {
             KovertIntel.AddSignals(scratch, pe.Data, "pe", false, userWritable);
@@ -215,6 +247,7 @@ public static class FileAnalyzer
         if (pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4)
             scratch.Add(new Signal(SignalKind.Packed, W.Packed,
                 pe.PackerHints.Count > 0 ? $"Packed/obfuscated ({string.Join(", ", pe.PackerHints)})" : $"Highly compressed/encrypted code (entropy {pe.MaxEntropy:0.0})"));
+        if (userWritable && pe.IsPe && pe.Data is not null && PackerShape(pe, path) is { } shape) scratch.Add(shape);
 
         // The first 8 MB and last 4 MB are read above; for bigger programs read the rest too, in chunks.
         long length;
@@ -237,12 +270,40 @@ public static class FileAnalyzer
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
-            AddIndicatorSignals(scratch, indicators);
+            AddIndicatorSignals(scratch, browserRuntime ? AppBundles.WithoutBrowserEngineGroups(indicators) : indicators);
             if (length >= Chunked.InflatedThreshold && filler * 10 >= length * 6)
                 scratch.Add(Chunked.Inflated(length, filler));
         }
         return Chunked.OnePerRule(scratch.SignalsSnapshot());
     }
+
+    /// <summary>
+    /// Structural tricks of crypters and protectors that real software in a user folder doesn't show (measured on the
+    /// benchmark: none of ~500 unsigned programs in user folders had any of them, a third of the malware did).
+    /// Only for unsigned or untrusted programs in user folders (the caller checks); a DLL needs two of them.
+    /// </summary>
+    internal static Signal? PackerShape(PeReport pe, string path)
+    {
+        long length;
+        try { length = new FileInfo(path).Length; } catch { return null; }
+        if (PeTraits.Read(pe.Data!, length) is not { } t) return null;
+        bool upx = pe.PackerHints.Any(h => h.Contains("UPX", StringComparison.OrdinalIgnoreCase)); // a plain compressor: already counted as Packed
+        bool packed = pe.PackerHints.Count > 0 || pe.MaxEntropy > 7.4;
+        var found = new List<string>();
+        if (t.WritableCode && !upx) found.Add("code that can rewrite itself");
+        if (t.EntryInLastSection) found.Add("starts from its last section, where unpacking stubs go");
+        if (!StandardEntrySections.Contains(t.EntrySection) && !t.EntrySection.StartsWith("UPX", StringComparison.OrdinalIgnoreCase))
+            found.Add($"starts in an unusual section (\"{t.EntrySection}\")");
+        if (t.EntryEntropy > 7.2) found.Add($"its starting code is encrypted (entropy {t.EntryEntropy:0.0})");
+        if (!t.DotNet && packed && !upx && t.ImportDlls <= 2) found.Add($"imports almost nothing ({t.ImportDlls} {(t.ImportDlls == 1 ? "library" : "libraries")}), so its real code is unpacked when it runs");
+        if (t.DotNet && packed) found.Add(".NET program with encrypted contents");
+        if (t.NetProtector is "ConfuserEx" or "SmartAssembly" or ".NET Reactor" or "Babel" or "Agile.NET") found.Add($".NET code scrambled with {t.NetProtector}");
+        if (found.Count == 0 || (t.Dll && found.Count < 2)) return null;
+        var weight = found.Count switch { 1 => 6, 2 => 14, _ => 22 };
+        return new Signal(SignalKind.PackerShape, weight, "Built like packed malware: " + string.Join("; ", found));
+    }
+
+    private static readonly HashSet<string> StandardEntrySections = new(StringComparer.OrdinalIgnoreCase) { ".text", "CODE", ".itext", ".code", "text", "" };
 
     /// <summary>Scripts up to this size are read in one go; bigger ones (obfuscated or padded) in chunks.</summary>
     private const long WholeScriptBytes = 8L * 1024 * 1024;
@@ -251,6 +312,7 @@ public static class FileAnalyzer
     {
         long length;
         try { length = new FileInfo(path).Length; } catch { return Array.Empty<Signal>(); }
+        if (Path.GetExtension(path).Equals(".jar", StringComparison.OrdinalIgnoreCase)) return JarContent(path, length, userWritable);
         if (length > WholeScriptBytes) return LargeScriptContent(path, length, userWritable);
         var scratch = new FileEvidence(path);
         try
@@ -264,17 +326,7 @@ public static class FileAnalyzer
                 YaraIntel.AddSignals(scratch, bytes); // its cmdlet list only; real malware rules still run
                 return scratch.SignalsSnapshot();
             }
-            var reasons = CommandLine.Suspicious(text);
-            if (reasons.Count > 0)
-            {
-                // Admin/dev scripts download files all the time; hidden/encoded execution is what's rare.
-                var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
-                                                || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
-                scratch.Add(new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
-                    "Script behaviour: " + string.Join("; ", reasons)));
-            }
-            AddIndicatorSignals(scratch, IndicatorCatalog.MatchText(text));
-            foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path))) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
+            AddScriptTextSignals(scratch, text, path);
             KovertIntel.AddSignals(scratch, bytes, "script", false, userWritable);
             YaraIntel.AddSignals(scratch, bytes);
         }
@@ -308,6 +360,110 @@ public static class FileAnalyzer
         && text.Contains("Get-PSImplicitRemotingSession", StringComparison.OrdinalIgnoreCase)
         && text.Contains("Implicit remoting", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Command-line patterns, indicator lists and script heuristics over a script's text.</summary>
+    private static void AddScriptTextSignals(FileEvidence scratch, string text, string path)
+    {
+        AddIndicatorSignals(scratch, IndicatorCatalog.MatchText(text));
+        // A file with a script extension that is really binary (a renamed program, a compressed blob) decodes to
+        // random characters, in which short patterns such as "iex" or "-w h" turn up by chance. The indicator lists
+        // above (whole strings like "Login Data") still count.
+        if (LooksBinary(text)) return;
+        var reasons = CommandLine.Suspicious(text);
+        if (reasons.Count > 0) scratch.Add(ScriptBehaviour(reasons));
+        foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path), path)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
+    }
+
+    private static Signal ScriptBehaviour(ICollection<string> reasons)
+    {
+        // Admin/dev scripts download files all the time; hidden/encoded execution is what's rare.
+        var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
+                                        || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
+        return new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
+            "Script behaviour: " + string.Join("; ", reasons));
+    }
+
+    /// <summary>
+    /// More than 5% control characters or undecodable bytes in the first 64K characters: not text. Tabs, line breaks
+    /// and form feeds are text; UTF-16 scripts are decoded by their byte-order mark before this is asked. Zero bytes
+    /// are left out of the count: a script padded with megabytes of zeros to slip past size limits is still a script,
+    /// and a real program still shows plenty of other control bytes once its zeros are set aside.
+    /// </summary>
+    internal static bool LooksBinary(string text)
+    {
+        int seen = 0, odd = 0;
+        for (int i = 0; i < text.Length && seen < 64 * 1024; i++)
+        {
+            var c = text[i];
+            if (c == '\0') continue;
+            seen++;
+            if (c == '\uFFFD' || c < 0x20 && c is not ('\t' or '\n' or '\r' or '\f')) odd++;
+        }
+        return seen > 0 && odd * 20 > seen;
+    }
+
+    /// <summary>Members of a Java archive that are scripts: the only ones whose text the script checks are meant for.</summary>
+    private static readonly HashSet<string> JarScriptMembers = new(StringComparer.OrdinalIgnoreCase)
+        { ".bat", ".cmd", ".ps1", ".psm1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".sh" };
+
+    /// <summary>
+    /// A .jar is a zip. Reading the compressed bytes as text found "IEX" and "hidden window" by chance in IntelliJ's
+    /// own plug-ins (Dec 2026). Script checks run on the scripts inside; compiled classes are searched only for the
+    /// stealer and exfiltration lists (string constants are stored readable in a .class file). Not for Windows API
+    /// names: JNA, which every JetBrains IDE ships, declares GetAsyncKeyState and WriteProcessMemory in its classes.
+    /// YARA still sees the whole archive; Kovert Intel rules see the scripts inside, and the archive only for rules
+    /// written for Java ("java").
+    /// </summary>
+    internal static IReadOnlyList<Signal> JarContent(string path, long length, bool userWritable)
+    {
+        var scratch = new FileEvidence(path);
+        try
+        {
+            var indicators = new Dictionary<IndicatorGroup, List<string>>();
+            var reasons = new List<string>();
+            long budget = 64L * 1024 * 1024; // decompressed bytes read per archive
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(path))
+            {
+                foreach (var e in zip.Entries)
+                {
+                    if (e.FullName.EndsWith('/') || e.Length == 0 || e.Length > WholeScriptBytes || e.Length > budget) continue;
+                    var ext = Path.GetExtension(e.Name);
+                    var isClass = ext.Equals(".class", StringComparison.OrdinalIgnoreCase);
+                    if (!isClass && !JarScriptMembers.Contains(ext)) continue;
+                    budget -= e.Length;
+                    string text;
+                    using (var r = new StreamReader(e.Open(), isClass ? System.Text.Encoding.Latin1 : System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: !isClass))
+                        text = r.ReadToEnd();
+                    foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
+                        if (!isClass || g is IndicatorGroup.Stealer or IndicatorGroup.Exfil)
+                            (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
+                    if (isClass || LooksBinary(text)) continue;
+                    KovertIntel.AddSignals(scratch, System.Text.Encoding.UTF8.GetBytes(text), "script", false, userWritable);
+                    foreach (var reason in CommandLine.Suspicious(text)) if (!reasons.Contains(reason)) reasons.Add(reason);
+                    foreach (var f in ScriptHeuristics.Analyze(text, ext, e.FullName))
+                        scratch.Add(new Signal(f.Kind, f.Weight, $"{f.Reason} (in {e.Name})"));
+                }
+            }
+            if (reasons.Count > 0) scratch.Add(ScriptBehaviour(reasons));
+            foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
+            AddIndicatorSignals(scratch, indicators);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or NotSupportedException) { }
+        try
+        {
+            foreach (var w in Chunked.Windows(path, 0, length, withHeader: false))
+            {
+                // Kovert rules say which kinds of file they are written for; "java" (none yet) for a Java archive. Rules for
+                // programs and scripts misread it: PyCharm's own app.jar lists Python package names such as dhooks and
+                // robloxpy, and matched the "Python stealer modules bundled in an .exe" rule (Dec 15 2026 clean-PC scan).
+                // The scripts inside are checked as scripts above.
+                KovertIntel.AddSignals(scratch, w.Buffer, "java", false, userWritable);
+                YaraIntel.AddSignals(scratch, w.Buffer, length);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return Chunked.OnePerRule(scratch.SignalsSnapshot());
+    }
+
     private static IReadOnlyList<Signal> LargeScriptContent(string path, long length, bool userWritable)
     {
         var scratch = new FileEvidence(path);
@@ -327,24 +483,21 @@ public static class FileAnalyzer
                     encoding = r.CurrentEncoding;
                 }
                 var text = encoding.GetString(w.Buffer);
-                foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
-                foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path)))
-                    if (!scratch.SignalsSnapshot().Any(x => x.Kind == f.Kind && x.Weight >= f.Weight)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
                 foreach (var (g, hits) in IndicatorCatalog.MatchText(text))
                     (indicators.TryGetValue(g, out var l) ? l : indicators[g] = new()).AddRange(hits);
+                if (!LooksBinary(text))
+                {
+                    foreach (var reason in CommandLine.Suspicious(text)) reasons.Add(reason);
+                    foreach (var f in ScriptHeuristics.Analyze(text, Path.GetExtension(path), path))
+                        if (!scratch.SignalsSnapshot().Any(x => x.Kind == f.Kind && x.Weight >= f.Weight)) scratch.Add(new Signal(f.Kind, f.Weight, f.Reason));
+                }
                 filler += Chunked.FillerBytes(w.Offset == 0 ? w.Buffer : w.Buffer.AsSpan(Math.Min(Chunked.Overlap, w.Buffer.Length)));
                 KovertIntel.AddSignals(scratch, w.Buffer, "script", false, userWritable);
                 YaraIntel.AddSignals(scratch, w.Buffer, length);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        if (reasons.Count > 0)
-        {
-            var stealthy = reasons.Any(r => r.Contains("hidden", StringComparison.OrdinalIgnoreCase) || r.Contains("Base64-encoded", StringComparison.OrdinalIgnoreCase)
-                                            || r.Contains("keystrokes") || r.Contains("Defender") || r.Contains("shadow"));
-            scratch.Add(new Signal(SignalKind.ScriptIndicators, stealthy ? Math.Min(20 + reasons.Count * 8, 45) : Math.Min(6 + reasons.Count * 4, 18),
-                "Script behaviour: " + string.Join("; ", reasons)));
-        }
+        if (reasons.Count > 0) scratch.Add(ScriptBehaviour(reasons));
         foreach (var g in indicators.Keys.ToList()) indicators[g] = indicators[g].Distinct().ToList();
         AddIndicatorSignals(scratch, indicators);
         if (length >= Chunked.InflatedThreshold && filler * 10 >= length * 6)
@@ -562,16 +715,20 @@ public static class FileAnalyzer
         if (rules.Count > 1) score += rules[1] / 2;
         if (ev.Signature?.IsTrusted == true)
         {
-            // Trusted publishers: only strong behavioural evidence keeps a score.
-            score = (int)(score * (ev.Signature.IsMicrosoft ? 0.15 : 0.3));
+            // Trusted publishers: only strong behavioural evidence keeps a score. A script its publisher signed, inside
+            // Program Files where only an installer can put it, is trusted like Microsoft's own: such scripts change
+            // system settings by design (an IDE adding Defender exclusions for its project folders).
+            var signedScriptInstalled = ScriptExts.Contains(Path.GetExtension(ev.Path)) && KnownLocations.IsProtectedInstallDir(ev.Path);
+            score = (int)(score * (ev.Signature.IsMicrosoft || signedScriptInstalled ? 0.15 : 0.3));
         }
         else if (signals.Any(s => s.Kind == SignalKind.OfficialRelease))
         {
             // Byte-for-byte the open-source project's own release: as trustworthy as a signed file from its publisher.
             score = (int)(score * 0.15);
         }
-        else if (!signals.Any(s => s.Kind is SignalKind.Persistence or SignalKind.Running or SignalKind.SuspiciousCommandLine or SignalKind.IntelRule
-                                         or SignalKind.Masquerade or SignalKind.DoubleExtension or SignalKind.RtlOverride))
+        else if (!signals.Any(s => s.Kind is SignalKind.Persistence or SignalKind.Running or SignalKind.SuspiciousCommandLine
+                                         or SignalKind.Masquerade or SignalKind.DoubleExtension or SignalKind.RtlOverride)
+                 && !StrongRuleMatch(signals))
         {
             // Program Files / Windows need admin rights to write: plenty of legit unsigned tools live there.
             if (KnownLocations.IsProtectedInstallDir(ev.Path)) score = (int)(score * 0.35);
@@ -588,6 +745,23 @@ public static class FileAnalyzer
         score = Math.Max(score, blockedCert);
         return Math.Clamp(score, 0, 100);
     }
+
+    /// <summary>
+    /// A rule match that should keep its full weight even in an admin-only folder: any Kovert Intel rule, a YARA rule
+    /// for malware (Forge score 75 and up), or two YARA rules agreeing. One YARA "hunting" rule on its own is not:
+    /// those flag syntax that obfuscated scripts use but plenty of build scripts do too (Qt's windeployqt.debug.bat in
+    /// C:\vcpkg matched a batch substring rule on the Dec 15 2026 clean-PC scan).
+    /// </summary>
+    internal static bool StrongRuleMatch(IReadOnlyCollection<Signal> signals)
+    {
+        var rules = signals.Where(s => s.Kind == SignalKind.IntelRule).ToList();
+        if (rules.Count == 0) return false;
+        var yara = rules.Where(s => s.Reason.StartsWith("YARA rule ", StringComparison.Ordinal)).ToList();
+        return yara.Count < rules.Count || yara.Count >= 2 || yara.Any(s => s.Weight > WeakYaraWeight);
+    }
+
+    /// <summary>Weight of a YARA Forge rule scored below 75 (hunting rules, not malware rules): see <see cref="YaraIntel.WeightFor"/>.</summary>
+    internal const int WeakYaraWeight = 40;
 
     [ThreadStatic] private static bool _noContextCap;
 

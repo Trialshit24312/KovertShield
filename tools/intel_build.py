@@ -705,6 +705,51 @@ def fetch_oss_releases(keep=15):
                 if sha and re.fullmatch(r"[0-9a-fA-F]{64}", sha):
                     items.append({"sha256": sha.upper(), "app": app["name"], "repo": repo, "tag": rel.get("tag_name", ""),
                                   "file": name, "asset": aid})
+    # Tools whose builds are (also) published only on their own website (AutoHotkey 1.1 isn't on GitHub releases).
+    for d in cfg.get("direct", []):
+        src = d["url"]
+        kept = [v for v in prev.values() if v.get("src") == src] + [v for vs in prev_members.values() for v in vs if v.get("src") == src]
+        try:
+            version = _get(d["version_url"], 60).decode("utf-8-sig").strip()
+            if not re.fullmatch(r"[0-9][0-9A-Za-z.\-]{0,30}", version):
+                raise ValueError(f"unexpected version {version[:40]!r}")
+        except Exception as e:
+            print(f"Releases {d['name']}: version check failed ({e}); keeping the previous list")
+            items.extend(kept)
+            continue
+        url = src.format(version=version)
+        fresh = []
+        if any(v["asset"] == url for v in kept):
+            reused += 1
+        else:
+            try:
+                import io, zipfile
+                dl = urllib.request.Request(url, headers={"User-Agent": "KovertIntel"})
+                with urllib.request.urlopen(dl, timeout=300) as resp:
+                    body = resp.read(200 * 1024 * 1024 + 1)
+                if len(body) > 200 * 1024 * 1024:
+                    raise ValueError("too big")
+                name = url.rsplit("/", 1)[-1]
+                fresh.append({"sha256": hashlib.sha256(body).hexdigest().upper(), "app": d["name"], "repo": d["site"], "tag": "v" + version,
+                              "file": name, "asset": url, "src": src})
+                if name.lower().endswith(".zip"):
+                    z = zipfile.ZipFile(io.BytesIO(body))
+                    for info in z.infolist():
+                        base = info.filename.rsplit("/", 1)[-1]
+                        if info.is_dir() or not any(fnmatch.fnmatch(base.lower(), m.lower()) for m in d.get("members", ["*.exe"])):
+                            continue
+                        fresh.append({"sha256": hashlib.sha256(z.read(info)).hexdigest().upper(), "app": d["name"], "repo": d["site"],
+                                      "tag": "v" + version, "file": f"{name}!{info.filename}", "asset": url, "src": src})
+                hashed += 1
+            except Exception as e:
+                print(f"Releases {d['name']}: couldn't read {url}: {e}")
+        # Newest version first, then the ones kept from earlier builds, up to "keep" versions.
+        versions = []
+        for v in fresh + kept:
+            if v["asset"] not in versions:
+                versions.append(v["asset"])
+        versions = versions[: d.get("keep", 6)]
+        items.extend(v for v in fresh + kept if v["asset"] in versions)
     json.dump({"source": "Official release files of open-source tools (GitHub release asset digests)", "items": items},
               open(out_path, "w"), separators=(",", ":"))
     print(f"Releases: {len(items)} official files from {len(cfg['apps'])} tools ({hashed} hashed here, {reused} reused)")

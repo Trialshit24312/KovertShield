@@ -8,7 +8,7 @@ namespace KovertShield.Core.Service;
 
 public sealed record ScanStartDto(string Mode, string? CustomPath, bool UpdateDefinitions, bool VerifyWithDefender, bool IncludeCleanup);
 public sealed record FindingDto(int Id, string Key, string Area, string Severity, int Score, string Title, string Detail,
-    string? Location, IReadOnlyList<string> Reasons, string? FixLabel);
+    string? Location, IReadOnlyList<string> Reasons, string? FixLabel, bool ManualOnly = false);
 public sealed record PhaseDto(int Index, string Status, string? Detail, string? Error = null);
 public sealed record ScanPollDto(string Id, string Phase, string Item, double Percent, int FilesScanned,
     List<PhaseDto> Phases, List<FindingDto> Findings, bool Done, ScanSummary? Summary, string? Error);
@@ -172,7 +172,7 @@ public sealed class ScanHost
     }
 
     private static FindingDto Dto(int id, Finding f) =>
-        new(id, f.Key, f.Area.ToString(), f.Severity.ToString(), f.Score, f.Title, f.Detail, f.Location, f.Reasons, f.Fix?.Label);
+        new(id, f.Key, f.Area.ToString(), f.Severity.ToString(), f.Score, f.Title, f.Detail, f.Location, f.Reasons, f.Fix?.Label, f.ManualOnly);
 
     private ScanPollDto Poll(JsonElement? args, IpcCaller caller)
     {

@@ -15,7 +15,7 @@ namespace KovertShield.Core;
 public static class Benchmark
 {
     public sealed record FileResult(string Label, string Path, int Score, int ScoreNoHashes, int ScoreUncapped, int ScoreNoHashesUncapped,
-        string? Signature, string? Sha256, IReadOnlyList<string> Signals);
+        string? Signature, string? Sha256, IReadOnlyList<string> Signals, PeTraits? Pe = null);
 
     public static async Task<int> RunAsync(string output, IReadOnlyList<string> sets)
     {
@@ -74,8 +74,31 @@ public static class Benchmark
             version = AppInfo.VersionText,
             seconds = (int)sw.Elapsed.TotalSeconds,
             summary,
+            hashCheck = HashCheck(results),
             results = listed,
         }, new JsonSerializerOptions { WriteIndented = false }));
+    }
+
+    /// <summary>
+    /// Whether the hash lists are loaded and answer for the malware samples: looked up directly, apart from the file
+    /// engine, so a run where no sample scores a hash match shows whether the list or the engine is the reason.
+    /// </summary>
+    private static object HashCheck(List<FileResult> results)
+    {
+        var malware = results.Where(r => r.Label.StartsWith("malware", StringComparison.OrdinalIgnoreCase) && r.Sha256 is not null).ToList();
+        return new
+        {
+            bigHashes = BigIntel.HashCount,
+            hashLoad = BigIntel.HashLoadNote,
+            builtIn = typeof(BigIntel).Assembly.GetManifestResourceNames().Where(n => n.Contains(".big.", StringComparison.OrdinalIgnoreCase)).ToArray(),
+            localBig = Directory.Exists(Path.Combine(KovertIntel.LocalDir, "big")) ? Directory.GetFiles(Path.Combine(KovertIntel.LocalDir, "big")).Select(f => $"{Path.GetFileName(f)} {new FileInfo(f).Length}").ToArray() : Array.Empty<string>(),
+            allHashes = ThreatIntel.Count,
+            eicarKnown = ThreatIntel.IsKnownBad("275A021BBFB6489E54D471899F7DB9D1663FC695EC2FE2A2C4538AABF651FD0F"),
+            malwareSamples = malware.Count,
+            onBigList = malware.Count(r => BigIntel.KnownBadHash(r.Sha256)),
+            knownBadByLookup = malware.Count(r => ThreatIntel.IsKnownBad(r.Sha256)),
+            knownBadByEngine = malware.Count(r => r.Signals.Any(s => s.StartsWith("KnownBad|", StringComparison.Ordinal))),
+        };
     }
 
     private static FileResult ScoreOne(string label, string path)
@@ -92,7 +115,19 @@ public static class Benchmark
 
         return new FileResult(label, path, score, scoreNoHashes, FileAnalyzer.ScoreWithoutContextCap(withHashes),
             FileAnalyzer.ScoreWithoutContextCap(noHashes), withHashes.Signature?.State.ToString(), withHashes.Sha256,
-            withHashes.SignalsSnapshot().OrderByDescending(s => s.Weight).Select(s => $"{s.Kind}|{s.Weight}|{s.Reason}").ToList());
+            withHashes.SignalsSnapshot().OrderByDescending(s => s.Weight).Select(s => $"{s.Kind}|{s.Weight}|{s.Reason}").ToList(),
+            Traits(path));
+    }
+
+    /// <summary>The program's structure (imports, version details, appended data…), to find shapes that tell packed malware from real software.</summary>
+    private static PeTraits? Traits(string path)
+    {
+        if (!PeAnalyzer.HasMzHeader(path)) return null;
+        var pe = PeAnalyzer.Analyze(path);
+        if (!pe.IsPe || pe.Data is null) return null;
+        long length;
+        try { length = new FileInfo(path).Length; } catch { return null; }
+        return PeTraits.Read(pe.Data, length);
     }
 
     /// <summary>Every piece of file evidence a full scan collected (score 10 and up), for tuning scores offline.</summary>

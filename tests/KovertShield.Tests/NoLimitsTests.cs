@@ -36,6 +36,33 @@ public class NoLimitsTests
     }
 
     [Fact]
+    public void Each_window_holds_its_own_part_of_the_file_while_it_is_used()
+    {
+        // Full-size windows share one buffer, so each must be filled afresh before it is handed out.
+        var path = Temp("reuse.bin");
+        var size = Chunked.ChunkBytes * 3 + 777;
+        var data = new byte[size];
+        new Random(7).NextBytes(data);
+        File.WriteAllBytes(path, data);
+        try
+        {
+            int count = 0;
+            foreach (var w in Chunked.Windows(path, 0, size, withHeader: false))
+            {
+                Assert.True(w.Buffer.AsSpan().SequenceEqual(data.AsSpan((int)w.Offset, w.Buffer.Length)), $"window at {w.Offset}");
+                count++;
+            }
+            Assert.True(count >= 4);
+            foreach (var w in Chunked.Windows(path, Chunked.ChunkBytes, size, withHeader: true))
+            {
+                Assert.True(w.Buffer.AsSpan(0, w.HeaderLength).SequenceEqual(data.AsSpan(0, w.HeaderLength)));
+                Assert.True(w.Buffer.AsSpan(w.HeaderLength).SequenceEqual(data.AsSpan((int)w.Offset, w.Buffer.Length - w.HeaderLength)));
+            }
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void Filler_is_measured()
     {
         Assert.Equal(4 * 64 * 1024, Chunked.FillerBytes(new byte[4 * 64 * 1024]));

@@ -249,7 +249,11 @@ public sealed record RmmTool(string Name, string Category, IReadOnlyList<string>
 
 /// <summary>Remote monitoring & management tools (LOLRMM, Apache-2.0): AnyDesk, ScreenConnect, Quick Assist and ~350 more.</summary>
 /// <summary>An exact official release file of an open-source tool.</summary>
-public sealed record OfficialRelease(string App, string Repo, string Tag, string File);
+public sealed record OfficialRelease(string App, string Repo, string Tag, string File)
+{
+    /// <summary>Where the file is published: a GitHub repository ("owner/name") or the tool's own website.</summary>
+    public string Source => Repo.Contains('/') ? "github.com/" + Repo : Repo;
+}
 
 /// <summary>
 /// Official release files of popular unsigned open-source tools (Vencord Installer, yt-dlp, ExplorerPatcher…), by

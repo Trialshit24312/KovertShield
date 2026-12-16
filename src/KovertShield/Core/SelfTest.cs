@@ -504,7 +504,7 @@ public static class SelfTest
             var ok = drivers > 1500 && malicious > 100 && kdmapper is { Malicious: false } && exts > 5000;
             return Task.FromResult((ok, $"{drivers:N0} driver hashes ({malicious} malicious), kdmapper driver: {kdmapper?.Name ?? "missing"}, " +
                                         $"{exts:N0} bad extension IDs, {c2} C2 servers, {kev:N0} CISA KEV CVEs, " +
-                                        $"big feeds: {bigDomains:N0} domains / {bigIps:N0} IPs / {bigHashes:N0} hashes, {yara:N0} YARA rules, {sigma:N0} Sigma rules ({SigmaIntel.LiveCount:N0} live) — loaded in {sw.ElapsedMilliseconds} ms"));
+                                        $"big feeds: {bigDomains:N0} domains / {bigIps:N0} IPs / {bigHashes:N0} hashes ({BigIntel.HashLoadNote}), {yara:N0} YARA rules, {sigma:N0} Sigma rules ({SigmaIntel.LiveCount:N0} live) — loaded in {sw.ElapsedMilliseconds} ms"));
         });
 
         await Run("Drivers: path resolving, LOLDrivers match, real driver inventory", () =>
@@ -1744,7 +1744,9 @@ public static class SelfTest
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(150));
         var ctx = new ScanContext(new ScanOptions { Mode = ScanMode.Full, UpdateDefinitions = false, VerifyWithDefender = true },
             new Progress<ScanProgress>(p => { if (p.Percent < 0) Log.Info($"FP audit: {p.Phase} :: {p.Item}"); }), cts.Token);
-        var summary = await new ScanEngine().RunAsync(ctx, ScanEngine.CreateModules());
+        var engine = new ScanEngine();
+        var summary = await engine.RunAsync(ctx, ScanEngine.CreateModules());
+        var speed = SpeedReport(summary, engine, sw.Elapsed);
         var files = ctx.Findings.Where(f => f.Area is ScanArea.Heuristics or ScanArea.Startup or ScanArea.Registry).OrderByDescending(f => f.Score).ToList();
         var other = ctx.Findings.Except(files).OrderByDescending(f => f.Severity).ToList();
         var sb = new System.Text.StringBuilder();
@@ -1763,12 +1765,68 @@ public static class SelfTest
         sb.AppendLine("## Settings and other findings");
         sb.AppendLine();
         foreach (var f in other) sb.AppendLine($"- **{f.Severity}** {Md(f.Title)} — {Md(f.Detail)}");
+        sb.AppendLine();
+        sb.Append(speed);
         await File.WriteAllTextAsync(reportPath, sb.ToString());
         try { Benchmark.WriteEvidence(Path.ChangeExtension(reportPath, ".evidence.json"), ctx); }
         catch (Exception ex) { Log.Warn("FP audit: couldn't write the evidence file: " + ex.Message); }
+
+        // A second pass over the files, as a user's next scan would run: how much the cache saves. Written after the
+        // report above, so a pass that runs out of time loses nothing.
+        try
+        {
+            var again = Stopwatch.StartNew();
+            var ctx2 = new ScanContext(new ScanOptions { Mode = ScanMode.Full, UpdateDefinitions = false, VerifyWithDefender = false },
+                new Progress<ScanProgress>(_ => { }), cts.Token);
+            ctx2.DefenderPrefs = ctx.DefenderPrefs;
+            var engine2 = new ScanEngine();
+            var summary2 = await engine2.RunAsync(ctx2, new IScanModule[] { new Scanning.Modules.FileSystemModule() });
+            sb.AppendLine();
+            sb.Append(SpeedReport(summary2, engine2, again.Elapsed, "Second file scan (same files, cache filled by the first)"));
+            await File.WriteAllTextAsync(reportPath, sb.ToString());
+        }
+        catch (Exception ex) { Log.Warn("FP audit: second pass failed: " + ex.Message); }
         return 0;
 
         static string Md(string s) => s.Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");
+    }
+
+    /// <summary>Where a scan's time and memory went, as a Markdown section (fp-audit report).</summary>
+    internal static string SpeedReport(ScanSummary summary, ScanEngine engine, TimeSpan elapsed, string title = "Speed")
+    {
+        var sb = new System.Text.StringBuilder();
+        using var me = Process.GetCurrentProcess();
+        var secs = Math.Max(1, elapsed.TotalSeconds);
+        sb.AppendLine($"## {title}");
+        sb.AppendLine();
+        sb.AppendLine($"{elapsed:hh\\:mm\\:ss} · {summary.FilesScanned:N0} files · {summary.FilesScanned / secs:N0} files/s · " +
+                      $"{Environment.ProcessorCount} logical CPUs · peak memory {me.PeakWorkingSet64 / (1024 * 1024):N0} MB · " +
+                      $"managed heap {GC.GetTotalMemory(false) / (1024 * 1024):N0} MB · full GCs {GC.CollectionCount(2):N0}");
+        sb.AppendLine();
+        var gc = GC.GetGCMemoryInfo(GCKind.Any);
+        long Mb(long b) => b / (1024 * 1024);
+        sb.AppendLine($"Memory: peak private {Mb(me.PeakPagedMemorySize64):N0} MB · private now {Mb(me.PrivateMemorySize64):N0} MB · " +
+                      $"working set now {Mb(me.WorkingSet64):N0} MB · GC committed {Mb(gc.TotalCommittedBytes):N0} MB · GC fragmented {Mb(gc.FragmentedBytes):N0} MB · " +
+                      $"large objects {Mb(gc.GenerationInfo.Length > 3 ? gc.GenerationInfo[3].SizeAfterBytes : 0):N0} MB · allocated in total {Mb(GC.GetTotalAllocatedBytes()):N0} MB · " +
+                      $"GCs {GC.CollectionCount(0):N0}/{GC.CollectionCount(1):N0}/{GC.CollectionCount(2):N0}");
+        sb.AppendLine();
+        sb.AppendLine($"Cache: hashes/signatures {summary.CacheHits:N0} reused, {summary.CacheMisses:N0} worked out; contents {summary.ContentReused:N0} reused, {summary.ContentRead:N0} read; {FileCache.Count:N0} entries kept");
+        sb.AppendLine();
+        sb.AppendLine("| Phase | Seconds |");
+        sb.AppendLine("|---|---:|");
+        foreach (var (name, time) in engine.PhaseTimes.OrderByDescending(p => p.Time)) sb.AppendLine($"| {name} | {time.TotalSeconds:N1} |");
+        foreach (var (name, time) in ScanProfile.WallTimes) sb.AppendLine($"| ↳ {name} | {time.TotalSeconds:N1} |");
+        sb.AppendLine();
+        sb.AppendLine("Thread time (summed over scan threads):");
+        sb.AppendLine();
+        sb.AppendLine("| Work | Seconds | Calls | ms per call |");
+        sb.AppendLine("|---|---:|---:|---:|");
+        foreach (var st in Enum.GetValues<ScanProfile.Stage>())
+        {
+            var t = ScanProfile.Total(st); var n = ScanProfile.Count(st);
+            sb.AppendLine($"| {st} | {t.TotalSeconds:N1} | {n:N0} | {(n == 0 ? 0 : t.TotalMilliseconds / n):N2} |");
+        }
+        return sb.ToString();
     }
 
     /// <summary>Test strings are stored Base64-encoded so this binary doesn't look like the threats it tests for.</summary>

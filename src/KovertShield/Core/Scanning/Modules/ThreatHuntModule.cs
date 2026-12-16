@@ -55,12 +55,16 @@ public sealed class ThreatHuntModule : IScanModule
             catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info("Event log hunt skipped: " + ex.Message); }
         }
 
-        ctx.Report("Run box history");
-        foreach (var f in CheckRegistryList(RunMruKey, "the Run box (Win+R)", "ClickFix")) ctx.Add(f);
-        ctx.Report("File Explorer address bar");
-        foreach (var f in CheckRegistryList(TypedPathsKey, "File Explorer's address bar", "FileFix")) ctx.Add(f);
-        ctx.Report("PowerShell history");
-        foreach (var f in CheckPowerShellHistory()) ctx.Add(f);
+        // Each check on its own: one that fails (an unreadable key, a locked history file) must not skip the rest.
+        void Step(string what, Func<IEnumerable<Finding>> check)
+        {
+            ctx.Report(what);
+            try { foreach (var f in check()) ctx.Add(f); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { Log.Info($"{what} check skipped: {ex.Message}"); }
+        }
+        Step("Run box history", () => CheckRegistryList(RunMruKey, "the Run box (Win+R)", "ClickFix"));
+        Step("File Explorer address bar", () => CheckRegistryList(TypedPathsKey, "File Explorer's address bar", "FileFix"));
+        Step("PowerShell history", () => CheckPowerShellHistory());
 
         ctx.Report("Remote-access tools");
         try { foreach (var f in HandsOnChecks.CheckRemoteAccessTools()) ctx.Add(f); }
