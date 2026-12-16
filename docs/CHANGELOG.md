@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (cleaner-safety → main, 2026-12-15)
+### Junk cleaning takes seconds, and leaves alone what's still in use
+- Cleaning temp files and caches takes seconds: they're deleted straight away instead of copied into the Recovery Vault first, and a temp folder is left alone if anything in it changed in the last day, is locked, or belongs to a running program. Shader caches wait until games are closed; Windows Update downloads wait until updates finish. The Recycle Bin is still backed up.
+
 ## Unreleased (design-refine → main, 2026-12-16)
 ### Kovert Shield 2.1 "Aurora": a new layout and a deep navy theme
 - **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Definition status and a link to Settings sit at the bottom of the sidebar; the protection status, Settings and Help menu sit top right.
