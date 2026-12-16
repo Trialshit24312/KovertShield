@@ -10,7 +10,7 @@
                     <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Optimizer" Style="{StaticResource H1}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                               Text="Remove bloatware, clear junk and control startup. Everything removed is backed up first." />
+                               Text="Remove bloatware, clear junk and control startup. Removed apps are backed up first; temp files are simply deleted." />
                 </StackPanel>
                 </DockPanel>
                 <Button Style="{StaticResource PrimaryButton}" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OneClickCommand}">

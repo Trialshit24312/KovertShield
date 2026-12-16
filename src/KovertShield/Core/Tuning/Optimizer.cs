@@ -417,56 +417,81 @@ public static class JunkCleaner
             return FixResult.Fail($"{c.Name}: skipped, {busy}.");
 
         var clock = Stopwatch.StartNew();
-        var files = new List<string>();
-        var clearedFolders = new List<string>();
+        var tally = new DeleteTally();
         int foldersKept = 0;
 
         if (c.JudgeFolders)
         {
-            var cutoff = DateTime.Now.AddHours(-24);
             var looseCutoff = DateTime.Now.AddHours(-c.MinAgeHours);
             var programs = JunkSafety.RunningPrograms();
+            var programsAt = Stopwatch.StartNew();
+            IReadOnlyList<RunningProgram> Fresh()
+            {
+                // A folder is judged and then deleted at once; programs started since the last look must count.
+                if (programsAt.Elapsed > TimeSpan.FromSeconds(5)) { programs = JunkSafety.RunningPrograms(); programsAt.Restart(); }
+                return programs;
+            }
+
             foreach (var root in c.Roots)
             {
                 if (!Directory.Exists(root)) continue;
-                try
+
+                // Loose files directly in the temp folder: old enough, not in use, and not beside a program running from here.
+                if (!JunkSafety.ProgramRunsDirectlyFrom(root, Fresh()))
                 {
-                    foreach (var f in Directory.EnumerateFiles(root, "*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                    var loose = new List<string>();
+                    try
                     {
-                        DateTime t;
-                        try { t = File.GetLastWriteTime(f); } catch { continue; }
-                        if (c.MinAgeHours <= 0 || t < looseCutoff) files.Add(f);
-                    }
-                    foreach (var sub in Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 }))
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        string? why;
-                        try
+                        foreach (var f in Directory.EnumerateFiles(root, "*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
                         {
-                            why = new DirectoryInfo(sub).Attributes.HasFlag(FileAttributes.ReparsePoint) || !Native.SecureFile.IsDirectFolder(sub, out _)
-                                ? "it's a link to another folder"
-                                : JunkSafety.WhyInUse(sub, cutoff, programs);
+                            DateTime t;
+                            try { t = File.GetLastWriteTime(f); } catch { continue; }
+                            if ((c.MinAgeHours <= 0 || t < looseCutoff) && !JunkSafety.UsedByProgram(f, programs)) loose.Add(f);
                         }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { why = "it can't be read"; }
-                        if (why is not null)
-                        {
-                            foldersKept++;
-                            Log.Info($"{c.Name}: kept {sub} ({why})");
-                            continue;
-                        }
-                        files.AddRange(Directory.EnumerateFiles(sub, "*", new EnumerationOptions
-                            { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }));
-                        clearedFolders.Add(sub);
                     }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                    tally += await JunkDelete.DeleteFilesAsync(loose, ct, c.MinAgeHours > 0 ? looseCutoff : null);
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+                List<string> subs;
+                try { subs = Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 }).ToList(); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+
+                // Each folder: judged, then deleted straight away, so nothing can start using it in between.
+                foreach (var sub in subs)
+                {
+                    if (ct.IsCancellationRequested) break;
+                    var cutoff = DateTime.Now.AddHours(-24);
+                    string? why;
+                    try
+                    {
+                        why = new DirectoryInfo(sub).Attributes.HasFlag(FileAttributes.ReparsePoint) || !Native.SecureFile.IsDirectFolder(sub, out _)
+                            ? "it's a link to another folder"
+                            : JunkSafety.WhyInUse(sub, cutoff, Fresh());
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { why = JunkSafety.Unreadable; }
+                    if (why is not null)
+                    {
+                        foldersKept++;
+                        Log.Info($"{c.Name}: kept {sub} ({why})");
+                        continue;
+                    }
+                    try
+                    {
+                        var files = Directory.EnumerateFiles(sub, "*", new EnumerationOptions
+                            { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }).ToList();
+                        tally += await JunkDelete.DeleteFilesAsync(files, ct, cutoff);
+                        JunkDelete.RemoveEmptyFolders(sub, includeRoot: true);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
             }
         }
-        else files.AddRange(c.EnumerateFiles());
-
-        var tally = await JunkDelete.DeleteFilesAsync(files, ct);
-        if (c.JudgeFolders) foreach (var d in clearedFolders) JunkDelete.RemoveEmptyFolders(d, includeRoot: true);
-        else foreach (var root in c.Roots) JunkDelete.RemoveEmptyFolders(root, includeRoot: false);
+        else
+        {
+            tally = await JunkDelete.DeleteFilesAsync(c.EnumerateFiles(), ct);
+            foreach (var root in c.Roots) JunkDelete.RemoveEmptyFolders(root, includeRoot: false);
+        }
 
         c.Bytes = Math.Max(0, c.Bytes - tally.Bytes);
         c.Files = Math.Max(0, c.Files - tally.Removed);
