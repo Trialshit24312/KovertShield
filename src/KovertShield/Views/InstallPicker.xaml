@@ -14,7 +14,7 @@
                             ToolTip="{Binding Dir}">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
-                                <Border x:Name="Tile" Width="190" Padding="14,10" CornerRadius="12" Background="#26000000"
+                                <Border x:Name="Tile" Width="190" Padding="14,10" CornerRadius="8" Background="{StaticResource CardInset}"
                                         BorderBrush="{StaticResource Line}" BorderThickness="1.5">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -51,7 +51,7 @@
             <CheckBox Content="Add a desktop shortcut" IsChecked="{Binding DesktopShortcut}" Margin="16,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
 
-        <Border CornerRadius="10" Padding="12,8" Background="#1A000000">
+        <Border CornerRadius="10" Padding="12,8" Background="{StaticResource CardInset}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

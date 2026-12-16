@@ -22,13 +22,13 @@
                 </StackPanel>
             </Grid>
 
-            <Border Margin="0,16,0,0" CornerRadius="10" Padding="14,10" Background="{StaticResource AccentSoft}" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}">
+            <Border Margin="0,16,0,0" CornerRadius="8" Padding="14,10" Background="{StaticResource AccentFaint}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
             </Border>
 
             <!-- ================================================= Kovert Guard -->
-            <Border Margin="0,18,0,0" CornerRadius="16" Padding="22,18" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1" DataContext="{Binding Guard}"
-                    Background="{StaticResource HeroGradient}">
+            <Border Margin="0,18,0,0" CornerRadius="10" Padding="20,18" BorderBrush="{StaticResource Line}" BorderThickness="1" DataContext="{Binding Guard}"
+                    Background="{StaticResource Card}">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -36,11 +36,9 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Grid Width="52" Height="52" VerticalAlignment="Top">
-                            <Ellipse Fill="{StaticResource AccentSoft}" />
-                            <Ellipse Stroke="{StaticResource Accent}" StrokeThickness="1.2" Opacity="0.6" />
-                            <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="22" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
-                        </Grid>
+                        <Border Width="40" Height="40" CornerRadius="8" VerticalAlignment="Top" Background="{StaticResource Raised}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                            <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="18" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
+                        </Border>
                         <StackPanel Grid.Column="1" Margin="16,0,16,0">
                             <TextBlock Text="Kovert Guard" Style="{StaticResource H2}" />
                             <TextBlock Text="{Binding Engine.StatusText}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,3,0,0" />
@@ -63,9 +61,9 @@
                             <Style x:Key="GuardOpt" TargetType="Border">
                                 <Setter Property="Margin" Value="5" />
                                 <Setter Property="Padding" Value="12,10" />
-                                <Setter Property="CornerRadius" Value="12" />
-                                <Setter Property="Background" Value="#33000000" />
-                                <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
+                                <Setter Property="CornerRadius" Value="8" />
+                                <Setter Property="Background" Value="{StaticResource CardInset}" />
+                                <Setter Property="BorderBrush" Value="{StaticResource LineSubtle}" />
                                 <Setter Property="BorderThickness" Value="1" />
                             </Style>
                         </UniformGrid.Resources>
@@ -116,7 +114,7 @@
                         <Grid Margin="0,0,16,0">
                             <StackPanel Margin="0,0,56,0">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource ToneTeal}" />
+                                    <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
                                     <TextBlock Text="Web Shield" FontWeight="SemiBold" Margin="8,0,0,0" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding WebText}" Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" />
@@ -162,9 +160,9 @@
                     <StackPanel Grid.Column="1" Margin="12,0,14,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Kovert Service" Style="{StaticResource H3}" />
-                            <Border Style="{StaticResource Pill}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="#1F34D399"
+                            <Border Style="{StaticResource Pill}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="{StaticResource GoodSoft}"
                                     Visibility="{Binding ServiceMode, Converter={StaticResource BoolVis}}">
-                                <TextBlock Text="RUNNING AS SYSTEM" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Good}" />
+                                <TextBlock Text="Running as SYSTEM" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Good}" />
                             </Border>
                         </StackPanel>
                         <TextBlock Text="{Binding ServiceText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
@@ -216,7 +214,7 @@
                         <Button Style="{StaticResource SmallButton}" Content="Clear resolved" Command="{Binding ClearCommand}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Visibility="{Binding HasEvents, Converter={StaticResource BoolVis}}" />
                     </Grid>
-                    <TextBlock Text="Nothing yet — Kovert Guard hasn't had to step in." Foreground="{StaticResource Good}" Margin="0,12,0,0"
+                    <TextBlock Text="Nothing yet. Kovert Guard hasn't had to step in." Foreground="{StaticResource Good}" Margin="0,12,0,0"
                                Visibility="{Binding HasEvents, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
                     <ItemsControl ItemsSource="{Binding Events}" Margin="0,10,0,0">
                         <ItemsControl.ItemTemplate>
@@ -235,7 +233,7 @@
                                         <StackPanel Grid.Column="1" Margin="6,0,14,0">
                                             <StackPanel Orientation="Horizontal">
                                                 <Border Style="{StaticResource Pill}" Padding="7,1" Background="{Binding Severity, Converter={StaticResource SeverityBrush}, ConverterParameter=soft}">
-                                                    <TextBlock Text="{Binding SeverityText}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+                                                    <TextBlock Text="{Binding SeverityText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                                                 </Border>
                                                 <TextBlock Text="{Binding KindText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding TimeText}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
@@ -260,14 +258,14 @@
                                                 </StackPanel>
                                             </Border>
                                             <ItemsControl ItemsSource="{Binding Techniques}" Margin="-3,8,0,0" Visibility="{Binding HasTechniques, Converter={StaticResource BoolVis}}"
-                                                          ToolTip="MITRE ATT&amp;CK techniques — click to read how attackers use it">
+                                                          ToolTip="MITRE ATT&amp;CK techniques. Click one to read how attackers use it.">
                                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Button Margin="3" Padding="9,3" Cursor="Hand" Command="{x:Static vm:ResearchViewModel.OpenGlobalCommand}" CommandParameter="{Binding Id}"
-                                                                Background="#1AA78BFA" BorderBrush="#44A78BFA" BorderThickness="1">
+                                                                Background="{StaticResource ChipBg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                                                             <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TonePurple}" VerticalAlignment="Center" />
+                                                                <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Text2}" VerticalAlignment="Center" />
                                                                 <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="6,0,0,0" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </Button>
@@ -399,7 +397,7 @@
                     <StackPanel>
                         <TextBlock Text="Microsoft Defender shields" Style="{StaticResource H2}" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,14"
-                                   Text="These run all the time — they block malicious websites, harmful downloads and malicious behaviour before it reaches your PC. Every change is recorded in the Recovery Vault." />
+                                   Text="These run all the time. They block malicious websites, harmful downloads and malicious behaviour before it reaches your PC. Every change is recorded in the Recovery Vault." />
                         <ItemsControl ItemsSource="{Binding Toggles}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -410,8 +408,8 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource AccentSoft}" VerticalAlignment="Top">
-                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Accent}" />
+                                            <Border Width="30" Height="30" CornerRadius="6" Background="{StaticResource Raised}" BorderBrush="{StaticResource Line}" BorderThickness="1" VerticalAlignment="Top">
+                                                <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource Text2}" />
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="10,0,14,0">
                                                 <TextBlock Text="{Binding Name}" Style="{StaticResource H3}" />
@@ -457,7 +455,7 @@
                             <TextBlock Text="Defender exclusions" Style="{StaticResource H2}" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12"
                                        Text="Exclusions make Defender ignore files. Malware adds them to hide. Anything risky is flagged; removing one is saved in the vault so you can add it back." />
-                            <TextBlock Text="No exclusions — nothing is hidden from Defender." Foreground="{StaticResource Good}"
+                            <TextBlock Text="No exclusions, so nothing is hidden from Defender." Foreground="{StaticResource Good}"
                                        Visibility="{Binding HasExclusions, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
                             <ItemsControl ItemsSource="{Binding Exclusions}">
                                 <ItemsControl.ItemTemplate>
@@ -471,7 +469,7 @@
                                                 <StackPanel>
                                                     <StackPanel Orientation="Horizontal">
                                                         <Border Style="{StaticResource Pill}" Padding="7,1" Background="{Binding Severity, Converter={StaticResource SeverityBrush}, ConverterParameter=soft}">
-                                                            <TextBlock Text="{Binding SeverityText}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+                                                            <TextBlock Text="{Binding SeverityText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                                                         </Border>
                                                         <TextBlock Text="{Binding Kind}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                                     </StackPanel>

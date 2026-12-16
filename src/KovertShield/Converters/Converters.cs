@@ -16,13 +16,13 @@ internal static class Palette
         return b;
     }
 
-    public static readonly SolidColorBrush Critical = B("#F2626B");
-    public static readonly SolidColorBrush High = B("#F08A4B");
-    public static readonly SolidColorBrush Medium = B("#F5B544");
-    public static readonly SolidColorBrush Low = B("#7C8BA6");
-    public static readonly SolidColorBrush Info = B("#62708F");
-    public static readonly SolidColorBrush Good = B("#34D399");
-    public static readonly SolidColorBrush Accent = B("#3D8BFF");
+    public static readonly SolidColorBrush Critical = B("#E8565F");
+    public static readonly SolidColorBrush High = B("#E2834C");
+    public static readonly SolidColorBrush Medium = B("#E3A740");
+    public static readonly SolidColorBrush Low = B("#7D8594");
+    public static readonly SolidColorBrush Info = B("#6C7380");
+    public static readonly SolidColorBrush Good = B("#3FBF8C");
+    public static readonly SolidColorBrush Accent = B("#4C8DFF");
 }
 
 /// <summary>Severity (or "soft" background when parameter = "soft") → brush.</summary>

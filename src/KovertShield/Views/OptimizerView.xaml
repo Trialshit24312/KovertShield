@@ -83,7 +83,7 @@
                                 </StackPanel>
                                 <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshStartupCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" />
                             </Grid>
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,12" Text="Turning an app off works exactly like Task Manager — nothing is deleted, flip it back on any time." />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,12" Text="Turning an app off works exactly like Task Manager. Nothing is deleted, and you can flip it back on any time." />
                             <ItemsControl ItemsSource="{Binding Startup}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -125,7 +125,7 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,12"
-                                   Text="&quot;Safe to remove&quot; items are pre-selected. Optional items are things some people use — tick them only if you don't. Xbox, Store, security, drivers and GPU control panels are never touched." />
+                                   Text="&quot;Safe to remove&quot; items are pre-selected. Optional items are things some people use, so tick them only if you don't. Xbox, Store, security, drivers and GPU control panels are never touched." />
                         <TextBlock Text="No known bloatware found 🎉" Foreground="{StaticResource Good}"
                                    Visibility="{Binding Bloat.Count, Converter={StaticResource HasValueVis}, ConverterParameter=invert}" />
                         <ItemsControl ItemsSource="{Binding Bloat}">
@@ -152,7 +152,7 @@
                                             <Border Grid.Column="2" Padding="7,1" VerticalAlignment="Top">
                                                 <Border.Style>
                                                     <Style TargetType="Border" BasedOn="{StaticResource Pill}">
-                                                        <Setter Property="Background" Value="#14FFFFFF" />
+                                                        <Setter Property="Background" Value="{StaticResource Raised}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding Recommended}" Value="True">
                                                                 <Setter Property="Background" Value="{StaticResource GoodSoft}" />

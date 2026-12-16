@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased (design-refine → main, 2026-12-16)
+### Kovert Shield 2.1 "Graphite": a calmer, more precise look
+- **Quieter colours.** Neutral graphite surfaces in place of navy, one Kovert blue for actions and selection, and green, amber, orange and red only where they mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
+- **Flat and crisp.** No glows, blurred halos, honeycomb pattern, gradient strips or pulsing button. Cards have thin borders and smaller, consistent corners (10 px cards, 8 px rows, 6 px buttons), and buttons are no longer pills.
+- **Cleaner home screen.** A smaller flat shield, a normal-sized Run Smart Scan button, card titles without round icon badges, neutral quick-action icons and simpler wording ("Scan", "Check", "Good morning" without the exclamation mark).
+- **Type:** Manrope everywhere with even-width numbers, and lighter weights (no more Bold or ExtraBold).
+- **Scan results:** the five counters are neutral tiles with a small coloured dot, and findings lose the coloured stripe down their left edge.
+- **Keyboard:** every button shows a blue focus ring when you reach it with Tab. Tooltips wrap and match the theme.
+- Calmer motion: pages fade in faster, and the shield no longer floats or breathes when idle.
+
 ## Unreleased (scan-speed → main, 2026-12-15)
 ### Faster scans and fewer false alarms
 - **Faster:** the file cache now holds a whole Full scan (250,000 files, up from 60,000), so the next scan reuses every unchanged file's hash, signature check and contents. On the benchmark PC the second scan still redid 140,000 of 192,000 files. Each file's change stamp is read once per scan instead of up to six times, and programs up to 8 MB are hashed from the bytes already read for their contents instead of being read a second time. The cache keeps one copy of repeated strings and empty results. Each scan thread keeps Windows' catalog database open instead of opening it twice for every unsigned file. Big files read in 16 MB pieces reuse one buffer instead of a new one per piece. A signed file's certificate is read once, with its signature check, and kept in the cache: it used to be read again for the blocked-certificate check on every scan, which was more than half of a repeat scan's work. On the benchmark PC a second Full scan now takes 1.5 minutes instead of 13, and the first one reads certificates in half the time.
