@@ -476,23 +476,30 @@ public static class FileAnalyzer
     }
 
     /// <summary>
-    /// More than 5% control characters or undecodable bytes in the first 64K characters: not text. Tabs, line breaks
+    /// More than 5% control characters in the first 64K characters, or more than 1% with undecodable bytes making up the
+    /// rest of 5%: not text. Tabs, line breaks
     /// and form feeds are text; UTF-16 scripts are decoded by their byte-order mark before this is asked. Zero bytes
     /// are left out of the count: a script padded with megabytes of zeros to slip past size limits is still a script,
     /// and a real program still shows plenty of other control bytes once its zeros are set aside.
     /// </summary>
     internal static bool LooksBinary(string text)
     {
-        int seen = 0, odd = 0;
+        int seen = 0, control = 0, undecodable = 0;
         for (int i = 0; i < text.Length && seen < 64 * 1024; i++)
         {
             var c = text[i];
             if (c == '\0') continue;
             seen++;
-            if (c == '\uFFFD' || c < 0x20 && c is not ('\t' or '\n' or '\r' or '\f')) odd++;
+            if (c == '\uFFFD') undecodable++;
+            else if (c < 0x20 && c is not ('\t' or '\n' or '\r' or '\f')) control++;
         }
-        return seen > 0 && odd * 20 > seen;
+        if (seen == 0) return false;
+        // Undecodable bytes alone don't make a file binary: a script saved in an old Windows code page (accented
+        // text, the junk characters VBScript droppers pad themselves with) is full of them, yet has almost no control
+        // characters. Random bytes have about 11% (Dec 16 2026: 7 VBScript droppers lost every script check this way).
+        return control * 20 > seen || (control * 100 > seen && (control + undecodable) * 20 > seen);
     }
+
 
     /// <summary>Members of a Java archive that are scripts: the only ones whose text the script checks are meant for.</summary>
     private static readonly HashSet<string> JarScriptMembers = new(StringComparer.OrdinalIgnoreCase)

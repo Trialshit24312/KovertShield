@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using System.Text;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Security;
@@ -142,5 +143,30 @@ public class BackgroundAppTweakTests
         var t = KovertShield.Core.Tuning.Tweaks.TweakCatalog.CreateAll().Single(x => x.Id == id);
         Assert.Equal(systemWide, t.SystemWide);
         Assert.False(string.IsNullOrWhiteSpace(t.Description));
+    }
+}
+
+public class LegacyCodePageScriptTests
+{
+    [Fact]
+    public void A_script_in_an_old_code_page_is_still_read_as_a_script()
+    {
+        // VBScript droppers padded with Windows-1252 junk characters: undecodable as UTF-8, but not binary.
+        var junk = new string('\u00C9', 30) + new string('\u00D3', 30);
+        var script = "Dim s : s = \"" + junk + "\"\r\nCreateObject(\"WScript.Shell\").Run Chr(112) & Chr(111), 0\r\n";
+        var bytes = System.Text.Encoding.Latin1.GetBytes(string.Concat(Enumerable.Repeat(script, 20)));
+        var text = System.Text.Encoding.UTF8.GetString(bytes);
+        Assert.Contains('\uFFFD', text);
+        Assert.False(KovertShield.Core.Scanning.FileAnalyzer.LooksBinary(text));
+    }
+
+    [Fact]
+    public void Random_bytes_are_still_binary()
+    {
+        var rnd = new Random(3);
+        var bytes = new byte[30000];
+        rnd.NextBytes(bytes);
+        Assert.True(KovertShield.Core.Scanning.FileAnalyzer.LooksBinary(System.Text.Encoding.UTF8.GetString(bytes)));
+        Assert.True(KovertShield.Core.Scanning.FileAnalyzer.LooksBinary(System.Text.Encoding.Latin1.GetString(bytes)));
     }
 }
