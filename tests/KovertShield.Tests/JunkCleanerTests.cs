@@ -225,6 +225,21 @@ public sealed class JunkCleanerTests : IDisposable
     }
 
     [Fact]
+    public async Task Other_loose_files_are_still_cleaned_while_a_program_runs_from_temp()
+    {
+        // A long-running program in Temp (an updater, a CI agent) must not block cleaning everything else there.
+        var mine = File("tool.log"); Old(mine);
+        var other = File("someone-else.tmp"); Old(other);
+        RunFrom(Path.Combine(_root, "tool.exe"));
+
+        var cat = new JunkCategory { Name = "T", Roots = new[] { _root }, MinAgeHours = 24, JudgeFolders = true };
+        await JunkCleaner.CleanAsync(cat);
+
+        Assert.True(System.IO.File.Exists(mine));
+        Assert.False(System.IO.File.Exists(other));
+    }
+
+    [Fact]
     public async Task Loose_file_open_with_delete_sharing_is_kept()
     {
         var log = File("app.log"); Old(log);
