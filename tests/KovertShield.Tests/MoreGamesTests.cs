@@ -283,6 +283,9 @@ public class MoreGamesTests : IDisposable
         Assert.False(GameOptimizer.IsGameExe(@"E:\SteamLibrary\steamapps\common\War Thunder\launcher.exe", Roots));
         Assert.False(GameOptimizer.IsGameExe(@"C:\Windows\notepad.exe", Roots));
         Assert.False(GameOptimizer.IsGameExe(null, Roots));
+        // The launchers that live in the same folders as their games aren't games.
+        Assert.False(GameOptimizer.IsGameExe(@"C:\Program Files (x86)\Battle.net\Battle.net.exe", new[] { @"C:\Program Files (x86)\Battle.net" }));
+        Assert.False(GameOptimizer.IsGameExe(@"C:\Riot Games\Riot Client\RiotClientServices.exe", new[] { @"C:\Riot Games" }));
     }
 
     [Fact]
