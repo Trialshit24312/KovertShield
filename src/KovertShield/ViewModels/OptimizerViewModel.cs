@@ -157,8 +157,8 @@ public sealed class OptimizerViewModel : ObservableBase, IPage
         var targets = Junk.Where(j => j.IsSelected && j.Files > 0).ToList();
         if (targets.Count == 0) { Message = "Nothing selected to clean."; return; }
         if (confirm && !Dialogs.Confirm("Clean junk files?",
-                $"Clean {Fmt.Bytes(targets.Sum(t => t.Bytes))}?\n\nEvery deleted file is first zipped into the Recovery Vault (scrambled so nothing can run). " +
-                $"Old backups are cleared automatically after {_state.Settings.VaultRetentionDays} days, or you can purge them yourself to reclaim the space."))
+                $"Clean {Fmt.Bytes(targets.Sum(t => t.Bytes))}?\n\nTemporary files and caches are deleted straight away; anything still in use is left alone. " +
+                $"The Recycle Bin is backed up into the Recovery Vault first (kept {_state.Settings.VaultRetentionDays} days)."))
             return;
         Busy = true;
         try

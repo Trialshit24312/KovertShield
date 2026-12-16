@@ -266,6 +266,12 @@ public sealed class JunkCategory : ObservableBase
     public double MinAgeHours { get; init; }
     public string[] RequiresClosed { get; init; } = Array.Empty<string>();
     public bool DefaultSelected { get; init; } = true;
+    /// <summary>Temp files and caches: deleted straight away, no Recovery Vault copy. False only for the Recycle Bin.</summary>
+    public bool Disposable { get; init; } = true;
+    /// <summary>Temp folders: each top-level subfolder is cleared whole or not at all (see <see cref="JunkSafety.WhyInUse"/>).</summary>
+    public bool JudgeFolders { get; init; }
+    /// <summary>Windows Update downloads: wait while updates install or a restart is pending.</summary>
+    public bool WaitForUpdate { get; init; }
 
     public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
     public long Bytes { get => _bytes; set { if (Set(ref _bytes, value)) OnPropertyChanged(nameof(SizeText)); } }
@@ -307,9 +313,9 @@ public static class JunkCleaner
         var win = KnownLocations.WinDir;
         var list = new List<JunkCategory>
         {
-            new() { Name = "Temporary files (you)", Description = "Leftovers from installers and apps, older than 24 hours.", Roots = new[] { KnownLocations.Temp }, MinAgeHours = 24 },
-            new() { Name = "Temporary files (Windows)", Description = "System temp folder, older than 24 hours.", Roots = new[] { Path.Combine(win, "Temp") }, MinAgeHours = 24 },
-            new() { Name = "Windows Update downloads", Description = "Already-installed update packages.", Roots = new[] { Path.Combine(win, @"SoftwareDistribution\Download") }, MinAgeHours = 72 },
+            new() { Name = "Temporary files (you)", Description = "Leftovers from installers and apps, older than 24 hours.", Roots = new[] { KnownLocations.Temp }, MinAgeHours = 24, JudgeFolders = true },
+            new() { Name = "Temporary files (Windows)", Description = "System temp folder, older than 24 hours.", Roots = new[] { Path.Combine(win, "Temp") }, MinAgeHours = 24, JudgeFolders = true },
+            new() { Name = "Windows Update downloads", Description = "Already-installed update packages.", Roots = new[] { Path.Combine(win, @"SoftwareDistribution\Download") }, MinAgeHours = 72, WaitForUpdate = true },
             new() { Name = "Crash dumps & error reports", Description = "Memory dumps and Windows Error Reporting archives.",
                 Roots = new[] { Path.Combine(local, "CrashDumps"), Path.Combine(win, "Minidump"), Path.Combine(KnownLocations.ProgramData, @"Microsoft\Windows\WER\ReportArchive"), Path.Combine(KnownLocations.ProgramData, @"Microsoft\Windows\WER\ReportQueue") } },
             new() { Name = "Browser caches", Description = "Chrome, Edge, Brave and Opera GX cached web files (not passwords, history or cookies). Close browsers first.",
@@ -320,8 +326,9 @@ public static class JunkCleaner
                 Roots = new[] { Path.Combine(local, @"FiveM\FiveM.app\data\cache"), Path.Combine(local, @"FiveM\FiveM.app\data\server-cache"), Path.Combine(local, @"FiveM\FiveM.app\data\server-cache-priv") },
                 RequiresClosed = new[] { "FiveM", "FiveM_GTAProcess" }, DefaultSelected = false },
             new() { Name = "Shader caches (DirectX)", Description = "Rebuilds automatically. Only clear if a game stutters after a driver update.",
-                Roots = new[] { Path.Combine(local, "D3DSCache"), Path.Combine(local, @"NVIDIA\DXCache"), Path.Combine(local, @"AMD\DxCache") }, DefaultSelected = false },
-            new() { Name = "Recycle Bin", Description = "Files you already deleted.", Roots = RecycleRoots() },
+                Roots = new[] { Path.Combine(local, "D3DSCache"), Path.Combine(local, @"NVIDIA\DXCache"), Path.Combine(local, @"AMD\DxCache") },
+                RequiresClosed = GameOptimizer.GameProcesses, DefaultSelected = false },
+            new() { Name = "Recycle Bin", Description = "Files you already deleted.", Roots = RecycleRoots(), Disposable = false },
         };
         foreach (var c in list) c.IsSelected = c.DefaultSelected;
         return list;
@@ -370,11 +377,16 @@ public static class JunkCleaner
         }
     }, ct);
 
+    /// <summary>Only the Recycle Bin is copied into the Recovery Vault: it holds the user's own files.</summary>
+    public static bool UsesVault(JunkCategory c) => !c.Disposable;
+
     public static async Task<FixResult> CleanAsync(JunkCategory c, CancellationToken ct = default)
     {
-        var running = c.RequiresClosed.Where(n => Process.GetProcessesByName(n).Length > 0).ToList();
+        var running = c.RequiresClosed.Where(n => { var ps = Process.GetProcessesByName(n); foreach (var p in ps) p.Dispose(); return ps.Length > 0; }).ToList();
         if (running.Count > 0)
             return FixResult.Fail($"Close {string.Join(", ", running)} first.");
+
+        if (!UsesVault(c)) return await CleanDisposableAsync(c, ct);
 
         long freed = 0; int removed = 0, skipped = 0;
         var result = await SafeOps.WithVaultAsync($"Cleanup: {c.Name}", "Junk", c.Description, async tx =>
@@ -393,6 +405,76 @@ public static class JunkCleaner
         c.Bytes = Math.Max(0, c.Bytes - freed);
         c.Files = Math.Max(0, c.Files - removed);
         return result;
+    }
+
+    /// <summary>
+    /// Temp files and caches: deleted straight away, several at a time, through link-proof handles. In temp folders each
+    /// top-level subfolder is cleared whole or left whole: see <see cref="JunkSafety.WhyInUse"/>.
+    /// </summary>
+    private static async Task<FixResult> CleanDisposableAsync(JunkCategory c, CancellationToken ct)
+    {
+        if (c.WaitForUpdate && JunkSafety.UpdateBusyReason() is { } busy)
+            return FixResult.Fail($"{c.Name}: skipped, {busy}.");
+
+        var clock = Stopwatch.StartNew();
+        var files = new List<string>();
+        var clearedFolders = new List<string>();
+        int foldersKept = 0;
+
+        if (c.JudgeFolders)
+        {
+            var cutoff = DateTime.Now.AddHours(-24);
+            var looseCutoff = DateTime.Now.AddHours(-c.MinAgeHours);
+            var programs = JunkSafety.RunningPrograms();
+            foreach (var root in c.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                try
+                {
+                    foreach (var f in Directory.EnumerateFiles(root, "*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }))
+                    {
+                        DateTime t;
+                        try { t = File.GetLastWriteTime(f); } catch { continue; }
+                        if (c.MinAgeHours <= 0 || t < looseCutoff) files.Add(f);
+                    }
+                    foreach (var sub in Directory.EnumerateDirectories(root, "*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 }))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        string? why;
+                        try
+                        {
+                            why = new DirectoryInfo(sub).Attributes.HasFlag(FileAttributes.ReparsePoint) || !Native.SecureFile.IsDirectFolder(sub, out _)
+                                ? "it's a link to another folder"
+                                : JunkSafety.WhyInUse(sub, cutoff, programs);
+                        }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { why = "it can't be read"; }
+                        if (why is not null)
+                        {
+                            foldersKept++;
+                            Log.Info($"{c.Name}: kept {sub} ({why})");
+                            continue;
+                        }
+                        files.AddRange(Directory.EnumerateFiles(sub, "*", new EnumerationOptions
+                            { RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint }));
+                        clearedFolders.Add(sub);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        else files.AddRange(c.EnumerateFiles());
+
+        var tally = await JunkDelete.DeleteFilesAsync(files, ct);
+        if (c.JudgeFolders) foreach (var d in clearedFolders) JunkDelete.RemoveEmptyFolders(d, includeRoot: true);
+        else foreach (var root in c.Roots) JunkDelete.RemoveEmptyFolders(root, includeRoot: false);
+
+        c.Bytes = Math.Max(0, c.Bytes - tally.Bytes);
+        c.Files = Math.Max(0, c.Files - tally.Removed);
+        var msg = $"{c.Name}: freed {Fmt.Bytes(tally.Bytes)} ({tally.Removed:N0} files) in {clock.Elapsed.TotalSeconds:0.0} s"
+                  + (foldersKept > 0 ? $", {foldersKept:N0} folders still in use skipped" : "")
+                  + (tally.Skipped > 0 ? $", {tally.Skipped:N0} in use skipped" : "")
+                  + ".";
+        return FixResult.Ok(msg);
     }
 }
 
