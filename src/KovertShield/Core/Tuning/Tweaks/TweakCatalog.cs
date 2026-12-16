@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using Microsoft.Win32;
@@ -52,6 +53,16 @@ public static class TweakCatalog
                     new RegSetting(@"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games", "Scheduling Category", RegistryValueKind.String, "High"),
                 }),
             new GpuPreferenceTweak(),
+            new NetworkNoDelayTweak(),
+            new RegistryTweak("gamebar-overlay-off", "Stop Xbox Game Bar running in the background",
+                "Game Bar's overlay keeps a process running and pops up on the controller's Xbox button. This stops it running in the " +
+                "background and opening from the controller; you can still open it with Win+G.",
+                TweakCategory.Windows, "Low", AllButWork, new[]
+                {
+                    new RegSetting(@"HKCU\Software\Microsoft\GameBar", "UseNexusForGameBarEnabled", RegistryValueKind.DWord, 0),
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications\Microsoft.XboxGamingOverlay_8wekyb3d8bbwe", "Disabled", RegistryValueKind.DWord, 1),
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications\Microsoft.XboxGamingOverlay_8wekyb3d8bbwe", "DisabledByUser", RegistryValueKind.DWord, 1),
+                }),
             new RegistryTweak("power-throttling-off", "Stop Windows throttling background game helpers",
                 "Power Throttling slows programs Windows thinks are in the background — on a desktop that can include voice chat, " +
                 "overlays and the game's own launcher. Desktops only: laptops keep it for battery life.",
@@ -320,44 +331,65 @@ public sealed class GpuPreferenceTweak : Tweak
     public override bool ServiceCanApply => true;
     private const string Key = @"HKCU\Software\Microsoft\DirectX\UserGpuPreferences";
 
+    // The id stays as it was so changes made by earlier versions can still be reverted.
     public override string Id => "gpu-pref-fivem";
-    public override string Name => "Force FiveM onto the dedicated GPU";
-    public override string Description => "On laptops with two GPUs, Windows sometimes runs games on the weak integrated chip. This pins FiveM and GTA V to the high-performance GPU.";
+    public override string Name => "Run games on the dedicated GPU";
+    public override string Description => "On laptops with two GPUs, Windows sometimes runs games on the weak integrated chip. This pins every game it finds (and FiveM) to the high-performance GPU.";
     public override TweakCategory Category => TweakCategory.Graphics;
     public override string Impact => "High";
     public override TuningGoal[] Goals => new[] { TuningGoal.Gaming, TuningGoal.Streaming, TuningGoal.Balanced };
-    public override bool AppliesTo(HardwareProfile hw) => hw.HybridGraphics && hw.FiveMInstalled;
+    public override bool AppliesTo(HardwareProfile hw) => hw.HybridGraphics;
+
+    /// <summary>The per-app value with <c>GpuPreference=2;</c> (high performance), keeping everything else in it.</summary>
+    internal static string MergeGpuPreference(string? existing)
+    {
+        var v = existing ?? "";
+        return Regex.IsMatch(v, @"GpuPreference=\d+;") ? Regex.Replace(v, @"GpuPreference=\d+;", "GpuPreference=2;") : v + "GpuPreference=2;";
+    }
 
     private static List<string> Targets(HardwareProfile hw)
     {
         var list = new List<string>();
-        if (hw.FiveMPath is null) return list;
-        var exe = Path.Combine(hw.FiveMPath, "FiveM.exe");
-        if (File.Exists(exe)) list.Add(exe);
-        var sub = Path.Combine(hw.FiveMPath, @"FiveM.app\data\cache\subprocess");
-        if (Directory.Exists(sub))
-            list.AddRange(Directory.EnumerateFiles(sub, "FiveM_*GTAProcess.exe"));
-        return list;
+        if (hw.FiveMPath is not null)
+        {
+            var exe = Path.Combine(hw.FiveMPath, "FiveM.exe");
+            if (File.Exists(exe)) list.Add(exe);
+            var sub = Path.Combine(hw.FiveMPath, @"FiveM.app\data\cache\subprocess");
+            if (Directory.Exists(sub))
+                list.AddRange(Directory.EnumerateFiles(sub, "FiveM_*GTAProcess.exe"));
+        }
+        List<string> roots;
+        try { roots = GameLibraries.All(); } catch { roots = new(); }
+        var names = new HashSet<string>(GameOptimizer.GameProcesses, StringComparer.OrdinalIgnoreCase);
+        foreach (var root in roots)
+        {
+            IEnumerable<string> exes;
+            try { exes = Directory.EnumerateFiles(root, "*.exe", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true }).ToList(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            list.AddRange(exes.Where(e => names.Contains(Path.GetFileNameWithoutExtension(e)) && GameOptimizer.IsGameExe(e, roots)));
+        }
+        return list.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     protected override Task<TweakState> DetectAsync(HardwareProfile hw)
     {
         var t = Targets(hw);
-        Current = $"{t.Count} FiveM executable(s)";
-        return Task.FromResult(t.Count > 0 && t.All(x => (Reg.GetString(Key, x) ?? "").Contains("GpuPreference=2")) ? TweakState.Applied : TweakState.NotApplied);
+        Current = $"{t.Count} game(s) found";
+        return Task.FromResult(t.Count > 0 && t.All(x => (Reg.GetString(Key, x) ?? "").Contains("GpuPreference=2;")) ? TweakState.Applied : TweakState.NotApplied);
     }
 
     protected override async Task<FixResult> ApplyCoreAsync(HardwareProfile hw, VaultTransaction tx)
     {
         if (Reg.KeyExists(Key)) await tx.AddRegistryKeyAsync(Key);
         var t = Targets(hw);
-        if (t.Count == 0) return FixResult.Fail("FiveM executable not found — launch FiveM once, then try again.");
+        if (t.Count == 0) return FixResult.Fail("No games found — install or launch a game once, then try again.");
         foreach (var exe in t)
         {
-            TweakStore.Remember(Id, exe, Reg.GetString(Key, exe));
-            Reg.Set(Key, exe, "GpuPreference=2;", RegistryValueKind.String);
+            var current = Reg.GetString(Key, exe);
+            if (!TweakStore.Get(Id).ContainsKey(exe)) TweakStore.Remember(Id, exe, current);
+            Reg.Set(Key, exe, MergeGpuPreference(current), RegistryValueKind.String);
         }
-        return FixResult.Ok($"Pinned {t.Count} FiveM executable(s) to the dedicated GPU.");
+        return FixResult.Ok($"Pinned {t.Count} game(s) to the dedicated GPU.");
     }
 
     protected override Task<FixResult> RevertCoreAsync()
@@ -366,6 +398,72 @@ public sealed class GpuPreferenceTweak : Tweak
         {
             if (orig is null) Reg.DeleteValue(Key, exe);
             else Reg.Set(Key, exe, orig, RegistryValueKind.String);
+        }
+        return Task.FromResult(FixResult.Ok("Restored."));
+    }
+}
+
+/// <summary>
+/// Turns off delayed ACKs and Nagle's algorithm on the active network adapters, so small TCP packets go out at once.
+/// Most games use UDP and won't notice; older games and some launchers that use TCP do.
+/// </summary>
+public sealed class NetworkNoDelayTweak : Tweak
+{
+    private const string Root = @"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces";
+    private static readonly string[] Names = { "TcpAckFrequency", "TCPNoDelay" };
+
+    public override bool SystemWide => true;
+    public override string Id => "network-nodelay";
+    public override string Name => "Lower network delay for online games";
+    public override string Description => "Sends small network packets straight away instead of batching them. Only helps games that use TCP (most use UDP), so expect a small difference at most.";
+    public override TweakCategory Category => TweakCategory.Windows;
+    public override string Impact => "Low";
+    public override TuningGoal[] Goals => new[] { TuningGoal.Gaming, TuningGoal.Streaming };
+
+    /// <summary>Adapters with a real address (DHCP or static, not 0.0.0.0).</summary>
+    internal static IEnumerable<string> ActiveInterfaces(IEnumerable<(string Id, string? DhcpIp, string[]? Ips)> all) =>
+        all.Where(a => Real(a.DhcpIp) || (a.Ips?.Any(Real) ?? false)).Select(a => a.Id);
+
+    private static bool Real(string? ip) => !string.IsNullOrWhiteSpace(ip) && ip != "0.0.0.0";
+
+    private static List<string> Interfaces() =>
+        ActiveInterfaces(Reg.SubKeys(Root).Select(id => (id, Reg.GetString($@"{Root}\{id}", "DhcpIPAddress"), Reg.Get($@"{Root}\{id}", "IPAddress") as string[])))
+            .Select(id => $@"{Root}\{id}").ToList();
+
+    protected override Task<TweakState> DetectAsync(HardwareProfile hw)
+    {
+        var keys = Interfaces();
+        Current = $"{keys.Count} active network adapter(s)";
+        return Task.FromResult(keys.Count > 0 && keys.All(k => Names.All(n => Reg.GetLong(k, n) == 1)) ? TweakState.Applied : TweakState.NotApplied);
+    }
+
+    protected override async Task<FixResult> ApplyCoreAsync(HardwareProfile hw, VaultTransaction tx)
+    {
+        var keys = Interfaces();
+        if (keys.Count == 0) return FixResult.Fail("No connected network adapter was found.");
+        var remembered = TweakStore.Get(Id);
+        foreach (var k in keys)
+        {
+            await tx.AddRegistryKeyAsync(k);
+            foreach (var n in Names)
+            {
+                var slot = $"{k}|{n}";
+                if (!remembered.ContainsKey(slot)) TweakStore.Remember(Id, slot, Reg.GetLong(k, n)?.ToString(CultureInfo.InvariantCulture));
+                Reg.Set(k, n, 1, RegistryValueKind.DWord);
+            }
+        }
+        return FixResult.Ok($"Lower network delay on {keys.Count} adapter(s).");
+    }
+
+    protected override Task<FixResult> RevertCoreAsync()
+    {
+        foreach (var (slot, orig) in TweakStore.Get(Id))
+        {
+            var cut = slot.LastIndexOf('|');
+            if (cut < 0) continue;
+            var (k, n) = (slot[..cut], slot[(cut + 1)..]);
+            if (orig is null) Reg.DeleteValue(k, n);
+            else Reg.Set(k, n, int.Parse(orig, CultureInfo.InvariantCulture), RegistryValueKind.DWord);
         }
         return Task.FromResult(FixResult.Ok("Restored."));
     }
