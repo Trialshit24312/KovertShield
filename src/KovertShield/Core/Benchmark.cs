@@ -32,7 +32,7 @@ public static class Benchmark
             var root = set[(eq + 1)..];
             if (!Directory.Exists(root)) { Log.Warn($"Benchmark: {root} doesn't exist"); continue; }
             var files = Directory.EnumerateFiles(root, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
-                .Where(f => FileAnalyzer.IsCandidate(f, KnownLocations.IsUserWritable(f), allDrivers: true)).ToList();
+                .Where(f => FileAnalyzer.IsCandidate(f, KnownLocations.IsUserWritable(f), allDrivers: true, everyFile: true)).ToList();
             Log.Info($"Benchmark: {label}: {files.Count:N0} files under {root}");
             var bag = new System.Collections.Concurrent.ConcurrentBag<FileResult>();
             await Parallel.ForEachAsync(files, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(2, Environment.ProcessorCount) }, (f, ct) =>

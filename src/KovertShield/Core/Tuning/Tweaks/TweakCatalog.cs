@@ -84,6 +84,49 @@ public static class TweakCatalog
                     new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy", "32", RegistryValueKind.DWord, 0),
                 }, applies: hw => hw.OsBuild >= 17763),
 
+            // ---------------------------------------------------------------- Background apps
+            new RegistryTweak("edge-background-off", "Stop Edge running when it's closed",
+                "Edge's Startup Boost and background mode keep several Edge processes running from sign-in, even if you never " +
+                "open it. Turning both off frees that memory and CPU. Edge may take a moment longer to open the first time. Edge's settings " +
+                "page will say \"managed by your organization\" for these two settings.",
+                TweakCategory.Windows, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "StartupBoostEnabled", RegistryValueKind.DWord, 0),
+                    new RegSetting(@"HKLM\SOFTWARE\Policies\Microsoft\Edge", "BackgroundModeEnabled", RegistryValueKind.DWord, 0),
+                }),
+            new RegistryTweak("chrome-background-off", "Stop Chrome running when it's closed",
+                "Chrome keeps running in the background after you close its last window, for extensions and notifications. Turning it " +
+                "off frees that memory. Chrome's settings page will say \"managed by your organization\" for this setting.",
+                TweakCategory.Windows, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKLM\SOFTWARE\Policies\Google\Chrome", "BackgroundModeEnabled", RegistryValueKind.DWord, 0),
+                }, applies: _ => ChromeInstalled()),
+            new RegistryTweak("widgets-off", "Turn off the Widgets board",
+                "Removes the Widgets news feed from the taskbar and stops the web processes it keeps running in the background.",
+                TweakCategory.Windows, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", RegistryValueKind.DWord, 0),
+                }, applies: hw => hw.OsBuild >= 22000),
+            new RegistryTweak("gamebar-tips-off", "Stop Game Bar's pop-up when a game starts",
+                "Stops the \"Press Win+G to open Game Bar\" panel that can steal focus for a moment when a game launches.",
+                TweakCategory.Windows, "Low", Game, new[]
+                {
+                    new RegSetting(@"HKCU\Software\Microsoft\GameBar", "ShowStartupPanel", RegistryValueKind.DWord, 0),
+                }),
+            new RegistryTweak("menu-delay-short", "Open menus faster",
+                "Windows waits 400 ms before opening a submenu when you hover over it. Halving the wait makes menus feel quicker.",
+                TweakCategory.Windows, "Low", Everyone, new[]
+                {
+                    new RegSetting(@"HKCU\Control Panel\Desktop", "MenuShowDelay", RegistryValueKind.String, "200"),
+                }),
+            new RegistryTweak("transparency-off", "Turn off see-through windows",
+                "The blurred, see-through taskbar and Start menu take graphics work. On built-in graphics, turning it off gives that " +
+                "back to games. Everything keeps its color, just solid.",
+                TweakCategory.Display, "Low", Game, new[]
+                {
+                    new RegSetting(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", RegistryValueKind.DWord, 0),
+                }, applies: hw => !hw.Gpus.Any(g => g.IsDiscrete)),
+
             // ---------------------------------------------------------------- Display
             new RefreshRateTweak(),
 
@@ -155,6 +198,10 @@ public static class TweakCatalog
         list.AddRange(NvidiaTweaks.Create());
         return list;
     }
+
+    private static bool ChromeInstalled() =>
+        new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.LocalApplicationData }
+            .Any(f => File.Exists(Path.Combine(Environment.GetFolderPath(f), "Google", "Chrome", "Application", "chrome.exe")));
 }
 
 // ============================================================================ custom tweaks

@@ -252,6 +252,8 @@ def _download_resumable(url, path, attempts=25):
                 return
             limited = 0
         except Exception as e:
+            if getattr(e, "code", None) in (401, 403, 404, 410):  # no such file, or not for this key: retrying won't help
+                raise
             wait = 5 * (attempt + 1)
             if getattr(e, "code", None) == 429:  # rate limited: honour Retry-After (up to 2 minutes)
                 limited += 1
@@ -279,6 +281,10 @@ CORE_FAMILIES = [
     "IcedID", "Qakbot", "Emotet", "CobaltStrike", "Sliver", "HijackLoader", "SystemBC", "Pikabot", "Latrodectus", "Gozi",
     "BlankGrabber", "AveMariaRAT", "WarzoneRAT", "PureCrypter", "PureMiner", "Neshta", "Expiro", "Virut", "Ramnit", "Sality",
     "Mofksys", "BitRAT", "SilverFox", "Gh0stRAT", "Kimsuky", "Rozena", "Meterpreter", "Glupteba", "Tofsee", "Berbew",
+    # Stealers and RATs passed around as game cheats, cracks and "free" tools
+    "RaccoonStealer", "ArechClient2", "SectopRAT", "XenoRAT", "VenomRAT", "DeerStealer", "Phemedrone", "MarsStealer",
+    "AuroraStealer", "StrelaStealer", "WhiteSnake", "Nitrogen", "Bumblebee", "Mimikatz", "ACRStealer", "Atomic", "Banshee",
+    "CryptBot", "Ficker", "EternityStealer", "Prysmax", "Umbral", "SpyNote", "Remcos", "zgRAT", "NightHawk", "DanaBot",
 ]
 BAZAAR_FILE_TYPES = ["exe", "dll", "msi", "ps1", "js", "vbs", "bat", "hta", "lnk", "zip", "rar", "7z", "iso"]
 
@@ -317,7 +323,7 @@ def bazaar_query_hashes(key, families=(), per_family=1000, file_types=BAZAAR_FIL
     return found
 
 
-def family_names(ib, limit=150):
+def family_names(ib, limit=300):
     """CORE_FAMILIES plus the families seen most often in abuse.ch feeds (intel/feeds/families.json)."""
     names = list(CORE_FAMILIES)
     try:
@@ -341,29 +347,35 @@ def build_hashes(ib, recent, key):
         raw = gzip.decompress(prev)
         prefixes.update(struct.unpack(f">{len(raw) // 8}Q", raw[: len(raw) // 8 * 8]))
         print(f"Big hash list: {len(prefixes):,} hashes carried over")
-    # MalwareBazaar full dump: every sample's SHA-256 (about a million), as a zipped CSV of several hundred MB.
-    # It's streamed to disk and resumed with Range requests, because the connection often drops part way.
+    # MalwareBazaar full dump: every sample's SHA-256 (about a million). The hash-only export is a small fraction of
+    # the full CSV, and abuse.ch serves each "full" file only a few times its size per account a day: the CSV stopped
+    # at ~90 MB with "too many requests" every run, so the big list never got it. The CSV is the fallback only if the
+    # hash-only export is gone (404): a second big download would use up the day's quota for nothing.
     if key:
-        url = f"https://mb-api.abuse.ch/v2/files/exports/{key}/full.csv.zip"
-        path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mb-full.csv.zip")
-        try:
-            _download_resumable(url, path)
-            n0 = len(prefixes)
-            with zipfile.ZipFile(path) as z:
-                for member in z.namelist():
-                    with z.open(member) as f:
-                        for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
-                            m = re.search(r"\b([A-Fa-f0-9]{64})\b", line)
-                            if m:
-                                prefixes.add(int(m.group(1)[:16], 16))
-            print(f"MalwareBazaar full dump: {os.path.getsize(path):,} bytes, +{len(prefixes) - n0:,} hashes")
-        except Exception as e:
-            print(f"MalwareBazaar full dump not available: {e}")
-        finally:
+        for name in ("sha256_full.txt.zip", "full.csv.zip"):
+            url = f"https://mb-api.abuse.ch/v2/files/exports/{key}/{name}"
+            path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "mb-" + name)
             try:
-                os.remove(path)
-            except OSError:
-                pass
+                _download_resumable(url, path)
+                n0 = len(prefixes)
+                with zipfile.ZipFile(path) as z:
+                    for member in z.namelist():
+                        with z.open(member) as f:
+                            for line in io.TextIOWrapper(f, encoding="utf-8", errors="replace"):
+                                m = re.search(r"\b([A-Fa-f0-9]{64})\b", line)
+                                if m:
+                                    prefixes.add(int(m.group(1)[:16], 16))
+                print(f"MalwareBazaar full dump ({name}): {os.path.getsize(path):,} bytes, +{len(prefixes) - n0:,} hashes")
+                break
+            except Exception as e:
+                print(f"MalwareBazaar full dump ({name}) not available: {e}")
+                if getattr(e, "code", None) != 404:
+                    break
+            finally:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
     if key:
         n0 = len(prefixes)
         for h in bazaar_query_hashes(key, family_names(ib)):

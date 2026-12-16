@@ -32,7 +32,9 @@ public static class FileAnalyzer
         { "pagefile.sys", "hiberfil.sys", "swapfile.sys", "DumpStack.log", "DumpStack.log.tmp" };
 
     /// <param name="allDrivers">Full scan: every .sys file, not only those in user folders (loaded drivers are checked via services anyway).</param>
-    public static bool IsCandidate(string path, bool userWritable, bool allDrivers = false)
+    /// <param name="everyFile">Full scan: every file in user folders, whatever its extension (a program hidden under a
+    /// made-up extension is found by its header; anything else costs a two-byte read).</param>
+    public static bool IsCandidate(string path, bool userWritable, bool allDrivers = false, bool everyFile = false)
     {
         if (SystemRootFiles.Contains(Path.GetFileName(path)) || KnownLocations.IsSelf(path)) return false;
         // Store apps: admin-only folder, signed at the package level (files inside carry no signature of their own)
@@ -44,8 +46,49 @@ public static class FileAnalyzer
         if (userWritable && ext.Equals(".asar", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(path).Equals("app.asar", StringComparison.OrdinalIgnoreCase)) return true;
         // Downloaded archives: look inside before anything is extracted
         if (userWritable && ext.Equals(".zip", StringComparison.OrdinalIgnoreCase)) return true;
-        return userWritable && DocLikeExts.Contains(ext);
+        // Shortcuts: a "document" on the desktop that really runs a hidden PowerShell command
+        if (userWritable && ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase)) return true;
+        return userWritable && (everyFile || DocLikeExts.Contains(ext));
     }
+
+    /// <summary>Program formats that are DLLs under another name: plug-ins for Python, Node, games and audio software.</summary>
+    internal static readonly HashSet<string> PluginExts = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".node", ".pyd", ".xll", ".ax", ".mui", ".winmd", ".efi", ".bpl", ".drv", ".acm", ".tsp", ".ime", ".mun", ".api",
+        ".8bf", ".vst", ".vst3", ".aex", ".arx", ".wcx", ".wlx", ".wfx", ".wdx", ".flt", ".plugin", ".asi", ".dlu", ".fpi",
+        ".mex", ".mexw64", ".xpl", ".fll", ".ppi", ".rll", ".tlb", ".olb", ".exe_", ".dll_", ".manifest",
+    };
+
+    /// <summary>Downloads still in progress: the file is cut short, so its signature can't check out yet.</summary>
+    internal static readonly HashSet<string> PartialExts = new(StringComparer.OrdinalIgnoreCase)
+        { ".crdownload", ".part", ".partial", ".download", ".opdownload", ".!ut", ".!qb", ".aria2" };
+
+    /// <summary>Copies updaters and people keep of a program they replaced.</summary>
+    internal static readonly HashSet<string> BackupExts = new(StringComparer.OrdinalIgnoreCase)
+        { ".old", ".bak", ".orig", ".prev", ".backup", ".previous", ".delete", ".deleteme", ".del", ".tmpold" };
+
+    private static readonly Regex NumberedExeRx = new(@"\.(exe|scr|com|pif)\d+$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// How suspicious it is that a program has this extension. Deep = read and score it like any program; otherwise only
+    /// its hash is checked against the malware lists (formats that hold programs by design, and half-finished downloads).
+    /// </summary>
+    internal static (int Weight, string? Reason, bool Deep) HiddenProgram(string ext, string path)
+    {
+        if (ext.Length == 0) return (8, "A program with no file extension", true);
+        if (PluginExts.Contains(ext) || PartialExts.Contains(ext)) return (0, null, false);
+        if (BackupExts.Contains(ext)) return (0, null, true);
+        if (DocLikeExts.Contains(ext)) return (W.Disguised, $"A program disguised with a \"{ext}\" extension", true);
+        if (NumberedExeRx.IsMatch(path)) return (W.Disguised, $"A program renamed to \"{Path.GetFileName(path)}\" so it doesn't look like one", true);
+        // Downloads, the desktop and documents hold files people open: a program there named like something else is a lure.
+        if (InLooseFolder(path)) return (W.Disguised, $"A program disguised with a \"{ext}\" extension", true);
+        return (20, $"A program stored under an unusual \"{ext}\" extension", true);
+    }
+
+    internal static bool InLooseFolder(string path) =>
+        KnownLocations.IsUnder(path, KnownLocations.Downloads) || KnownLocations.IsUnder(path, KnownLocations.Desktop)
+        || KnownLocations.IsUnder(path, KnownLocations.Documents) || KnownLocations.IsUnder(path, KnownLocations.PublicDir)
+        || path.Contains(@"\$Recycle.Bin\", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Adds static signals for a file. Cheap checks always; deep checks only for untrusted files.</summary>
     public static void Analyze(ScanContext ctx, FileEvidence ev)
@@ -108,14 +151,29 @@ public static class FileAnalyzer
             return;
         }
 
+        if (ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase))
+        {
+            AnalyzeShortcut(ev, fi, userWritable);
+            return;
+        }
+
         bool isPe = isPeExt;
         if (!isPeExt && !isScript)
         {
             if (fi.Length < 1024 || !PeAnalyzer.HasMzHeader(path)) return; // any size: checking the header reads two bytes
+            var (weight, reason, deep) = HiddenProgram(ext, path);
+            if (!deep)
+            {
+                ev.Sha256 ??= PeAnalyzer.Sha256(path);
+                if (ThreatIntel.IsKnownBad(ev.Sha256))
+                {
+                    ev.Signature = FileTrust.Check(path);
+                    AddHashMatch(ev);
+                }
+                return;
+            }
             isPe = true;
-            ev.Add(ext.Length == 0
-                ? new Signal(SignalKind.DisguisedExecutable, 8, "A program with no file extension")
-                : new Signal(SignalKind.DisguisedExecutable, W.Disguised, $"A program disguised with a \"{ext}\" extension"));
+            if (reason is not null) ev.Add(new Signal(SignalKind.DisguisedExecutable, weight, reason));
         }
 
         if (name.Contains('‮'))
@@ -201,6 +259,41 @@ public static class FileAnalyzer
                     ? new Signal(SignalKind.KnownBad, W.KnownBad, $"SHA-256 matches a known malicious driver ({drv.Name}, LOLDrivers)")
                     : new Signal(SignalKind.VulnerableDriver, 45, $"A known exploitable driver ({drv.Name}) — game cheats and ransomware load drivers like this to get kernel access and switch off antivirus (LOLDrivers)"));
         }
+    }
+
+    /// <summary>Documents and pictures a shortcut dresses up as, by its icon.</summary>
+    private static readonly Regex DocumentIconRx = new(@"\.(pdf|docx?|xlsx?|pptx?|txt|rtf|jpe?g|png|zip|rar)(,|\s|$)|msedge\.exe|acro(rd32|bat)\.exe|winword\.exe|excel\.exe",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// A shortcut is judged by what it runs: a hidden or downloading command, a command pushed out of sight with blank
+    /// space, or a payload stored inside the shortcut file itself. Ordinary shortcuts say nothing and are dropped.
+    /// </summary>
+    private static void AnalyzeShortcut(FileEvidence ev, FileInfo fi, bool userWritable)
+    {
+        if (!userWritable) return;
+        var info = ShortcutFile.Read(fi.FullName);
+        if (info is null) return;
+        var found = new List<Signal>();
+        var reasons = CommandLine.Suspicious(info.CommandLine);
+        if (reasons.Count > 0)
+            found.Add(new Signal(SignalKind.SuspiciousCommandLine, W.SuspiciousCmd, "Shortcut runs: " + string.Join("; ", reasons)));
+        var interpreter = info.Program is { } prog && ShortcutFile.Interpreters.Contains(prog);
+        if (interpreter && ShortcutFile.LongestBlankRun(info.Arguments) >= 50)
+            found.Add(new Signal(SignalKind.SuspiciousCommandLine, 30,
+                $"Shortcut to {info.Program} hides the rest of its command behind {ShortcutFile.LongestBlankRun(info.Arguments)} blank spaces, past what its Properties box shows"));
+        if (info.HiddenBytes > 64 * 1024)
+            found.Add(new Signal(SignalKind.Packed, 25, $"Shortcut carries {info.HiddenBytes / 1024:N0} KB of extra data after the shortcut itself, where droppers keep their payload"));
+        if (interpreter && found.Count > 0 && info.IconLocation is { } icon && DocumentIconRx.IsMatch(icon))
+            found.Add(new Signal(SignalKind.LureName, 10, $"Shortcut to {info.Program} wears a document's icon"));
+        if (found.Count == 0) return;
+        foreach (var s in found) ev.Add(s);
+        ev.Add(new Signal(SignalKind.UserWritable, W.UserWritable, "Located in a user-writable folder (common malware location)"));
+        if (fi.CreationTime > DateTime.Now.AddDays(-7))
+            ev.Add(new Signal(SignalKind.Recent, W.Recent, $"Created recently ({fi.CreationTime:MMM d})"));
+        AddWebOrigin(ev, fi.FullName, true);
+        ev.Sha256 ??= PeAnalyzer.Sha256(fi.FullName);
+        if (ThreatIntel.IsKnownBad(ev.Sha256)) AddHashMatch(ev);
     }
 
     private static void AddBlockedCertificate(FileEvidence ev, string path, SignatureInfo sig)
@@ -383,23 +476,30 @@ public static class FileAnalyzer
     }
 
     /// <summary>
-    /// More than 5% control characters or undecodable bytes in the first 64K characters: not text. Tabs, line breaks
+    /// More than 5% control characters in the first 64K characters, or more than 1% with undecodable bytes making up the
+    /// rest of 5%: not text. Tabs, line breaks
     /// and form feeds are text; UTF-16 scripts are decoded by their byte-order mark before this is asked. Zero bytes
     /// are left out of the count: a script padded with megabytes of zeros to slip past size limits is still a script,
     /// and a real program still shows plenty of other control bytes once its zeros are set aside.
     /// </summary>
     internal static bool LooksBinary(string text)
     {
-        int seen = 0, odd = 0;
+        int seen = 0, control = 0, undecodable = 0;
         for (int i = 0; i < text.Length && seen < 64 * 1024; i++)
         {
             var c = text[i];
             if (c == '\0') continue;
             seen++;
-            if (c == '\uFFFD' || c < 0x20 && c is not ('\t' or '\n' or '\r' or '\f')) odd++;
+            if (c == '\uFFFD') undecodable++;
+            else if (c < 0x20 && c is not ('\t' or '\n' or '\r' or '\f')) control++;
         }
-        return seen > 0 && odd * 20 > seen;
+        if (seen == 0) return false;
+        // Undecodable bytes alone don't make a file binary: a script saved in an old Windows code page (accented
+        // text, the junk characters VBScript droppers pad themselves with) is full of them, yet has almost no control
+        // characters. Random bytes have about 11%.
+        return control * 20 > seen || (control * 100 > seen && (control + undecodable) * 20 > seen);
     }
+
 
     /// <summary>Members of a Java archive that are scripts: the only ones whose text the script checks are meant for.</summary>
     private static readonly HashSet<string> JarScriptMembers = new(StringComparer.OrdinalIgnoreCase)
