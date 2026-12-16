@@ -29,10 +29,10 @@
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
             </Border>
 
-            <Grid Margin="0,18,0,0">
+            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -78,7 +78,7 @@
                     </Border>
 
                     <!-- Startup -->
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <Grid>
                                 <StackPanel>
@@ -115,7 +115,7 @@
                 </StackPanel>
 
                 <!-- Bloatware -->
-                <Border Grid.Column="2" Style="{StaticResource CardBorder}" VerticalAlignment="Top">
+                <Border Grid.Column="2" Style="{StaticResource CardBorder}">
                     <StackPanel>
                         <Grid>
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>

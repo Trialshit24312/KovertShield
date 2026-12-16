@@ -27,7 +27,7 @@
                 </StackPanel>
             </Grid>
 
-            <Grid Margin="0,18,0,0">
+            <Grid Margin="0,16,0,0">
                 <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Padding="4" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Gaming" IsChecked="{Binding IsGaming, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Gaming" />
@@ -39,10 +39,10 @@
             </Grid>
             <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="2,10,0,0" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}" />
 
-            <Grid Margin="0,18,0,0">
+            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="0.85*" MinWidth="320" />
-                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="1.15*" />
                 </Grid.ColumnDefinitions>
 
@@ -62,7 +62,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <TextBlock Text="Your system" Style="{StaticResource H2}" Margin="0,0,0,10" />
                             <ItemsControl ItemsSource="{Binding HardwareRows}">
@@ -84,7 +84,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshUseCommand}" VerticalAlignment="Top" />
@@ -116,7 +116,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <TextBlock Text="Graphics driver" Style="{StaticResource H2}" />
                             <TextBlock Text="{Binding GpuDriverText}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
@@ -162,7 +162,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <TextBlock Text="Best game settings" Style="{StaticResource H2}" />
                             <TextBlock Text="{Binding GamesText}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
@@ -197,7 +197,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -262,7 +262,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <TextBlock Text="Research for your PC" Style="{StaticResource H2}" />
                             <TextBlock Text="Advice matched to your exact CPU, GPU, RAM, monitor and Windows build." Style="{StaticResource Caption}" Margin="0,4,0,12" />
@@ -290,7 +290,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <TextBlock Text="Mouse lab" Style="{StaticResource H2}" Margin="0,0,0,12" />
                             <Grid>
@@ -321,7 +321,7 @@
                 <ItemsControl Grid.Column="2" ItemsSource="{Binding Groups}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,18">
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                                         <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Foreground="{StaticResource Accent2}" />

@@ -19,7 +19,7 @@
                 </StackPanel>
             </Grid>
 
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" Background="{StaticResource HeroGradient}">
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" Background="{StaticResource HeroGradient}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />

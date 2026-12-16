@@ -152,7 +152,7 @@
             </Border>
 
             <!-- ================================================= Guard alerts -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" DataContext="{Binding Guard}">
                 <StackPanel>
                     <Grid>
                         <StackPanel>
@@ -242,7 +242,7 @@
             </Border>
 
             <!-- ================================================= Network activity -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Network}">
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0" DataContext="{Binding Network}">
                 <StackPanel>
                     <Grid>
                         <StackPanel Margin="0,0,140,0">
@@ -338,10 +338,10 @@
                 </StackPanel>
             </Border>
 
-            <Grid Margin="0,18,0,0">
+            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.25*" />
-                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -406,7 +406,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <TextBlock Text="Defender exclusions" Style="{StaticResource H2}" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"

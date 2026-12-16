@@ -17,7 +17,7 @@
             </Border>
 
             <!-- updates -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -48,10 +48,10 @@
                 </Grid>
             </Border>
 
-            <Grid Margin="0,18,0,0">
+            <Grid Margin="0,16,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="16" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -83,7 +83,7 @@
                     </Border>
 
                     <!-- Privacy -->
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -129,7 +129,7 @@
                     </Border>
 
                     <!-- Password check -->
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE8D7;" Style="{StaticResource Icon}" Foreground="{StaticResource Warn}" />
@@ -156,7 +156,7 @@
                     </Border>
 
                     <!-- Scheduled scan -->
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <Grid>
                             <StackPanel Margin="0,0,60,0">
                                 <StackPanel Orientation="Horizontal">
@@ -217,7 +217,7 @@
                     </Border>
 
                     <!-- Uninstaller -->
-                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
                         <StackPanel>
                             <Grid>
                                 <StackPanel>
