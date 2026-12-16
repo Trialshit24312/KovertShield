@@ -111,6 +111,29 @@
                     </StackPanel>
                 </Grid>
             </Border>
+
+            <!-- ================================================= About -->
+            <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Width="34" Height="34" VerticalAlignment="Top">
+                        <Ellipse Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
+                        <TextBlock Text="&#xE946;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="12,0,14,0">
+                        <TextBlock Style="{StaticResource H3}"><Run Text="Kovert Shield " /><Run Text="{Binding Main.Version, Mode=OneWay}" /></TextBlock>
+                        <TextBlock Text="{Binding Main.Credit}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                        <TextBlock Text="{Binding Main.IntelText}" Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource SmallSecondary}" Content="Open Research" VerticalAlignment="Center"
+                            Command="{Binding Main.OpenResearchCommand}" AutomationProperties.Name="Open Research"
+                            Visibility="{Binding Main.Advanced, Converter={StaticResource BoolVis}}" />
+                </Grid>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
