@@ -436,8 +436,8 @@ public static class JunkCleaner
             {
                 if (!Directory.Exists(root)) continue;
 
-                // Loose files directly in the temp folder: old enough, not in use, and not beside a program running from here.
-                if (!JunkSafety.ProgramRunsDirectlyFrom(root, Fresh()))
+                // Loose files directly in the temp folder: old enough, not in use, and not a running program's own data.
+                var looseProgs = Fresh();
                 {
                     var loose = new List<string>();
                     try
@@ -446,7 +446,7 @@ public static class JunkCleaner
                         {
                             DateTime t;
                             try { t = File.GetLastWriteTime(f); } catch { continue; }
-                            if ((c.MinAgeHours <= 0 || t < looseCutoff) && !JunkSafety.UsedByProgram(f, programs)) loose.Add(f);
+                            if ((c.MinAgeHours <= 0 || t < looseCutoff) && !JunkSafety.UsedByProgram(f, looseProgs) && !JunkSafety.BelongsToProgramBeside(f, looseProgs)) loose.Add(f);
                         }
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
