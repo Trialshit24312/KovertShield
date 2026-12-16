@@ -89,7 +89,7 @@
                     </Border>
 
                     <!-- pages -->
-                    <ListBox ItemsSource="{Binding SidebarPages}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0" Margin="10,10,10,8"
+                    <ListBox ItemsSource="{Binding SidebarPages}" SelectedItem="{Binding Selected}" IsSynchronizedWithCurrentItem="False" Background="Transparent" BorderThickness="0" Margin="10,10,10,8"
                              ItemContainerStyle="{StaticResource SideNavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.Template>
                             <ControlTemplate TargetType="ListBox">
