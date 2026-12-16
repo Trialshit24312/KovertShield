@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using KovertShield.Core.Security;
+using KovertShield.Core.Native;
 
 namespace KovertShield.Core.Scanning.Modules;
 
@@ -98,7 +99,7 @@ public sealed class FileSystemModule : IScanModule
                     // A Full scan looks everywhere except the vault (encrypted backups); Quick skips Windows' component stores.
                     if (full ? f.Contains(@"\KovertShield\Vault", StringComparison.OrdinalIgnoreCase) : SkipDirs.Any(s => f.Contains(s, StringComparison.OrdinalIgnoreCase))) continue;
                     var uw = KnownLocations.IsUserWritable(f);
-                    if (!FileAnalyzer.IsCandidate(f, uw, allDrivers: full)) continue;
+                    if (!FileAnalyzer.IsCandidate(f, uw, allDrivers: full, everyFile: full)) continue;
                     if (seen.TryAdd(f, 0)) candidates.Enqueue(f);
                     if (candidates.Count % 500 == 0) ctx.Report($"Found {candidates.Count:N0} files to inspect… {target.Path}");
                 }
@@ -167,7 +168,9 @@ public sealed class HeuristicsModule : IScanModule
         if (ctx.Options.VerifyWithDefender && ctx.MpCmdRun is not null && ctx.Defender.Available)
         {
             // Ask Defender's engine about every suspect (three at a time; the time limit grows with the file's size).
-            var toVerify = suspects.Select(x => x.ev).ToList();
+            // A Full scan also asks about unsigned programs in user folders that score just under the suspect line:
+            // brand-new malware often shows no heuristic sign, and Defender's verdict adds no false alarms of our own.
+            var toVerify = suspects.Select(x => x.ev).Concat(SecondOpinion(ctx, all)).ToList();
             var verifying = System.Diagnostics.Stopwatch.StartNew();
             int n = 0;
             await Parallel.ForEachAsync(toVerify, new ParallelOptions { MaxDegreeOfParallelism = 3, CancellationToken = ctx.Token }, async (ev, ct) =>
@@ -196,7 +199,7 @@ public sealed class HeuristicsModule : IScanModule
                 catch (OperationCanceledException) when (!ct.IsCancellationRequested) { Log.Warn($"Defender check timed out after {timeout.Value.TotalSeconds:N0}s for {ev.Path}"); }
             });
             ScanProfile.Wall("Asking Defender", verifying.Elapsed);
-            suspects = suspects.Select(x => (x.ev, score: FileAnalyzer.Score(x.ev))).OrderByDescending(x => x.score).ToList();
+            suspects = toVerify.Select(ev => (ev, score: FileAnalyzer.Score(ev))).Where(x => x.score >= 30).OrderByDescending(x => x.score).ToList();
         }
 
         foreach (var (ev, score) in suspects)
@@ -245,6 +248,22 @@ public sealed class HeuristicsModule : IScanModule
                     })),
             });
         }
+    }
+
+    /// <summary>Most second-opinion checks one Full scan makes (about half a second each, three at a time).</summary>
+    internal const int SecondOpinionLimit = 250;
+
+    /// <summary>Full scans: unsigned programs in user folders scoring 15-29, highest first.</summary>
+    internal static IEnumerable<FileEvidence> SecondOpinion(ScanContext ctx, IEnumerable<FileEvidence> all)
+    {
+        if (ctx.Options.Mode != ScanMode.Full) return Array.Empty<FileEvidence>();
+        return all.Select(ev => (ev, score: FileAnalyzer.Score(ev)))
+            .Where(x => x.score is >= 15 and < 30 && x.ev.Signature?.State == TrustState.Unsigned
+                        && x.ev.Signals.Any(s => s.Kind == SignalKind.UserWritable))
+            .OrderByDescending(x => x.score)
+            .Take(SecondOpinionLimit)
+            .Select(x => x.ev)
+            .ToList();
     }
 
     private static readonly HashSet<string> ArchiveExts = new(StringComparer.OrdinalIgnoreCase) { ".zip", ".jar", ".7z", ".rar", ".cab", ".msi" };
