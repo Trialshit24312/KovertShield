@@ -12,7 +12,7 @@
     <Color x:Key="BorderColor">#1A2540</Color>
     <Color x:Key="AccentColor">#3D8BFF</Color>
     <Color x:Key="Accent2Color">#8EBDFF</Color>
-    <Color x:Key="AccentBlueColor">#22D3EE</Color>
+    <Color x:Key="AccentBlueColor">#6AA8FF</Color>
 
     <SolidColorBrush x:Key="Bg0" Color="{StaticResource Bg0Color}" />
     <SolidColorBrush x:Key="Bg1" Color="{StaticResource Bg1Color}" />
@@ -48,19 +48,42 @@
     <SolidColorBrush x:Key="BadSoft" Color="#1FF2626B" />
     <SolidColorBrush x:Key="BadBorder" Color="#55F2626B" />
     <SolidColorBrush x:Key="InfoBlue" Color="#7C8BA6" />
+    <!-- overlays: shadows under raised things, the dim behind the welcome screen, a faint white sheen -->
+    <SolidColorBrush x:Key="Shadow" Color="#33000000" />
+    <SolidColorBrush x:Key="ShadowSoft" Color="#1A000000" />
+    <SolidColorBrush x:Key="ShadowLight" Color="#26000000" />
+    <SolidColorBrush x:Key="Dim" Color="#C8060A13" />
+    <SolidColorBrush x:Key="DimStrong" Color="#F2060A13" />
+    <SolidColorBrush x:Key="Sheen" Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="Clear" Color="#00000000" />
+    <SolidColorBrush x:Key="Opaque" Color="#FF000000" />
+    <!-- the "something steals passwords" recovery steps: a real warning, so it keeps its orange -->
+    <SolidColorBrush x:Key="OrangeSoft" Color="#1AF08A4B" />
+    <SolidColorBrush x:Key="OrangeBorder" Color="#44F08A4B" />
+    <SolidColorBrush x:Key="OrangeTint" Color="#33F08A4B" />
+    <!-- the update banner, and the fade at the edge of the status stage's dot grid -->
+    <LinearGradientBrush x:Key="BannerGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#2A2563EB" Offset="0" />
+        <GradientStop Color="#143D8BFF" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="FadeMask" Center="0.5,0.4" GradientOrigin="0.5,0.4" RadiusX="0.5" RadiusY="0.9">
+        <GradientStop Color="#FF000000" Offset="0" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </RadialGradientBrush>
+    <!-- the quiet background of number tiles (scan results, issue counts) -->
+    <SolidColorBrush x:Key="TileBg" Color="#0B1322" />
 
     <!-- Kovert blue into cyan: primary buttons, the selected tab, switches -->
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#2563EB" Offset="0" />
-        <GradientStop Color="#3D8BFF" Offset="0.5" />
-        <GradientStop Color="#22C7EE" Offset="1" />
+        <GradientStop Color="#2F74F0" Offset="0" />
+        <GradientStop Color="#3D8BFF" Offset="1" />
     </LinearGradientBrush>
     <!-- The bright hairline under the top bar and on top of the status stage -->
     <LinearGradientBrush x:Key="KovertEdge" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="#003D8BFF" Offset="0" />
         <GradientStop Color="#AA3D8BFF" Offset="0.35" />
-        <GradientStop Color="#FF22D3EE" Offset="0.6" />
-        <GradientStop Color="#0022D3EE" Offset="1" />
+        <GradientStop Color="#AA3D8BFF" Offset="0.65" />
+        <GradientStop Color="#003D8BFF" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="HeroGradient" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#101C34" Offset="0" />
@@ -70,7 +93,7 @@
     <!-- A soft blue glow behind the shield in the middle of the status stage -->
     <RadialGradientBrush x:Key="HeroGlow" Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.42" RadiusY="0.75">
         <GradientStop Color="#3A3D8BFF" Offset="0" />
-        <GradientStop Color="#1222D3EE" Offset="0.55" />
+        <GradientStop Color="#123D8BFF" Offset="0.55" />
         <GradientStop Color="#00000000" Offset="1" />
     </RadialGradientBrush>
     <LinearGradientBrush x:Key="NavSelected" StartPoint="0,0" EndPoint="0,1">
@@ -101,11 +124,6 @@
             </DrawingGroup>
         </DrawingBrush.Drawing>
     </DrawingBrush>
-    <SolidColorBrush x:Key="ToneBlue" Color="#3D8BFF" />
-    <SolidColorBrush x:Key="ToneTeal" Color="#22D3EE" />
-    <SolidColorBrush x:Key="ToneOrange" Color="#F59E5B" />
-    <SolidColorBrush x:Key="TonePurple" Color="#A78BFA" />
-    <SolidColorBrush x:Key="ToneGreen" Color="#34D399" />
 
     <!-- Manrope for everything you read, Space Grotesk for headings and big numbers (both SIL OFL 1.1, Assets/Fonts);
          Segoe UI if they can't load -->
@@ -270,25 +288,28 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="Button" BasedOn="{StaticResource BaseButton}" />
+    <!-- Three button looks, and only three (docs/DESIGN.md):
+         PrimaryButton   solid blue — the one main action of a section
+         SecondaryButton outlined — every other action (also the default for a Button with no style)
+         DangerButton    red — only for buttons that remove or delete something -->
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+        <Setter Property="Background" Value="{StaticResource Accent}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
     </Style>
-    <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="{StaticResource AccentLine}" />
-        <Setter Property="Foreground" Value="{StaticResource Accent2}" />
-        <Setter Property="Padding" Value="12,6" />
-        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="Padding" Value="14,7" />
     </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}" />
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="{StaticResource BadSoft}" />
         <Setter Property="BorderBrush" Value="{StaticResource BadBorder}" />
         <Setter Property="Foreground" Value="#FF9CA2" />
     </Style>
-    <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+    <Style x:Key="SmallSecondary" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
         <Setter Property="Padding" Value="12,5" />
         <Setter Property="FontSize" Value="12" />
     </Style>
@@ -357,6 +378,70 @@
         <Setter Property="Background" Value="{StaticResource ChipBg}" />
         <Setter Property="BorderBrush" Value="{StaticResource Line}" />
         <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- The protection status in the top bar: a pill you can click to open Protection -->
+    <Style x:Key="StatusPillButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Text2}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" CornerRadius="14" Padding="11,5" Background="{StaticResource ChipBg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHover}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentLine}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Menus (the Help menu): dark, rounded, one row per item -->
+    <Style TargetType="ContextMenu">
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{StaticResource Card}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="230">
+                        <ItemsPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Bd" CornerRadius="8" Padding="12,8" Background="Transparent">
+                        <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHover}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource Text3}" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ================================================================ top navigation -->

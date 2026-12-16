@@ -23,6 +23,7 @@
         <DataTemplate DataType="{x:Type vm:ToolsViewModel}"><v:ToolsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ResearchViewModel}"><v:ResearchView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
     </Window.Resources>
 
     <Border x:Name="Root" BorderBrush="{StaticResource Line}" BorderThickness="1">
@@ -56,10 +57,7 @@
                                 </Ellipse>
                                 <Image Source="Assets/kovert.png" RenderOptions.BitmapScalingMode="HighQuality" />
                             </Grid>
-                            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                                <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="16.5" FontWeight="Bold"><Run Text="Kovert" /><Run Text=" Shield" Foreground="{StaticResource Accent2}" /></TextBlock>
-                                <TextBlock FontSize="10.5" Foreground="{StaticResource Text3}" Margin="1,1,0,0"><Run Text="{Binding Version, Mode=OneWay}" /><Run Text="  ·  by kovert7554" /></TextBlock>
-                            </StackPanel>
+                            <TextBlock Margin="11,0,0,0" VerticalAlignment="Center" FontFamily="{StaticResource DisplayFont}" FontSize="16.5" FontWeight="Bold"><Run Text="Kovert" /><Run Text=" Shield" Foreground="{StaticResource Accent2}" /></TextBlock>
                         </StackPanel>
 
                         <!-- hubs -->
@@ -107,7 +105,8 @@
 
                         <!-- live status and settings -->
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <Border Style="{StaticResource StatusPill}" ToolTip="{Binding Dashboard.Definitions}" ToolTipService.InitialShowDelay="300">
+                            <Button Style="{StaticResource StatusPillButton}" Command="{Binding OpenProtectionCommand}" AutomationProperties.Name="Protection status"
+                                    ToolTip="{Binding Dashboard.Definitions}" ToolTipService.InitialShowDelay="300">
                                 <StackPanel Orientation="Horizontal">
                                     <Grid Width="10" Height="10" VerticalAlignment="Center">
                                         <Ellipse Fill="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" Opacity="0.3" />
@@ -115,21 +114,24 @@
                                     </Grid>
                                     <TextBlock FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Text2}"><Run Text="Real-time " /><Run Text="{Binding Dashboard.RealtimeText, Mode=OneWay}" Foreground="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" FontWeight="Bold" /></TextBlock>
                                 </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource StatusPill}" Margin="8,0,0,0" Padding="12,4,6,4">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Advanced" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Text2}" Margin="0,0,8,0" />
-                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Advanced, Mode=OneWay}" Command="{Binding ToggleModeCommand}" ToolTip="{Binding ModeText}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Width="34" Height="34" CornerRadius="17" Margin="8,0,0,0" BorderBrush="{StaticResource Line}" BorderThickness="1" ToolTip="{Binding AdminText}">
-                                <TextBlock Text="&#xE7EF;" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Center" Foreground="{Binding AdminLevel, Converter={StaticResource LevelBrush}}" />
-                            </Border>
-                            <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Command="{Binding SuggestCommand}" ToolTip="Suggest a feature">
-                                <TextBlock Text="&#xED15;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
                             </Button>
-                            <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Command="{Binding HelpCommand}" ToolTip="Help">
+                            <Button Style="{StaticResource IconButton}" Margin="8,0,0,0" Command="{Binding OpenSettingsCommand}" ToolTip="Settings" AutomationProperties.Name="Settings">
+                                <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Click="Help_Click" ToolTip="Help" AutomationProperties.Name="Help">
                                 <TextBlock Text="&#xE897;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
+                                <Button.ContextMenu>
+                                    <ContextMenu Placement="Bottom">
+                                        <MenuItem IsEnabled="False">
+                                            <MenuItem.Header>
+                                                <TextBlock FontSize="12"><Run Text="Kovert Shield " /><Run Text="{Binding Version, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Credit, Mode=OneWay}" /></TextBlock>
+                                            </MenuItem.Header>
+                                        </MenuItem>
+                                        <MenuItem Header="Help and guides" Command="{Binding HelpCommand}" />
+                                        <MenuItem Header="What's new" Command="{Binding ReleaseNotesCommand}" />
+                                        <MenuItem Header="Suggest a feature" Command="{Binding SuggestCommand}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
                             </Button>
                         </StackPanel>
 
@@ -204,14 +206,8 @@
             <!-- ======================================================== content -->
             <DockPanel Grid.Row="2">
                 <!-- update banner -->
-                <Border DockPanel.Dock="Top" Margin="32,14,32,0" CornerRadius="16" Padding="16,10" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
+                <Border DockPanel.Dock="Top" Margin="32,14,32,0" CornerRadius="16" Padding="16,10" Background="{StaticResource BannerGradient}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
                         Visibility="{Binding Updater.HasUpdate, Converter={StaticResource BoolVis}}">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#2A2563EB" Offset="0" />
-                            <GradientStop Color="#1422D3EE" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -225,7 +221,7 @@
                             <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding Updater.Progress, Mode=OneWay}" Visibility="{Binding Updater.Busy, Converter={StaticResource BoolVis}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource GhostButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />
                             <Button Style="{StaticResource PrimaryButton}" Command="{Binding InstallUpdateCommand}" Padding="18,8">
                                 <TextBlock Text="Update now" Foreground="{StaticResource OnAccent}" FontWeight="SemiBold" />
                             </Button>
@@ -236,10 +232,10 @@
             </DockPanel>
 
             <!-- dim the top bar (but not the window buttons) while the welcome screen is up -->
-            <Border Background="#C8060A13" Margin="0,0,138,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
+            <Border Background="{StaticResource Dim}" Margin="0,0,138,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
 
             <!-- ======================================================== first-run onboarding -->
-            <Grid Grid.Row="1" Grid.RowSpan="2" Background="#F2060A13" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
+            <Grid Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource DimStrong}" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <Border MaxWidth="860" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="40" CornerRadius="28"
                         Background="{StaticResource HeroGradient}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1" ClipToBounds="True">

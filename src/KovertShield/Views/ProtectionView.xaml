@@ -16,9 +16,9 @@
                 </StackPanel>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Style="{StaticResource GhostButton}" Content="Open Windows Security" Command="{Binding OpenSecurityCommand}" />
-                    <Button Style="{StaticResource SmallButton}" Content="Update definitions" Command="{Binding UpdateCommand}" Margin="8,0,0,0" />
-                    <Button Style="{StaticResource SmallButton}" Content="Refresh" Command="{Binding RefreshCommand}" Margin="8,0,0,0" />
+                    <Button Style="{StaticResource SecondaryButton}" Content="Open Windows Security" Command="{Binding OpenSecurityCommand}" />
+                    <Button Style="{StaticResource SmallSecondary}" Content="Update definitions" Command="{Binding UpdateCommand}" Margin="8,0,0,0" />
+                    <Button Style="{StaticResource SmallSecondary}" Content="Refresh" Command="{Binding RefreshCommand}" Margin="8,0,0,0" />
                 </StackPanel>
             </Grid>
 
@@ -64,7 +64,7 @@
                                 <Setter Property="Margin" Value="5" />
                                 <Setter Property="Padding" Value="12,10" />
                                 <Setter Property="CornerRadius" Value="12" />
-                                <Setter Property="Background" Value="#33000000" />
+                                <Setter Property="Background" Value="{StaticResource Shadow}" />
                                 <Setter Property="BorderBrush" Value="{StaticResource AccentBorder}" />
                                 <Setter Property="BorderThickness" Value="1" />
                             </Style>
@@ -116,7 +116,7 @@
                         <Grid Margin="0,0,16,0">
                             <StackPanel Margin="0,0,56,0">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource ToneTeal}" />
+                                    <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
                                     <TextBlock Text="Web Shield" FontWeight="SemiBold" Margin="8,0,0,0" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding WebText}" Style="{StaticResource Caption}" Margin="0,2,0,0" TextWrapping="Wrap" />
@@ -147,64 +147,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ================================================= Kovert Service -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid Width="34" Height="34" VerticalAlignment="Top">
-                        <Ellipse x:Name="SvcRing" Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
-                        <TextBlock Text="&#xE912;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
-                    </Grid>
-                    <StackPanel Grid.Column="1" Margin="12,0,14,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Kovert Service" Style="{StaticResource H3}" />
-                            <Border Style="{StaticResource Pill}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="#1F34D399"
-                                    Visibility="{Binding ServiceMode, Converter={StaticResource BoolVis}}">
-                                <TextBlock Text="RUNNING AS SYSTEM" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Good}" />
-                            </Border>
-                        </StackPanel>
-                        <TextBlock Text="{Binding ServiceText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <c:Spinner Width="16" Height="16" Margin="0,0,10,0" Visibility="{Binding ServiceBusy, Converter={StaticResource BoolVis}}" />
-                        <Button Style="{StaticResource SmallButton}" Content="{Binding ServiceButton}" Command="{Binding ServiceCommand}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- ================================================= Install location -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Install}">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="34" Height="34" VerticalAlignment="Top">
-                            <Ellipse Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
-                            <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
-                        </Grid>
-                        <StackPanel Grid.Column="1" Margin="12,0,14,0">
-                            <TextBlock Text="Install location" Style="{StaticResource H3}" />
-                            <TextBlock Text="{Binding CurrentText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <c:Spinner Width="16" Height="16" Margin="0,0,10,0" Visibility="{Binding Busy, Converter={StaticResource BoolVis}}" />
-                            <Button Style="{StaticResource GhostButton}" Content="Open folder" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0" Padding="12,6" />
-                            <Button Style="{StaticResource SmallButton}" Content="{Binding InstallButton}" Command="{Binding InstallCommand}" IsEnabled="{Binding CanInstall}" />
-                        </StackPanel>
-                    </Grid>
-                    <v:InstallPicker Margin="46,14,0,0" />
-                    <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="46,10,0,0" TextWrapping="Wrap"
-                               Visibility="{Binding Message, Converter={StaticResource HasValueVis}}" />
-                </StackPanel>
-            </Border>
-
             <!-- ================================================= Guard alerts -->
             <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
                 <StackPanel>
@@ -213,7 +155,7 @@
                             <TextBlock Text="What Kovert Guard caught" Style="{StaticResource H2}" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" Text="Critical threats are stopped automatically. Anything less certain waits for your decision." />
                         </StackPanel>
-                        <Button Style="{StaticResource SmallButton}" Content="Clear resolved" Command="{Binding ClearCommand}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        <Button Style="{StaticResource SmallSecondary}" Content="Clear resolved" Command="{Binding ClearCommand}" HorizontalAlignment="Right" VerticalAlignment="Top"
                                 Visibility="{Binding HasEvents, Converter={StaticResource BoolVis}}" />
                     </Grid>
                     <TextBlock Text="Nothing yet — Kovert Guard hasn't had to step in." Foreground="{StaticResource Good}" Margin="0,12,0,0"
@@ -265,9 +207,9 @@
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <Button Margin="3" Padding="9,3" Cursor="Hand" Command="{x:Static vm:ResearchViewModel.OpenGlobalCommand}" CommandParameter="{Binding Id}"
-                                                                Background="#1AA78BFA" BorderBrush="#44A78BFA" BorderThickness="1">
+                                                                Background="{StaticResource AccentFaint}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1">
                                                             <StackPanel Orientation="Horizontal">
-                                                                <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TonePurple}" VerticalAlignment="Center" />
+                                                                <TextBlock Text="ATT&amp;CK" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Accent2}" VerticalAlignment="Center" />
                                                                 <TextBlock Text="{Binding Label}" FontSize="11.5" Margin="6,0,0,0" Foreground="{StaticResource Text}" VerticalAlignment="Center" />
                                                             </StackPanel>
                                                         </Button>
@@ -277,13 +219,13 @@
 
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" VerticalAlignment="Top">
-                                            <Button Style="{StaticResource DangerButton}" Padding="10,5" FontSize="12" Content="{Binding ActionLabel}" Margin="0,0,0,6"
+                                            <Button Style="{StaticResource SecondaryButton}" Padding="10,5" FontSize="12" Content="{Binding ActionLabel}" Margin="0,0,0,6"
                                                     Command="{Binding DataContext.QuarantineCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                     Visibility="{Binding CanAct, Converter={StaticResource BoolVis}}" />
-                                            <Button Style="{StaticResource SmallButton}" Content="Trust it" Margin="0,0,0,6"
+                                            <Button Style="{StaticResource SmallSecondary}" Content="Trust it" Margin="0,0,0,6"
                                                     Command="{Binding DataContext.AllowCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                     Visibility="{Binding NeedsDecision, Converter={StaticResource BoolVis}}" />
-                                            <Button Style="{StaticResource SmallButton}" Content="Restore"
+                                            <Button Style="{StaticResource SmallSecondary}" Content="Restore"
                                                     Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
                                                     Visibility="{Binding CanRestore, Converter={StaticResource BoolVis}}" />
                                         </StackPanel>
@@ -307,7 +249,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                             <c:Spinner Width="16" Height="16" Margin="0,0,10,0" Visibility="{Binding Loading, Converter={StaticResource BoolVis}}" />
-                            <Button Style="{StaticResource SmallButton}" Content="Refresh" Command="{Binding RefreshCommand}" />
+                            <Button Style="{StaticResource SmallSecondary}" Content="Refresh" Command="{Binding RefreshCommand}" />
                         </StackPanel>
                     </Grid>
                     <Border Margin="0,12,0,0" CornerRadius="10" Padding="14,10" Background="{StaticResource AccentSoft}" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}">
@@ -339,7 +281,7 @@
                                             <TextBlock Text="{Binding Path}" FontFamily="Cascadia Mono, Consolas" FontSize="11.5" Foreground="{StaticResource Text2}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{Binding Remotes}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Foreground="{StaticResource Text3}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
-                                        <Button Grid.Column="2" Style="{StaticResource SmallButton}" Content="{Binding BlockLabel}" Command="{Binding ToggleBlockCommand}"
+                                        <Button Grid.Column="2" Style="{StaticResource SmallSecondary}" Content="{Binding BlockLabel}" Command="{Binding ToggleBlockCommand}"
                                                 VerticalAlignment="Center"
                                                 Visibility="{Binding CanBlock, Converter={StaticResource BoolVis}}" />
                                     </Grid>
