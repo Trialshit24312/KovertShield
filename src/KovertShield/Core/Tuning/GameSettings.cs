@@ -128,7 +128,7 @@ public static class GameSettings
         var rdr2 = Path.Combine(docs, @"Rockstar Games\Red Dead Redemption 2\Settings\system.xml");
         if (File.Exists(rdr2)) list.Add(Rdr2(rdr2, tier, vram));
         var cp = Path.Combine(local, @"CD Projekt Red\Cyberpunk 2077\UserSettings.json");
-        if (File.Exists(cp)) list.Add(Cyberpunk(cp, tier, hz));
+        if (File.Exists(cp)) list.Add(Cyberpunk(cp, tier, hz, vram));
 
         // Rob Run (Unity): screen settings in the registry once the game has run.
         try { using var rr = Registry.CurrentUser.OpenSubKey(RobRunKey[@"HKCU\".Length..]); if (rr is not null) list.Add(RobRun(RobRunKey, hz)); }
@@ -383,8 +383,16 @@ public static class GameSettings
     internal static GameProfile Cyberpunk(string path, HardwareTier tier, int hz, double vram = 8)
     {
         var dof = tier >= HardwareTier.High;
+        var tex = vram >= 8 ? "High" : vram >= 6 ? "Medium" : "Low";
+        var level = tier switch { HardwareTier.Low => "Low", HardwareTier.Mid => "Medium", _ => "High" };
         var s = new List<GameSetting>
         {
+            new("/graphics/presets|TextureQuality", tex, $"Textures {tex}"),
+            new("/graphics/advanced|ScreenSpaceReflectionsQuality", level, $"Effects {level}"),
+            new("/graphics/advanced|VolumetricFogResolution", level, $"Effects {level}"),
+            new("/graphics/advanced|CascadedShadowsResolution", level, $"Shadows {level}"),
+            new("/graphics/advanced|LocalShadowsQuality", level, $"Shadows {level}"),
+            new("/graphics/advanced|AmbientOcclusion", level, $"Effects {level}"),
             new("/video/display|VSync", "UI-Settings-Video-QualitySetting-Off", "V-Sync off"),
             new("/video/display|MaximumFPS_OnOff", "true", $"FPS cap {hz}"),
             new("/video/display|MaximumFPS_Value", hz.ToString(CultureInfo.InvariantCulture), $"FPS cap {hz}"),
@@ -394,7 +402,7 @@ public static class GameSettings
             new("/graphics/basic|DepthOfField", dof ? "true" : "false", "Depth of field " + (dof ? "on" : "off")),
         };
         return new("cyberpunk", "Cyberpunk 2077", new[] { "Cyberpunk2077" }, SettingFormat.CyberpunkJson, path, s,
-            $"For a {Describe(tier)} PC and a {hz} Hz screen: FPS capped at your refresh rate for even frame pacing, film grain, chromatic aberration and motion blur off.")
+            $"For a {Describe(tier)} PC with {vram:0} GB of video memory and a {hz} Hz screen: textures as high as your VRAM allow, effects and shadows at {level}, FPS capped at your refresh rate for even frame pacing, film grain, chromatic aberration and motion blur off.")
             { OnlyExisting = true };
     }
 
@@ -464,17 +472,34 @@ public static class GameSettings
             if (c > 0) updates.Add((f, updated, enc));
         }
         if (updates.Count == 0) return FixResult.Ok($"{g.Name} already has these settings.");
+        string stamp;
+        try { stamp = Backup(g, files); }
+        catch (Exception ex) { return FixResult.Fail($"{g.Name}'s settings couldn't be backed up, so nothing was changed: {ex.Message}"); }
+        var written = new List<string>();
         try
         {
-            Backup(g, files);
             foreach (var (f, text, enc) in updates)
             {
                 var attrs = File.GetAttributes(f);
                 if ((attrs & FileAttributes.ReadOnly) != 0) File.SetAttributes(f, attrs & ~FileAttributes.ReadOnly);
-                await File.WriteAllTextAsync(f, text, enc);
+                // Write beside the file, then swap it in: a crash or a locked file never leaves it half-written.
+                var tmp = f + ".kovert-new";
+                try
+                {
+                    await File.WriteAllTextAsync(tmp, text, enc);
+                    File.Replace(tmp, f, null);
+                }
+                finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch { } }
+                written.Add(f);
             }
         }
-        catch (Exception ex) { return FixResult.Fail($"{g.Name}'s settings couldn't be written: {ex.Message}"); }
+        catch (Exception ex)
+        {
+            // Put back the copies already changed, so every copy stays as it was.
+            foreach (var f in written) { try { File.Copy(BackupPath(g, stamp, f), f, overwrite: true); } catch { } }
+            DeleteStamp(g, stamp);
+            return FixResult.Fail($"{g.Name}'s settings couldn't be written, so nothing was changed: {ex.Message}");
+        }
         MarkApplied(g.Id);
         changed = Math.Max(changed, 1);
         Log.Success($"Game settings applied: {g.Name} ({changed} changed).");
@@ -492,24 +517,24 @@ public static class GameSettings
     private static string BackupDir(GameProfile g) => Path.Combine(StateRoot, "game-backups", Regex.Replace(g.Id, @"[^\w.-]", "_"));
 
     /// <summary>
-    /// Copies of the settings files before Kovert Shield changes them, named "{stamp}-{n}{ext}" (0 = the main file,
-    /// 1… = its mirrors in order). The last five sets are kept.
+    /// Copies of the settings files before Kovert Shield changes them, named "{stamp}-{file name}" so each goes back to
+    /// the same file even when the game swaps which copy is newest. The last five sets are kept.
     /// </summary>
-    private static void Backup(GameProfile g, IReadOnlyList<string> files)
+    private static string Backup(GameProfile g, IReadOnlyList<string> files)
     {
         var dir = BackupDir(g);
         Directory.CreateDirectory(dir);
         var stamp = DateTime.Now.ToString("yyyyMMddHHmmss");
-        for (int n = 0; n < files.Count; n++)
-            File.Copy(files[n], Path.Combine(dir, $"{stamp}-{MirrorIndex(g, files[n])}{Path.GetExtension(files[n])}"), overwrite: true);
+        foreach (var f in files) File.Copy(f, BackupPath(g, stamp, f), overwrite: true);
         Prune(dir);
+        return stamp;
     }
 
-    private static int MirrorIndex(GameProfile g, string file)
+    private static string BackupPath(GameProfile g, string stamp, string file) => Path.Combine(BackupDir(g), $"{stamp}-{Path.GetFileName(file)}");
+
+    private static void DeleteStamp(GameProfile g, string stamp)
     {
-        for (int i = 0; i < g.Mirrors.Count; i++)
-            if (string.Equals(g.Mirrors[i], file, StringComparison.OrdinalIgnoreCase)) return i + 1;
-        return 0;
+        foreach (var b in Directory.EnumerateFiles(BackupDir(g)).Where(f => StampOf(f) == stamp).ToList()) { try { File.Delete(b); } catch { } }
     }
 
     private static string StampOf(string backup) => Path.GetFileNameWithoutExtension(backup).Split('-')[0];
@@ -541,9 +566,10 @@ public static class GameSettings
                 }
                 else
                 {
-                    var name = Path.GetFileNameWithoutExtension(b);
-                    var n = name.Contains('-') && int.TryParse(name[(name.IndexOf('-') + 1)..], out var k) ? k : 0;
-                    var target = n == 0 ? g.ConfigPath : n <= g.Mirrors.Count ? g.Mirrors[n - 1] : null;
+                    var name = Path.GetFileName(b);
+                    var original = name[(name.IndexOf('-') + 1)..];
+                    var target = new[] { g.ConfigPath }.Concat(g.Mirrors)
+                        .FirstOrDefault(t => string.Equals(Path.GetFileName(t), original, StringComparison.OrdinalIgnoreCase));
                     if (target is not null) File.Copy(b, target, overwrite: true);
                 }
             }
@@ -823,22 +849,58 @@ public static class GameSettings
             var opt = (group?["options"] as JsonArray)?.OfType<JsonObject>().FirstOrDefault(o => o["name"]?.GetValueKind() == JsonValueKind.String && (string?)o["name"] == parts[1]);
             if (opt is null) continue;
             var type = opt["type"]?.GetValueKind() == JsonValueKind.String ? (string?)opt["type"] : null;
+            int index = -1;
             JsonNode? value = type switch
             {
                 "bool" => bool.TryParse(s.Value, out var b) ? JsonValue.Create(b) : null,
-                "int" or "int_list" => int.TryParse(s.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? JsonValue.Create(i) : null,
-                "float" => double.TryParse(s.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? JsonValue.Create(d) : null,
-                "string" or "string_list" or "name_list" => JsonValue.Create(s.Value),
+                "int" => int.TryParse(s.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) ? JsonValue.Create((int)Math.Round(Fit(opt, i))) : null,
+                "float" => double.TryParse(s.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? JsonValue.Create(Fit(opt, d)) : null,
+                "int_list" or "string_list" or "name_list" => ListValue(opt, type, s.Value, out index),
+                "string" => JsonValue.Create(s.Value),
                 _ => null,
             };
             if (value is null || JsonNode.DeepEquals(opt["value"], value)) continue;
             opt["value"] = value;
+            if (index >= 0 && opt.ContainsKey("index")) opt["index"] = index;
             changed++;
         }
         if (changed == 0) return (text, 0);
         var json = root.ToJsonString(new JsonSerializerOptions { WriteIndented = true, IndentSize = 4, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
         if (nl == "\r\n") json = json.Replace("\r\n", "\n").Replace("\n", "\r\n");
         return (bom + json, changed);
+    }
+
+    /// <summary>A number kept inside the option's own min/max and on its step (rounded down, so a cap never goes over).</summary>
+    private static double Fit(JsonObject opt, double v)
+    {
+        double? Num(string k) => opt[k] is JsonValue j && j.GetValueKind() == JsonValueKind.Number ? j.GetValue<double>() : null;
+        var min = Num("min_value"); var max = Num("max_value"); var step = Num("step_value");
+        if (max is { } hi && v > hi) v = hi;
+        if (min is { } lo && v < lo) v = lo;
+        if (step is > 0 && min is { } m) v = m + Math.Floor((v - m) / step.Value + 1e-9) * step.Value;
+        return v;
+    }
+
+    /// <summary>
+    /// A list option's value. When the file lists the allowed values, the setting must be one of them (written in the
+    /// file's own spelling, with its position as the new index); otherwise the value is written as given.
+    /// </summary>
+    private static JsonNode? ListValue(JsonObject opt, string type, string value, out int index)
+    {
+        index = -1;
+        var isInt = type == "int_list";
+        int n = 0;
+        if (isInt && !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) return null;
+        if (opt["values"] is not JsonArray allowed) return isInt ? JsonValue.Create(n) : JsonValue.Create(value);
+        for (int i = 0; i < allowed.Count; i++)
+        {
+            if (allowed[i] is not JsonValue a) continue;
+            var match = isInt
+                ? a.GetValueKind() == JsonValueKind.Number && a.GetValue<double>() == n
+                : a.GetValueKind() == JsonValueKind.String && string.Equals(a.GetValue<string>(), value, StringComparison.OrdinalIgnoreCase);
+            if (match) { index = i; return a.DeepClone(); }
+        }
+        return null;
     }
 
     private static readonly Regex CodLine = new(@"^(?<k>[A-Za-z_][A-Za-z0-9_]*)(?<id>[@:][^=]*?)(?<eq>\s*=\s*)(?<q>""?)(?<v>[^""/]*?)\k<q>(?<post>\s*(//\s*(?<c>.*))?)$");
@@ -857,26 +919,36 @@ public static class GameSettings
             {
                 var m = CodLine.Match(lines[i]);
                 if (!m.Success || !m.Groups["k"].Value.Equals(s.Key, StringComparison.OrdinalIgnoreCase)) continue;
-                if (m.Groups["c"].Success && !CodAllows(m.Groups["c"].Value, s.Value)) break;
+                var v = s.Value;
+                if (m.Groups["c"].Success)
+                {
+                    if (CodAllowed(m.Groups["c"].Value, s.Value) is not { } ok) break;
+                    v = ok;
+                }
                 var q = m.Groups["q"].Value;
-                var line = m.Groups["k"].Value + m.Groups["id"].Value + m.Groups["eq"].Value + q + s.Value + q + m.Groups["post"].Value;
+                var line = m.Groups["k"].Value + m.Groups["id"].Value + m.Groups["eq"].Value + q + v + q + m.Groups["post"].Value;
                 if (line != lines[i]) { lines[i] = line; changed++; }
                 break;
             }
         return (bom + string.Join(nl, lines), changed);
     }
 
-    private static bool CodAllows(string comment, string value)
+    /// <summary>
+    /// The value to write if the file's own comment allows it — from a "one of" list, the list's own spelling — or null
+    /// when it doesn't.
+    /// </summary>
+    private static string? CodAllowed(string comment, string value)
     {
         var c = comment.Trim();
         var list = Regex.Match(c, @"^one of \[?(?<l>[^\]]*)\]?$", RegexOptions.IgnoreCase);
-        if (list.Success) return list.Groups["l"].Value.Split(',').Any(x => x.Trim().Equals(value, StringComparison.OrdinalIgnoreCase));
+        if (list.Success) return list.Groups["l"].Value.Split(',').Select(x => x.Trim()).FirstOrDefault(x => x.Equals(value, StringComparison.OrdinalIgnoreCase));
         var range = Regex.Match(c, @"^(?<a>-?[\d.]+) to (?<b>-?[\d.]+)$");
         if (range.Success)
             return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)
-                && d >= double.Parse(range.Groups["a"].Value, CultureInfo.InvariantCulture)
-                && d <= double.Parse(range.Groups["b"].Value, CultureInfo.InvariantCulture);
-        return true;
+                && double.TryParse(range.Groups["a"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var lo)
+                && double.TryParse(range.Groups["b"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var hi)
+                && d >= lo && d <= hi ? value : null;
+        return value;
     }
 
     // ------------------------------------------------------------------ remembering
