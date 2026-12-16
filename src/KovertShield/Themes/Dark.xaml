@@ -2,49 +2,48 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ================================================================ palette -->
-    <!-- "Graphite" (Kovert Shield 2.1): neutral near-black surfaces in three steps (window, card, raised), soft
-         hairlines instead of glowing edges, and one solid Kovert blue for the thing you should press. Green, amber
-         and red only ever mean safe, attention and risk. No glows and no decorative gradients: depth comes from the
-         surface steps. Every colour the app uses lives here (and in Controls/Palette.cs for code-drawn dials).
-         See docs/DESIGN.md. -->
-    <Color x:Key="Bg0Color">#08080A</Color>
-    <Color x:Key="Bg1Color">#0C0C0E</Color>
-    <Color x:Key="CardColor">#111113</Color>
-    <Color x:Key="CardHoverColor">#161618</Color>
-    <Color x:Key="BorderColor">#1F1F23</Color>
-    <Color x:Key="AccentColor">#4C8DFF</Color>
-    <Color x:Key="Accent2Color">#93B9FF</Color>
-    <Color x:Key="AccentBlueColor">#5FB3D6</Color>
+    <!-- "Aurora" (Kovert Shield 2.1): deep navy-black surfaces in three steps (window, card, raised), cards with a
+         soft light edge along the top, a violet-to-blue accent for the thing you should press, and a faint violet and blue
+         glow behind the pages. Green, amber and red only ever mean safe, attention and risk. Every colour the app uses
+         lives here (and in Controls/Palette.cs for code-drawn dials). See docs/DESIGN.md. -->
+    <Color x:Key="Bg0Color">#070817</Color>
+    <Color x:Key="Bg1Color">#090A1C</Color>
+    <Color x:Key="CardColor">#0E1027</Color>
+    <Color x:Key="CardHoverColor">#141634</Color>
+    <Color x:Key="BorderColor">#1C1F42</Color>
+    <Color x:Key="AccentColor">#6D5DFC</Color>
+    <Color x:Key="Accent2Color">#A9B4FF</Color>
+    <Color x:Key="AccentBlueColor">#38BDF8</Color>
 
     <SolidColorBrush x:Key="Bg0" Color="{StaticResource Bg0Color}" />
     <SolidColorBrush x:Key="Bg1" Color="{StaticResource Bg1Color}" />
-    <SolidColorBrush x:Key="TitleBarBg" Color="#08080A" />
-    <SolidColorBrush x:Key="StatusBarBg" Color="#0C0C0E" />
+    <SolidColorBrush x:Key="TitleBarBg" Color="#070817" />
+    <SolidColorBrush x:Key="StatusBarBg" Color="#090A1C" />
     <SolidColorBrush x:Key="Card" Color="{StaticResource CardColor}" />
     <SolidColorBrush x:Key="CardHover" Color="{StaticResource CardHoverColor}" />
     <!-- rows and wells inside a card: one step darker than the card -->
-    <SolidColorBrush x:Key="CardInset" Color="#0B0B0D" />
+    <SolidColorBrush x:Key="CardInset" Color="#0A0C21" />
     <!-- raised controls (default buttons, the selected tab) -->
-    <SolidColorBrush x:Key="Raised" Color="#18181B" />
-    <SolidColorBrush x:Key="RaisedHover" Color="#1F1F23" />
+    <SolidColorBrush x:Key="Raised" Color="#171A3A" />
+    <SolidColorBrush x:Key="RaisedHover" Color="#1F2248" />
     <SolidColorBrush x:Key="Line" Color="{StaticResource BorderColor}" />
-    <SolidColorBrush x:Key="LineStrong" Color="#2C2C31" />
-    <SolidColorBrush x:Key="LineSubtle" Color="#18181B" />
-    <SolidColorBrush x:Key="Text" Color="#F2F2F3" />
-    <SolidColorBrush x:Key="Text2" Color="#A1A1AA" />
-    <SolidColorBrush x:Key="Text3" Color="#6B6B74" />
+    <SolidColorBrush x:Key="LineStrong" Color="#2B2F5E" />
+    <SolidColorBrush x:Key="LineSubtle" Color="#161936" />
+    <SolidColorBrush x:Key="Text" Color="#F4F4FF" />
+    <SolidColorBrush x:Key="Text2" Color="#A7AACB" />
+    <SolidColorBrush x:Key="Text3" Color="#6E7198" />
     <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="Accent2" Color="{StaticResource Accent2Color}" />
     <SolidColorBrush x:Key="AccentBlue" Color="{StaticResource AccentBlueColor}" />
     <!-- type and icons on the solid blue of primary buttons -->
     <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
     <SolidColorBrush x:Key="OnAccentMuted" Color="#D0FFFFFF" />
-    <SolidColorBrush x:Key="AccentMuted" Color="#6E8BBF" />
-    <SolidColorBrush x:Key="AccentLine" Color="#2C2C31" />
-    <SolidColorBrush x:Key="AccentSoft" Color="#1F4C8DFF" />
-    <SolidColorBrush x:Key="AccentFaint" Color="#0F4C8DFF" />
-    <SolidColorBrush x:Key="AccentBorder" Color="#664C8DFF" />
-    <SolidColorBrush x:Key="ChipBg" Color="#08FFFFFF" />
+    <SolidColorBrush x:Key="AccentMuted" Color="#7F86C9" />
+    <SolidColorBrush x:Key="AccentLine" Color="#2B2F5E" />
+    <SolidColorBrush x:Key="AccentSoft" Color="#296D5DFC" />
+    <SolidColorBrush x:Key="AccentFaint" Color="#146D5DFC" />
+    <SolidColorBrush x:Key="AccentBorder" Color="#806D5DFC" />
+    <SolidColorBrush x:Key="ChipBg" Color="#0AFFFFFF" />
     <SolidColorBrush x:Key="Good" Color="#3FBF8C" />
     <SolidColorBrush x:Key="GoodSoft" Color="#1A3FBF8C" />
     <SolidColorBrush x:Key="Warn" Color="#E3A740" />
@@ -56,40 +55,118 @@
     <SolidColorBrush x:Key="Bad" Color="#E8565F" />
     <SolidColorBrush x:Key="BadSoft" Color="#1AE8565F" />
     <SolidColorBrush x:Key="BadBorder" Color="#4DE8565F" />
-    <SolidColorBrush x:Key="InfoBlue" Color="#80808A" />
-    <SolidColorBrush x:Key="InfoSoft" Color="#1A80808A" />
+    <SolidColorBrush x:Key="InfoBlue" Color="#8489B8" />
+    <SolidColorBrush x:Key="InfoSoft" Color="#1A8489B8" />
     <!-- overlays: shadows under raised things, the dim behind the welcome screen, a faint white sheen -->
     <SolidColorBrush x:Key="Shadow" Color="#33000000" />
     <SolidColorBrush x:Key="ShadowSoft" Color="#1A000000" />
     <SolidColorBrush x:Key="ShadowLight" Color="#26000000" />
-    <SolidColorBrush x:Key="Dim" Color="#C808080A" />
-    <SolidColorBrush x:Key="DimStrong" Color="#F208080A" />
+    <SolidColorBrush x:Key="Dim" Color="#C8070817" />
+    <SolidColorBrush x:Key="DimStrong" Color="#F2070817" />
     <SolidColorBrush x:Key="Sheen" Color="#0AFFFFFF" />
     <SolidColorBrush x:Key="Clear" Color="#00000000" />
     <SolidColorBrush x:Key="Opaque" Color="#FF000000" />
-    <!-- the update banner: a flat raised panel, no gradient -->
-    <SolidColorBrush x:Key="BannerGradient" Color="#18181B" />
+    <!-- the update banner: a soft violet-to-blue wash -->
+    <LinearGradientBrush x:Key="BannerGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#2E6D5DFC" Offset="0" />
+        <GradientStop Color="#1A3B82F6" Offset="1" />
+    </LinearGradientBrush>
     <!-- the fade at the edge of the status stage's dot grid -->
     <RadialGradientBrush x:Key="FadeMask" Center="0.5,0.4" GradientOrigin="0.5,0.4" RadiusX="0.5" RadiusY="0.9">
         <GradientStop Color="#FF000000" Offset="0" />
         <GradientStop Color="#00000000" Offset="1" />
     </RadialGradientBrush>
     <!-- the quiet background of number tiles (scan results, issue counts) -->
-    <SolidColorBrush x:Key="TileBg" Color="#0B0B0D" />
+    <SolidColorBrush x:Key="TileBg" Color="#0A0C21" />
 
-    <!-- The one filled colour: switches and ticks that are on. Solid, not a gradient.
-         (Kept under its old name so every view picks it up.) -->
-    <SolidColorBrush x:Key="AccentGradient" Color="#3374EE" />
-    <SolidColorBrush x:Key="AccentFill" Color="#3374EE" />
-    <SolidColorBrush x:Key="AccentFillHover" Color="#4282F5" />
-    <!-- The line under the top bar: a plain hairline now -->
-    <SolidColorBrush x:Key="KovertEdge" Color="{StaticResource BorderColor}" />
-    <!-- Former hero fills: flat card colour, no glow -->
-    <SolidColorBrush x:Key="HeroGradient" Color="{StaticResource CardColor}" />
-    <SolidColorBrush x:Key="HeroGlow" Color="#00000000" />
-    <SolidColorBrush x:Key="NavSelected" Color="#18181B" />
-    <SolidColorBrush x:Key="CardEdge" Color="{StaticResource BorderColor}" />
-    <SolidColorBrush x:Key="SidebarEdge" Color="{StaticResource BorderColor}" />
+    <!-- The accent fill: violet into blue, for switches and ticks that are on and the primary button. -->
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#7C5CFF" Offset="0" />
+        <GradientStop Color="#3B82F6" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentFill" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#7C5CFF" Offset="0" />
+        <GradientStop Color="#3B82F6" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentFillHover" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#8E72FF" Offset="0" />
+        <GradientStop Color="#5394FA" Offset="1" />
+    </LinearGradientBrush>
+    <!-- Laid over the violet primary button so it runs into blue on the right -->
+    <LinearGradientBrush x:Key="PrimaryOverlay" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#003B82F6" Offset="0.1" />
+        <GradientStop Color="#E03B82F6" Offset="1" />
+    </LinearGradientBrush>
+    <!-- A thin light line along the top of the primary button -->
+    <LinearGradientBrush x:Key="PrimaryEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#66FFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="0.5" />
+    </LinearGradientBrush>
+    <!-- The line under the top of the page: violet through blue to sky, fading at both ends -->
+    <LinearGradientBrush x:Key="KovertEdge" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#007C5CFF" Offset="0" />
+        <GradientStop Color="#997C5CFF" Offset="0.3" />
+        <GradientStop Color="#993B82F6" Offset="0.65" />
+        <GradientStop Color="#0038BDF8" Offset="1" />
+    </LinearGradientBrush>
+    <!-- Cards: a navy panel a touch lighter at the top, with a light edge that fades down the sides -->
+    <LinearGradientBrush x:Key="CardFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#11132E" Offset="0" />
+        <GradientStop Color="#0D0F25" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="CardEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#3D4279" Offset="0" />
+        <GradientStop Color="#1C1F42" Offset="0.45" />
+        <GradientStop Color="#171A38" Offset="1" />
+    </LinearGradientBrush>
+    <!-- The status stage on Home: a violet and blue glow behind the shield -->
+    <LinearGradientBrush x:Key="HeroGradient" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#13153A" Offset="0" />
+        <GradientStop Color="#0D0F25" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="HeroEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#8C7C5CFF" Offset="0" />
+        <GradientStop Color="#333B82F6" Offset="0.5" />
+        <GradientStop Color="#1C1F42" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="HeroGlow" Center="0.5,0.3" GradientOrigin="0.5,0.3" RadiusX="0.38" RadiusY="0.75">
+        <GradientStop Color="#557C5CFF" Offset="0" />
+        <GradientStop Color="#223B82F6" Offset="0.5" />
+        <GradientStop Color="#003B82F6" Offset="1" />
+    </RadialGradientBrush>
+    <!-- The glow behind every page: violet at the top right, blue at the top left -->
+    <RadialGradientBrush x:Key="AuroraViolet" Center="0.82,0" GradientOrigin="0.82,0" RadiusX="0.55" RadiusY="0.7">
+        <GradientStop Color="#307C5CFF" Offset="0" />
+        <GradientStop Color="#0F7C5CFF" Offset="0.55" />
+        <GradientStop Color="#007C5CFF" Offset="1" />
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="AuroraBlue" Center="0.12,0" GradientOrigin="0.12,0" RadiusX="0.5" RadiusY="0.55">
+        <GradientStop Color="#223B82F6" Offset="0" />
+        <GradientStop Color="#003B82F6" Offset="1" />
+    </RadialGradientBrush>
+    <!-- The sidebar: a faint violet glow at the top -->
+    <LinearGradientBrush x:Key="SidebarFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0E0F2A" Offset="0" />
+        <GradientStop Color="#090A1C" Offset="0.45" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SidebarEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#2B2F5E" Offset="0" />
+        <GradientStop Color="#161936" Offset="1" />
+    </LinearGradientBrush>
+    <!-- The selected page in the sidebar: a violet wash that fades to the right -->
+    <LinearGradientBrush x:Key="NavSelected" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#386D5DFC" Offset="0" />
+        <GradientStop Color="#0C6D5DFC" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="NavSelectedEdge" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#666D5DFC" Offset="0" />
+        <GradientStop Color="#146D5DFC" Offset="1" />
+    </LinearGradientBrush>
+    <!-- Headline text on Home: white into lavender -->
+    <LinearGradientBrush x:Key="HeadlineGradient" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#C3C6FF" Offset="1" />
+    </LinearGradientBrush>
     <SolidColorBrush x:Key="Honeycomb" Color="#00000000" />
 
     <!-- Manrope for everything (SIL OFL 1.1, Assets/Fonts), with tabular figures so numbers line up; Segoe UI if it
@@ -157,10 +234,10 @@
         <Setter Property="Foreground" Value="{StaticResource Text3}" />
     </Style>
     <Style x:Key="CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource Card}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+        <Setter Property="Background" Value="{StaticResource CardFill}" />
+        <Setter Property="BorderBrush" Value="{StaticResource CardEdge}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="20" />
     </Style>
     <Style x:Key="RowBorder" TargetType="Border">
@@ -198,9 +275,9 @@
                 <ControlTemplate TargetType="Button">
                     <Grid x:Name="Root">
                         <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" />
-                        <Border x:Name="Hover" CornerRadius="6" Background="#0FFFFFFF" Opacity="0" IsHitTestVisible="False" />
-                        <Border x:Name="Focus" CornerRadius="7" Margin="-2" BorderBrush="{StaticResource Accent}" BorderThickness="1.5" Opacity="0" IsHitTestVisible="False" />
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" />
+                        <Border x:Name="Hover" CornerRadius="7" Background="#0FFFFFFF" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Focus" CornerRadius="8" Margin="-2" BorderBrush="{StaticResource Accent2}" BorderThickness="1.5" Opacity="0" IsHitTestVisible="False" />
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
                     </Grid>
@@ -230,6 +307,43 @@
         <Setter Property="Background" Value="{StaticResource Accent}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
+        <!-- violet running into blue, a light line along the top and a soft violet glow -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root">
+                        <Border x:Name="Glow" CornerRadius="7" Background="{TemplateBinding Background}" Opacity="0.55">
+                            <Border.Effect>
+                                <BlurEffect Radius="16" />
+                            </Border.Effect>
+                        </Border>
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7" />
+                        <Border CornerRadius="7" Background="{StaticResource PrimaryOverlay}" IsHitTestVisible="False" />
+                        <Border CornerRadius="7" BorderBrush="{StaticResource PrimaryEdge}" BorderThickness="1" IsHitTestVisible="False" />
+                        <Border x:Name="Hover" CornerRadius="7" Background="#1FFFFFFF" Opacity="0" IsHitTestVisible="False" />
+                        <Border x:Name="Focus" CornerRadius="8" Margin="-2" BorderBrush="{StaticResource Accent2}" BorderThickness="1.5" Opacity="0" IsHitTestVisible="False" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                            <Setter TargetName="Glow" Property="Opacity" Value="0.85" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Hover" Property="Background" Value="#14000000" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Focus" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Root" Property="Opacity" Value="0.4" />
+                            <Setter TargetName="Glow" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="Transparent" />
@@ -493,7 +607,8 @@
                 <ControlTemplate TargetType="ListBoxItem">
                     <Grid Height="34">
                         <Border x:Name="Hover" CornerRadius="6" Background="#08FFFFFF" Opacity="0" />
-                        <Border x:Name="Sel" CornerRadius="6" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineSubtle}" BorderThickness="1" Opacity="0" />
+                        <Border x:Name="Sel" CornerRadius="7" Background="{StaticResource NavSelected}" BorderBrush="{StaticResource NavSelectedEdge}" BorderThickness="1" Opacity="0" />
+                        <Border x:Name="Bar" Width="3" CornerRadius="1.5" HorizontalAlignment="Left" Margin="0,9" Background="{StaticResource AccentGradient}" Opacity="0" />
                         <ContentPresenter Margin="10,0" VerticalAlignment="Center" />
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -502,6 +617,7 @@
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Sel" Property="Opacity" Value="1" />
+                            <Setter TargetName="Bar" Property="Opacity" Value="1" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -599,11 +715,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <Grid Width="36" Height="20" Background="Transparent">
-                        <Border x:Name="Track" CornerRadius="10" Background="#262B33" BorderBrush="#323843" BorderThickness="1" />
+                        <Border x:Name="Track" CornerRadius="10" Background="#1A1D3E" BorderBrush="#2B2F5E" BorderThickness="1" />
                         <Border x:Name="TrackOn" CornerRadius="10" Background="{StaticResource AccentFill}" Opacity="0" />
                         <Ellipse x:Name="Knob" Width="14" Height="14" HorizontalAlignment="Left" Margin="3,0,0,0">
                             <Ellipse.Fill>
-                                <SolidColorBrush Color="#8A919E" />
+                                <SolidColorBrush Color="#8A8DB8" />
                             </Ellipse.Fill>
                             <Ellipse.RenderTransform>
                                 <TranslateTransform X="0" />
@@ -630,7 +746,7 @@
                                             <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                         <DoubleAnimation Storyboard.TargetName="TrackOn" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12" />
-                                        <ColorAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(Shape.Fill).(SolidColorBrush.Color)" To="#8A919E" Duration="0:0:0.12" />
+                                        <ColorAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(Shape.Fill).(SolidColorBrush.Color)" To="#8A8DB8" Duration="0:0:0.12" />
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
@@ -657,7 +773,7 @@
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" Background="Transparent">
                         <Border x:Name="Box" Width="16" Height="16" CornerRadius="4" BorderThickness="1"
-                                BorderBrush="#3A404B" Background="#0D1014" VerticalAlignment="Center">
+                                BorderBrush="#363B70" Background="#0A0C21" VerticalAlignment="Center">
                             <TextBlock x:Name="Mark" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="10"
                                        Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
                         </Border>
@@ -808,7 +924,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="#1C2027" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="6" Padding="9,6" MaxWidth="360">
+                    <Border Background="#171A3A" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="6" Padding="9,6" MaxWidth="360">
                         <ContentPresenter TextElement.Foreground="{StaticResource Text}">
                             <ContentPresenter.Resources>
                                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -826,8 +942,8 @@
     <!-- ================================================================ progress -->
     <Style TargetType="ProgressBar">
         <Setter Property="Height" Value="6" />
-        <Setter Property="Foreground" Value="{StaticResource Accent}" />
-        <Setter Property="Background" Value="#1E232B" />
+        <Setter Property="Foreground" Value="{StaticResource AccentGradient}" />
+        <Setter Property="Background" Value="#1A1D3E" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
@@ -848,10 +964,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="T" CornerRadius="3" Background="#2A2F38" />
+                    <Border x:Name="T" CornerRadius="3" Background="#2B2F5E" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="T" Property="Background" Value="#3D434E" />
+                            <Setter TargetName="T" Property="Background" Value="#3D4279" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

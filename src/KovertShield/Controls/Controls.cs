@@ -35,7 +35,7 @@ public sealed class ScoreRing : FrameworkElement
         ring.BeginAnimation(AnimatedProperty, anim);
     }
 
-    // A healthy score is Kovert blue; amber and red only when something needs doing. One solid colour per state.
+    // A healthy score runs violet into blue; amber and red only when something needs doing.
     private static Color ColorFor(double v) => v switch
     {
         >= 80 => Palette.Accent,
@@ -57,7 +57,8 @@ public sealed class ScoreRing : FrameworkElement
         var color = ColorFor(Value);
         if (value > 0.1)
         {
-            var pen = new Pen(new SolidColorBrush(color), StrokeWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            Brush stroke = color == Palette.Accent ? new LinearGradientBrush(Palette.Accent, Palette.Blue, 45) : new SolidColorBrush(color);
+            var pen = new Pen(stroke, StrokeWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             var angle = value / 100 * 359.9;
             var start = new Point(center.X, center.Y - radius);
             var rad = (angle - 90) * Math.PI / 180;
@@ -199,7 +200,8 @@ public sealed class HealthGauge : FrameworkElement
         var stateColor = Value >= 70 ? Palette.Accent : Value >= 50 ? Palette.Warn : Palette.Bad;
         if (Value >= 0 && v > 0.5)
         {
-            var pen = new Pen(new SolidColorBrush(stateColor), thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            Brush stroke = stateColor == Palette.Accent ? new LinearGradientBrush(Palette.Accent, Palette.Blue, 0) : new SolidColorBrush(stateColor);
+            var pen = new Pen(stroke, thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawGeometry(null, pen, Arc(c, r, start, sweep * v / 100));
         }
 
@@ -481,7 +483,7 @@ public sealed class Sparkline : FrameworkElement
             ctx.PolyLineTo(pts.Append(new Point(w, h)).ToList(), true, true);
         }
         var color = (Stroke as SolidColorBrush)?.Color ?? Palette.Accent;
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(38, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90), null, fill);
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(70, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90), null, fill);
         dc.DrawGeometry(null, new Pen(Stroke, 1.4) { LineJoin = PenLineJoin.Round }, line);
     }
 }

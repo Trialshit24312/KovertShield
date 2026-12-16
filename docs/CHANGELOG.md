@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased (design-refine → main, 2026-12-16)
+### Kovert Shield 2.1 "Aurora": a new layout and a deep navy theme
+- **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Definition status and a link to Settings sit at the bottom of the sidebar; the protection status, Settings and Help menu sit top right.
+- **Deep navy with violet and blue.** Backgrounds go down to a navy-black #070817. The main button runs violet into blue with a soft glow, cards have a light edge along the top, and a faint violet and blue glow sits behind every page and the Home status. Green, amber, orange and red still only mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
+- **Tidier shapes.** No honeycomb pattern, gradient strips or pulsing button. Corners are consistent (12 px cards, 8 px rows, 7 px buttons), buttons are no longer pills, and the open page in the sidebar has a violet bar.
+- **Cleaner home screen.** A smaller flat shield, a normal-sized Run Smart Scan button, card titles without round icon badges, neutral quick-action icons and simpler wording ("Scan", "Check", no greeting: Home opens on where you stand, such as "You're protected").
+- **Type:** Manrope everywhere with even-width numbers, and lighter weights (no more Bold or ExtraBold).
+- **Scan results:** the five counters are neutral tiles with a small dot that stays grey at 0, and findings lose the coloured stripe down their left edge.
+- **Shorter text.** Long explanations are cut to one line, with the rest behind More info. Empty panels offer the next step (Run Smart Scan, Start scan).
+- **Settings page.** Advanced mode, Kovert Service, install location, permissions and an About card with Kovert Intel live on one page, opened from the gear.
+- **Keyboard:** every button shows a blue focus ring when you reach it with Tab. Tooltips wrap and match the theme.
+- Calmer motion: pages fade in faster, and the shield no longer floats or breathes when idle.
+
 ## Unreleased (scan-depth → main, 2026-12-16)
 ### Deeper Full scans, a much bigger malware list, more speed tweaks
 - **Every file in your user folders:** a Full scan now checks every file in Downloads, the desktop, Documents, AppData, Temp and the other folders anyone can write to, whatever its extension. A program hidden under a made-up extension is found by its header. Where it counts depends on where it is: in Downloads, the desktop or Documents a program named like something else is treated as disguised, elsewhere an unusual extension counts less. Plug-in formats that hold programs by design (Python's .pyd, Node's .node, GTA's .asi and others) and half-finished downloads only get a hash check, so they can't cause false alarms. Before, only a fixed list of extensions was checked.

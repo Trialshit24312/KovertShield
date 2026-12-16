@@ -57,7 +57,7 @@
                 <!-- ===================================================== left -->
                 <StackPanel>
                     <!-- Game Optimizer -->
-                    <Border Style="{StaticResource CardBorder}" Background="{StaticResource Card}">
+                    <Border Style="{StaticResource CardBorder}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />

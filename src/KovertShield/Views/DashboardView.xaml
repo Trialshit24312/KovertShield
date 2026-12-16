@@ -51,9 +51,11 @@
             </Border>
 
             <!-- ================================================= status stage -->
-            <Border CornerRadius="10" BorderBrush="{StaticResource Line}" BorderThickness="1" ClipToBounds="True" Background="{StaticResource Card}"
+            <Border CornerRadius="12" BorderBrush="{StaticResource HeroEdge}" BorderThickness="1" ClipToBounds="True" Background="{StaticResource HeroGradient}"
                     c:Motion.Delay="60" c:Motion.Reveal="True">
                 <Grid>
+                    <!-- a violet and blue glow behind the shield -->
+                    <Border Background="{StaticResource HeroGlow}" IsHitTestVisible="False" />
 
                     <Grid Margin="24,22">
                         <Grid.ColumnDefinitions>
@@ -109,7 +111,7 @@
                         <!-- middle: the shield, what it means, and the one big action -->
                         <StackPanel Grid.Column="1" Margin="24,0" VerticalAlignment="Center">
                             <c:HeroShield Width="128" Height="128" HorizontalAlignment="Center" Level="{Binding HeroLevel}" Scanning="{Binding SmartScan.IsRunning}" />
-                            <TextBlock Text="{Binding HeroTitle}" Style="{StaticResource H1}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="480"
+                            <TextBlock Text="{Binding HeroTitle}" Style="{StaticResource H1}" Foreground="{StaticResource HeadlineGradient}" FontSize="26" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="480"
                                        Margin="0,8,0,0" HorizontalAlignment="Center" />
                             <TextBlock Text="{Binding HeroSubtitle}" Foreground="{StaticResource Text2}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="480"
                                        Margin="0,8,0,0" HorizontalAlignment="Center" />
