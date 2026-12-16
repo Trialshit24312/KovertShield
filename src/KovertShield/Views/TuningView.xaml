@@ -27,8 +27,8 @@
                 </StackPanel>
             </Grid>
 
-            <Grid Margin="0,16,0,0">
-                <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Padding="4" HorizontalAlignment="Left">
+            <Grid Margin="0,18,0,0">
+                <Border Background="{StaticResource CardFill}" BorderBrush="{StaticResource CardEdge}" BorderThickness="1" CornerRadius="9" Padding="3" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Gaming" IsChecked="{Binding IsGaming, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Gaming" />
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Streaming" IsChecked="{Binding IsStreaming, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Streaming" />
@@ -39,20 +39,20 @@
             </Grid>
             <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="2,10,0,0" Visibility="{Binding Message, Converter={StaticResource HasValueVis}}" />
 
-            <Grid Margin="0,16,0,0">
+            <Grid Margin="0,18,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="0.85*" MinWidth="320" />
-                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="18" />
                     <ColumnDefinition Width="1.15*" />
                 </Grid.ColumnDefinitions>
 
                 <!-- ============================================ left column -->
                 <StackPanel>
-                    <Border Style="{StaticResource CardBorder}" Background="{StaticResource HeroGradient}">
+                    <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <TextBlock Text="Optimization score" Style="{StaticResource Caption}" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <c:CountText Value="{Binding Score, Mode=OneWay}" Format="0" FontSize="40" FontWeight="Bold" FontFamily="{StaticResource DisplayFont}" />
+                                <c:CountText Value="{Binding Score, Mode=OneWay}" Format="0" FontSize="34" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" />
                                 <TextBlock Text="/100" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="4,0,0,9" />
                             </StackPanel>
                             <ProgressBar Value="{Binding Score, Mode=OneWay}" Maximum="100" Margin="0,6,0,8" />
@@ -62,7 +62,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <TextBlock Text="Your system" Style="{StaticResource H2}" Margin="0,0,0,10" />
                             <ItemsControl ItemsSource="{Binding HardwareRows}">
@@ -84,7 +84,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshUseCommand}" VerticalAlignment="Top" />
@@ -116,7 +116,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <TextBlock Text="Graphics driver" Style="{StaticResource H2}" />
                             <TextBlock Text="{Binding GpuDriverText}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
@@ -139,7 +139,7 @@
                                                         <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding CanInstall}" Value="True">
-                                                                    <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+                                                                    <Setter Property="Background" Value="{StaticResource AccentFill}" />
                                                                     <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
                                                                     <Setter Property="BorderThickness" Value="0" />
                                                                     <Setter Property="FontWeight" Value="SemiBold" />
@@ -154,15 +154,14 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                       Text="Downloaded only from NVIDIA's or AMD's own servers." />
+                                       Text="Downloaded only from NVIDIA or AMD, and checked before its installer opens." />
                             <Expander Style="{StaticResource MoreInfo}">
-                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
-                                           Text="Before its installer opens, it must carry the maker's valid digital signature and pass Kovert Shield's scan." />
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Downloaded only from NVIDIA's or AMD's own servers, then checked: it must carry the maker's valid digital signature and pass Kovert Shield's scan before its installer opens." />
                             </Expander>
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <TextBlock Text="Best game settings" Style="{StaticResource H2}" />
                             <TextBlock Text="{Binding GamesText}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
@@ -197,7 +196,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -262,7 +261,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <TextBlock Text="Research for your PC" Style="{StaticResource H2}" />
                             <TextBlock Text="Advice matched to your exact CPU, GPU, RAM, monitor and Windows build." Style="{StaticResource Caption}" Margin="0,4,0,12" />
@@ -273,7 +272,7 @@
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Border Style="{StaticResource Pill}" Background="{StaticResource AccentSoft}" Padding="7,1">
-                                                        <TextBlock Text="{Binding PriorityText}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Accent}" />
+                                                        <TextBlock Text="{Binding PriorityText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
                                                     </Border>
                                                     <TextBlock Text="{Binding Category}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                                 </StackPanel>
@@ -290,7 +289,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                    <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <TextBlock Text="Mouse lab" Style="{StaticResource H2}" Margin="0,0,0,12" />
                             <Grid>
@@ -321,10 +320,10 @@
                 <ItemsControl Grid.Column="2" ItemsSource="{Binding Groups}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,18">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Foreground="{StaticResource Accent2}" />
+                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Foreground="{StaticResource Text2}" />
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource H2}" Margin="10,0,0,0" />
                                     </StackPanel>
                                     <ItemsControl ItemsSource="{Binding Tweaks}">
@@ -350,9 +349,9 @@
                                                             <WrapPanel Margin="0,4,0,0">
                                                                 <Border Style="{StaticResource Pill}" Background="{StaticResource AccentSoft}" Padding="7,1" Margin="0,0,6,0"
                                                                         Visibility="{Binding IsRecommended, Converter={StaticResource BoolVis}}">
-                                                                    <TextBlock Text="RECOMMENDED" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Accent}" />
+                                                                    <TextBlock Text="Recommended" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
                                                                 </Border>
-                                                                <Border Style="{StaticResource Pill}" Background="{StaticResource Sheen}" Padding="7,1" Margin="0,0,6,0">
+                                                                <Border Style="{StaticResource Pill}" Background="{StaticResource Raised}" Padding="7,1" Margin="0,0,6,0">
                                                                     <TextBlock FontSize="10" Foreground="{StaticResource Text2}"><Run Text="{Binding Impact, Mode=OneWay}" /><Run Text=" impact" /></TextBlock>
                                                                 </Border>
                                                                 <Border Style="{StaticResource Pill}" Background="{StaticResource WarnSoft}" Padding="7,1"

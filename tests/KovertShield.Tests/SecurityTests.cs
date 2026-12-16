@@ -247,6 +247,7 @@ public class SecurityProviderTests : IDisposable
     }
 }
 
+[Collection("network-intel")] // shares RmmIntel's static list with RmmWindowsFileTests
 public class PlatformAndHandsOnTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "KovertHandsOn-" + Guid.NewGuid().ToString("N"));

@@ -35,12 +35,12 @@ public sealed class ScoreRing : FrameworkElement
         ring.BeginAnimation(AnimatedProperty, anim);
     }
 
-    // A healthy score is Kovert violet into blue, like the rest of the app; amber and red only when something needs doing.
-    private static (Color From, Color To) ColorFor(double v) => v switch
+    // A healthy score runs violet into blue; amber and red only when something needs doing.
+    private static Color ColorFor(double v) => v switch
     {
-        >= 80 => (Palette.AccentDeep, Palette.Blue),
-        >= 55 => (Palette.WarnDeep, Palette.Warn),
-        _ => (Palette.BadDeep, Palette.Bad),
+        >= 80 => Palette.Accent,
+        >= 55 => Palette.Warn,
+        _ => Palette.Bad,
     };
 
     protected override void OnRender(DrawingContext dc)
@@ -49,26 +49,16 @@ public sealed class ScoreRing : FrameworkElement
         if (size <= 0) return;
         var center = new Point(ActualWidth / 2, ActualHeight / 2);
         var radius = size / 2 - StrokeWidth / 2 - 1;
-        var track = new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x30)), StrokeWidth);
+        var track = new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x2E)), StrokeWidth);
         dc.DrawEllipse(null, track, center, radius, radius);
-        // Fine ticks just inside the ring: 60 of them, every fifth one longer.
-        var tickPen = new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Accent, 0x55)), 1);
-        var inner = radius - StrokeWidth / 2 - 4;
-        for (int i = 0; i < 60; i++)
-        {
-            var a = i * 6 * Math.PI / 180;
-            var len = i % 5 == 0 ? Math.Max(5, size * 0.035) : Math.Max(2.5, size * 0.016);
-            dc.DrawLine(tickPen, new Point(center.X + inner * Math.Sin(a), center.Y - inner * Math.Cos(a)),
-                new Point(center.X + (inner - len) * Math.Sin(a), center.Y - (inner - len) * Math.Cos(a)));
-        }
 
         var unknown = Value < 0;
         var value = unknown ? 0 : Math.Clamp((double)GetValue(AnimatedProperty), 0, 100);
-        var (from, to) = ColorFor(Value);
+        var color = ColorFor(Value);
         if (value > 0.1)
         {
-            var brush = new LinearGradientBrush(from, to, 45);
-            var pen = new Pen(brush, StrokeWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            Brush stroke = color == Palette.Accent ? new LinearGradientBrush(Palette.Accent, Palette.Blue, 45) : new SolidColorBrush(color);
+            var pen = new Pen(stroke, StrokeWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             var angle = value / 100 * 359.9;
             var start = new Point(center.X, center.Y - radius);
             var rad = (angle - 90) * Math.PI / 180;
@@ -84,7 +74,7 @@ public sealed class ScoreRing : FrameworkElement
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var face = new Typeface(Fonts.Display, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+        var face = new Typeface(Fonts.Display, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         var number = new FormattedText(unknown ? "–" : ((int)Math.Round(value)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, face, size * 0.26, new SolidColorBrush(Palette.Text), dpi);
         var label = new FormattedText((Label ?? "").ToUpperInvariant(), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
@@ -95,11 +85,11 @@ public sealed class ScoreRing : FrameworkElement
     }
 }
 
-/// <summary>Kovert Shield's bundled typefaces for text drawn in code: Space Grotesk for scores and numbers,
-/// Manrope for labels.</summary>
+/// <summary>Kovert Shield's bundled typeface for text drawn in code: Manrope for scores, numbers and labels
+/// (Display is kept as a name so callers read clearly).</summary>
 public static class Fonts
 {
-    public static readonly FontFamily Display = new(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Space Grotesk, Segoe UI");
+    public static readonly FontFamily Display = new(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Manrope, Segoe UI");
     public static readonly FontFamily Ui = new(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Manrope, Segoe UI");
 }
 
@@ -127,7 +117,7 @@ public sealed class Spinner : FrameworkElement
         if (s <= 0) return;
         var r = s / 2 - 2;
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
-        var pen = new Pen(new LinearGradientBrush(Palette.Accent, Palette.BlueLight, 0), 2.5)
+        var pen = new Pen(new SolidColorBrush(Palette.Accent), 2)
         { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         var geo = new StreamGeometry();
         using (var ctx = geo.Open())
@@ -147,48 +137,16 @@ public sealed class FadeContentControl : ContentControl
     {
         base.OnContentChanged(oldContent, newContent);
         if (Motion.Reduced) return;
-        var move = new TranslateTransform(0, 18);
-        var scale = new ScaleTransform(0.985, 0.985);
-        RenderTransformOrigin = new Point(0.5, 0);
-        RenderTransform = new TransformGroup { Children = { scale, move } };
+        // a short, quiet fade with a 6 px rise: enough to show the page changed, never a show
+        var move = new TranslateTransform(0, 6);
+        RenderTransform = move;
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240)) { EasingFunction = ease });
-        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(320)) { EasingFunction = ease });
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.985, 1, TimeSpan.FromMilliseconds(320)) { EasingFunction = ease });
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.985, 1, TimeSpan.FromMilliseconds(320)) { EasingFunction = ease });
+        BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease });
     }
 }
 
-/// <summary>Soft pulsing glow behind the main call-to-action. Drawn once; the pulse is a GPU opacity/scale animation.</summary>
-public sealed class PulseGlow : FrameworkElement
-{
-    private readonly ScaleTransform _scale = new(1, 1);
-
-    public PulseGlow()
-    {
-        IsHitTestVisible = false;
-        RenderTransform = _scale;
-        RenderTransformOrigin = new Point(0.5, 0.5);
-        Loaded += (_, _) =>
-        {
-            if (Motion.Reduced) return;
-            var opts = new DoubleAnimation(0.45, 1, TimeSpan.FromSeconds(1.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() };
-            BeginAnimation(OpacityProperty, Motion.Ambient(opts));
-            var grow = new DoubleAnimation(1, 1.06, TimeSpan.FromSeconds(1.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() };
-            _scale.BeginAnimation(ScaleTransform.ScaleXProperty, Motion.Ambient(grow));
-            _scale.BeginAnimation(ScaleTransform.ScaleYProperty, Motion.Ambient(grow.Clone()));
-        };
-        Unloaded += (_, _) => { BeginAnimation(OpacityProperty, null); _scale.BeginAnimation(ScaleTransform.ScaleXProperty, null); _scale.BeginAnimation(ScaleTransform.ScaleYProperty, null); };
-    }
-
-    protected override void OnRender(DrawingContext dc)
-    {
-        var brush = new RadialGradientBrush(Palette.WithAlpha(Palette.Accent, 150), Palette.WithAlpha(Palette.Blue, 0));
-        dc.DrawRoundedRectangle(brush, null, new Rect(-12, -12, ActualWidth + 24, ActualHeight + 24), 24, 24);
-    }
-}
-
-/// <summary>270° gauge like a speedometer: violet-to-blue arc, big number, "/100" and a rating word.</summary>
+/// <summary>270° gauge: a thin solid arc in the state's colour, the number, "/100" and a rating word.</summary>
 public sealed class HealthGauge : FrameworkElement
 {
     public static readonly DependencyProperty ValueProperty = DependencyProperty.Register(
@@ -232,42 +190,30 @@ public sealed class HealthGauge : FrameworkElement
         var size = Math.Min(ActualWidth, ActualHeight);
         if (size <= 0) return;
         var c = new Point(ActualWidth / 2, ActualHeight / 2 + size * 0.04);
-        var thick = size * 0.075;
+        var thick = size * 0.05;
         var r = size / 2 - thick;
         const double start = 135, sweep = 270;
 
-        // glow halo
-        dc.DrawEllipse(new RadialGradientBrush(Palette.WithAlpha(Palette.Accent, 60), Colors.Transparent), null, c, r + thick * 1.6, r + thick * 1.6);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x48)), thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Arc(c, r, start, sweep));
-        // tick marks
-        var tickPen = new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Text2, 0x50)), 1.2);
-        for (int i = 0; i <= 20; i++)
-        {
-            var a = start + sweep * i / 20;
-            dc.DrawLine(tickPen, On(c, r - thick * 0.95, a), On(c, r - thick * (i % 5 == 0 ? 1.7 : 1.3), a));
-        }
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x38)), thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, Arc(c, r, start, sweep));
 
         var v = Math.Clamp((double)GetValue(AnimatedProperty), 0, 100);
+        var stateColor = Value >= 70 ? Palette.Accent : Value >= 50 ? Palette.Warn : Palette.Bad;
         if (Value >= 0 && v > 0.5)
         {
-            var brush = new LinearGradientBrush(
-                new GradientStopCollection { new GradientStop(Palette.AccentDeep, 0), new GradientStop(Palette.Accent, 0.5), new GradientStop(Palette.Blue, 1) },
-                new Point(0, 1), new Point(1, 0));
-            var pen = new Pen(brush, thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            Brush stroke = stateColor == Palette.Accent ? new LinearGradientBrush(Palette.Accent, Palette.Blue, 0) : new SolidColorBrush(stateColor);
+            var pen = new Pen(stroke, thick) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
             dc.DrawGeometry(null, pen, Arc(c, r, start, sweep * v / 100));
-            var tip = On(c, r, start + sweep * v / 100);
-            dc.DrawEllipse(new RadialGradientBrush(Palette.WithAlpha(Palette.BlueLight, 200), Colors.Transparent), null, tip, thick * 1.3, thick * 1.3);
         }
 
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var bold = new Typeface(Fonts.Display, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal);
+        var bold = new Typeface(Fonts.Display, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
         var num = new FormattedText(Value < 0 ? "–" : ((int)Math.Round(v)).ToString(CultureInfo.InvariantCulture), CultureInfo.CurrentUICulture,
-            FlowDirection.LeftToRight, bold, size * 0.27, new SolidColorBrush(Palette.Text), dpi);
+            FlowDirection.LeftToRight, bold, size * 0.25, new SolidColorBrush(Palette.Text), dpi);
         var of = new FormattedText("/100", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Fonts.Ui, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 0.075,
             new SolidColorBrush(Palette.Text2), dpi);
         var color = Value >= 70 ? Palette.AccentLight : Value >= 50 ? Palette.Warn : Value >= 0 ? Palette.Bad : Palette.Text2;
         var cap = new FormattedText(Caption ?? "", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            new Typeface(Fonts.Ui, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), size * 0.085, new SolidColorBrush(color), dpi);
+            new Typeface(Fonts.Ui, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), size * 0.08, new SolidColorBrush(color), dpi);
         var top = c.Y - num.Height * 0.62;
         dc.DrawText(num, new Point(c.X - num.Width / 2, top));
         dc.DrawText(of, new Point(c.X - of.Width / 2, top + num.Height * 0.9));
@@ -276,9 +222,9 @@ public sealed class HealthGauge : FrameworkElement
 }
 
 /// <summary>
-/// Glowing shield on a holographic platform. Layers are drawn once and animated by the GPU (opacity, scale, rotation),
-/// so the idle animation costs almost nothing. While <see cref="Scanning"/> is true a light beam sweeps over the shield
-/// and an orbit ring spins.
+/// The home status shield: a flat outline shield with a soft tint of the state's colour and a check or "!" mark.
+/// No glow, platform or floating: it sits still. While <see cref="Scanning"/> is true a thin progress arc turns
+/// around it. (The glow, platform and beam layers are kept as empty layers so the structure stays simple.)
 /// </summary>
 public sealed class HeroShield : Grid
 {
@@ -324,13 +270,6 @@ public sealed class HeroShield : Grid
     private void Start()
     {
         if (Motion.Reduced) return;
-        DoubleAnimation Breath(double from, double to, double secs) =>
-            Motion.Ambient(new DoubleAnimation(from, to, TimeSpan.FromSeconds(secs)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase() });
-        _glow.BeginAnimation(OpacityProperty, Breath(0.55, 1, 2.4));
-        _glowScale.BeginAnimation(ScaleTransform.ScaleXProperty, Breath(0.96, 1.04, 2.4));
-        _glowScale.BeginAnimation(ScaleTransform.ScaleYProperty, Breath(0.96, 1.04, 2.4));
-        _platformScale.BeginAnimation(ScaleTransform.ScaleXProperty, Breath(1, 1.04, 2.4));
-        _float.BeginAnimation(TranslateTransform.YProperty, Breath(-3, 3, 3.2));
         UpdateScanning();
     }
 
@@ -349,15 +288,9 @@ public sealed class HeroShield : Grid
     {
         if (!IsLoaded || Motion.Reduced) return;
         var on = Scanning;
-        _beam.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(300)));
-        _orbit.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(400)));
+        _orbit.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(200)));
         if (on)
-        {
-            var (_, top, _, sh) = ShieldBox();
-            _beamMove.BeginAnimation(TranslateTransform.YProperty, Motion.Ambient(new DoubleAnimation(top, top + sh, TimeSpan.FromSeconds(1.6))
-                { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } }));
-            _orbitSpin.BeginAnimation(RotateTransform.AngleProperty, Motion.Ambient(new DoubleAnimation(0, 360, TimeSpan.FromSeconds(6)) { RepeatBehavior = RepeatBehavior.Forever }));
-        }
+            _orbitSpin.BeginAnimation(RotateTransform.AngleProperty, Motion.Ambient(new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.4)) { RepeatBehavior = RepeatBehavior.Forever }));
         else
         {
             _beamMove.BeginAnimation(TranslateTransform.YProperty, null);
@@ -369,16 +302,16 @@ public sealed class HeroShield : Grid
     {
         3 => (Palette.Bad, Palette.BadLight),
         2 => (Palette.Warn, Palette.WarnLight),
-        _ => (Palette.Accent, Palette.BlueLight),
+        _ => (Palette.Good, Palette.Good),
     };
 
-    private double S => Math.Min(ActualWidth, ActualHeight * 1.1);
-    private Point Center => new(ActualWidth / 2, ActualHeight * 0.44);
+    private double S => Math.Min(ActualWidth, ActualHeight);
+    private Point Center => new(ActualWidth / 2, ActualHeight / 2);
 
     /// <summary>cx, top, half-width, height of the shield.</summary>
     private (double Cx, double Top, double Hw, double Sh) ShieldBox()
     {
-        double sw = S * 0.36, sh = S * 0.44;
+        double sw = S * 0.50, sh = S * 0.60;
         return (ActualWidth / 2, Center.Y - sh * 0.52, sw / 2, sh);
     }
 
@@ -399,85 +332,55 @@ public sealed class HeroShield : Grid
         return g;
     }
 
-    private void DrawGlow(DrawingContext dc)
-    {
-        if (S <= 0) return;
-        var (main, _) = Colors2;
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(120, main.R, main.G, main.B), System.Windows.Media.Colors.Transparent), null, Center, S * 0.44, S * 0.44);
-    }
+    // No glow and no platform in the Graphite look: depth comes from the card it sits on.
+    private void DrawGlow(DrawingContext dc) { }
 
-    private void DrawPlatform(DrawingContext dc)
-    {
-        if (S <= 0) return;
-        var (main, light) = Colors2;
-        var cx = ActualWidth / 2;
-        var baseY = ActualHeight * 0.80;
-        for (int i = 3; i >= 1; i--)
-        {
-            var rx = S * (0.18 + 0.11 * i);
-            dc.DrawEllipse(null, new Pen(new SolidColorBrush(Color.FromArgb((byte)(40 + 25 * (4 - i)), light.R, light.G, light.B)), 1.4), new Point(cx, baseY), rx, rx * 0.22);
-        }
-        dc.DrawEllipse(new RadialGradientBrush(Color.FromArgb(130, main.R, main.G, main.B), System.Windows.Media.Colors.Transparent), null, new Point(cx, baseY), S * 0.32, S * 0.08);
-    }
+    private void DrawPlatform(DrawingContext dc) { }
 
     private void DrawShield(DrawingContext dc)
     {
         if (S <= 0) return;
-        var (main, light) = Colors2;
+        var (main, _) = Colors2;
         var (cx, top, hw, sh) = ShieldBox();
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(255, light.R, light.G, light.B), main, 70), null, ShieldGeometry(1.0));
-        dc.PushTransform(new TranslateTransform(0, sh * 0.06));
-        dc.DrawGeometry(new LinearGradientBrush(Palette.ShieldInner, Color.FromArgb(255, (byte)(main.R / 4), (byte)(main.G / 4), (byte)(main.B / 4)), 90),
-            new Pen(new SolidColorBrush(Color.FromArgb(120, light.R, light.G, light.B)), 1.2), ShieldGeometry(0.84));
-        dc.Pop();
-        var markPen = new Pen(new LinearGradientBrush(light, main, 45), S * 0.05) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        // a faint tint inside, a crisp 2 px outline and the mark, all in the state's one colour
+        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(0x1F, main.R, main.G, main.B)),
+            new Pen(new SolidColorBrush(main), Math.Max(1.5, S * 0.018)) { LineJoin = PenLineJoin.Round }, ShieldGeometry(1.0));
+        var markPen = new Pen(new SolidColorBrush(main), Math.Max(2, S * 0.035)) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
         var sw = hw * 2;
-        var mc = new Point(cx, top + sh * 0.5);
+        var mc = new Point(cx, top + sh * 0.47);
         if (Level <= 1)
         {
             var g = new StreamGeometry();
             using (var ctx = g.Open())
             {
-                ctx.BeginFigure(new Point(mc.X - sw * 0.2, mc.Y), false, false);
-                ctx.LineTo(new Point(mc.X - sw * 0.04, mc.Y + sh * 0.13), true, true);
-                ctx.LineTo(new Point(mc.X + sw * 0.24, mc.Y - sh * 0.14), true, true);
+                ctx.BeginFigure(new Point(mc.X - sw * 0.18, mc.Y), false, false);
+                ctx.LineTo(new Point(mc.X - sw * 0.04, mc.Y + sh * 0.12), true, true);
+                ctx.LineTo(new Point(mc.X + sw * 0.2, mc.Y - sh * 0.12), true, true);
             }
             dc.DrawGeometry(null, markPen, g);
         }
         else
         {
-            dc.DrawLine(markPen, new Point(mc.X, mc.Y - sh * 0.16), new Point(mc.X, mc.Y + sh * 0.05));
-            dc.DrawEllipse(new SolidColorBrush(light), null, new Point(mc.X, mc.Y + sh * 0.16), S * 0.03, S * 0.03);
+            dc.DrawLine(markPen, new Point(mc.X, mc.Y - sh * 0.15), new Point(mc.X, mc.Y + sh * 0.04));
+            dc.DrawEllipse(new SolidColorBrush(main), null, new Point(mc.X, mc.Y + sh * 0.15), S * 0.022, S * 0.022);
         }
     }
 
-    /// <summary>A soft horizontal light band centred on y=0; its host clips it to the shield and a transform sweeps it down.</summary>
-    private void DrawBeam(DrawingContext dc)
-    {
-        if (S <= 0) return;
-        var (_, light) = Colors2;
-        var (cx, _, hw, _) = ShieldBox();
-        var band = new LinearGradientBrush
-        {
-            StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1),
-            GradientStops =
-            {
-                new GradientStop(Color.FromArgb(0, light.R, light.G, light.B), 0),
-                new GradientStop(Color.FromArgb(170, 255, 255, 255), 0.5),
-                new GradientStop(Color.FromArgb(0, light.R, light.G, light.B), 1),
-            },
-        };
-        dc.DrawRectangle(band, null, new Rect(cx - hw - 4, -S * 0.05, hw * 2 + 8, S * 0.1));
-    }
+    private void DrawBeam(DrawingContext dc) { }
 
+    /// <summary>While scanning: a faint full ring and a quarter arc that turns.</summary>
     private void DrawOrbit(DrawingContext dc)
     {
         if (S <= 0) return;
-        var (_, light) = Colors2;
-        var r = S * 0.40;
-        var pen = new Pen(new SolidColorBrush(Color.FromArgb(150, light.R, light.G, light.B)), 1.6) { DashStyle = new DashStyle(new double[] { 2, 6 }, 0), DashCap = PenLineCap.Round };
-        dc.DrawEllipse(null, pen, Center, r, r);
-        dc.DrawEllipse(new SolidColorBrush(light), null, new Point(Center.X, Center.Y - r), 3.2, 3.2);
+        var r = S * 0.47;
+        dc.DrawEllipse(null, new Pen(new SolidColorBrush(Palette.WithAlpha(Palette.Track, 0x40)), 2), Center, r, r);
+        var arc = new StreamGeometry();
+        using (var ctx = arc.Open())
+        {
+            ctx.BeginFigure(new Point(Center.X, Center.Y - r), false, false);
+            ctx.ArcTo(new Point(Center.X + r, Center.Y), new Size(r, r), 0, false, SweepDirection.Clockwise, true, false);
+        }
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(Palette.Accent), 2) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, arc);
     }
 
     private sealed class Layer : FrameworkElement
@@ -509,7 +412,7 @@ public sealed class IssueDonut : FrameworkElement
         var size = Math.Min(ActualWidth, ActualHeight);
         if (size <= 0) return;
         var c = new Point(ActualWidth / 2, ActualHeight / 2);
-        var thick = size * 0.13;
+        var thick = size * 0.09;
         var r = size / 2 - thick / 2 - 1;
         var parts = new (int n, Color col)[]
         {
@@ -580,8 +483,8 @@ public sealed class Sparkline : FrameworkElement
             ctx.PolyLineTo(pts.Append(new Point(w, h)).ToList(), true, true);
         }
         var color = (Stroke as SolidColorBrush)?.Color ?? Palette.Accent;
-        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(90, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90), null, fill);
-        dc.DrawGeometry(null, new Pen(Stroke, 1.6) { LineJoin = PenLineJoin.Round }, line);
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromArgb(70, color.R, color.G, color.B), Color.FromArgb(0, color.R, color.G, color.B), 90), null, fill);
+        dc.DrawGeometry(null, new Pen(Stroke, 1.4) { LineJoin = PenLineJoin.Round }, line);
     }
 }
 
@@ -664,7 +567,7 @@ public static class Motion
         ic.Loaded += (_, _) => Run();
     }
 
-    public static void Play(FrameworkElement fe, int delayMs = 0, double rise = 16)
+    public static void Play(FrameworkElement fe, int delayMs = 0, double rise = 6)
     {
         if (Reduced) return;
         var t = new TranslateTransform(0, rise);
@@ -672,10 +575,10 @@ public static class Motion
         fe.Opacity = 0;
         var begin = TimeSpan.FromMilliseconds(delayMs);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(280)) { BeginTime = begin, EasingFunction = ease, FillBehavior = FillBehavior.Stop };
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { BeginTime = begin, EasingFunction = ease, FillBehavior = FillBehavior.Stop };
         fade.Completed += (_, _) => fe.Opacity = 1;
         fe.BeginAnimation(UIElement.OpacityProperty, fade);
-        t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(rise, 0, TimeSpan.FromMilliseconds(380)) { BeginTime = begin, EasingFunction = ease });
+        t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(rise, 0, TimeSpan.FromMilliseconds(240)) { BeginTime = begin, EasingFunction = ease });
     }
 }
 

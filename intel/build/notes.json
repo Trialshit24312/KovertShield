@@ -136709,6 +136709,30 @@
    "backlinks": []
   },
   {
+   "id": "bashlite",
+   "title": "Bashlite",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Bashlite",
+    "DDoS",
+    "Gafgyt",
+    "Mirai",
+    "SnoopyTriage",
+    "Torii"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/bashlite.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Bashlite\n\n> Auto-created by the intel pipeline: seen 342 times in abuse.ch feeds (first 2026-12-02, last 2026-12-16). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "btmob-rat",
    "title": "BTMOB RAT",
    "type": "family",
@@ -136871,6 +136895,28 @@
     "malware-families"
    ],
    "body": "# CrossRAT\n\n> Auto-created by the intel pipeline: seen 30 times in abuse.ch feeds (first 2026-12-02, last 2026-12-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "danabot",
+   "title": "DanaBot",
+   "type": "family",
+   "tags": [
+    "auto",
+    "DanBot",
+    "danabot",
+    "drb-ra",
+    "modat"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/danabot.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# DanaBot\n\n> Auto-created by the intel pipeline: seen 374 times in abuse.ch feeds (first 2026-12-02, last 2026-12-16). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -138808,6 +138854,7 @@
     "amos",
     "amosstealer",
     "bankbot",
+    "bashlite",
     "btmob-rat",
     "btmobrat",
     "clearfake",
@@ -138816,6 +138863,7 @@
     "connectwise",
     "contagiousdrop",
     "crossrat",
+    "danabot",
     "darkgate",
     "darktortilla",
     "dcrat",

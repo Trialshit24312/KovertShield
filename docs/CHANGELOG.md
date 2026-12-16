@@ -1,12 +1,27 @@
 # Changelog
 
-## Unreleased (ui-polish → main, 2026-12-16)
-### A calmer, more professional look
-- **One accent colour.** Buttons and links are blue. Red, orange and yellow only appear when something is actually wrong; a count of 0 is grey. Buttons come in three looks: one solid main button per section, outlined buttons for everything else, red only for buttons that remove things.
-- **A simpler top bar and a new Settings page.** The top bar shows the name, the four tabs, your protection status (click it to open Protection), a Settings gear and a Help menu (version, help, what's new, suggest a feature). The Advanced switch, Kovert Service, install location and permissions now live in Settings.
-- **Short text with "More info".** Each card has one short line under its title; the full explanation sits behind a small "More info" link. Warnings about what an action does stay visible.
-- **Flatter layout.** Plain card edges, even 16-pixel gaps, and cards side by side in a row are the same height. Empty panels say what will appear there, and offer a button where there's something to do: "Run Smart Scan" on Home, "Start scan" on Scan.
-- **Home leads with your status.** The greeting is gone; Home opens on one clear line ("You're protected", "2 threats need your attention.") with the main button under it. Kovert Intel, the version and the Research link moved to a new About card in Settings.
+## Unreleased (design-refine → main, 2026-12-16)
+### Kovert Shield 2.1 "Aurora": a new layout and a deep navy theme
+- **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Definition status and a link to Settings sit at the bottom of the sidebar; the protection status, Settings and Help menu sit top right.
+- **Deep navy with violet and blue.** Backgrounds go down to a navy-black #070817. The main button runs violet into blue with a soft glow, cards have a light edge along the top, and a faint violet and blue glow sits behind every page and the Home status. Green, amber, orange and red still only mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
+- **Tidier shapes.** No honeycomb pattern, gradient strips or pulsing button. Corners are consistent (12 px cards, 8 px rows, 7 px buttons), buttons are no longer pills, and the open page in the sidebar has a violet bar.
+- **Cleaner home screen.** A smaller flat shield, a normal-sized Run Smart Scan button, card titles without round icon badges, neutral quick-action icons and simpler wording ("Scan", "Check", no greeting: Home opens on where you stand, such as "You're protected").
+- **Type:** Manrope everywhere with even-width numbers, and lighter weights (no more Bold or ExtraBold).
+- **Scan results:** the five counters are neutral tiles with a small dot that stays grey at 0, and findings lose the coloured stripe down their left edge.
+- **Shorter text.** Long explanations are cut to one line, with the rest behind More info. Empty panels offer the next step (Run Smart Scan, Start scan).
+- **Settings page.** Advanced mode, Kovert Service, install location, permissions and an About card with Kovert Intel live on one page, opened from the gear.
+- **Keyboard:** every button shows a blue focus ring when you reach it with Tab. Tooltips wrap and match the theme.
+- Calmer motion: pages fade in faster, and the shield no longer floats or breathes when idle.
+
+## Unreleased (scan-depth → main, 2026-12-16)
+### Deeper Full scans, a much bigger malware list, more speed tweaks
+- **Every file in your user folders:** a Full scan now checks every file in Downloads, the desktop, Documents, AppData, Temp and the other folders anyone can write to, whatever its extension. A program hidden under a made-up extension is found by its header. Where it counts depends on where it is: in Downloads, the desktop or Documents a program named like something else is treated as disguised, elsewhere an unusual extension counts less. Plug-in formats that hold programs by design (Python's .pyd, Node's .node, GTA's .asi and others) and half-finished downloads only get a hash check, so they can't cause false alarms. Before, only a fixed list of extensions was checked.
+- **Shortcuts are read:** .lnk files in user folders are now opened (without running anything) to see what they start. A shortcut that runs hidden or downloading PowerShell, hides its command behind blank space, or carries a payload inside the shortcut file is reported. Ordinary shortcuts are left alone. The real-time guard reads new shortcuts in Downloads too.
+- **Scripts in old Windows code pages are checked again:** a VBScript or batch file saved with enough accented or junk characters (not valid UTF-8) was taken for a binary file, which switched off every script check on it. Only real binary data, with its many control bytes, is skipped now.
+- **A second opinion for borderline programs:** a Full scan also asks Microsoft Defender about up to 250 unsigned programs in user folders that score just under the suspect line. Brand-new malware often shows no warning sign of its own, and Defender's verdict adds no false alarms of Kovert Shield's own.
+- **A much bigger malware hash list:** the daily Kovert Intel build now downloads MalwareBazaar's hash-only export instead of its full spreadsheet. The spreadsheet always stopped part way with "too many requests", so the big list never got MalwareBazaar's million samples. It also asks for 300 malware families instead of 150, with new ones passed around as game cheats and cracks (Raccoon, Arechclient2, XenoRAT, Venom, Umbral and others).
+- **New speed tweaks:** stop Edge and Chrome running in the background after you close them, turn off the Widgets board, stop Game Bar's pop-up when a game starts, open menus faster, and turn off see-through windows on built-in graphics.
+- The detection benchmark keeps its malware samples between runs and waits out MalwareBazaar's download limit, so the test set no longer shrinks to a handful of samples. It now includes malicious shortcuts.
 
 ## Unreleased (scan-speed → main, 2026-12-15)
 ### Faster scans and fewer false alarms

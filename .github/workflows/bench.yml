@@ -141,6 +141,20 @@ jobs:
           Invoke-WebRequest -UseBasicParsing -UserAgent KovertBench 'https://raw.githubusercontent.com/zerebos/BetterDiscordAddons/master/Plugins/BetterFormattingRedux/BetterFormattingRedux.plugin.js' -OutFile "$bd\plugins\BetterFormattingRedux.plugin.js"
           Get-ChildItem $bd -Recurse -File | ForEach-Object { "$($_.FullName) $($_.Length)" }
 
+      - name: Corpus date
+        id: corpus
+        shell: bash
+        run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+
+      # MalwareBazaar limits downloads: on Dec 15 2026 most of ~380 downloads got "too many requests" and the corpus
+      # shrank to 9 samples. Samples are kept between runs (the newest copy of the cache) and only new ones are fetched.
+      - name: Keep the malware corpus between runs
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/mb
+          key: mb-corpus-${{ steps.corpus.outputs.day }}
+          restore-keys: mb-corpus-
+
       - name: Recent malware from MalwareBazaar (detection corpus)
         shell: bash
         env:
@@ -149,13 +163,24 @@ jobs:
           [ -n "$ABUSECH_AUTH_KEY" ] || { echo "::warning::ABUSECH_AUTH_KEY not set; no malware corpus"; exit 0; }
           mkdir -p "$RUNNER_TEMP/mb" && cd "$RUNNER_TEMP/mb"
           python - <<'PY'
-          import json, os, time, urllib.parse, urllib.request
+          import json, os, time, urllib.error, urllib.parse, urllib.request
           key = os.environ["ABUSECH_AUTH_KEY"]
+          deadline = time.time() + 50 * 60  # stop waiting out rate limits after this; the cached corpus fills the gap
           def api(data):
-              req = urllib.request.Request("https://mb-api.abuse.ch/api/v1/", data=urllib.parse.urlencode(data).encode(),
-                                           headers={"Auth-Key": key, "User-Agent": "KovertBench"})
-              return urllib.request.urlopen(req, timeout=120).read()
-          want = {"exe": 260, "dll": 90, "ps1": 30, "js": 30, "vbs": 25, "bat": 25}
+              delay = 10
+              while True:
+                  req = urllib.request.Request("https://mb-api.abuse.ch/api/v1/", data=urllib.parse.urlencode(data).encode(),
+                                               headers={"Auth-Key": key, "User-Agent": "KovertBench"})
+                  try:
+                      return urllib.request.urlopen(req, timeout=120).read()
+                  except urllib.error.HTTPError as e:
+                      if e.code != 429 or time.time() > deadline: raise
+                      ra = e.headers.get("Retry-After") or ""
+                      wait = min(120, max(10, int(ra) if ra.isdigit() else delay))
+                      print(f"  rate limited; waiting {wait}s")
+                      time.sleep(wait)
+                      delay = min(120, delay * 2)
+          want = {"exe": 260, "dll": 90, "ps1": 30, "js": 30, "vbs": 25, "bat": 25, "lnk": 25}
           picked = []
           for ft, n in want.items():
               try:
@@ -187,19 +212,35 @@ jobs:
               for x in rows[:8]:
                   have.add(x["sha256_hash"]); picked.append((x.get("file_type"), x))
               print(f"{fam}: {len(rows)} usable, {min(8, len(rows))} added")
-          meta = []
+          old = {}
+          try:
+              old = {m["sha256"]: m for m in json.load(open("meta.json"))}
+          except Exception:
+              pass
+          kept = {h: m for h, m in old.items() if os.path.exists(f"{h}.zip")}
+          print(f"cached corpus: {len(kept)} samples")
+          got = failed = 0
           for ft, x in picked:
               h = x["sha256_hash"]
+              if h in kept: continue
               try:
                   data = api({"query": "get_file", "sha256_hash": h})
               except Exception as e:
-                  print("get", h, e); continue
+                  failed += 1
+                  print("get", h, e)
+                  if failed >= 20 and got == 0: print("downloads keep failing; using the cached corpus"); break
+                  continue
               if not data.startswith(b"PK"): continue
               open(f"{h}.zip", "wb").write(data)
-              meta.append({"sha256": h, "type": ft, "family": x.get("signature"), "first_seen": x.get("first_seen"), "tags": x.get("tags")})
-              time.sleep(0.3)
-          json.dump(meta, open("meta.json", "w"))
-          print(f"downloaded {len(meta)} samples")
+              kept[h] = {"sha256": h, "type": ft, "family": x.get("signature"), "first_seen": x.get("first_seen"), "tags": x.get("tags")}
+              got += 1
+              time.sleep(1)
+          # Keep the newest 900 so the cache doesn't grow forever.
+          newest = sorted(kept.values(), key=lambda m: m.get("first_seen") or "", reverse=True)[:900]
+          for h in set(kept) - {m["sha256"] for m in newest}:
+              os.remove(f"{h}.zip")
+          json.dump(newest, open("meta.json", "w"))
+          print(f"downloaded {got} new samples ({failed} failed); corpus has {len(newest)}")
           PY
 
       - name: Extract the samples (never run) into the user's Downloads
