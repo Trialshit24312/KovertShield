@@ -1,11 +1,10 @@
 # Changelog
 
 ## Unreleased (design-refine → main, 2026-12-16)
-### Kovert Shield 2.1 "Onyx": a new layout and a true dark theme
+### Kovert Shield 2.1 "Aurora": a new layout and a deep navy theme
 - **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Definition status and a link to Settings sit at the bottom of the sidebar; the protection status, Settings and Help menu sit top right.
-- **Near-black, not blue-grey.** Backgrounds go down to #08080A and every grey is neutral, so the app reads as properly dark.
-- **Quieter colours.** Neutral near-black surfaces in place of navy, one Kovert blue for actions and selection, and green, amber, orange and red only where they mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
-- **Flat and crisp.** No glows, blurred halos, honeycomb pattern, gradient strips or pulsing button. Cards have thin borders and smaller, consistent corners (10 px cards, 8 px rows, 6 px buttons), and buttons are no longer pills.
+- **Deep navy with violet and blue.** Backgrounds go down to a navy-black #070817. The main button runs violet into blue with a soft glow, cards have a light edge along the top, and a faint violet and blue glow sits behind every page and the Home status. Green, amber, orange and red still only mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
+- **Tidier shapes.** No honeycomb pattern, gradient strips or pulsing button. Corners are consistent (12 px cards, 8 px rows, 7 px buttons), buttons are no longer pills, and the open page in the sidebar has a violet bar.
 - **Cleaner home screen.** A smaller flat shield, a normal-sized Run Smart Scan button, card titles without round icon badges, neutral quick-action icons and simpler wording ("Scan", "Check", no greeting: Home opens on where you stand, such as "You're protected").
 - **Type:** Manrope everywhere with even-width numbers, and lighter weights (no more Bold or ExtraBold).
 - **Scan results:** the five counters are neutral tiles with a small dot that stays grey at 0, and findings lose the coloured stripe down their left edge.

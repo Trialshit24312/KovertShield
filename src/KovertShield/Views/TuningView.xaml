@@ -28,7 +28,7 @@
             </Grid>
 
             <Grid Margin="0,18,0,0">
-                <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="3" HorizontalAlignment="Left">
+                <Border Background="{StaticResource CardFill}" BorderBrush="{StaticResource CardEdge}" BorderThickness="1" CornerRadius="9" Padding="3" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Gaming" IsChecked="{Binding IsGaming, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Gaming" />
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Streaming" IsChecked="{Binding IsStreaming, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Streaming" />
@@ -48,7 +48,7 @@
 
                 <!-- ============================================ left column -->
                 <StackPanel>
-                    <Border Style="{StaticResource CardBorder}" Background="{StaticResource Card}">
+                    <Border Style="{StaticResource CardBorder}">
                         <StackPanel>
                             <TextBlock Text="Optimization score" Style="{StaticResource Caption}" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">

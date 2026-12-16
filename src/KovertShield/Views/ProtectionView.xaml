@@ -27,8 +27,8 @@
             </Border>
 
             <!-- ================================================= Kovert Guard -->
-            <Border Margin="0,18,0,0" CornerRadius="10" Padding="20,18" BorderBrush="{StaticResource Line}" BorderThickness="1" DataContext="{Binding Guard}"
-                    Background="{StaticResource Card}">
+            <Border Margin="0,18,0,0" CornerRadius="12" Padding="20,18" BorderBrush="{StaticResource CardEdge}" BorderThickness="1" DataContext="{Binding Guard}"
+                    Background="{StaticResource CardFill}">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
