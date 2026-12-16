@@ -4,15 +4,15 @@ namespace KovertShield.Controls;
 
 /// <summary>
 /// Colours for everything drawn in code (score dials, the hero shield, the issue donut, spinners) and for the
-/// severity converters. Kept in step with the "Graphite" palette in Themes/Dark.xaml, so a restyle touches
+/// severity converters. Kept in step with the "Onyx" palette in Themes/Dark.xaml, so a restyle touches
 /// these two files and nothing else.
 /// </summary>
 public static class Palette
 {
-    public static readonly Color Text = Rgb(0xE7, 0xEA, 0xF0);
-    public static readonly Color Text2 = Rgb(0xA1, 0xA8, 0xB5);
+    public static readonly Color Text = Rgb(0xF2, 0xF2, 0xF3);
+    public static readonly Color Text2 = Rgb(0xA1, 0xA1, 0xAA);
     /// <summary>Unfilled dial tracks and tick marks (always drawn with some transparency).</summary>
-    public static readonly Color Track = Rgb(0x6C, 0x73, 0x80);
+    public static readonly Color Track = Rgb(0x6B, 0x6B, 0x74);
 
     /// <summary>Kovert blue and its fill and light variants. "Blue" and "BlueLight" are kept as names but are the same blue: no more cyan gradients.</summary>
     public static readonly Color Accent = Rgb(0x4C, 0x8D, 0xFF);
@@ -29,11 +29,11 @@ public static class Palette
     public static readonly Color Bad = Rgb(0xE8, 0x56, 0x5F);
     public static readonly Color BadDeep = Rgb(0xE8, 0x56, 0x5F);
     public static readonly Color BadLight = Rgb(0xF2, 0x90, 0x97);
-    public static readonly Color Low = Rgb(0x7D, 0x85, 0x94);
-    public static readonly Color Info = Rgb(0x6C, 0x73, 0x80);
+    public static readonly Color Low = Rgb(0x80, 0x80, 0x8A);
+    public static readonly Color Info = Rgb(0x6B, 0x6B, 0x74);
 
     /// <summary>The inside of the hero shield.</summary>
-    public static readonly Color ShieldInner = Rgb(0x11, 0x14, 0x19);
+    public static readonly Color ShieldInner = Rgb(0x11, 0x11, 0x13);
 
     public static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 

@@ -1,8 +1,10 @@
 # Changelog
 
 ## Unreleased (design-refine → main, 2026-12-16)
-### Kovert Shield 2.1 "Graphite": a calmer, more precise look
-- **Quieter colours.** Neutral graphite surfaces in place of navy, one Kovert blue for actions and selection, and green, amber, orange and red only where they mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
+### Kovert Shield 2.1 "Onyx": a new layout and a true dark theme
+- **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Real-time status, definition status and the Advanced mode switch sit at the bottom of the sidebar.
+- **Near-black, not blue-grey.** Backgrounds go down to #08080A and every grey is neutral, so the app reads as properly dark.
+- **Quieter colours.** Neutral near-black surfaces in place of navy, one Kovert blue for actions and selection, and green, amber, orange and red only where they mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
 - **Flat and crisp.** No glows, blurred halos, honeycomb pattern, gradient strips or pulsing button. Cards have thin borders and smaller, consistent corners (10 px cards, 8 px rows, 6 px buttons), and buttons are no longer pills.
 - **Cleaner home screen.** A smaller flat shield, a normal-sized Run Smart Scan button, card titles without round icon badges, neutral quick-action icons and simpler wording ("Scan", "Check", "Good morning" without the exclamation mark).
 - **Type:** Manrope everywhere with even-width numbers, and lighter weights (no more Bold or ExtraBold).

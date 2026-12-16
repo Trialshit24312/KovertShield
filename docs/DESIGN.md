@@ -1,6 +1,6 @@
-# Kovert Shield design: "Graphite" (Kovert Shield 2.1)
+# Kovert Shield design: "Onyx" (Kovert Shield 2.1)
 
-The look introduced on 2026-12-16. It keeps the 2.0 layout (top bar, four hubs, sub-tabs, home status stage) and replaces "Kovert Navy" with quieter colours, shapes and type. The aim is the calm, dense look of current professional dark tools (Linear, Raycast, VS Code): neutral surfaces, one accent, colour only where it means something.
+The look introduced on 2026-12-16. It replaces 2.0's top bar and sub-tabs with a left sidebar, and "Kovert Navy" with a near-black neutral palette (no blue tint in the greys) and quieter shapes and type. The aim is the calm, dense look of current professional dark tools (Linear, Raycast, VS Code): neutral surfaces, one accent, colour only where it means something.
 
 ## Where things live
 
@@ -17,9 +17,9 @@ Views should not contain colour literals. Use a theme key; if none fits, add one
 
 ## Navigation
 
-- No sidebar. A 64 px top bar holds the logo and name, four **hubs** (Home, Protect, Optimize, Insight) in a segmented switcher, and on the right the real-time status pill, the Advanced switch, the administrator badge, Suggest and Help.
-- Each hub's pages show as underlined **sub-tabs** in a 46 px strip under the top bar (hidden for Home, which has one page). Threat-definition status sits at the right of that strip.
-- Pages belong to hubs through `NavItem.Group`. `MainViewModel.Hubs`, `SelectedHub` and `HubPages` drive the switcher; a hub reopens the last page you used in it.
+- A 232 px **left sidebar** holds the logo and version, every page grouped under its hub (Protect, Optimize, Insight; Home stands alone at the top), and at the bottom a small card with real-time status, definition status and the Advanced mode switch. The open page is a raised row with its icon in Kovert blue.
+- Pages belong to hubs through `NavItem.Group`; `MainViewModel.SidebarPages` groups them for the sidebar. The older `Hubs`, `SelectedHub` and `HubPages` stay in the view model but no longer drive any view.
+- The page area has a 48 px drag strip with the administrator badge, Suggest, Help and the window buttons on the right. There is no top bar and no sub-tab strip.
 
 ## Home layout
 

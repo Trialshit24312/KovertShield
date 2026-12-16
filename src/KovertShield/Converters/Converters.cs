@@ -19,8 +19,8 @@ internal static class Palette
     public static readonly SolidColorBrush Critical = B("#E8565F");
     public static readonly SolidColorBrush High = B("#E2834C");
     public static readonly SolidColorBrush Medium = B("#E3A740");
-    public static readonly SolidColorBrush Low = B("#7D8594");
-    public static readonly SolidColorBrush Info = B("#6C7380");
+    public static readonly SolidColorBrush Low = B("#80808A");
+    public static readonly SolidColorBrush Info = B("#6B6B74");
     public static readonly SolidColorBrush Good = B("#3FBF8C");
     public static readonly SolidColorBrush Accent = B("#4C8DFF");
 }

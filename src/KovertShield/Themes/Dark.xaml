@@ -7,32 +7,32 @@
          and red only ever mean safe, attention and risk. No glows and no decorative gradients: depth comes from the
          surface steps. Every colour the app uses lives here (and in Controls/Palette.cs for code-drawn dials).
          See docs/DESIGN.md. -->
-    <Color x:Key="Bg0Color">#0A0C10</Color>
-    <Color x:Key="Bg1Color">#0D1014</Color>
-    <Color x:Key="CardColor">#111419</Color>
-    <Color x:Key="CardHoverColor">#171B21</Color>
-    <Color x:Key="BorderColor">#1E232B</Color>
+    <Color x:Key="Bg0Color">#08080A</Color>
+    <Color x:Key="Bg1Color">#0C0C0E</Color>
+    <Color x:Key="CardColor">#111113</Color>
+    <Color x:Key="CardHoverColor">#161618</Color>
+    <Color x:Key="BorderColor">#1F1F23</Color>
     <Color x:Key="AccentColor">#4C8DFF</Color>
     <Color x:Key="Accent2Color">#93B9FF</Color>
     <Color x:Key="AccentBlueColor">#5FB3D6</Color>
 
     <SolidColorBrush x:Key="Bg0" Color="{StaticResource Bg0Color}" />
     <SolidColorBrush x:Key="Bg1" Color="{StaticResource Bg1Color}" />
-    <SolidColorBrush x:Key="TitleBarBg" Color="#0D1014" />
-    <SolidColorBrush x:Key="StatusBarBg" Color="#0D1014" />
+    <SolidColorBrush x:Key="TitleBarBg" Color="#08080A" />
+    <SolidColorBrush x:Key="StatusBarBg" Color="#0C0C0E" />
     <SolidColorBrush x:Key="Card" Color="{StaticResource CardColor}" />
     <SolidColorBrush x:Key="CardHover" Color="{StaticResource CardHoverColor}" />
     <!-- rows and wells inside a card: one step darker than the card -->
-    <SolidColorBrush x:Key="CardInset" Color="#0D1014" />
+    <SolidColorBrush x:Key="CardInset" Color="#0B0B0D" />
     <!-- raised controls (default buttons, the selected tab) -->
-    <SolidColorBrush x:Key="Raised" Color="#1A1E25" />
-    <SolidColorBrush x:Key="RaisedHover" Color="#21262E" />
+    <SolidColorBrush x:Key="Raised" Color="#18181B" />
+    <SolidColorBrush x:Key="RaisedHover" Color="#1F1F23" />
     <SolidColorBrush x:Key="Line" Color="{StaticResource BorderColor}" />
-    <SolidColorBrush x:Key="LineStrong" Color="#2B313B" />
-    <SolidColorBrush x:Key="LineSubtle" Color="#171B21" />
-    <SolidColorBrush x:Key="Text" Color="#E7EAF0" />
-    <SolidColorBrush x:Key="Text2" Color="#A1A8B5" />
-    <SolidColorBrush x:Key="Text3" Color="#6C7380" />
+    <SolidColorBrush x:Key="LineStrong" Color="#2C2C31" />
+    <SolidColorBrush x:Key="LineSubtle" Color="#18181B" />
+    <SolidColorBrush x:Key="Text" Color="#F2F2F3" />
+    <SolidColorBrush x:Key="Text2" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="Text3" Color="#6B6B74" />
     <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" />
     <SolidColorBrush x:Key="Accent2" Color="{StaticResource Accent2Color}" />
     <SolidColorBrush x:Key="AccentBlue" Color="{StaticResource AccentBlueColor}" />
@@ -40,7 +40,7 @@
     <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF" />
     <SolidColorBrush x:Key="OnAccentMuted" Color="#D0FFFFFF" />
     <SolidColorBrush x:Key="AccentMuted" Color="#6E8BBF" />
-    <SolidColorBrush x:Key="AccentLine" Color="#2B313B" />
+    <SolidColorBrush x:Key="AccentLine" Color="#2C2C31" />
     <SolidColorBrush x:Key="AccentSoft" Color="#1F4C8DFF" />
     <SolidColorBrush x:Key="AccentFaint" Color="#0F4C8DFF" />
     <SolidColorBrush x:Key="AccentBorder" Color="#664C8DFF" />
@@ -55,8 +55,8 @@
     <SolidColorBrush x:Key="Bad" Color="#E8565F" />
     <SolidColorBrush x:Key="BadSoft" Color="#1AE8565F" />
     <SolidColorBrush x:Key="BadBorder" Color="#4DE8565F" />
-    <SolidColorBrush x:Key="InfoBlue" Color="#7D8594" />
-    <SolidColorBrush x:Key="InfoSoft" Color="#1A7D8594" />
+    <SolidColorBrush x:Key="InfoBlue" Color="#80808A" />
+    <SolidColorBrush x:Key="InfoSoft" Color="#1A80808A" />
 
     <!-- The one filled colour: primary buttons, switches and ticks that are on. Solid, not a gradient.
          (Kept under its old name so every view picks it up.) -->
@@ -68,16 +68,16 @@
     <!-- Former hero fills: flat card colour, no glow -->
     <SolidColorBrush x:Key="HeroGradient" Color="{StaticResource CardColor}" />
     <SolidColorBrush x:Key="HeroGlow" Color="#00000000" />
-    <SolidColorBrush x:Key="NavSelected" Color="#1A1E25" />
+    <SolidColorBrush x:Key="NavSelected" Color="#18181B" />
     <SolidColorBrush x:Key="CardEdge" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="SidebarEdge" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="Honeycomb" Color="#00000000" />
     <!-- Quick-action tones are all quiet now: icons are monochrome, colour is kept for status -->
-    <SolidColorBrush x:Key="ToneBlue" Color="#A1A8B5" />
-    <SolidColorBrush x:Key="ToneTeal" Color="#A1A8B5" />
-    <SolidColorBrush x:Key="ToneOrange" Color="#A1A8B5" />
-    <SolidColorBrush x:Key="TonePurple" Color="#A1A8B5" />
-    <SolidColorBrush x:Key="ToneGreen" Color="#A1A8B5" />
+    <SolidColorBrush x:Key="ToneBlue" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="ToneTeal" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="ToneOrange" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="TonePurple" Color="#A1A1AA" />
+    <SolidColorBrush x:Key="ToneGreen" Color="#A1A1AA" />
 
     <!-- Manrope for everything (SIL OFL 1.1, Assets/Fonts), with tabular figures so numbers line up; Segoe UI if it
          can't load. DisplayFont is kept as a key for headings and big numbers, and is Manrope too. -->
@@ -352,6 +352,33 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bar" Property="Opacity" Value="1" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Pages in the left sidebar: a full-width row, a quiet raised surface when open, nothing else -->
+    <Style x:Key="SideNavItem" TargetType="ListBoxItem">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Margin" Value="0,1" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid Height="34">
+                        <Border x:Name="Hover" CornerRadius="6" Background="#08FFFFFF" Opacity="0" />
+                        <Border x:Name="Sel" CornerRadius="6" Background="{StaticResource Raised}" BorderBrush="{StaticResource LineSubtle}" BorderThickness="1" Opacity="0" />
+                        <ContentPresenter Margin="10,0" VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Sel" Property="Opacity" Value="1" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -56,6 +56,8 @@ public sealed class MainViewModel : ObservableBase
         {
             Filter = o => o is NavItem n && n.Group == _selectedHub.Name,
         };
+        SidebarPages = new System.Windows.Data.ListCollectionView(NavItems);
+        SidebarPages.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(NavItem.Group)));
         RebuildNav();
         _selected = NavItems[0];
         ToggleModeCommand = new RelayCommand(() => { Advanced = !Advanced; });
@@ -178,6 +180,9 @@ public sealed class MainViewModel : ObservableBase
             if (page is not null) Selected = page;
         }
     }
+
+    /// <summary>Every page, grouped by hub, for the left sidebar.</summary>
+    public System.Windows.Data.ListCollectionView SidebarPages { get; }
 
     /// <summary>The open hub's pages, shown as tabs under the top bar.</summary>
     public System.Windows.Data.ListCollectionView HubPages { get; }
