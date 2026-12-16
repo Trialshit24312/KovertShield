@@ -35,6 +35,9 @@ public static class Palette
     /// <summary>The inside of the hero shield.</summary>
     public static readonly Color ShieldInner = Rgb(0x0B, 0x13, 0x24);
 
+    /// <summary>Stub for the RED run; Task 1 fills it in.</summary>
+    public static Color CountColor(int count, string severity) => default;
+
     public static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 
     public static SolidColorBrush Brush(Color c)

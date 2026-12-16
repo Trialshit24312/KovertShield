@@ -109,6 +109,9 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     public ICommand RefreshCommand { get; }
 
     /// <summary>"1 threat", "3 threats".</summary>
+    /// <summary>Stub for the RED run; Task 5 fills it in.</summary>
+    internal static (string Title, int Level) Headline(int threats, int alerts, bool protectionOff, bool scanned) => default;
+
     private static string N(int n, string word) => $"{n} {word}{(n == 1 ? "" : "s")}";
 
     public string Greeting => DateTime.Now.Hour switch { < 12 => "Good morning!", < 18 => "Good afternoon!", _ => "Good evening!" };
