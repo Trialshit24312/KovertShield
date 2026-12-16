@@ -10,7 +10,7 @@ games people actually play are tuned for their PC, and that the gaming tweaks co
 
 ## Goals
 
-1. Best-settings support for 11 more games: **Counter-Strike 2, Valorant, Rainbow Six Siege, Rust, Call of Duty,
+1. Best-settings support for 10 more games (Counter-Strike 2 already has it and stays as is): **Valorant, Rainbow Six Siege, Rust, Call of Duty,
    Apex Legends, Red Dead Redemption 2, Cyberpunk 2077, Marvel Rivals, Overwatch, Rob Run.**
 2. The "game running" list (used by the in-game boost and by "close games first" checks) covers every game in the
    owner's library, including Rob Run, Garry's Mod, Sea of Thieves, War Thunder, Ready or Not, Dying Light,
@@ -18,8 +18,9 @@ games people actually play are tuned for their PC, and that the gaming tweaks co
 3. New tweaks, each showing its expected impact and undoable with one click like today:
    - **Network tuning for online games** (turn off TCP delayed-ACK/Nagle on the active adapters). Impact stated
      honestly: low, and only for games that use TCP.
-   - **Per-game Windows graphics settings**: every detected game gets the high-performance GPU and windowed-game
-     optimizations in Windows' own per-app graphics list (today only FiveM/GTA V get the GPU pin).
+   - **Per-game GPU pin**: on PCs with two graphics chips (laptops), every detected game is pinned to the
+     high-performance GPU in Windows' per-app graphics list (today only FiveM/GTA V are). Windowed-game optimizations
+     stay the existing global tweak.
    - **Xbox Game Bar background overlay off** (stop the overlay opening and running in the background), done only
      through settings a normal app may change.
 
@@ -59,8 +60,8 @@ games people actually play are tuned for their PC, and that the gaming tweaks co
   layout isn't recognised is left alone and the game isn't offered.
 - **Apex Legends, Marvel Rivals and Overwatch** aren't installed on this PC, so their support is built from their
   known file layouts and tested against sample files only.
-- **Valorant** keeps its graphics settings in `RiotUserSettings.ini` (per Riot account and region), not in the older
-  `GameUserSettings.ini`; use the newest one.
+- **Valorant** keeps its graphics settings in `GameUserSettings.ini` (one per Riot account and region; use the newest).
+  Valorant also syncs settings with Riot's servers, so a change can be overwritten at the next sign-in; the page says so.
 
 ## Approaches
 
@@ -80,12 +81,13 @@ games people actually play are tuned for their PC, and that the gaming tweaks co
 | Format | Games | Shape |
 |---|---|---|
 | `KeySpaceQuoted` | Rust | `graphics.quality "3"` lines |
-| `XmlElementText` | RDR2 | `<textureQuality>kSettingLevel_Ultra</textureQuality>` |
+| `XmlElement` | RDR2 | `<textureQuality>kSettingLevel_Ultra</textureQuality>` or `<msaa value="0" />` |
 | `Json` (Cyberpunk layout) | Cyberpunk 2077 | `data[].group_name` + `options[].name` → `value`, typed |
 | `CodText` | Call of Duty | `Name:a.b = "value" // …` (MW3) and `Name@a;b;c = value // …` (BO6) |
 | `UnityRegistry` | Rob Run | DWORD values in `HKCU\Software\Kefir\ROB RUN`, names ending in `_h<hash>` |
 
-Existing formats cover the rest: Ini (Valorant, Rainbow Six Siege, Overwatch, Marvel Rivals), Vdf (CS2
+Existing formats cover the rest (the INI writer gains an "existing keys only" mode that keeps `Key = "value"`
+spacing and quotes): Ini (Valorant, Rainbow Six Siege, Overwatch, Marvel Rivals), Vdf (CS2
 `cs2_video.txt`, Apex `videoconfig.txt`). A writer never adds a line it doesn't recognise the shape of, keeps
 comments, line endings and encoding, and changes nothing if any part of the file can't be parsed.
 
@@ -101,16 +103,16 @@ comments, line endings and encoding, and changes nothing if any part of the file
 
 ### Running-game list
 
-Add every game exe found on this PC to `GameOptimizer.GameProcesses` (with their real process names, e.g.
-`ROB RUN`, `gmod`, `SoTGame`, `aces`, `ReadyOrNot-Win64-Shipping`), so the boost and the "close games first"
-checks see them.
+Add the owner's games to `GameOptimizer.GameProcesses` by their real process names (e.g. `ROB RUN`, `gmod`,
+`SoTGame`, `aces`, `ReadyOrNot-Win64-Shipping`), and also count as a game any running program whose file is inside
+a game library folder (Steam, Epic, Riot, Battle.net, Ubisoft, Rockstar), minus launchers, crash reporters and
+anti-cheat helpers, so games added later are seen too.
 
 ### Tweaks
 
 - Network tuning: per active adapter, `TcpAckFrequency=1` and `TCPNoDelay=1`; undo deletes exactly what was added.
-- Per-game graphics: `GpuPreferenceTweak` covers every detected game exe (Steam, Epic, Riot, Battle.net, Ubisoft,
-  Rockstar and Roblox installs), writing `GpuPreference=2;SwapEffectUpgradeEnable=1;` and keeping any value the
-  user already set for that exe.
+- Per-game GPU pin: `GpuPreferenceTweak` covers every detected game exe on hybrid-graphics PCs, adding
+  `GpuPreference=2;` to any value the user already set for that exe, and undo puts each value back exactly.
 - Game Bar overlay: turn off opening the overlay with the controller button and the background overlay activity,
   only through per-user settings. If an approach needs taking ownership of a system key, it's dropped.
 
