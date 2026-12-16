@@ -16,8 +16,8 @@
             </StackPanel>
             </DockPanel>
             <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button Style="{StaticResource GhostButton}" Content="Clear view" Command="{Binding ClearCommand}" />
-                <Button Style="{StaticResource SmallButton}" Content="Open log folder" Command="{Binding OpenLogsCommand}" Margin="8,0,0,0" />
+                <Button Style="{StaticResource SecondaryButton}" Content="Clear view" Command="{Binding ClearCommand}" />
+                <Button Style="{StaticResource SmallSecondary}" Content="Open log folder" Command="{Binding OpenLogsCommand}" Margin="8,0,0,0" />
             </StackPanel>
         </Grid>
         <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="0">
@@ -43,7 +43,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding TimeText}" Style="{StaticResource Caption}" FontFamily="Cascadia Mono, Consolas" />
-                            <TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="11" FontWeight="Bold">
+                            <TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="11" FontWeight="SemiBold">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                         <Setter Property="Foreground" Value="{StaticResource Text3}" />

@@ -16,13 +16,13 @@ internal static class Palette
         return b;
     }
 
-    public static readonly SolidColorBrush Critical = B("#F2626B");
-    public static readonly SolidColorBrush High = B("#F08A4B");
-    public static readonly SolidColorBrush Medium = B("#F5B544");
-    public static readonly SolidColorBrush Low = B("#7C8BA6");
-    public static readonly SolidColorBrush Info = B("#62708F");
-    public static readonly SolidColorBrush Good = B("#34D399");
-    public static readonly SolidColorBrush Accent = B("#3D8BFF");
+    public static readonly SolidColorBrush Critical = B("#E8565F");
+    public static readonly SolidColorBrush High = B("#E2834C");
+    public static readonly SolidColorBrush Medium = B("#E3A740");
+    public static readonly SolidColorBrush Low = B("#80808A");
+    public static readonly SolidColorBrush Info = B("#6B6B74");
+    public static readonly SolidColorBrush Good = B("#3FBF8C");
+    public static readonly SolidColorBrush Accent = B("#4C8DFF");
 }
 
 /// <summary>Severity (or "soft" background when parameter = "soft") → brush.</summary>
@@ -172,25 +172,11 @@ public sealed class ApplyVisConverter : IMultiValueConverter
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => Array.Empty<object>();
 }
 
-/// <summary>Quick-action tone name → brush. Parameter "soft" = translucent background, "glow" = border.</summary>
-public sealed class ToneBrushConverter : IValueConverter
+/// <summary>A problem count's colour: grey at 0, its severity's colour otherwise (ConverterParameter = severity).</summary>
+public sealed class CountBrushConverter : IValueConverter
 {
-    private static readonly Dictionary<string, Color> Tones = new()
-    {
-        // Kovert Navy: "blue" is Kovert blue (the main tone), "teal" its cyan partner, "purple" a soft violet.
-        ["blue"] = Color.FromRgb(0x3D, 0x8B, 0xFF), ["teal"] = Color.FromRgb(0x22, 0xD3, 0xEE),
-        ["orange"] = Color.FromRgb(0xF5, 0x9E, 0x5B), ["purple"] = Color.FromRgb(0xA7, 0x8B, 0xFA),
-        ["green"] = Color.FromRgb(0x34, 0xD3, 0x99),
-    };
-
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-    {
-        var c = Tones.TryGetValue(value as string ?? "", out var t) ? t : Tones["blue"];
-        var a = (parameter as string) switch { "soft" => (byte)0x2E, "glow" => (byte)0x66, _ => (byte)0xFF };
-        var b = new SolidColorBrush(Color.FromArgb(a, c.R, c.G, c.B));
-        b.Freeze();
-        return b;
-    }
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        KovertShield.Controls.Palette.Brush(KovertShield.Controls.Palette.CountColor(value is int n ? n : 0, parameter as string ?? ""));
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }

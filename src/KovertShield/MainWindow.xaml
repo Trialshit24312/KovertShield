@@ -4,12 +4,12 @@
         xmlns:vm="clr-namespace:KovertShield.ViewModels"
         xmlns:v="clr-namespace:KovertShield.Views"
         xmlns:c="clr-namespace:KovertShield.Controls"
-        Title="Kovert Shield" Width="1480" Height="920" MinWidth="1180" MinHeight="720"
+        Title="Kovert Shield" Width="1480" Height="920" MinWidth="1280" MinHeight="720"
         WindowStartupLocation="CenterScreen" Background="{StaticResource Bg0}"
         Icon="Assets/kovert.ico" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="64" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+        <WindowChrome CaptionHeight="48" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
 
     <Window.Resources>
@@ -23,168 +23,109 @@
         <DataTemplate DataType="{x:Type vm:ToolsViewModel}"><v:ToolsView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:ResearchViewModel}"><v:ResearchView /></DataTemplate>
         <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView /></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView /></DataTemplate>
     </Window.Resources>
 
     <Border x:Name="Root" BorderBrush="{StaticResource Line}" BorderThickness="1">
         <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="232" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
-                <RowDefinition Height="64" />
+                <RowDefinition Height="48" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- ======================================================== top bar -->
-            <!-- Brand on the left, the four hubs next to it, live protection status and settings on the right.
-                 The bar is the window's drag area; everything you can click is marked hit-testable. -->
-            <Border Background="{StaticResource Bg1}">
-                <Grid>
-                    <Border Height="1" VerticalAlignment="Bottom" Background="{StaticResource KovertEdge}" Opacity="0.8" IsHitTestVisible="False" />
-                    <Grid Margin="22,0,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+            <!-- ======================================================== sidebar -->
+            <!-- Brand at the top, every page grouped under its hub, definitions and Settings at the bottom.
+                 The top 48 px is part of the window's drag area. -->
+            <Border Grid.RowSpan="3" Background="{StaticResource Bg1}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="48" Margin="18,6,0,0" VerticalAlignment="Center">
+                        <Image Source="Assets/kovert.png" Width="24" Height="24" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="14" FontWeight="SemiBold" Text="Kovert Shield" />
+                            <TextBlock FontSize="10.5" Foreground="{StaticResource Text3}" Margin="0,1,0,0"><Run Text="{Binding Version, Mode=OneWay}" /><Run Text="  ·  by kovert7554" /></TextBlock>
+                        </StackPanel>
+                    </StackPanel>
 
-                        <!-- brand -->
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Grid Width="34" Height="34">
-                                <Ellipse Fill="{StaticResource AccentSoft}" Margin="-6" Opacity="0.8">
-                                    <Ellipse.Effect><BlurEffect Radius="12" /></Ellipse.Effect>
-                                </Ellipse>
-                                <Image Source="Assets/kovert.png" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <!-- definitions and a way into Settings -->
+                    <Border DockPanel.Dock="Bottom" Margin="12,0,12,12" CornerRadius="8" Padding="12,10" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <StackPanel>
+                            <Grid ToolTip="{Binding Dashboard.Definitions}" ToolTipService.InitialShowDelay="300">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{StaticResource Good}" />
+                                <TextBlock Grid.Column="1" Text="Definitions" FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Text2}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Dashboard.DefinitionsStatus}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Good}" />
                             </Grid>
-                            <StackPanel Margin="11,0,0,0" VerticalAlignment="Center">
-                                <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="16.5" FontWeight="Bold"><Run Text="Kovert" /><Run Text=" Shield" Foreground="{StaticResource Accent2}" /></TextBlock>
-                                <TextBlock FontSize="10.5" Foreground="{StaticResource Text3}" Margin="1,1,0,0"><Run Text="{Binding Version, Mode=OneWay}" /><Run Text="  ·  by kovert7554" /></TextBlock>
-                            </StackPanel>
-                        </StackPanel>
-
-                        <!-- hubs -->
-                        <Border Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center" CornerRadius="21" Padding="3" Background="{StaticResource CardInset}"
-                                BorderBrush="{StaticResource Line}" BorderThickness="1" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <ListBox ItemsSource="{Binding Hubs}" SelectedItem="{Binding SelectedHub}" Background="Transparent" BorderThickness="0"
-                                     ItemContainerStyle="{StaticResource HubTab}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Glyph}" FontSize="14">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
-                                                        <Setter Property="Foreground" Value="{StaticResource Text3}" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource Accent2}" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Name}" Margin="7,0,0,0" FontSize="13.5" VerticalAlignment="Center">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                                        <Setter Property="Foreground" Value="{StaticResource Text2}" />
-                                                        <Setter Property="FontWeight" Value="SemiBold" />
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                <Setter Property="Foreground" Value="{StaticResource Text}" />
-                                                                <Setter Property="FontWeight" Value="Bold" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Border>
-
-                        <!-- live status and settings -->
-                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <Border Style="{StaticResource StatusPill}" ToolTip="{Binding Dashboard.Definitions}" ToolTipService.InitialShowDelay="300">
+                            <Border Height="1" Margin="0,10" Background="{StaticResource LineSubtle}" />
+                            <Button Style="{StaticResource LinkButton}" HorizontalAlignment="Left" Command="{Binding OpenSettingsCommand}">
                                 <StackPanel Orientation="Horizontal">
-                                    <Grid Width="10" Height="10" VerticalAlignment="Center">
-                                        <Ellipse Fill="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" Opacity="0.3" />
-                                        <Ellipse Width="6" Height="6" Fill="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" />
-                                    </Grid>
-                                    <TextBlock FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Text2}"><Run Text="Real-time " /><Run Text="{Binding Dashboard.RealtimeText, Mode=OneWay}" Foreground="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" FontWeight="Bold" /></TextBlock>
+                                    <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text2}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Settings and mode" FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Text2}" />
                                 </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource StatusPill}" Margin="8,0,0,0" Padding="12,4,6,4">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="Advanced" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource Text2}" Margin="0,0,8,0" />
-                                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Advanced, Mode=OneWay}" Command="{Binding ToggleModeCommand}" ToolTip="{Binding ModeText}" />
-                                </StackPanel>
-                            </Border>
-                            <Border Width="34" Height="34" CornerRadius="17" Margin="8,0,0,0" BorderBrush="{StaticResource Line}" BorderThickness="1" ToolTip="{Binding AdminText}">
-                                <TextBlock Text="&#xE7EF;" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Center" Foreground="{Binding AdminLevel, Converter={StaticResource LevelBrush}}" />
-                            </Border>
-                            <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Command="{Binding SuggestCommand}" ToolTip="Suggest a feature">
-                                <TextBlock Text="&#xED15;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
-                            </Button>
-                            <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" Command="{Binding HelpCommand}" ToolTip="Help">
-                                <TextBlock Text="&#xE897;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
                             </Button>
                         </StackPanel>
+                    </Border>
 
-                        <!-- window buttons -->
-                        <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
-                            <Button Style="{StaticResource ChromeButton}" Click="Minimize_Click" ToolTip="Minimize">
-                                <TextBlock Text="&#xE921;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
-                            </Button>
-                            <Button Style="{StaticResource ChromeButton}" Click="Maximize_Click" ToolTip="Maximize">
-                                <TextBlock Text="&#xE922;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
-                            </Button>
-                            <Button x:Name="CloseButton" Style="{StaticResource CloseChromeButton}" Click="Close_Click" ToolTip="Close">
-                                <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
-                            </Button>
-                        </StackPanel>
-                    </Grid>
-                </Grid>
-            </Border>
-
-            <!-- ======================================================== hub tabs -->
-            <Border Grid.Row="1" Height="46" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Background="{StaticResource Bg0}"
-                    Visibility="{Binding ShowSubNav, Converter={StaticResource BoolVis}}">
-                <Grid Margin="32,0">
-                    <ListBox ItemsSource="{Binding HubPages}" SelectedItem="{Binding Selected}" Background="Transparent" BorderThickness="0"
-                             ItemContainerStyle="{StaticResource SubTab}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                        <ListBox.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                        </ListBox.ItemsPanel>
+                    <!-- pages -->
+                    <ListBox ItemsSource="{Binding SidebarPages}" SelectedItem="{Binding Selected}" IsSynchronizedWithCurrentItem="False" Background="Transparent" BorderThickness="0" Margin="10,10,10,8"
+                             ItemContainerStyle="{StaticResource SideNavItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.Template>
-                            <ControlTemplate TargetType="ListBox"><ItemsPresenter /></ControlTemplate>
+                            <ControlTemplate TargetType="ListBox">
+                                <ScrollViewer Focusable="False" Padding="0"><ItemsPresenter /></ScrollViewer>
+                            </ControlTemplate>
                         </ListBox.Template>
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold" Margin="10,14,0,6">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                    <Setter Property="Foreground" Value="{StaticResource Text3}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Name}" Value="Home">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Orientation="Horizontal" Height="45">
-                                    <TextBlock Text="{Binding Glyph}" FontSize="13">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Glyph}" FontSize="14" Width="18">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
                                                 <Setter Property="Foreground" Value="{StaticResource Text3}" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                        <Setter Property="Foreground" Value="{StaticResource Accent2}" />
+                                                        <Setter Property="Foreground" Value="{StaticResource Accent}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <TextBlock Text="{Binding Title}" Margin="8,0,0,0" FontSize="13.5" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" Margin="10,0,0,0" FontSize="13" VerticalAlignment="Center">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                                 <Setter Property="Foreground" Value="{StaticResource Text2}" />
-                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="FontWeight" Value="Medium" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                                                         <Setter Property="Foreground" Value="{StaticResource Text}" />
-                                                        <Setter Property="FontWeight" Value="Bold" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -194,86 +135,114 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Ellipse Width="6" Height="6" Fill="{StaticResource Good}" VerticalAlignment="Center" />
-                        <TextBlock FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Text3}"><Run Text="Threat definitions " /><Run Text="{Binding Dashboard.DefinitionsStatus, Mode=OneWay}" Foreground="{StaticResource Good}" FontWeight="SemiBold" /></TextBlock>
-                    </StackPanel>
-                </Grid>
+                </DockPanel>
             </Border>
 
+            <!-- ======================================================== top bar -->
+            <!-- Drag area over the page: protection status (opens Protection), Settings, the Help menu and the window buttons -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Style="{StaticResource StatusPillButton}" Command="{Binding OpenProtectionCommand}" AutomationProperties.Name="Protection status"
+                        VerticalAlignment="Top" Margin="0,9,0,0" ToolTip="{Binding Dashboard.Definitions}" ToolTipService.InitialShowDelay="300">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" VerticalAlignment="Center" Fill="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" />
+                        <TextBlock FontSize="12" Margin="8,0,0,0" Foreground="{StaticResource Text2}"><Run Text="Real-time " /><Run Text="{Binding Dashboard.RealtimeText, Mode=OneWay}" Foreground="{Binding Dashboard.RealtimeLevel, Converter={StaticResource LevelBrush}}" FontWeight="SemiBold" /></TextBlock>
+                    </StackPanel>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Width="30" Height="30" Margin="8,9,0,0" VerticalAlignment="Top" Command="{Binding OpenSettingsCommand}" ToolTip="Settings" AutomationProperties.Name="Settings">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
+                </Button>
+                <Button Style="{StaticResource IconButton}" Width="30" Height="30" Margin="4,9,12,0" VerticalAlignment="Top" Click="Help_Click" ToolTip="Help" AutomationProperties.Name="Help">
+                    <TextBlock Text="&#xE897;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
+                    <Button.ContextMenu>
+                        <ContextMenu Placement="Bottom">
+                            <MenuItem IsEnabled="False">
+                                <MenuItem.Header>
+                                    <TextBlock FontSize="12"><Run Text="Kovert Shield " /><Run Text="{Binding Version, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Credit, Mode=OneWay}" /></TextBlock>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Header="Help and guides" Command="{Binding HelpCommand}" />
+                            <MenuItem Header="What's new" Command="{Binding ReleaseNotesCommand}" />
+                            <MenuItem Header="Suggest a feature" Command="{Binding SuggestCommand}" />
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <!-- window buttons -->
+                <Button Style="{StaticResource ChromeButton}" VerticalAlignment="Top" Click="Minimize_Click" ToolTip="Minimize">
+                    <TextBlock Text="&#xE921;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
+                </Button>
+                <Button Style="{StaticResource ChromeButton}" VerticalAlignment="Top" Click="Maximize_Click" ToolTip="Maximize">
+                    <TextBlock Text="&#xE922;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
+                </Button>
+                <Button x:Name="CloseButton" Style="{StaticResource CloseChromeButton}" VerticalAlignment="Top" Click="Close_Click" ToolTip="Close">
+                    <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="10" Foreground="{StaticResource Text2}" />
+                </Button>
+            </StackPanel>
+
             <!-- ======================================================== content -->
-            <DockPanel Grid.Row="2">
+            <DockPanel Grid.Column="1" Grid.Row="1" Grid.RowSpan="2">
                 <!-- update banner -->
-                <Border DockPanel.Dock="Top" Margin="32,14,32,0" CornerRadius="16" Padding="16,10" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
-                        Visibility="{Binding Updater.HasUpdate, Converter={StaticResource BoolVis}}">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#2A2563EB" Offset="0" />
-                            <GradientStop Color="#1422D3EE" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
+                <Border DockPanel.Dock="Top" Margin="32,14,32,0" CornerRadius="8" Padding="14,10" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
+                        Background="{StaticResource BannerGradient}" Visibility="{Binding Updater.HasUpdate, Converter={StaticResource BoolVis}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="18" Foreground="{StaticResource Accent2}" VerticalAlignment="Center" />
+                        <TextBlock Text="&#xE896;" Style="{StaticResource Icon}" FontSize="15" Foreground="{StaticResource Accent2}" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Updater.Headline}" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Updater.Status}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
                             <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding Updater.Progress, Mode=OneWay}" Visibility="{Binding Updater.Busy, Converter={StaticResource BoolVis}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource GhostButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />
                             <Button Style="{StaticResource PrimaryButton}" Command="{Binding InstallUpdateCommand}" Padding="18,8">
                                 <TextBlock Text="Update now" Foreground="{StaticResource OnAccent}" FontWeight="SemiBold" />
                             </Button>
                         </StackPanel>
                     </Grid>
                 </Border>
-                <c:FadeContentControl Content="{Binding CurrentPage}" Focusable="False" Margin="8,10,8,0" />
+                <c:FadeContentControl Content="{Binding CurrentPage}" Focusable="False" Margin="8,0,8,0" />
             </DockPanel>
 
             <!-- dim the top bar (but not the window buttons) while the welcome screen is up -->
-            <Border Background="#C8060A13" Margin="0,0,138,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
+            <Border Grid.ColumnSpan="2" Background="{StaticResource Dim}" Margin="0,0,138,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
 
             <!-- ======================================================== first-run onboarding -->
-            <Grid Grid.Row="1" Grid.RowSpan="2" Background="#F2060A13" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
+            <Grid Grid.Row="1" Grid.RowSpan="2" Grid.ColumnSpan="2" Background="{StaticResource DimStrong}" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <Border MaxWidth="860" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="40" CornerRadius="28"
-                        Background="{StaticResource HeroGradient}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1" ClipToBounds="True">
+                <Border MaxWidth="860" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="40" CornerRadius="12"
+                        Background="{StaticResource Card}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" ClipToBounds="True">
                     <Grid>
-                    <Rectangle Fill="{StaticResource HeroGlow}" IsHitTestVisible="False" />
-                    <Border Height="2" VerticalAlignment="Top" Background="{StaticResource KovertEdge}" IsHitTestVisible="False" />
                     <StackPanel Margin="44,40">
                         <StackPanel Orientation="Horizontal">
-                            <Image Source="Assets/kovert.png" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Image Source="Assets/kovert.png" Width="44" Height="44" RenderOptions.BitmapScalingMode="HighQuality" />
                             <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="Welcome to Kovert Shield" Style="{StaticResource H1}" FontSize="30" />
-                                <TextBlock Text="Security, cleanup and performance tuning — made by kovert7554" Style="{StaticResource Muted}" />
+                                <TextBlock Text="Welcome to Kovert Shield" Style="{StaticResource H1}" FontSize="24" />
+                                <TextBlock Text="Security, cleanup and performance tuning. Made by kovert7554." Style="{StaticResource Muted}" />
                             </StackPanel>
                         </StackPanel>
                         <UniformGrid Columns="3" Margin="-8,28,-8,0">
-                            <Border Margin="8" CornerRadius="18" Padding="18" Background="{StaticResource ChipBg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                            <Border Margin="8" CornerRadius="8" Padding="16" Background="{StaticResource CardInset}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                                 <StackPanel>
-                                    <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="17" Foreground="{StaticResource Text2}" HorizontalAlignment="Left" />
                                     <TextBlock Text="Finds what others miss" Style="{StaticResource H3}" Margin="0,10,0,4" />
-                                    <TextBlock Style="{StaticResource Caption}" Text="Keyloggers, token stealers, hidden startup tricks and Defender exclusions — on top of Microsoft Defender's engine." />
+                                    <TextBlock Style="{StaticResource Caption}" Text="Keyloggers, token stealers, hidden startup tricks and Defender exclusions, on top of Microsoft Defender's engine." />
                                 </StackPanel>
                             </Border>
-                            <Border Margin="8" CornerRadius="18" Padding="18" Background="{StaticResource ChipBg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                            <Border Margin="8" CornerRadius="8" Padding="16" Background="{StaticResource CardInset}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                                 <StackPanel>
-                                    <TextBlock Text="&#xEC4A;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Accent2}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="&#xEC4A;" Style="{StaticResource Icon}" FontSize="17" Foreground="{StaticResource Text2}" HorizontalAlignment="Left" />
                                     <TextBlock Text="Tuned to your exact PC" Style="{StaticResource H3}" Margin="0,10,0,4" />
                                     <TextBlock Style="{StaticResource Caption}" Text="Windows, mouse, NVIDIA and FiveM settings matched to your CPU, GPU, RAM and monitor." />
                                 </StackPanel>
                             </Border>
-                            <Border Margin="8" CornerRadius="18" Padding="18" Background="{StaticResource ChipBg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                            <Border Margin="8" CornerRadius="8" Padding="16" Background="{StaticResource CardInset}" BorderBrush="{StaticResource Line}" BorderThickness="1">
                                 <StackPanel>
-                                    <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="22" Foreground="{StaticResource Good}" HorizontalAlignment="Left" />
+                                    <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="17" Foreground="{StaticResource Text2}" HorizontalAlignment="Left" />
                                     <TextBlock Text="Everything is reversible" Style="{StaticResource H3}" Margin="0,10,0,4" />
-                                    <TextBlock Style="{StaticResource Caption}" Text="Every change is zipped into the Recovery Vault first — scrambled so it can't run — until you restore it." />
+                                    <TextBlock Style="{StaticResource Caption}" Text="Every change is zipped into the Recovery Vault first, scrambled so it can't run until you restore it." />
                                 </StackPanel>
                             </Border>
                         </UniformGrid>
@@ -282,26 +251,29 @@
                             <CheckBox IsChecked="{Binding Install.InstallOnFinish}">
                                 <TextBlock Text="Install Kovert Shield on this PC" Style="{StaticResource H3}" />
                             </CheckBox>
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12" TextWrapping="Wrap"
-                                       Text="Pick the drive it goes on. Only places that just administrators can change are allowed, so malware can't swap Kovert Shield out. You can move it later on the Protection page." />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="Pick the drive it goes on. You can move it later in Settings." />
+                            <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Pick the drive it goes on. Only places that just administrators can change are allowed, so malware can't swap Kovert Shield out. You can move it later on the Protection page." />
+                            </Expander>
                             <v:InstallPicker DataContext="{Binding Install}" IsEnabled="{Binding InstallOnFinish}" />
                         </StackPanel>
                         <TextBlock Text="How do you want to use it?" Style="{StaticResource H2}" Margin="0,28,0,12" />
                         <UniformGrid Columns="2" Margin="-8,0">
-                            <Button Margin="8" Padding="20,18" HorizontalContentAlignment="Left" Command="{Binding FinishOnboardingCommand}" CommandParameter="Simple" Style="{StaticResource PrimaryButton}">
+                            <Button Margin="8" Padding="18,14" HorizontalContentAlignment="Left" Command="{Binding FinishOnboardingCommand}" CommandParameter="Simple" Style="{StaticResource PrimaryButton}">
                                 <StackPanel>
-                                    <TextBlock Text="Simple" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource OnAccent}" />
+                                    <TextBlock Text="Simple" FontSize="14.5" FontWeight="SemiBold" Foreground="{StaticResource OnAccent}" />
                                     <TextBlock Text="Just keep me safe and fast. One button does it all." Foreground="{StaticResource OnAccentMuted}" FontWeight="Normal" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Button>
-                            <Button Margin="8" Padding="20,18" HorizontalContentAlignment="Left" Command="{Binding FinishOnboardingCommand}" CommandParameter="Advanced">
+                            <Button Margin="8" Padding="18,14" HorizontalContentAlignment="Left" Command="{Binding FinishOnboardingCommand}" CommandParameter="Advanced">
                                 <StackPanel>
-                                    <TextBlock Text="Advanced" FontSize="16" FontWeight="Bold" />
+                                    <TextBlock Text="Advanced" FontSize="14.5" FontWeight="SemiBold" />
                                     <TextBlock Text="Show me every scan phase, research notes and logs." Foreground="{StaticResource Text2}" FontWeight="Normal" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Button>
                         </UniformGrid>
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" Text="A Smart Scan starts right after you choose. You can switch modes any time with the Advanced switch in the top bar." />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,14,0,0" Text="A Smart Scan starts right after you choose. You can switch modes any time in Settings." />
                     </StackPanel>
                     </Grid>
                 </Border>

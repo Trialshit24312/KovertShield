@@ -28,6 +28,7 @@ public sealed class MainViewModel : ObservableBase
         Research = new ResearchViewModel();
         History = new HistoryViewModel(State.Guard);
         Dashboard = new DashboardViewModel(this);
+        Settings = new SettingsViewModel(this);
 
         _allNav = new List<(NavItem Item, bool AdvancedOnly)>
         {
@@ -41,6 +42,8 @@ public sealed class MainViewModel : ObservableBase
             (new("Research", "\uE82D", Research, "Insight"), true),
             (new("History", "\uE823", History, "Insight"), false), // Segoe MDL2 "Recent"
             (new("Activity", "\uE81C", Activity, "Insight"), true),
+            // Settings belongs to no hub: the gear in the top bar opens it (Navigate's hidden-page path), in either mode.
+            (new("Settings", "\uE713", Settings, "Settings"), false),
         };
         // The top bar shows four hubs; the open hub's pages show as tabs underneath.
         Hubs = new List<NavHub>
@@ -56,6 +59,8 @@ public sealed class MainViewModel : ObservableBase
         {
             Filter = o => o is NavItem n && n.Group == _selectedHub.Name,
         };
+        SidebarPages = new System.Windows.Data.ListCollectionView(NavItems);
+        SidebarPages.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(NavItem.Group)));
         RebuildNav();
         _selected = NavItems[0];
         ToggleModeCommand = new RelayCommand(() => { Advanced = !Advanced; });
@@ -115,6 +120,7 @@ public sealed class MainViewModel : ObservableBase
     public ToolsViewModel Tools { get; }
     public ResearchViewModel Research { get; }
     public HistoryViewModel History { get; }
+    public SettingsViewModel Settings { get; }
     public System.Windows.Input.ICommand ToggleModeCommand { get; }
     public System.Windows.Input.ICommand FinishOnboardingCommand { get; }
     private readonly List<(NavItem Item, bool AdvancedOnly)> _allNav;
@@ -152,11 +158,17 @@ public sealed class MainViewModel : ObservableBase
         var current = _selected;
         NavItems.Clear();
         foreach (var (item, adv) in _allNav)
-            if (!adv || State.Advanced) NavItems.Add(item);
-        if (current is not null && NavItems.Contains(current)) Selected = current;
+            if ((!adv || State.Advanced) && Hubs.Any(h => h.Name == item.Group)) NavItems.Add(item);
+        if (current is not null && !Hubs.Any(h => h.Name == current.Group)) { } // on Settings: switching mode there keeps you there
+        else if (current is not null && NavItems.Contains(current)) Selected = current;
         else if (NavItems.Count > 0 && current is not null) Selected = NavItems[0];
         HubPages?.Refresh();
         OnPropertyChanged(nameof(ShowSubNav));
+        // The list was rebuilt, so the sidebar lost its selection even when the open page stayed the same. The grouped
+        // list rebuilds its rows after this returns, so tell it again once it has.
+        OnPropertyChanged(nameof(Selected));
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,
+            new Action(() => OnPropertyChanged(nameof(Selected))));
     }
     public ObservableCollection<NavItem> NavItems { get; }
 
@@ -178,6 +190,9 @@ public sealed class MainViewModel : ObservableBase
             if (page is not null) Selected = page;
         }
     }
+
+    /// <summary>Every page, grouped by hub, for the left sidebar.</summary>
+    public System.Windows.Data.ListCollectionView SidebarPages { get; }
 
     /// <summary>The open hub's pages, shown as tabs under the top bar.</summary>
     public System.Windows.Data.ListCollectionView HubPages { get; }
@@ -224,6 +239,8 @@ public sealed class MainViewModel : ObservableBase
         : $"{Core.Security.KovertIntel.Rules.Count} detection rules · loading research…";
     private volatile bool _intelWarm;
     public System.Windows.Input.ICommand OpenResearchCommand => new RelayCommand(() => Navigate(Research));
+    public System.Windows.Input.ICommand OpenSettingsCommand => new RelayCommand(() => Navigate(Settings));
+    public System.Windows.Input.ICommand OpenProtectionCommand => new RelayCommand(() => Navigate(Protection));
     public System.Windows.Input.ICommand SuggestCommand => new RelayCommand(() => Dialogs.Open($"https://github.com/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}/issues/new"));
     public System.Windows.Input.ICommand HelpCommand => new RelayCommand(() => Dialogs.Open($"https://github.com/{AppInfo.GitHubOwner}/{AppInfo.GitHubRepo}#readme"));
 

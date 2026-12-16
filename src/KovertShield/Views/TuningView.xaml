@@ -15,9 +15,9 @@
                 </StackPanel>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <Button Style="{StaticResource GhostButton}" Content="Update rules" Command="{Binding UpdateRulesCommand}" ToolTip="Download the newest tuning research from the Kovert Shield repo" />
-                    <Button Style="{StaticResource GhostButton}" Content="Re-analyze" Command="{Binding AnalyzeCommand}" Margin="8,0,0,0" />
-                    <Button Style="{StaticResource SmallButton}" Content="Revert all" Command="{Binding RevertAllCommand}" Margin="8,0,0,0" />
+                    <Button Style="{StaticResource SecondaryButton}" Content="Update rules" Command="{Binding UpdateRulesCommand}" ToolTip="Download the newest tuning research from the Kovert Shield repo" />
+                    <Button Style="{StaticResource SecondaryButton}" Content="Re-analyze" Command="{Binding AnalyzeCommand}" Margin="8,0,0,0" />
+                    <Button Style="{StaticResource SmallSecondary}" Content="Revert all" Command="{Binding RevertAllCommand}" Margin="8,0,0,0" />
                     <Button Style="{StaticResource PrimaryButton}" Command="{Binding ApplyRecommendedCommand}" Margin="8,0,0,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="&#xE945;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="13" />
@@ -28,7 +28,7 @@
             </Grid>
 
             <Grid Margin="0,18,0,0">
-                <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="18" Padding="4" HorizontalAlignment="Left">
+                <Border Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8" Padding="3" HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Gaming" IsChecked="{Binding IsGaming, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Gaming" />
                         <RadioButton Style="{StaticResource Segment}" GroupName="goal" Content="Streaming" IsChecked="{Binding IsStreaming, Mode=OneWay}" Command="{Binding SetGoalCommand}" CommandParameter="Streaming" />
@@ -48,11 +48,11 @@
 
                 <!-- ============================================ left column -->
                 <StackPanel>
-                    <Border Style="{StaticResource CardBorder}" Background="{StaticResource HeroGradient}">
+                    <Border Style="{StaticResource CardBorder}" Background="{StaticResource Card}">
                         <StackPanel>
                             <TextBlock Text="Optimization score" Style="{StaticResource Caption}" />
                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                <c:CountText Value="{Binding Score, Mode=OneWay}" Format="0" FontSize="40" FontWeight="Bold" FontFamily="{StaticResource DisplayFont}" />
+                                <c:CountText Value="{Binding Score, Mode=OneWay}" Format="0" FontSize="34" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" />
                                 <TextBlock Text="/100" Style="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="4,0,0,9" />
                             </StackPanel>
                             <ProgressBar Value="{Binding Score, Mode=OneWay}" Maximum="100" Margin="0,6,0,8" />
@@ -87,7 +87,7 @@
                     <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource GhostButton}" Command="{Binding RefreshUseCommand}" VerticalAlignment="Top" />
+                                <Button DockPanel.Dock="Right" Content="Refresh" Style="{StaticResource SecondaryButton}" Command="{Binding RefreshUseCommand}" VerticalAlignment="Top" />
                                 <StackPanel>
                                     <TextBlock Text="Using your PC right now" Style="{StaticResource H2}" />
                                     <TextBlock Text="{Binding UseText}" Style="{StaticResource Caption}" Margin="0,4,0,10" TextWrapping="Wrap" />
@@ -106,7 +106,7 @@
                                                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                                                 <TextBlock Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis"><Run Text="{Binding MemoryText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding CpuText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ProcessesText, Mode=OneWay}" /></TextBlock>
                                             </StackPanel>
-                                            <Button Grid.Column="2" Content="Close" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Padding="10,4"
+                                            <Button Grid.Column="2" Content="Close" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Padding="10,4"
                                                     Command="{Binding DataContext.EndAppCommand, ElementName=Page}" CommandParameter="{Binding}"
                                                     IsEnabled="{Binding CanEnd}" ToolTip="{Binding Why}" ToolTipService.ShowOnDisabled="True" />
                                         </Grid>
@@ -136,10 +136,10 @@
                                                 <Button Grid.Column="1" Content="{Binding ButtonText}" VerticalAlignment="Center" Padding="12,5"
                                                         Command="{Binding DataContext.GetGpuDriverCommand, ElementName=Page}" CommandParameter="{Binding}">
                                                     <Button.Style>
-                                                        <Style TargetType="Button" BasedOn="{StaticResource GhostButton}">
+                                                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding CanInstall}" Value="True">
-                                                                    <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+                                                                    <Setter Property="Background" Value="{StaticResource AccentFill}" />
                                                                     <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
                                                                     <Setter Property="BorderThickness" Value="0" />
                                                                     <Setter Property="FontWeight" Value="SemiBold" />
@@ -154,7 +154,10 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                       Text="Downloaded only from NVIDIA's or AMD's own servers, then checked: it must carry the maker's valid digital signature and pass Kovert Shield's scan before its installer opens." />
+                                       Text="Downloaded only from NVIDIA or AMD, and checked before its installer opens." />
+                            <Expander Style="{StaticResource MoreInfo}">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Downloaded only from NVIDIA's or AMD's own servers, then checked: it must carry the maker's valid digital signature and pass Kovert Shield's scan before its installer opens." />
+                            </Expander>
                         </StackPanel>
                     </Border>
 
@@ -177,7 +180,7 @@
                                                         <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" Foreground="{StaticResource Accent}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <Button Content="Undo" Style="{StaticResource GhostButton}" Padding="10,4" Margin="0,0,6,0"
+                                                        <Button Content="Undo" Style="{StaticResource SecondaryButton}" Padding="10,4" Margin="0,0,6,0"
                                                                 Command="{Binding DataContext.UndoGameCommand, ElementName=Page}" CommandParameter="{Binding}"
                                                                 Visibility="{Binding CanUndo, Converter={StaticResource BoolVis}}" />
                                                         <Button Content="Apply" Style="{StaticResource SmallPrimary}"
@@ -197,7 +200,7 @@
                         <StackPanel>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                                    <Button Content="Check" Style="{StaticResource GhostButton}" Command="{Binding CheckDriversCommand}" ToolTip="Ask Windows Update for newer drivers and find old driver versions" />
+                                    <Button Content="Check" Style="{StaticResource SecondaryButton}" Command="{Binding CheckDriversCommand}" ToolTip="Ask Windows Update for newer drivers and find old driver versions" />
                                     <Button Content="Install all" Style="{StaticResource PrimaryButton}" Command="{Binding InstallAllDriversCommand}" Margin="8,0,0,0" />
                                 </StackPanel>
                                 <StackPanel>
@@ -228,7 +231,7 @@
                                                     <TextBlock Text="{Binding ChangeText}" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                                     <TextBlock Style="{StaticResource Caption}" Foreground="{StaticResource Accent2}" Margin="0,2,0,0" TextWrapping="Wrap"><Run Text="{Binding StatusText, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding SizeText, Mode=OneWay}" Foreground="{StaticResource Text2}" /></TextBlock>
                                                 </StackPanel>
-                                                <Button Grid.Column="1" Content="Install" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Padding="12,4"
+                                                <Button Grid.Column="1" Content="Install" Style="{StaticResource SecondaryButton}" VerticalAlignment="Center" Padding="12,4"
                                                         Command="{Binding DataContext.InstallDriverCommand, ElementName=Page}" CommandParameter="{Binding}"
                                                         Visibility="{Binding CanInstall, Converter={StaticResource BoolVis}}" />
                                             </Grid>
@@ -237,7 +240,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <DockPanel Margin="0,12,0,0">
-                                <Button DockPanel.Dock="Right" Content="Remove old versions" Style="{StaticResource GhostButton}" Command="{Binding CleanDriversCommand}" VerticalAlignment="Top" />
+                                <Button DockPanel.Dock="Right" Content="Remove old versions" Style="{StaticResource SecondaryButton}" Command="{Binding CleanDriversCommand}" VerticalAlignment="Top" />
                                 <StackPanel>
                                     <TextBlock Text="Old driver versions" Style="{StaticResource H3}" />
                                     <TextBlock Text="{Binding OldDriverText}" Style="{StaticResource Caption}" Margin="0,2,10,6" TextWrapping="Wrap" />
@@ -269,7 +272,7 @@
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal">
                                                     <Border Style="{StaticResource Pill}" Background="{StaticResource AccentSoft}" Padding="7,1">
-                                                        <TextBlock Text="{Binding PriorityText}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Accent}" />
+                                                        <TextBlock Text="{Binding PriorityText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
                                                     </Border>
                                                     <TextBlock Text="{Binding Category}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
                                                 </StackPanel>
@@ -320,7 +323,7 @@
                             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,18">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Foreground="{StaticResource Accent2}" />
+                                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" Foreground="{StaticResource Text2}" />
                                         <TextBlock Text="{Binding Title}" Style="{StaticResource H2}" Margin="10,0,0,0" />
                                     </StackPanel>
                                     <ItemsControl ItemsSource="{Binding Tweaks}">
@@ -346,9 +349,9 @@
                                                             <WrapPanel Margin="0,4,0,0">
                                                                 <Border Style="{StaticResource Pill}" Background="{StaticResource AccentSoft}" Padding="7,1" Margin="0,0,6,0"
                                                                         Visibility="{Binding IsRecommended, Converter={StaticResource BoolVis}}">
-                                                                    <TextBlock Text="RECOMMENDED" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Accent}" />
+                                                                    <TextBlock Text="Recommended" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource Accent}" />
                                                                 </Border>
-                                                                <Border Style="{StaticResource Pill}" Background="#14FFFFFF" Padding="7,1" Margin="0,0,6,0">
+                                                                <Border Style="{StaticResource Pill}" Background="{StaticResource Raised}" Padding="7,1" Margin="0,0,6,0">
                                                                     <TextBlock FontSize="10" Foreground="{StaticResource Text2}"><Run Text="{Binding Impact, Mode=OneWay}" /><Run Text=" impact" /></TextBlock>
                                                                 </Border>
                                                                 <Border Style="{StaticResource Pill}" Background="{StaticResource WarnSoft}" Padding="7,1"
@@ -370,7 +373,7 @@
                                                                 <TextBlock Text="{Binding StateText}" FontSize="12" Foreground="{Binding State, Converter={StaticResource TweakStateBrush}}" />
                                                             </StackPanel>
                                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                                                                <Button Style="{StaticResource GhostButton}" Content="Revert" Padding="10,4" FontSize="12"
+                                                                <Button Style="{StaticResource SecondaryButton}" Content="Revert" Padding="10,4" FontSize="12"
                                                                         Command="{Binding DataContext.RevertCommand, ElementName=Page}" CommandParameter="{Binding}"
                                                                         Visibility="{Binding CanRevert, Converter={StaticResource BoolVis}}" />
                                                                 <Button Style="{StaticResource SmallPrimary}" Content="Apply" Margin="6,0,0,0"
