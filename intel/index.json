@@ -1,6 +1,6 @@
 {
  "version": 2026121618,
- "updated": "2026-12-16T18:45:55Z",
+ "updated": "2026-12-16T18:48:40Z",
  "notes": 2659,
  "rules": 19,
  "files": [
@@ -88,7 +88,7 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "d0ace4df2b1150f4b4efb07df90a66cc1764583311124779db1ae085e813f650",
+   "sha256": "e960031c743ca68410e87a29c70828506063302f34e10fc4e501f2b18141e356",
    "hashes": 17734
   },
   {
