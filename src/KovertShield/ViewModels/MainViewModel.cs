@@ -162,7 +162,8 @@ public sealed class MainViewModel : ObservableBase
         // The list was rebuilt, so the sidebar lost its selection even when the open page stayed the same. The grouped
         // list rebuilds its rows after this returns, so tell it again once it has.
         OnPropertyChanged(nameof(Selected));
-        Ui.Post(() => OnPropertyChanged(nameof(Selected)));
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,
+            new Action(() => OnPropertyChanged(nameof(Selected))));
     }
     public ObservableCollection<NavItem> NavItems { get; }
 
