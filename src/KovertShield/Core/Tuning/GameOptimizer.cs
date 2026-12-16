@@ -36,6 +36,9 @@ public sealed class GameOptimizer : ObservableBase, IDisposable
         return libraryRoots.Any(r => exePath.StartsWith(r.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>True when a game from the named list should take the boost over from one found only by its folder.</summary>
+    internal static bool HandsOver(bool activeFromLibrary, string? namedGame) => false;
+
     /// <summary>Apps that commonly eat CPU in the background. Voice chat, streaming tools and anti-cheats are never touched.</summary>
     public static readonly string[] BackgroundApps =
     {

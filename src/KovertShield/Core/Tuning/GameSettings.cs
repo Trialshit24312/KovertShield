@@ -380,7 +380,7 @@ public static class GameSettings
             { OnlyExisting = true };
     }
 
-    internal static GameProfile Cyberpunk(string path, HardwareTier tier, int hz)
+    internal static GameProfile Cyberpunk(string path, HardwareTier tier, int hz, double vram = 8)
     {
         var dof = tier >= HardwareTier.High;
         var s = new List<GameSetting>

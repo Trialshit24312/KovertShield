@@ -318,4 +318,120 @@ public class MoreGamesTests : IDisposable
         Assert.Contains("network-nodelay", ids);
         Assert.Contains("gamebar-overlay-off", ids);
     }
+
+    // ------------------------------------------------------------------ Final review fixes
+
+    [Fact]
+    public void Always_on_tools_in_a_library_are_not_games()
+    {
+        foreach (var exe in new[] { @"wallpaper_engine\wallpaper64.exe", @"wallpaper_engine\wallpaper32.exe", @"wallpaper_engine\ui32.exe", @"BongoCat\BongoCat.exe", @"Lossless Scaling\LosslessScaling.exe", @"SteamVR\bin\win64\vrserver.exe", @"SteamVR\bin\win64\vrmonitor.exe" })
+            Assert.False(GameOptimizer.IsGameExe(@"E:\SteamLibrary\steamapps\common\" + exe, Roots), exe);
+        Assert.False(GameOptimizer.IsGameExe(@"C:\Riot Games\League of Legends\LeagueClientUx.exe", new[] { @"C:\Riot Games" }));
+        Assert.False(GameOptimizer.IsGameExe(@"C:\Program Files\Rockstar Games\Launcher\RockstarService.exe", new[] { @"C:\Program Files\Rockstar Games" }));
+        Assert.True(GameOptimizer.IsGameExe(@"C:\Riot Games\League of Legends\Game\League of Legends.exe", new[] { @"C:\Riot Games" }));
+    }
+
+    [Fact]
+    public void A_named_game_takes_over_from_a_library_guess()
+    {
+        Assert.True(GameOptimizer.HandsOver(activeFromLibrary: true, namedGame: "cs2"));
+        Assert.False(GameOptimizer.HandsOver(activeFromLibrary: false, namedGame: "cs2"));
+        Assert.False(GameOptimizer.HandsOver(activeFromLibrary: true, namedGame: null));
+    }
+
+    [Fact]
+    public void Cod_values_take_the_files_spelling()
+    {
+        var cod = "ParticleQuality@0;60198;58629 = Normal // one of Very_Low, Low, Normal, High\nVSync@0;55075;7764 = 100% // one of Disabled, 100%, 50%\n";
+        var (text, _) = GameSettings.ApplyToText(GameSettings.CallOfDuty("s.txt0", Array.Empty<string>(), HardwareTier.Mid, nvidia: false), cod);
+        Assert.Contains("ParticleQuality@0;60198;58629 = Low //", text);
+        Assert.Contains("VSync@0;55075;7764 = Disabled //", text);
+    }
+
+    [Fact]
+    public void Cyberpunk_values_stay_inside_the_options_limits()
+    {
+        var json = "{\"version\":140,\"data\":[{\"group_name\":\"/video/display\",\"options\":[" +
+            "{\"name\":\"MaximumFPS_OnOff\",\"type\":\"bool\",\"value\":false,\"default_value\":false}," +
+            "{\"name\":\"MaximumFPS_Value\",\"type\":\"int\",\"value\":30,\"default_value\":30,\"min_value\":10,\"max_value\":240,\"step_value\":1}]}," +
+            "{\"group_name\":\"/graphics/basic\",\"options\":[{\"name\":\"MotionBlur\",\"type\":\"string_list\",\"is_dynamic\":false,\"value\":\"High\",\"index\":2,\"default_index\":1,\"values\":[\"Off\",\"Low\",\"High\"]}]}]}";
+        var (text, _) = GameSettings.ApplyToText(GameSettings.Cyberpunk("UserSettings.json", HardwareTier.High, 360), json);
+        var data = JsonNode.Parse(text)!["data"]!;
+        Assert.Equal(240, data[0]!["options"]![1]!["value"]!.GetValue<int>());
+        var blur = data[1]!["options"]![0]!;
+        Assert.Equal("Off", blur["value"]!.GetValue<string>());
+        Assert.Equal(0, blur["index"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void Cyberpunk_snaps_to_the_step_and_skips_unknown_list_values()
+    {
+        var json = "{\"data\":[{\"group_name\":\"/g\",\"options\":[{\"name\":\"N\",\"type\":\"int\",\"value\":30,\"min_value\":30,\"max_value\":300,\"step_value\":10},{\"name\":\"L\",\"type\":\"string_list\",\"value\":\"High\",\"index\":1,\"values\":[\"Low\",\"High\"]}]}]}";
+        var (text, changed) = GameSettings.CyberpunkJson(json, S(("/g|N", "165"), ("/g|L", "Ultra")));
+        var opts = JsonNode.Parse(text)!["data"]![0]!["options"]!;
+        Assert.Equal(160, opts[0]!["value"]!.GetValue<int>());
+        Assert.Equal("High", opts[1]!["value"]!.GetValue<string>());
+        Assert.Equal(1, changed);
+    }
+
+    [Fact]
+    public void Cyberpunk_quality_follows_the_tier()
+    {
+        var json = "{\"data\":[{\"group_name\":\"/graphics/presets\",\"options\":[" +
+            "{\"name\":\"TextureQuality\",\"type\":\"string_list\",\"value\":\"Low\",\"index\":0,\"values\":[\"Low\",\"Medium\",\"High\"]}]}," +
+            "{\"group_name\":\"/graphics/advanced\",\"options\":[" +
+            "{\"name\":\"ScreenSpaceReflectionsQuality\",\"type\":\"string_list\",\"value\":\"Ultra\",\"index\":4,\"values\":[\"Off\",\"Low\",\"Medium\",\"High\",\"Ultra\",\"Insane\"]}," +
+            "{\"name\":\"AmbientOcclusion\",\"type\":\"string_list\",\"value\":\"Off\",\"index\":0,\"values\":[\"Off\",\"Low\",\"Medium\",\"High\"]}]}]}";
+        var mid = JsonNode.Parse(GameSettings.ApplyToText(GameSettings.Cyberpunk("UserSettings.json", HardwareTier.Mid, 180, vram: 8), json).Text)!["data"]!;
+        Assert.Equal("High", (string?)mid[0]!["options"]![0]!["value"]);
+        Assert.Equal("Medium", (string?)mid[1]!["options"]![0]!["value"]);
+        Assert.Equal(2, mid[1]!["options"]![0]!["index"]!.GetValue<int>());
+        Assert.Equal("Medium", (string?)mid[1]!["options"]![1]!["value"]);
+        var low = JsonNode.Parse(GameSettings.ApplyToText(GameSettings.Cyberpunk("UserSettings.json", HardwareTier.Low, 60, vram: 4), json).Text)!["data"]!;
+        Assert.Equal("Low", (string?)low[0]!["options"]![0]!["value"]);
+        Assert.Equal("Low", (string?)low[1]!["options"]![0]!["value"]);
+    }
+
+    [Fact]
+    public async Task A_failed_write_leaves_every_copy_as_it_was()
+    {
+        var t0 = Path.Combine(_dir, "s.1.0.cod24.txt0"); File.WriteAllText(t0, CodSample);
+        var t1 = Path.Combine(_dir, "s.1.0.cod24.txt1"); File.WriteAllText(t1, CodSample);
+        var g = GameSettings.CallOfDuty(t0, new[] { t1 }, HardwareTier.Mid, nvidia: false);
+        KovertShield.Core.Security.FixResult r;
+        using (new FileStream(t1, FileMode.Open, FileAccess.Read, FileShare.Read)) r = await GameSettings.ApplyAsync(g);
+        Assert.False(r.Success);
+        Assert.Equal(CodSample, File.ReadAllText(t0));
+        Assert.Equal(CodSample, File.ReadAllText(t1));
+        Assert.False(GameSettings.CanUndo(g));
+    }
+
+    [Fact]
+    public async Task Undo_puts_each_copy_back_after_they_swap_roles()
+    {
+        var t0 = Path.Combine(_dir, "s.1.0.cod24.txt0"); File.WriteAllText(t0, CodSample);
+        var t1 = Path.Combine(_dir, "s.1.0.cod24.txt1");
+        var t1Before = CodSample.Replace("ShadowQuality@0;3981;58629 = High", "ShadowQuality@0;3981;58629 = Medium");
+        File.WriteAllText(t1, t1Before);
+        Assert.True((await GameSettings.ApplyAsync(GameSettings.CallOfDuty(t0, new[] { t1 }, HardwareTier.Mid, nvidia: false))).Success);
+        // Writing made txt1 the newest, so the next scan treats it as the main copy.
+        Assert.True(GameSettings.Undo(GameSettings.CallOfDuty(t1, new[] { t0 }, HardwareTier.Mid, nvidia: false)).Success);
+        Assert.Equal(CodSample, File.ReadAllText(t0));
+        Assert.Equal(t1Before, File.ReadAllText(t1));
+    }
+
+    [Fact]
+    public void Gpu_pin_finds_games_deep_in_a_library()
+    {
+        var root = Path.Combine(_dir, "Riot Games");
+        var val = Directory.CreateDirectory(Path.Combine(root, @"VALORANT\live\ShooterGame\Binaries\Win64")).FullName;
+        File.WriteAllText(Path.Combine(val, "VALORANT-Win64-Shipping.exe"), "");
+        File.WriteAllText(Path.Combine(val, "CrashReportClient.exe"), "");
+        var rivals = Directory.CreateDirectory(Path.Combine(root, @"Marvel Rivals\MarvelGame\Marvel\Binaries\Win64")).FullName;
+        File.WriteAllText(Path.Combine(rivals, "Marvel-Win64-Shipping.exe"), "");
+        var found = GpuPreferenceTweak.GameExes(new[] { root }).Select(Path.GetFileName).ToList();
+        Assert.Contains("VALORANT-Win64-Shipping.exe", found);
+        Assert.Contains("Marvel-Win64-Shipping.exe", found);
+        Assert.DoesNotContain("CrashReportClient.exe", found);
+    }
 }

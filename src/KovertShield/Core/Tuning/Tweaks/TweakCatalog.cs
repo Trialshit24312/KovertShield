@@ -360,6 +360,14 @@ public sealed class GpuPreferenceTweak : Tweak
         }
         List<string> roots;
         try { roots = GameLibraries.All(); } catch { roots = new(); }
+        list.AddRange(GameExes(roots));
+        return list.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Known game programs inside the game library folders.</summary>
+    internal static List<string> GameExes(IReadOnlyList<string> roots)
+    {
+        var list = new List<string>();
         var names = new HashSet<string>(GameOptimizer.GameProcesses, StringComparer.OrdinalIgnoreCase);
         foreach (var root in roots)
         {
@@ -368,7 +376,7 @@ public sealed class GpuPreferenceTweak : Tweak
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
             list.AddRange(exes.Where(e => names.Contains(Path.GetFileNameWithoutExtension(e)) && GameOptimizer.IsGameExe(e, roots)));
         }
-        return list.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return list;
     }
 
     protected override Task<TweakState> DetectAsync(HardwareProfile hw)
