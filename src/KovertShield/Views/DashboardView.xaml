@@ -3,9 +3,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:KovertShield.Controls"
              x:Name="Page">
-    <!-- Kovert Shield home (Graphite look). Top to bottom: a greeting; the status stage (your protection on the left, the shield
+    <!-- Kovert Shield home (Graphite look). Top to bottom: the status stage (your protection on the left, the shield
          and the one big action in the middle, your Kovert Score on the right); quick actions as wide rows beside a
-         timeline of recent activity; then four insight cards. -->
+         timeline of recent activity; then four cards with insights. -->
     <UserControl.Resources>
         <Style x:Key="Panel" TargetType="Border" BasedOn="{StaticResource CardBorder}">
             <Setter Property="Padding" Value="20,18" />
@@ -40,34 +40,6 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24,8,24,28">
-
-            <!-- ================================================= greeting -->
-            <Grid Margin="2,0,0,18" c:Motion.Reveal="True">
-                <StackPanel>
-                    <TextBlock Text="{Binding Greeting}" Style="{StaticResource H1}" />
-                    <TextBlock Text="Here's how your PC is doing right now." Foreground="{StaticResource Text2}" FontSize="13.5" Margin="0,4,0,0" />
-                </StackPanel>
-                <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="8" Padding="12,7,7,7" Background="{StaticResource Card}"
-                        BorderBrush="{StaticResource Line}" BorderThickness="1" MaxWidth="460">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Border Width="18" VerticalAlignment="Center">
-                            <TextBlock Text="&#xE82D;" Style="{StaticResource Icon}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Text2}" />
-                        </Border>
-                        <StackPanel Grid.Column="1" Margin="10,0,14,0" VerticalAlignment="Center">
-                            <TextBlock Text="Kovert Intel" FontWeight="SemiBold" FontSize="12.5" />
-                            <TextBlock Text="{Binding DataContext.IntelText, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource Caption}"
-                                       TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                        </StackPanel>
-                        <Button Grid.Column="2" Style="{StaticResource SmallButton}" VerticalAlignment="Center" Content="Open vault"
-                                Command="{Binding DataContext.OpenResearchCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    </Grid>
-                </Border>
-            </Grid>
 
             <!-- scheduled-scan alert -->
             <Border Margin="0,0,0,16" CornerRadius="8" Padding="14,10" Background="{StaticResource BadSoft}" BorderBrush="{StaticResource BadBorder}" BorderThickness="1"
@@ -189,7 +161,7 @@
                                         <TextBlock Foreground="{StaticResource OnAccent}" FontWeight="SemiBold"><Run Text="Fix everything (" /><Run Text="{Binding SmartScan.Fixable, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                                     </Button>
                                     <Button Content="See details" Command="{Binding SmartScan.DetailsCommand}" Margin="10,0,0,0" />
-                                    <Button Style="{StaticResource GhostButton}" Content="Scan again" Command="{Binding SmartScan.RunCommand}" Margin="10,0,0,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Scan again" Command="{Binding SmartScan.RunCommand}" Margin="10,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
@@ -295,8 +267,14 @@
                                 <TextBlock Text="View all" Foreground="{StaticResource Accent2}" FontSize="12" FontWeight="SemiBold" />
                             </Button>
                         </Grid>
-                        <TextBlock Text="Nothing yet. Run Smart Scan to get started." Style="{StaticResource Caption}" Margin="0,6"
-                                   Visibility="{Binding Recent.Count, Converter={StaticResource HasValueVis}, ConverterParameter=invert}" />
+                        <!-- empty: say so, and offer the scan -->
+                        <StackPanel Margin="0,10,0,4" HorizontalAlignment="Left"
+                                    Visibility="{Binding Recent.Count, Converter={StaticResource HasValueVis}, ConverterParameter=invert}">
+                            <TextBlock Text="&#xE81C;" Style="{StaticResource Icon}" FontSize="16" HorizontalAlignment="Left" Foreground="{StaticResource Text3}" />
+                            <TextBlock Text="No scans yet" FontSize="13" FontWeight="SemiBold" Margin="0,10,0,2" />
+                            <TextBlock Text="Your scans, cleanups and blocked threats will show here." Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                            <Button Style="{StaticResource SmallPrimary}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Run Smart Scan" Command="{Binding SmartScan.RunCommand}" />
+                        </StackPanel>
                         <ItemsControl ItemsSource="{Binding Recent}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

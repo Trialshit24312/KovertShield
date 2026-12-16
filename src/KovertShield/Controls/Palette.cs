@@ -35,6 +35,19 @@ public static class Palette
     /// <summary>The inside of the hero shield.</summary>
     public static readonly Color ShieldInner = Rgb(0x11, 0x11, 0x13);
 
+    /// <summary>
+    /// The colour of a problem count: plain grey when it's 0 (nothing is wrong), otherwise its severity's colour.
+    /// </summary>
+    public static Color CountColor(int count, string severity) => count <= 0 ? Info : severity switch
+    {
+        "Critical" => Bad,
+        "High" => Orange,
+        "Medium" => Warn,
+        "Low" => Low,
+        "Fixed" => Good,
+        _ => Text2,
+    };
+
     public static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 
     public static SolidColorBrush Brush(Color c)

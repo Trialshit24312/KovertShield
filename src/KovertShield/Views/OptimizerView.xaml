@@ -10,7 +10,7 @@
                     <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Optimizer" Style="{StaticResource H1}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                               Text="Remove bloatware, clear junk and control what starts with Windows. Everything removed is zipped to the Recovery Vault first." />
+                               Text="Remove bloatware, clear junk and control startup. Everything removed is backed up first." />
                 </StackPanel>
                 </DockPanel>
                 <Button Style="{StaticResource PrimaryButton}" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OneClickCommand}">
@@ -43,7 +43,7 @@
                                     <TextBlock Text="{Binding JunkTotal}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                    <Button Style="{StaticResource GhostButton}" Content="Analyze" Command="{Binding AnalyzeJunkCommand}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Analyze" Command="{Binding AnalyzeJunkCommand}" />
                                     <Button Style="{StaticResource SmallPrimary}" Content="Clean selected" Command="{Binding CleanJunkCommand}" Margin="8,0,0,0" />
                                 </StackPanel>
                             </Grid>
@@ -81,7 +81,7 @@
                                     <TextBlock Text="Startup apps" Style="{StaticResource H2}" />
                                     <TextBlock Text="{Binding StartupTotal}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                 </StackPanel>
-                                <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshStartupCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Command="{Binding RefreshStartupCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" />
                             </Grid>
                             <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,12" Text="Turning an app off works exactly like Task Manager. Nothing is deleted, and you can flip it back on any time." />
                             <ItemsControl ItemsSource="{Binding Startup}">
@@ -120,12 +120,15 @@
                                 <TextBlock Text="{Binding BloatTotal}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                <Button Style="{StaticResource GhostButton}" Content="Rescan" Command="{Binding ScanBloatCommand}" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Rescan" Command="{Binding ScanBloatCommand}" />
                                 <Button Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12" Content="Remove selected" Command="{Binding RemoveBloatCommand}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Grid>
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,12"
-                                   Text="&quot;Safe to remove&quot; items are pre-selected. Optional items are things some people use, so tick them only if you don't. Xbox, Store, security, drivers and GPU control panels are never touched." />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                   Text="&quot;Safe to remove&quot; items are pre-selected. Xbox, Store, security and drivers are never touched." />
+                        <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="&quot;Safe to remove&quot; items are pre-selected. Optional items are things some people use, so tick them only if you don't. Xbox, Store, security, drivers and GPU control panels are never touched." />
+                        </Expander>
                         <TextBlock Text="No known bloatware found 🎉" Foreground="{StaticResource Good}"
                                    Visibility="{Binding Bloat.Count, Converter={StaticResource HasValueVis}, ConverterParameter=invert}" />
                         <ItemsControl ItemsSource="{Binding Bloat}">

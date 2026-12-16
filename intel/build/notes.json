@@ -136874,6 +136874,28 @@
    "backlinks": []
   },
   {
+   "id": "danabot",
+   "title": "DanaBot",
+   "type": "family",
+   "tags": [
+    "auto",
+    "DanBot",
+    "danabot",
+    "drb-ra",
+    "modat"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/danabot.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# DanaBot\n\n> Auto-created by the intel pipeline: seen 374 times in abuse.ch feeds (first 2026-12-02, last 2026-12-16). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "darktortilla",
    "title": "DarkTortilla",
    "type": "family",
@@ -138816,6 +138838,7 @@
     "connectwise",
     "contagiousdrop",
     "crossrat",
+    "danabot",
     "darkgate",
     "darktortilla",
     "dcrat",

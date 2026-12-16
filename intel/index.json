@@ -1,7 +1,7 @@
 {
- "version": 2026121600,
- "updated": "2026-12-16T00:38:54Z",
- "notes": 2657,
+ "version": 2026121617,
+ "updated": "2026-12-16T17:10:03Z",
+ "notes": 2658,
  "rules": 19,
  "files": [
   {
@@ -10,7 +10,7 @@
   },
   {
    "path": "build/notes.json",
-   "sha256": "9b03d5473badfa056f3e9a31fc74466c9db64c4d8e589f6b4990411b88cadc6a"
+   "sha256": "1f880ae5dc66f8ddaf8951301f852250a0b5bb5b3d16ccc1513bf65f62b34271"
   },
   {
    "path": "build/indicators.json",
@@ -23,13 +23,13 @@
   },
   {
    "path": "build/extensions.json",
-   "sha256": "52c3cc0aad2b36285185dc12729997e18be6eea729ec41544a5e830f43960e46",
-   "items": 9719
+   "sha256": "1e6cc2e42cd4c092cd183f172f3a65b00cfbd9ed8f9a88c6d78c45b8c16715b3",
+   "items": 9720
   },
   {
    "path": "build/network.json",
-   "sha256": "244be043924b51252bd7c4634603fdfdefafa030c97570c5b3f066569c890ac3",
-   "items": 15760
+   "sha256": "e9011d7ce63db63fccc9c0d387167ac8b5c384ed6f41e806aafcaff8978eec9a",
+   "items": 16588
   },
   {
    "path": "build/rmm.json",
@@ -53,12 +53,12 @@
   },
   {
    "path": "build/kev.json",
-   "sha256": "a0a68398f589ffd1d8d39b575dea1bf5f9d9a86cf3b46ffc4989b0a23f5f212d",
-   "items": 1826
+   "sha256": "f32f7440ff8cb9e013a689de8c0db1b82d4f5e1b291ffd9a723259e52a3078f0",
+   "items": 1828
   },
   {
    "path": "build/releases.json",
-   "sha256": "91acc5b15f4f0ddec1b2eb18b19d44844ba47e89d105dd71c555bb487cd1b17a",
+   "sha256": "50dcfba498bde7a7f04678f421044ff855220db8fb0f2e9b112818c368ce44ee",
    "items": 2858
   },
   {
@@ -68,13 +68,13 @@
   },
   {
    "path": "build/gpu-drivers.json",
-   "sha256": "68e7bfe6ecdeb89e7b34ad2231b33c92fca8a0b52544f5fbf9f57a0798d56bca",
+   "sha256": "ed00dbe969902310c61cc6f8fd5cfac844adbe48a1895195b1a7f3cff057f0c2",
    "items": 0
   },
   {
    "path": "build/yara.json.gz",
-   "sha256": "b49d5ad57c7459e3ab2cbdf9ed24ec9ce8e2901ffbd4740b3b2f2cf53bf882f0",
-   "items": 2931
+   "sha256": "c7cc45edba44e0102b8a030ff25737028d699a271741cc5ca44d337714acee10",
+   "items": 2943
   },
   {
    "path": "build/sigma.json.gz",
@@ -88,13 +88,13 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "60486d11216766dba6dc0d0601c8e6465a56e8b08f578fb38f15766e12f6a575",
-   "hashes": 15549
+   "sha256": "ef4fb23dceaf19c550f66e0f3d79c4d557d706d871c9ffedafeb58594676afcd",
+   "hashes": 17677
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "c803f26d46c682b73683777f86d1d2e436e7fe2be5ef45764cc07e6b08bd63eb",
-   "domains": 48336
+   "sha256": "cab76a52229c6be4dcc40498fa46c2e30dde5340d3654c805c1f27ce8243a807",
+   "domains": 48855
   },
   {
    "path": "big/domains.txt.gz",

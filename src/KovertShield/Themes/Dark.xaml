@@ -52,13 +52,32 @@
     <SolidColorBrush x:Key="Orange" Color="#E2834C" />
     <SolidColorBrush x:Key="OrangeSoft" Color="#1AE2834C" />
     <SolidColorBrush x:Key="OrangeBorder" Color="#4DE2834C" />
+    <SolidColorBrush x:Key="OrangeTint" Color="#33E2834C" />
     <SolidColorBrush x:Key="Bad" Color="#E8565F" />
     <SolidColorBrush x:Key="BadSoft" Color="#1AE8565F" />
     <SolidColorBrush x:Key="BadBorder" Color="#4DE8565F" />
     <SolidColorBrush x:Key="InfoBlue" Color="#80808A" />
     <SolidColorBrush x:Key="InfoSoft" Color="#1A80808A" />
+    <!-- overlays: shadows under raised things, the dim behind the welcome screen, a faint white sheen -->
+    <SolidColorBrush x:Key="Shadow" Color="#33000000" />
+    <SolidColorBrush x:Key="ShadowSoft" Color="#1A000000" />
+    <SolidColorBrush x:Key="ShadowLight" Color="#26000000" />
+    <SolidColorBrush x:Key="Dim" Color="#C808080A" />
+    <SolidColorBrush x:Key="DimStrong" Color="#F208080A" />
+    <SolidColorBrush x:Key="Sheen" Color="#0AFFFFFF" />
+    <SolidColorBrush x:Key="Clear" Color="#00000000" />
+    <SolidColorBrush x:Key="Opaque" Color="#FF000000" />
+    <!-- the update banner: a flat raised panel, no gradient -->
+    <SolidColorBrush x:Key="BannerGradient" Color="#18181B" />
+    <!-- the fade at the edge of the status stage's dot grid -->
+    <RadialGradientBrush x:Key="FadeMask" Center="0.5,0.4" GradientOrigin="0.5,0.4" RadiusX="0.5" RadiusY="0.9">
+        <GradientStop Color="#FF000000" Offset="0" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </RadialGradientBrush>
+    <!-- the quiet background of number tiles (scan results, issue counts) -->
+    <SolidColorBrush x:Key="TileBg" Color="#0B0B0D" />
 
-    <!-- The one filled colour: primary buttons, switches and ticks that are on. Solid, not a gradient.
+    <!-- The one filled colour: switches and ticks that are on. Solid, not a gradient.
          (Kept under its old name so every view picks it up.) -->
     <SolidColorBrush x:Key="AccentGradient" Color="#3374EE" />
     <SolidColorBrush x:Key="AccentFill" Color="#3374EE" />
@@ -72,12 +91,6 @@
     <SolidColorBrush x:Key="CardEdge" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="SidebarEdge" Color="{StaticResource BorderColor}" />
     <SolidColorBrush x:Key="Honeycomb" Color="#00000000" />
-    <!-- Quick-action tones are all quiet now: icons are monochrome, colour is kept for status -->
-    <SolidColorBrush x:Key="ToneBlue" Color="#A1A1AA" />
-    <SolidColorBrush x:Key="ToneTeal" Color="#A1A1AA" />
-    <SolidColorBrush x:Key="ToneOrange" Color="#A1A1AA" />
-    <SolidColorBrush x:Key="TonePurple" Color="#A1A1AA" />
-    <SolidColorBrush x:Key="ToneGreen" Color="#A1A1AA" />
 
     <!-- Manrope for everything (SIL OFL 1.1, Assets/Fonts), with tabular figures so numbers line up; Segoe UI if it
          can't load. DisplayFont is kept as a key for headings and big numbers, and is Manrope too. -->
@@ -209,26 +222,30 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style TargetType="Button" BasedOn="{StaticResource BaseButton}" />
+    <!-- Three button looks, and only three (docs/DESIGN.md):
+         PrimaryButton   solid blue — the one main action of a section
+         SecondaryButton outlined — every other action (also the default for a Button with no style)
+         DangerButton    red — only for buttons that remove or delete something -->
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="Background" Value="{StaticResource AccentFill}" />
-        <Setter Property="BorderBrush" Value="{StaticResource AccentFill}" />
+        <Setter Property="Background" Value="{StaticResource Accent}" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
     </Style>
-    <Style x:Key="GhostButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+    <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{StaticResource LineStrong}" />
-        <Setter Property="Foreground" Value="{StaticResource Text2}" />
-        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="Padding" Value="14,7" />
         <Setter Property="FontWeight" Value="Medium" />
     </Style>
+    <Style TargetType="Button" BasedOn="{StaticResource SecondaryButton}" />
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Background" Value="{StaticResource BadSoft}" />
         <Setter Property="BorderBrush" Value="{StaticResource BadBorder}" />
         <Setter Property="Foreground" Value="#F29097" />
     </Style>
-    <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
-        <Setter Property="Padding" Value="10,5" />
+    <Style x:Key="SmallSecondary" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+        <Setter Property="Padding" Value="12,5" />
         <Setter Property="FontSize" Value="12" />
     </Style>
     <Style x:Key="SmallPrimary" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
@@ -307,6 +324,112 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{StaticResource Line}" />
         <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- "More info": a quiet link that shows the longer explanation under a one-line summary. Collapsed by default. -->
+    <Style x:Key="MoreInfo" TargetType="Expander">
+        <Setter Property="Foreground" Value="{StaticResource Text2}" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <StackPanel>
+                        <ToggleButton x:Name="Toggle" IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                      HorizontalAlignment="Left" Cursor="Hand" Focusable="True" AutomationProperties.Name="More info">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent" Padding="0,2">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="Label" Text="More info" FontSize="12" FontWeight="Medium" Foreground="{StaticResource Accent2}" />
+                                            <TextBlock x:Name="Chevron" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="8" Margin="6,1,0,0" VerticalAlignment="Center" Foreground="{StaticResource Accent2}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Label" Property="Text" Value="Less" />
+                                            <Setter TargetName="Chevron" Property="Text" Value="&#xE70E;" />
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{StaticResource Text}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="Body" Margin="0,6,0,0" Visibility="Collapsed" TextElement.Foreground="{StaticResource Text2}" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Body" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The protection status in the top bar: a pill you can click to open Protection -->
+    <Style x:Key="StatusPillButton" TargetType="Button">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Foreground" Value="{StaticResource Text2}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" CornerRadius="14" Padding="11,5" Background="{StaticResource ChipBg}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHover}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentLine}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Menus (the Help menu): dark, rounded, one row per item -->
+    <Style TargetType="ContextMenu">
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{StaticResource Card}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1" CornerRadius="12" Padding="6" MinWidth="230">
+                        <ItemsPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource Text}" />
+        <Setter Property="FontFamily" Value="{StaticResource UiFont}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Bd" CornerRadius="8" Padding="12,8" Background="Transparent">
+                        <ContentPresenter ContentSource="Header" TextElement.Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHover}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{StaticResource Text3}" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ================================================================ top navigation -->

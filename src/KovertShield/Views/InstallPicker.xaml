@@ -47,7 +47,7 @@
         </ItemsControl>
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-            <Button Style="{StaticResource SmallButton}" Content="Browse for a folder…" Command="{Binding BrowseCommand}" />
+            <Button Style="{StaticResource SmallSecondary}" Content="Browse for a folder…" Command="{Binding BrowseCommand}" />
             <CheckBox Content="Add a desktop shortcut" IsChecked="{Binding DesktopShortcut}" Margin="16,0,0,0" VerticalAlignment="Center" />
         </StackPanel>
 

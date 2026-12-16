@@ -2,13 +2,15 @@
 
 ## Unreleased (design-refine → main, 2026-12-16)
 ### Kovert Shield 2.1 "Onyx": a new layout and a true dark theme
-- **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Real-time status, definition status and the Advanced mode switch sit at the bottom of the sidebar.
+- **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Definition status and a link to Settings sit at the bottom of the sidebar; the protection status, Settings and Help menu sit top right.
 - **Near-black, not blue-grey.** Backgrounds go down to #08080A and every grey is neutral, so the app reads as properly dark.
 - **Quieter colours.** Neutral near-black surfaces in place of navy, one Kovert blue for actions and selection, and green, amber, orange and red only where they mean safe, warning, high or critical. The cyan partner colour and the rainbow of icon colours are gone.
 - **Flat and crisp.** No glows, blurred halos, honeycomb pattern, gradient strips or pulsing button. Cards have thin borders and smaller, consistent corners (10 px cards, 8 px rows, 6 px buttons), and buttons are no longer pills.
-- **Cleaner home screen.** A smaller flat shield, a normal-sized Run Smart Scan button, card titles without round icon badges, neutral quick-action icons and simpler wording ("Scan", "Check", "Good morning" without the exclamation mark).
+- **Cleaner home screen.** A smaller flat shield, a normal-sized Run Smart Scan button, card titles without round icon badges, neutral quick-action icons and simpler wording ("Scan", "Check", no greeting: Home opens on where you stand, such as "You're protected").
 - **Type:** Manrope everywhere with even-width numbers, and lighter weights (no more Bold or ExtraBold).
-- **Scan results:** the five counters are neutral tiles with a small coloured dot, and findings lose the coloured stripe down their left edge.
+- **Scan results:** the five counters are neutral tiles with a small dot that stays grey at 0, and findings lose the coloured stripe down their left edge.
+- **Shorter text.** Long explanations are cut to one line, with the rest behind More info. Empty panels offer the next step (Run Smart Scan, Start scan).
+- **Settings page.** Advanced mode, Kovert Service, install location, permissions and an About card with Kovert Intel live on one page, opened from the gear.
 - **Keyboard:** every button shows a blue focus ring when you reach it with Tab. Tooltips wrap and match the theme.
 - Calmer motion: pages fade in faster, and the shield no longer floats or breathes when idle.
 

@@ -23,7 +23,7 @@
             </StackPanel>
             </DockPanel>
             <StackPanel Orientation="Horizontal" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshCommand}" />
+                <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Command="{Binding RefreshCommand}" />
                 <Button Style="{StaticResource SmallPrimary}" Content="Export report…" Command="{Binding ExportCommand}" Margin="8,0,0,0"
                         ToolTip="Save the incidents, timelines and intel sources as a web page (prints to PDF), JSON or CSV" />
             </StackPanel>
@@ -120,9 +120,9 @@
                                    Margin="0,10,0,0" TextWrapping="Wrap" Visibility="{Binding Selected.PathsText, Converter={StaticResource HasValueVis}}" />
 
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <Button Style="{StaticResource SmallButton}" Content="Open Recovery Vault" Command="{Binding OpenVaultCommand}"
+                            <Button Style="{StaticResource SmallSecondary}" Content="Open Recovery Vault" Command="{Binding OpenVaultCommand}"
                                     Visibility="{Binding Selected.HasVault, Converter={StaticResource BoolVis}}" Margin="0,0,8,0" />
-                            <Button Style="{StaticResource GhostButton}" Content="Show folder" Command="{Binding ShowFileCommand}" CommandParameter="{Binding Selected.FirstPath}"
+                            <Button Style="{StaticResource SecondaryButton}" Content="Show folder" Command="{Binding ShowFileCommand}" CommandParameter="{Binding Selected.FirstPath}"
                                     Visibility="{Binding Selected.FirstPath, Converter={StaticResource HasValueVis}}" />
                         </StackPanel>
 
@@ -165,8 +165,11 @@
         <!-- intel sources -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSources, Converter={StaticResource BoolVis}}">
             <StackPanel>
-                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
-                           Text="Where Kovert Shield's verdicts come from. Reliability sets how much a match counts on its own; attack servers and blocked sites expire 30 days after the source last confirmed them, so an address that moved to someone else stops matching." />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,0"
+                           Text="Where Kovert Shield's verdicts come from, and how much each one counts." />
+                <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Text="Where Kovert Shield's verdicts come from. Reliability sets how much a match counts on its own; attack servers and blocked sites expire 30 days after the source last confirmed them, so an address that moved to someone else stops matching." />
+                </Expander>
                 <ItemsControl ItemsSource="{Binding Sources}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -182,7 +185,7 @@
                                             <Run Text="Expiry: " /><Run Text="{Binding Source.Expiry, Mode=OneWay}" /><Run Text="  ·  Licence: " /><Run Text="{Binding Source.License, Mode=OneWay}" />
                                         </TextBlock>
                                     </StackPanel>
-                                    <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Website" VerticalAlignment="Top"
+                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Website" VerticalAlignment="Top"
                                             Command="{Binding DataContext.OpenSourceCommand, ElementName=Page}" CommandParameter="{Binding}" />
                                 </Grid>
                             </Border>

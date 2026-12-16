@@ -14,7 +14,7 @@
             <StackPanel VerticalAlignment="Center">
             <TextBlock Text="Scan" Style="{StaticResource H1}" />
             <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                       Text="Checks updates, memory, startup, registry, files (including hidden folders), Defender exclusions and Windows settings, then scores everything with heuristics." />
+                       Text="Checks files, startup, settings and Defender exclusions, then scores what it finds." />
         </StackPanel>
         </DockPanel>
 
@@ -71,7 +71,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox Text="{Binding CustomPath, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Grid.Column="1" Content="Browse" Style="{StaticResource SmallButton}" Margin="8,0,0,0" Command="{Binding BrowseCommand}" />
+                            <Button Grid.Column="1" Content="Browse" Style="{StaticResource SmallSecondary}" Margin="8,0,0,0" Command="{Binding BrowseCommand}" />
                         </Grid>
                         <Border Height="1" Background="{StaticResource Line}" Margin="0,10,0,0" />
                         <CheckBox Content="Update Defender definitions first" IsChecked="{Binding UpdateDefinitions}" Margin="0,12,0,0" />
@@ -99,7 +99,7 @@
                         <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0">
                             <Run Text="{Binding FilesScanned, Mode=OneWay, StringFormat=N0}" /><Run Text=" files inspected" />
                         </TextBlock>
-                        <Button Content="Cancel" Style="{StaticResource DangerButton}" Margin="0,14,0,0" Command="{Binding CancelCommand}" />
+                        <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Margin="0,14,0,0" Command="{Binding CancelCommand}" />
                     </StackPanel>
                 </Border>
 
@@ -146,7 +146,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding CriticalCount}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                        <Ellipse Width="6" Height="6" Fill="{StaticResource Bad}" VerticalAlignment="Center" />
+                                        <Ellipse Width="6" Height="6" Fill="{Binding CriticalCount, Converter={StaticResource CountBrush}, ConverterParameter=Critical}" VerticalAlignment="Center" />
                                         <TextBlock Text="Critical" Style="{StaticResource Caption}" Margin="6,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
@@ -155,7 +155,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding HighCount}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                        <Ellipse Width="6" Height="6" Fill="{StaticResource Orange}" VerticalAlignment="Center" />
+                                        <Ellipse Width="6" Height="6" Fill="{Binding HighCount, Converter={StaticResource CountBrush}, ConverterParameter=High}" VerticalAlignment="Center" />
                                         <TextBlock Text="High" Style="{StaticResource Caption}" Margin="6,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
@@ -164,7 +164,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding MediumCount}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                        <Ellipse Width="6" Height="6" Fill="{StaticResource Warn}" VerticalAlignment="Center" />
+                                        <Ellipse Width="6" Height="6" Fill="{Binding MediumCount, Converter={StaticResource CountBrush}, ConverterParameter=Medium}" VerticalAlignment="Center" />
                                         <TextBlock Text="Medium" Style="{StaticResource Caption}" Margin="6,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
@@ -173,7 +173,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding LowCount}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                        <Ellipse Width="6" Height="6" Fill="{StaticResource InfoBlue}" VerticalAlignment="Center" />
+                                        <Ellipse Width="6" Height="6" Fill="{Binding LowCount, Converter={StaticResource CountBrush}, ConverterParameter=Low}" VerticalAlignment="Center" />
                                         <TextBlock Text="Low" Style="{StaticResource Caption}" Margin="6,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
@@ -182,7 +182,7 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding FixedCount}" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" />
                                     <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                        <Ellipse Width="6" Height="6" Fill="{StaticResource Good}" VerticalAlignment="Center" />
+                                        <Ellipse Width="6" Height="6" Fill="{Binding FixedCount, Converter={StaticResource CountBrush}, ConverterParameter=Fixed}" VerticalAlignment="Center" />
                                         <TextBlock Text="Fixed" Style="{StaticResource Caption}" Margin="6,0,0,0" />
                                     </StackPanel>
                                 </StackPanel>
@@ -230,8 +230,8 @@
                             </StackPanel>
                         </Border>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
-                            <Button Style="{StaticResource GhostButton}" Content="Select all" Command="{Binding SelectAllCommand}" />
-                            <Button Style="{StaticResource GhostButton}" Content="Export report" Command="{Binding ExportCommand}" Margin="8,0,0,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Select all" Command="{Binding SelectAllCommand}" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="Export report" Command="{Binding ExportCommand}" Margin="8,0,0,0" />
                             <Button Style="{StaticResource SmallPrimary}" Command="{Binding FixSelectedCommand}" Margin="8,0,0,0" Padding="16,7">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE90F;" Style="{StaticResource Icon}" Foreground="{StaticResource OnAccent}" FontSize="12" />
@@ -247,6 +247,7 @@
                             <TextBlock Text="&#xEA18;" Style="{StaticResource Icon}" FontSize="40" HorizontalAlignment="Center" Foreground="{StaticResource Text3}" />
                             <TextBlock Text="Nothing to show yet" Style="{StaticResource H3}" HorizontalAlignment="Center" Margin="0,12,0,0" />
                             <TextBlock Text="Start a scan to check this PC." Style="{StaticResource Caption}" HorizontalAlignment="Center" />
+                            <Button Style="{StaticResource SmallPrimary}" HorizontalAlignment="Center" Margin="0,14,0,0" Content="Start scan" Command="{Binding StartCommand}" />
                         </StackPanel>
 
                         <ItemsControl ItemsSource="{Binding Visible}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" c:Motion.RevealItems="True">
@@ -321,19 +322,19 @@
                                                            Visibility="{Binding ResultMessage, Converter={StaticResource HasValueVis}}" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="3" Margin="0,12,14,12" VerticalAlignment="Top">
-                                                <Button Style="{StaticResource SmallButton}" Content="{Binding FixLabel}"
+                                                <Button Style="{StaticResource SmallSecondary}" Content="{Binding FixLabel}"
                                                         Command="{Binding DataContext.FixOneCommand, ElementName=Page}" CommandParameter="{Binding}"
                                                         Visibility="{Binding CanFix, Converter={StaticResource BoolVis}}" />
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
-                                                    <Button Style="{StaticResource GhostButton}" Padding="8,4" ToolTip="Show in File Explorer"
+                                                    <Button Style="{StaticResource SecondaryButton}" Padding="8,4" ToolTip="Show in File Explorer"
                                                             Command="{Binding DataContext.OpenLocationCommand, ElementName=Page}" CommandParameter="{Binding}">
                                                         <TextBlock Text="&#xE838;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text2}" />
                                                     </Button>
-                                                    <Button Style="{StaticResource GhostButton}" Padding="8,4" Margin="6,0,0,0" ToolTip="Send to Kovert Intel (creates a research note with the hash and warning signs only)"
+                                                    <Button Style="{StaticResource SecondaryButton}" Padding="8,4" Margin="6,0,0,0" ToolTip="Send to Kovert Intel (creates a research note with the hash and warning signs only)"
                                                             Command="{Binding DataContext.SendToIntelCommand, ElementName=Page}" CommandParameter="{Binding}">
                                                         <TextBlock Text="&#xE82D;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text2}" />
                                                     </Button>
-                                                    <Button Style="{StaticResource GhostButton}" Padding="8,4" Margin="6,0,0,0" ToolTip="Ignore and never show this again"
+                                                    <Button Style="{StaticResource SecondaryButton}" Padding="8,4" Margin="6,0,0,0" ToolTip="Ignore and never show this again"
                                                             Command="{Binding DataContext.IgnoreCommand, ElementName=Page}" CommandParameter="{Binding}">
                                                         <TextBlock Text="&#xED1A;" Style="{StaticResource Icon}" FontSize="12" Foreground="{StaticResource Text2}" />
                                                     </Button>

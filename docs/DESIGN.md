@@ -9,7 +9,7 @@ The look introduced on 2026-12-16. It replaces 2.0's top bar and sub-tabs with a
 | `src/KovertShield/Themes/Dark.xaml` | Every brush and control style used by XAML (`HubTab`, `SubTab`, `IconButton`, `CardButton` included) |
 | `src/KovertShield/Controls/Palette.cs` | Colours for things drawn in code: score dials, hero shield, issue donut, spinner, sparklines |
 | `src/KovertShield/Controls/Controls.cs` (`Fonts`) | Fonts for things drawn in code |
-| `src/KovertShield/Converters/Converters.cs` | Severity colours (keep in step with the files above) |
+| `src/KovertShield/Converters/Converters.cs` | Severity colours and problem-count colours (`CountBrush`: grey at 0; keep in step with the files above) |
 | `src/KovertShield/Assets/Fonts` | Manrope and Space Grotesk static weights (only Manrope is used since 2.1) (SIL OFL, licences beside them) |
 | `src/KovertShield/Assets/kovert.png`, `kovert.ico` | Logo and window/tray icon |
 
@@ -19,7 +19,7 @@ Views should not contain colour literals. Use a theme key; if none fits, add one
 
 - A 232 px **left sidebar** holds the logo and version, every page grouped under its hub (Protect, Optimize, Insight; Home stands alone at the top), and at the bottom a small card with real-time status, definition status and the Advanced mode switch. The open page is a raised row with its icon in Kovert blue.
 - Pages belong to hubs through `NavItem.Group`; `MainViewModel.SidebarPages` groups them for the sidebar. The older `Hubs`, `SelectedHub` and `HubPages` stay in the view model but no longer drive any view.
-- The page area has a 48 px drag strip with the administrator badge, Suggest, Help and the window buttons on the right. There is no top bar and no sub-tab strip.
+- The page area has a 48 px top bar (a drag strip) with the protection status pill (opens Protection), Settings, the Help menu (version, help, what's new, suggest a feature) and the window buttons on the right. There is no sub-tab strip. The sidebar's foot shows the definitions status and a link to Settings, where the mode switch, Kovert Service, install location, permissions and Kovert Intel live.
 
 ## Home layout
 
@@ -32,20 +32,23 @@ Views should not contain colour literals. Use a theme key; if none fits, add one
 
 | Role | Key | Value |
 | --- | --- | --- |
-| Window | `Bg0` | `#0A0C10` |
-| Top bar | `Bg1` / `TitleBarBg` | `#0D1014` |
-| Card | `Card` / `CardHover` / `CardInset` | `#111419` / `#171B21` / `#0D1014` |
-| Raised (buttons, icon tiles, selected tab) | `Raised` / `RaisedHover` | `#1A1E25` / `#21262E` |
-| Lines | `LineSubtle` / `Line` / `LineStrong` | `#171B21` / `#1E232B` / `#2B313B` |
-| Text | `Text` / `Text2` / `Text3` | `#E7EAF0` / `#A1A8B5` / `#6C7380` |
+| Window | `Bg0` / `TitleBarBg` | `#08080A` |
+| Sidebar | `Bg1` | `#0C0C0E` |
+| Card | `Card` / `CardHover` / `CardInset` | `#111113` / `#161618` / `#0B0B0D` |
+| Raised (icon tiles, selected sidebar row) | `Raised` / `RaisedHover` | `#18181B` / `#1F1F23` |
+| Lines | `LineSubtle` / `Line` / `LineStrong` | `#18181B` / `#1F1F23` / `#2C2C31` |
+| Text | `Text` / `Text2` / `Text3` | `#F2F2F3` / `#A1A1AA` / `#6B6B74` |
 | Accent (Kovert blue) | `Accent` / `Accent2` | `#4C8DFF` / `#93B9FF` |
-| Primary button fill | `AccentFill` / `AccentFillHover` | `#3374EE` / `#4282F5` |
+| Number tiles | `TileBg` | `#0B0B0D` |
+| Overlays | `Dim` / `DimStrong` | `#C808080A` / `#F208080A` |
 | Safe | `Good` | `#3FBF8C` |
 | Warning | `Warn` / `Orange` | `#E3A740` / `#E2834C` |
 | Risk | `Bad` | `#E8565F` |
-| Low / info | `InfoBlue` | `#7D8594` |
+| Low / info | `InfoBlue` | `#80808A` |
 
 Soft variants (`AccentSoft`, `GoodSoft`, `WarnSoft`, `OrangeSoft`, `BadSoft`, `InfoSoft`) are the same colour at about 10% opacity, for chips and banners. The old gradient keys (`AccentGradient`, `HeroGradient`, `HeroGlow`, `KovertEdge`, `Honeycomb`, `Tone*`) still exist so nothing breaks, but they are now solid or transparent. Don't use them in new work.
+
+**One accent colour.** Blue is the only colour for buttons, links and decoration. Green, yellow, orange and red mean a state: they appear only when something is safe or actually wrong. A problem count of 0 is grey (`CountBrush` / `Palette.CountColor`). There are no decorative tones.
 
 ## Layout rules
 
@@ -53,7 +56,8 @@ Soft variants (`AccentSoft`, `GoodSoft`, `WarnSoft`, `OrangeSoft`, `BadSoft`, `I
 - **Borders, not shadows:** every card has a 1 px `Line` border; inner tiles use `LineSubtle`. No glows, blurs, gradients or decorative stripes.
 - **Colour means state:** icons are `Text2` on neutral `Raised` tiles. Green, amber, orange and red are only for safe, warning, high and critical. Blue is for the main action, links, focus and selection.
 - **Spacing:** 16 px between cards, 20 px card padding, 24 px page margins inside an 8 px window gutter.
-- **Buttons:** `PrimaryButton` (solid `AccentFill`) for the one main action on a screen; default button (`Raised` with a `LineStrong` border) for secondary; `GhostButton` for quiet actions; `DangerButton` for removals; `IconButton` for square icon-only buttons; `CardButton` when a whole row is the button. Every button shows a 1.5 px blue focus ring when reached with the keyboard.
+- **Buttons:** three looks only. `PrimaryButton` (solid `Accent`) for the one main action of a section; `SecondaryButton` (outlined with `LineStrong`; also what a Button with no style gets) for everything else; `DangerButton` (red) only for buttons that remove or delete something. `SmallPrimary` and `SmallSecondary` are the compact sizes.
+- **Problem counts:** a count of 0 is grey; only a non-zero count takes its severity colour (`CountBrush`).
 - **Type:** Manrope (bundled) throughout, with tabular numbers. Page titles 22 px SemiBold, section titles 16 px, card titles 13.5–14 px SemiBold, captions 11.5 px. Bold and ExtraBold aren't used. Labels are sentence case, not capitals.
 - **Motion:** short and quiet. Pages fade in over 160 ms with a 6 px rise; no idle pulsing or floating. Only the shield's scanning arc moves on its own, and only while a scan runs.
 - Page titles stand alone (`PageIcon` is collapsed).
