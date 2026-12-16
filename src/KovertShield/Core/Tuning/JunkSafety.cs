@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Management;
+using Wmi = System.Management;
 using KovertShield.Core.Native;
 using KovertShield.Core.Util;
 
@@ -32,11 +32,11 @@ internal static class JunkSafety
         var list = new List<RunningProgram>();
         try
         {
-            using var s = new ManagementObjectSearcher("SELECT ExecutablePath, CommandLine FROM Win32_Process");
-            foreach (ManagementObject o in s.Get())
+            using var s = new Wmi.ManagementObjectSearcher("SELECT ExecutablePath, CommandLine FROM Win32_Process");
+            foreach (Wmi.ManagementObject o in s.Get())
                 using (o) list.Add(new RunningProgram(o["ExecutablePath"] as string, o["CommandLine"] as string));
         }
-        catch (Exception ex) when (ex is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is Wmi.ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException) { }
         return list;
     }
 

@@ -19,7 +19,7 @@ internal static class JunkDelete
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 2, 8), CancellationToken = ct };
         try
         {
-            await Parallel.ForEachAsync(files, options, (f, _) =>
+            await Parallel.ForEachAsync(files, options, (f, token) =>
             {
                 using var v = SecureFile.OpenForRemoval(f, out _);
                 if (v is null) { Interlocked.Increment(ref skipped); return ValueTask.CompletedTask; }
