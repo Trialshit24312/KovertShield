@@ -384,6 +384,10 @@ public partial class App : Application
             ResearchViewModel.Opener?.Invoke("S0013");
             await Shot("12-research-plugx", 3000);
 
+            // Settings, opened from the gear in the top bar
+            vm.Navigate(vm.Settings);
+            await Shot("14-settings", 2000);
+
             // the dashboard again once live data has built up, top and scrolled to the bottom
             vm.Selected = vm.NavItems.First();
             await Shot("10-home-again", 4000);

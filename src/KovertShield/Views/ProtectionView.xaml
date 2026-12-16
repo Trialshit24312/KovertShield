@@ -147,64 +147,6 @@
                 </StackPanel>
             </Border>
 
-            <!-- ================================================= Kovert Service -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid Width="34" Height="34" VerticalAlignment="Top">
-                        <Ellipse x:Name="SvcRing" Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
-                        <TextBlock Text="&#xE912;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
-                    </Grid>
-                    <StackPanel Grid.Column="1" Margin="12,0,14,0">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Kovert Service" Style="{StaticResource H3}" />
-                            <Border Style="{StaticResource Pill}" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center" Background="{StaticResource GoodSoft}"
-                                    Visibility="{Binding ServiceMode, Converter={StaticResource BoolVis}}">
-                                <TextBlock Text="RUNNING AS SYSTEM" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Good}" />
-                            </Border>
-                        </StackPanel>
-                        <TextBlock Text="{Binding ServiceText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <c:Spinner Width="16" Height="16" Margin="0,0,10,0" Visibility="{Binding ServiceBusy, Converter={StaticResource BoolVis}}" />
-                        <Button Style="{StaticResource SmallSecondary}" Content="{Binding ServiceButton}" Command="{Binding ServiceCommand}" />
-                    </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- ================================================= Install location -->
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Install}">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid Width="34" Height="34" VerticalAlignment="Top">
-                            <Ellipse Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
-                            <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
-                        </Grid>
-                        <StackPanel Grid.Column="1" Margin="12,0,14,0">
-                            <TextBlock Text="Install location" Style="{StaticResource H3}" />
-                            <TextBlock Text="{Binding CurrentText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <c:Spinner Width="16" Height="16" Margin="0,0,10,0" Visibility="{Binding Busy, Converter={StaticResource BoolVis}}" />
-                            <Button Style="{StaticResource SecondaryButton}" Content="Open folder" Command="{Binding OpenFolderCommand}" Margin="0,0,8,0" Padding="12,6" />
-                            <Button Style="{StaticResource SmallSecondary}" Content="{Binding InstallButton}" Command="{Binding InstallCommand}" IsEnabled="{Binding CanInstall}" />
-                        </StackPanel>
-                    </Grid>
-                    <v:InstallPicker Margin="46,14,0,0" />
-                    <TextBlock Text="{Binding Message}" Style="{StaticResource Caption}" Margin="46,10,0,0" TextWrapping="Wrap"
-                               Visibility="{Binding Message, Converter={StaticResource HasValueVis}}" />
-                </StackPanel>
-            </Border>
-
             <!-- ================================================= Guard alerts -->
             <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" DataContext="{Binding Guard}">
                 <StackPanel>
