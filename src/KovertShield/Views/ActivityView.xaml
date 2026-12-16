@@ -21,6 +21,7 @@
             </StackPanel>
         </Grid>
         <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="0">
+            <Grid>
             <ListBox ItemsSource="{Binding Entries}" Background="Transparent" BorderThickness="0" Padding="12"
                      VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.ItemContainerStyle>
@@ -60,6 +61,10 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+                <TextBlock Text="Nothing yet. Actions Kovert Shield takes this session appear here." Style="{StaticResource Caption}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                           Visibility="{Binding Entries.Count, Converter={StaticResource HasValueVis}, ConverterParameter=invert}" />
+            </Grid>
         </Border>
     </Grid>
 </UserControl>
