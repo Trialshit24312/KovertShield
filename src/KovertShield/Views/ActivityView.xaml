@@ -43,7 +43,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding TimeText}" Style="{StaticResource Caption}" FontFamily="Cascadia Mono, Consolas" />
-                            <TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="11" FontWeight="Bold">
+                            <TextBlock Grid.Column="1" Text="{Binding LevelText}" FontSize="11" FontWeight="SemiBold">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                         <Setter Property="Foreground" Value="{StaticResource Text3}" />

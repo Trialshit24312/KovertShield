@@ -14,7 +14,7 @@ public sealed class ActionCard
     public string Description { get; init; } = "";
     public string Glyph { get; init; } = "";
     /// <summary>blue, teal, orange, purple, green</summary>
-    public string Button { get; init; } = "Scan Now";
+    public string Button { get; init; } = "Scan";
     public ICommand? Command { get; init; }
 }
 
@@ -64,12 +64,12 @@ public sealed class DashboardViewModel : ObservableBase, IPage
 
         QuickActions = new List<ActionCard>
         {
-            new() { Title = "Smart Scan", Description = "Threats, junk and speed", Glyph = "\uE721", Button = "Scan Now", Command = SmartScan.RunCommand },
-            new() { Title = "Privacy Check", Description = "Camera, mic, tracking", Glyph = "\uE72E", Button = "Check Now", Command = ToolsCommand },
-            new() { Title = "App Updates", Description = "Outdated, risky apps", Glyph = "\uEA18", Button = "Check Now", Command = QuickScanCommand },
-            new() { Title = "Deep Scan", Description = "Every file, every drive", Glyph = "\uE7BA", Button = "Scan Now", Command = FullScanCommand },
-            new() { Title = "Optimize PC", Description = "Tuned to your hardware", Glyph = "\uEC4A", Button = "Tune Now", Command = OptimizeCommand },
-            new() { Title = "Clean Up Junk", Description = "Temp files, caches, leftovers", Glyph = "\uE74D", Button = "Clean Now", Command = CleanCommand },
+            new() { Title = "Smart Scan", Description = "Threats, junk and speed", Glyph = "\uE721", Button = "Scan", Command = SmartScan.RunCommand },
+            new() { Title = "Privacy check", Description = "Camera, mic, tracking", Glyph = "\uE72E", Button = "Check", Command = ToolsCommand },
+            new() { Title = "App updates", Description = "Outdated, risky apps", Glyph = "\uE896", Button = "Check", Command = QuickScanCommand },
+            new() { Title = "Deep scan", Description = "Every file, every drive", Glyph = "\uEDA2", Button = "Scan", Command = FullScanCommand },
+            new() { Title = "Optimize PC", Description = "Tuned to your hardware", Glyph = "\uEC4A", Button = "Tune", Command = OptimizeCommand },
+            new() { Title = "Clean up junk", Description = "Temp files, caches, leftovers", Glyph = "\uE74D", Button = "Clean", Command = CleanCommand },
         };
         _main.State.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SharedState.Hardware)) OnPropertyChanged(nameof(Hardware)); };
         _main.State.Guard.Events.CollectionChanged += (_, _) => RefreshSoon();
@@ -107,13 +107,18 @@ public sealed class DashboardViewModel : ObservableBase, IPage
     public ICommand IssuesCommand { get; }
     public ICommand RefreshCommand { get; }
 
-    /// <summary>"1 threat", "3 threats".</summary>
-    /// <summary>Stub for the RED run; Task 5 fills it in.</summary>
-    internal static (string Title, int Level) Headline(int threats, int alerts, bool protectionOff, bool scanned) => default;
+    /// <summary>Home's status headline and its level (1 good, 2 attention, 3 risk), most urgent first.</summary>
+    internal static (string Title, int Level) Headline(int threats, int alerts, bool protectionOff, bool scanned) =>
+        alerts > 0 ? ($"Kovert Guard needs your decision on {N(alerts, "item")}.", 3)
+        : threats > 0 ? ($"{N(threats, "threat")} {(threats == 1 ? "needs" : "need")} your attention.", 3)
+        : protectionOff ? ("Real-time protection is turned off.", 3)
+        : !scanned ? ("Let's check your PC.", 2)
+        : ("You're protected", 1);
 
+    /// <summary>"1 threat", "3 threats".</summary>
     private static string N(int n, string word) => $"{n} {word}{(n == 1 ? "" : "s")}";
 
-    public string Greeting => DateTime.Now.Hour switch { < 12 => "Good morning!", < 18 => "Good afternoon!", _ => "Good evening!" };
+    public string Greeting => DateTime.Now.Hour switch { < 12 => "Good morning", < 18 => "Good afternoon", _ => "Good evening" };
     public string HeroTitle { get => _heroTitle; private set => Set(ref _heroTitle, value); }
     public string HeroSubtitle { get => _heroSubtitle; private set => Set(ref _heroSubtitle, value); }
     public int HeroLevel { get => _heroLevel; private set => Set(ref _heroLevel, value); }
@@ -179,11 +184,7 @@ public sealed class DashboardViewModel : ObservableBase, IPage
         var protectionOff = !defenderOn && !guardOn;
         var webOn = Core.Guard.WebShield.IsEnabled;
         var alerts = _main.State.Guard.OpenAlerts;
-        HeroLevel = threats > 0 || alerts > 0 || protectionOff ? 3 : last is null ? 2 : 1;
-        HeroTitle = alerts > 0 ? $"Kovert Guard needs your decision on {N(alerts, "item")}."
-            : threats > 0 ? $"{N(threats, "threat")} {(threats == 1 ? "needs" : "need")} your attention."
-            : protectionOff ? "Real-time protection is turned off."
-            : last is null ? "Let's check your PC." : "Your PC is protected and performing well.";
+        (HeroTitle, HeroLevel) = Headline(threats, alerts, protectionOff, last is not null);
         HeroSubtitle = last is null ? "No scan yet — run Smart Scan to get started"
             : $"Last scan: {Ago(last.FinishedAt)}  •  {(last.Critical > 0 ? $"{N(last.Critical, "critical issue")}" : "No critical issues found")}";
         RealtimeText = (defenderOn, guardOn) switch
