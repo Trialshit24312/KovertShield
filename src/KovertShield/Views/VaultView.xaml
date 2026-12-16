@@ -19,7 +19,7 @@
                 </StackPanel>
             </Grid>
 
-            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0" Background="{StaticResource Card}">
+            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -59,7 +59,7 @@
             <ItemsControl ItemsSource="{Binding Entries}" Margin="0,18,0,0">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource RowBorder}" Background="{StaticResource Card}" Padding="18,14">
+                        <Border Style="{StaticResource RowBorder}" Background="{StaticResource CardFill}" BorderBrush="{StaticResource CardEdge}" Padding="18,14">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
