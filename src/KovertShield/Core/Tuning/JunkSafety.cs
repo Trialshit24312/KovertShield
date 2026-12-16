@@ -82,6 +82,24 @@ internal static class JunkSafety
         return false;
     }
 
+    /// <summary>
+    /// True if a program running from the same folder shares this file's name (tool.exe keeps tool.dat, tool.log):
+    /// a program's own data next to it. Other files beside it are fair game, so one long-running program in Temp
+    /// (an updater, a CI agent) doesn't block cleaning everything else there.
+    /// </summary>
+    public static bool BelongsToProgramBeside(string file, IReadOnlyList<RunningProgram> programs)
+    {
+        var dir = Path.GetDirectoryName(file);
+        if (dir is null) return false;
+        var stem = Stem(Path.GetFileName(file));
+        var forms = Spellings(dir);
+        return programs.Any(p => p.ExecutablePath is { } exe
+            && forms.Any(f => string.Equals(Path.GetDirectoryName(exe)?.TrimEnd('\\'), f, StringComparison.OrdinalIgnoreCase))
+            && string.Equals(Stem(Path.GetFileName(exe)), stem, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string Stem(string name) { var i = name.IndexOf('.'); return i > 0 ? name[..i] : name; }
+
     /// <summary>True if a running program's file sits directly in <paramref name="folder"/> (not in a subfolder).</summary>
     public static bool ProgramRunsDirectlyFrom(string folder, IReadOnlyList<RunningProgram> programs)
     {
