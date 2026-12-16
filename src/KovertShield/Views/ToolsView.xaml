@@ -39,7 +39,7 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Column="2" VerticalAlignment="Top">
-                        <Button Style="{StaticResource SmallButton}" Content="Check for updates" Command="{Binding CheckUpdatesCommand}" />
+                        <Button Style="{StaticResource SmallSecondary}" Content="Check for updates" Command="{Binding CheckUpdatesCommand}" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -83,7 +83,7 @@
                                     <TextBlock Text="&#xE714;" Style="{StaticResource Icon}" Foreground="{StaticResource Bad}" />
                                     <TextBlock Text="Camera &amp; mic monitor" Style="{StaticResource H2}" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshPrivacyCommand}" />
+                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="Refresh" Command="{Binding RefreshPrivacyCommand}" />
                             </Grid>
                             <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,12" Text="Every app that has used your camera or microphone, from Windows' own records. Unsigned apps in user folders are flagged." />
                             <StackPanel Margin="0,0,0,12">
@@ -173,7 +173,7 @@
                                     <TextBlock Text="{Binding DuplicatesText}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-                                    <Button Style="{StaticResource GhostButton}" Content="Find" Command="{Binding FindDuplicatesCommand}" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Find" Command="{Binding FindDuplicatesCommand}" />
                                     <Button Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12" Content="Remove" Command="{Binding RemoveDuplicatesCommand}" Margin="8,0,0,0" />
                                 </StackPanel>
                             </Grid>
@@ -215,7 +215,7 @@
                                     </StackPanel>
                                     <TextBlock Text="{Binding AppsText}" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                                 </StackPanel>
-                                <Button Style="{StaticResource GhostButton}" Content="Refresh" Command="{Binding RefreshAppsCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Command="{Binding RefreshAppsCommand}" HorizontalAlignment="Right" VerticalAlignment="Top" />
                             </Grid>
                             <TextBlock Text="Search apps" Style="{StaticResource Caption}" Margin="2,12,0,4" />
                             <TextBox Margin="0,0,0,10" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ToolTip="Search apps" />
@@ -242,7 +242,7 @@
                                                         <Run Text="{Binding Category, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Note, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Status, Mode=OneWay}" Foreground="{StaticResource Accent2}" />
                                                     </TextBlock>
                                                 </StackPanel>
-                                                <Button Grid.Column="1" Style="{StaticResource GhostButton}" Padding="10,4" FontSize="12" Content="Uninstall" VerticalAlignment="Center"
+                                                <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12" Content="Uninstall" VerticalAlignment="Center"
                                                         Command="{Binding DataContext.UninstallCommand, ElementName=Page}" CommandParameter="{Binding}" />
                                             </Grid>
                                         </Border>

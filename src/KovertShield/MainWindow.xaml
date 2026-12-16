@@ -204,14 +204,8 @@
             <!-- ======================================================== content -->
             <DockPanel Grid.Row="2">
                 <!-- update banner -->
-                <Border DockPanel.Dock="Top" Margin="32,14,32,0" CornerRadius="16" Padding="16,10" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
+                <Border DockPanel.Dock="Top" Margin="32,14,32,0" CornerRadius="16" Padding="16,10" Background="{StaticResource BannerGradient}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1"
                         Visibility="{Binding Updater.HasUpdate, Converter={StaticResource BoolVis}}">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                            <GradientStop Color="#2A2563EB" Offset="0" />
-                            <GradientStop Color="#1422D3EE" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -225,7 +219,7 @@
                             <ProgressBar Height="4" Margin="0,6,0,0" Maximum="100" Value="{Binding Updater.Progress, Mode=OneWay}" Visibility="{Binding Updater.Busy, Converter={StaticResource BoolVis}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource GhostButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />
+                            <Button Style="{StaticResource SecondaryButton}" Content="What's new" Command="{Binding ReleaseNotesCommand}" Margin="0,0,8,0" />
                             <Button Style="{StaticResource PrimaryButton}" Command="{Binding InstallUpdateCommand}" Padding="18,8">
                                 <TextBlock Text="Update now" Foreground="{StaticResource OnAccent}" FontWeight="SemiBold" />
                             </Button>
@@ -236,10 +230,10 @@
             </DockPanel>
 
             <!-- dim the top bar (but not the window buttons) while the welcome screen is up -->
-            <Border Background="#C8060A13" Margin="0,0,138,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
+            <Border Background="{StaticResource Dim}" Margin="0,0,138,0" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}" WindowChrome.IsHitTestVisibleInChrome="True" />
 
             <!-- ======================================================== first-run onboarding -->
-            <Grid Grid.Row="1" Grid.RowSpan="2" Background="#F2060A13" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
+            <Grid Grid.Row="1" Grid.RowSpan="2" Background="{StaticResource DimStrong}" Visibility="{Binding ShowOnboarding, Converter={StaticResource BoolVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <Border MaxWidth="860" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="40" CornerRadius="28"
                         Background="{StaticResource HeroGradient}" BorderBrush="{StaticResource AccentBorder}" BorderThickness="1" ClipToBounds="True">

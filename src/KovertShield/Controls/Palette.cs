@@ -18,8 +18,8 @@ public static class Palette
     public static readonly Color Accent = Rgb(0x3D, 0x8B, 0xFF);
     public static readonly Color AccentDeep = Rgb(0x25, 0x63, 0xEB);
     public static readonly Color AccentLight = Rgb(0xA9, 0xCB, 0xFF);
-    public static readonly Color Blue = Rgb(0x22, 0xD3, 0xEE);
-    public static readonly Color BlueLight = Rgb(0x9A, 0xEC, 0xF8);
+    public static readonly Color Blue = Rgb(0x6A, 0xA8, 0xFF);
+    public static readonly Color BlueLight = Rgb(0xA9, 0xCB, 0xFF);
 
     public static readonly Color Good = Rgb(0x34, 0xD3, 0x99);
     public static readonly Color Warn = Rgb(0xF5, 0xB5, 0x44);
@@ -35,8 +35,18 @@ public static class Palette
     /// <summary>The inside of the hero shield.</summary>
     public static readonly Color ShieldInner = Rgb(0x0B, 0x13, 0x24);
 
-    /// <summary>Stub for the RED run; Task 1 fills it in.</summary>
-    public static Color CountColor(int count, string severity) => default;
+    /// <summary>
+    /// The colour of a problem count: plain grey when it's 0 (nothing is wrong), otherwise its severity's colour.
+    /// </summary>
+    public static Color CountColor(int count, string severity) => count <= 0 ? Info : severity switch
+    {
+        "Critical" => Bad,
+        "High" => Orange,
+        "Medium" => Warn,
+        "Low" => Low,
+        "Fixed" => Good,
+        _ => Text2,
+    };
 
     public static Color WithAlpha(Color c, byte a) => Color.FromArgb(a, c.R, c.G, c.B);
 

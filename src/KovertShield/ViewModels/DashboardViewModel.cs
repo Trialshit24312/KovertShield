@@ -14,7 +14,6 @@ public sealed class ActionCard
     public string Description { get; init; } = "";
     public string Glyph { get; init; } = "";
     /// <summary>blue, teal, orange, purple, green</summary>
-    public string Tone { get; init; } = "blue";
     public string Button { get; init; } = "Scan Now";
     public ICommand? Command { get; init; }
 }
@@ -65,12 +64,12 @@ public sealed class DashboardViewModel : ObservableBase, IPage
 
         QuickActions = new List<ActionCard>
         {
-            new() { Title = "Smart Scan", Description = "Threats, junk and speed", Glyph = "\uE721", Tone = "blue", Button = "Scan Now", Command = SmartScan.RunCommand },
-            new() { Title = "Privacy Check", Description = "Camera, mic, tracking", Glyph = "\uE72E", Tone = "teal", Button = "Check Now", Command = ToolsCommand },
-            new() { Title = "App Updates", Description = "Outdated, risky apps", Glyph = "\uEA18", Tone = "orange", Button = "Check Now", Command = QuickScanCommand },
-            new() { Title = "Deep Scan", Description = "Every file, every drive", Glyph = "\uE7BA", Tone = "purple", Button = "Scan Now", Command = FullScanCommand },
-            new() { Title = "Optimize PC", Description = "Tuned to your hardware", Glyph = "\uEC4A", Tone = "green", Button = "Tune Now", Command = OptimizeCommand },
-            new() { Title = "Clean Up Junk", Description = "Temp files, caches, leftovers", Glyph = "\uE74D", Tone = "blue", Button = "Clean Now", Command = CleanCommand },
+            new() { Title = "Smart Scan", Description = "Threats, junk and speed", Glyph = "\uE721", Button = "Scan Now", Command = SmartScan.RunCommand },
+            new() { Title = "Privacy Check", Description = "Camera, mic, tracking", Glyph = "\uE72E", Button = "Check Now", Command = ToolsCommand },
+            new() { Title = "App Updates", Description = "Outdated, risky apps", Glyph = "\uEA18", Button = "Check Now", Command = QuickScanCommand },
+            new() { Title = "Deep Scan", Description = "Every file, every drive", Glyph = "\uE7BA", Button = "Scan Now", Command = FullScanCommand },
+            new() { Title = "Optimize PC", Description = "Tuned to your hardware", Glyph = "\uEC4A", Button = "Tune Now", Command = OptimizeCommand },
+            new() { Title = "Clean Up Junk", Description = "Temp files, caches, leftovers", Glyph = "\uE74D", Button = "Clean Now", Command = CleanCommand },
         };
         _main.State.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(SharedState.Hardware)) OnPropertyChanged(nameof(Hardware)); };
         _main.State.Guard.Events.CollectionChanged += (_, _) => RefreshSoon();

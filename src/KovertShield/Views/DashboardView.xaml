@@ -71,7 +71,7 @@
                             <TextBlock Text="{Binding DataContext.IntelText, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource Caption}"
                                        TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
                         </StackPanel>
-                        <Button Grid.Column="2" Style="{StaticResource SmallButton}" VerticalAlignment="Center" Content="Open vault"
+                        <Button Grid.Column="2" Style="{StaticResource SmallSecondary}" VerticalAlignment="Center" Content="Open vault"
                                 Command="{Binding DataContext.OpenResearchCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                     </Grid>
                 </Border>
@@ -91,13 +91,7 @@
                     c:Motion.Delay="60" c:Motion.Reveal="True">
                 <Grid>
                     <Rectangle Fill="{StaticResource HeroGlow}" IsHitTestVisible="False" />
-                    <Rectangle Opacity="0.13" Fill="{StaticResource Honeycomb}" IsHitTestVisible="False">
-                        <Rectangle.OpacityMask>
-                            <RadialGradientBrush Center="0.5,0.4" GradientOrigin="0.5,0.4" RadiusX="0.5" RadiusY="0.9">
-                                <GradientStop Color="#FF000000" Offset="0" />
-                                <GradientStop Color="#00000000" Offset="1" />
-                            </RadialGradientBrush>
-                        </Rectangle.OpacityMask>
+                    <Rectangle Opacity="0.13" Fill="{StaticResource Honeycomb}" OpacityMask="{StaticResource FadeMask}" IsHitTestVisible="False">
                     </Rectangle>
                     <Border Height="2" VerticalAlignment="Top" Background="{StaticResource KovertEdge}" />
 
@@ -208,7 +202,7 @@
                                         <TextBlock Foreground="{StaticResource OnAccent}" FontWeight="Bold"><Run Text="Fix everything (" /><Run Text="{Binding SmartScan.Fixable, Mode=OneWay}" /><Run Text=")" /></TextBlock>
                                     </Button>
                                     <Button Content="See details" Command="{Binding SmartScan.DetailsCommand}" Margin="10,0,0,0" />
-                                    <Button Style="{StaticResource GhostButton}" Content="Scan again" Command="{Binding SmartScan.RunCommand}" Margin="10,0,0,0" />
+                                    <Button Style="{StaticResource SecondaryButton}" Content="Scan again" Command="{Binding SmartScan.RunCommand}" Margin="10,0,0,0" />
                                 </StackPanel>
                             </StackPanel>
                         </StackPanel>
@@ -288,18 +282,18 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <Border Width="40" Height="40" CornerRadius="20"
-                                                    Background="{Binding Tone, Converter={StaticResource ToneBrush}, ConverterParameter=soft}"
-                                                    BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}, ConverterParameter=glow}" BorderThickness="1">
+                                                    Background="{StaticResource ChipBg}"
+                                                    BorderBrush="{StaticResource Line}" BorderThickness="1">
                                                 <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="16" HorizontalAlignment="Center"
-                                                           Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
+                                                           Foreground="{StaticResource Text2}" />
                                             </Border>
                                             <StackPanel Grid.Column="1" Margin="12,0,10,0" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding Title}" FontWeight="Bold" FontSize="13.5" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Button}" FontSize="12" FontWeight="Bold" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
-                                                <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="6,1,0,0" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
+                                                <TextBlock Text="{Binding Button}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource Accent2}" />
+                                                <TextBlock Text="&#xE76C;" Style="{StaticResource Icon}" FontSize="10" Margin="6,1,0,0" Foreground="{StaticResource Accent2}" />
                                             </StackPanel>
                                         </Grid>
                                     </Button>
@@ -413,7 +407,7 @@
                             <TextBlock Grid.Column="1" Text="RAM" FontSize="12" />
                             <TextBlock Grid.Column="2" Text="{Binding Monitor.Ram, StringFormat={}{0:0}%}" FontSize="12" FontWeight="Bold" />
                             <TextBlock Grid.Column="3" Text="{Binding Monitor.RamText}" Style="{StaticResource Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                            <c:Sparkline Grid.Column="4" Height="20" Values="{Binding Monitor.RamHistory}" Stroke="{StaticResource TonePurple}" />
+                            <c:Sparkline Grid.Column="4" Height="20" Values="{Binding Monitor.RamHistory}" Stroke="{StaticResource Accent2}" />
                         </Grid>
                         <Grid Style="{StaticResource Metric}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="58" /><ColumnDefinition Width="44" /><ColumnDefinition Width="*" /><ColumnDefinition Width="64" /></Grid.ColumnDefinitions>
@@ -421,14 +415,14 @@
                             <TextBlock Grid.Column="1" Text="Disk" FontSize="12" />
                             <TextBlock Grid.Column="2" Text="{Binding Monitor.Disk, StringFormat={}{0:0}%}" FontSize="12" FontWeight="Bold" />
                             <TextBlock Grid.Column="3" Text="{Binding Monitor.DiskText}" Style="{StaticResource Caption}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
-                            <c:Sparkline Grid.Column="4" Height="20" Values="{Binding Monitor.DiskHistory}" Stroke="{StaticResource ToneTeal}" />
+                            <c:Sparkline Grid.Column="4" Height="20" Values="{Binding Monitor.DiskHistory}" Stroke="{StaticResource Accent2}" />
                         </Grid>
                         <Grid Style="{StaticResource Metric}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="58" /><ColumnDefinition Width="44" /><ColumnDefinition Width="*" /><ColumnDefinition Width="64" /></Grid.ColumnDefinitions>
                             <TextBlock Text="&#xE701;" Style="{StaticResource Icon}" FontSize="13" Foreground="{StaticResource Text2}" />
                             <TextBlock Grid.Column="1" Text="Network" FontSize="12" />
                             <TextBlock Grid.Column="2" Grid.ColumnSpan="2" Text="{Binding Monitor.NetText}" FontSize="12" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                            <c:Sparkline Grid.Column="4" Height="20" Values="{Binding Monitor.NetHistory}" Max="0" Stroke="{StaticResource ToneGreen}" />
+                            <c:Sparkline Grid.Column="4" Height="20" Values="{Binding Monitor.NetHistory}" Max="0" Stroke="{StaticResource Accent2}" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -438,7 +432,7 @@
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                             <Border Style="{StaticResource TitleBadge}">
-                                <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource ToneTeal}" />
+                                <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="13" HorizontalAlignment="Center" Foreground="{StaticResource Text2}" />
                             </Border>
                             <TextBlock Text="Privacy" Style="{StaticResource PanelTitle}" />
                         </StackPanel>
