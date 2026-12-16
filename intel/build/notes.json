@@ -137276,6 +137276,24 @@
    "backlinks": []
   },
   {
+   "id": "lummastealer",
+   "title": "LummaStealer",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/lummastealer.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# LummaStealer\n\n> Auto-created by the intel pipeline: seen 320 times in abuse.ch feeds (first 2026-12-02, last 2026-12-16). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "mass-logger",
    "title": "MASS Logger",
    "type": "family",
@@ -138820,6 +138838,7 @@
     "jalapeno",
     "kovert-intel",
     "kuiper",
+    "lummastealer",
     "mass-logger",
     "masslogger",
     "meterpreter",
