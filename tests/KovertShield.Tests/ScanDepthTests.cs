@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text;
 using KovertShield.Core.Scanning;
 using KovertShield.Core.Security;
@@ -60,7 +61,7 @@ public class ScanDepthTests
         var info = ShortcutFile.Parse(Lnk(@"C:\Program Files\Mozilla Firefox\firefox.exe", ""));
         Assert.Equal("firefox.exe", info!.Program);
         Assert.Empty(CommandLine.Suspicious(info.CommandLine));
-        Assert.False(ShortcutFile.Interpreters.Contains(info.Program!));
+        Assert.DoesNotContain(info.Program!, ShortcutFile.Interpreters);
     }
 
     [Fact]
