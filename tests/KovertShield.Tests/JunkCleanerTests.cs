@@ -13,10 +13,37 @@ public sealed class JunkCleanerTests : IDisposable
 
     public JunkCleanerTests() => Directory.CreateDirectory(_root);
 
+    private readonly List<Process> _procs = new();
+    private readonly List<(string Dir, System.Security.AccessControl.FileSystemAccessRule Rule)> _denied = new();
+
     public void Dispose()
     {
+        foreach (var p in _procs) try { p.Kill(entireProcessTree: true); p.WaitForExit(5000); p.Dispose(); } catch { }
+        foreach (var (dir, rule) in _denied)
+            try { var di = new DirectoryInfo(dir); var acl = di.GetAccessControl(); acl.RemoveAccessRule(rule); di.SetAccessControl(acl); } catch { }
         foreach (var d in _extra.Append(_root))
             try { if (Directory.Exists(d)) Directory.Delete(d, recursive: true); } catch { }
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint GetShortPathNameW(string longPath, System.Text.StringBuilder buf, uint len);
+
+    private static string ShortPath(string p)
+    {
+        var sb = new System.Text.StringBuilder(1024);
+        return GetShortPathNameW(p, sb, (uint)sb.Capacity) is > 0 and < 1024 ? sb.ToString() : p;
+    }
+
+    /// <summary>Starts a copy of cmd.exe from <paramref name="exe"/> that waits ~30 s, working in another folder.</summary>
+    private Process RunFrom(string exe)
+    {
+        System.IO.File.Copy(Path.Combine(Environment.SystemDirectory, "cmd.exe"), exe, overwrite: true);
+        Old(exe);
+        var p = Process.Start(new ProcessStartInfo(exe, "/c ping -n 30 127.0.0.1 >nul")
+            { WorkingDirectory = Environment.SystemDirectory, CreateNoWindow = true, UseShellExecute = false })!;
+        _procs.Add(p);
+        Thread.Sleep(500);
+        return p;
     }
 
     private static readonly DateTime Long = DateTime.Now.AddDays(-3);
@@ -35,7 +62,7 @@ public sealed class JunkCleanerTests : IDisposable
     {
         if (Directory.Exists(path))
         {
-            foreach (var f in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)) System.IO.File.SetLastWriteTime(f, Long);
+            foreach (var f in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories)) try { System.IO.File.SetLastWriteTime(f, Long); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             foreach (var d in Directory.EnumerateDirectories(path, "*", SearchOption.AllDirectories).OrderByDescending(d => d.Length))
                 Directory.SetLastWriteTime(d, Long);
             Directory.SetLastWriteTime(path, Long);
@@ -136,6 +163,78 @@ public sealed class JunkCleanerTests : IDisposable
 
     [Fact]
     public void Update_idle() => Assert.Null(JunkSafety.UpdateBusyReason(_ => false, _ => false));
+
+    // ------------------------------------------------------------------ final review: still in use, more ways
+
+    [Fact]
+    public void File_open_with_delete_sharing_still_counts_as_in_use()
+    {
+        // Node, Java NIO and Python's O_TEMPORARY open files sharing delete: still in use.
+        var dir = Path.Combine(_root, "node");
+        var a = File(@"node\data.bin");
+        Old(dir);
+        using var hold = new FileStream(a, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        Assert.Equal("a file in it is in use", JunkSafety.WhyInUse(dir, Cutoff, Array.Empty<RunningProgram>()));
+    }
+
+    [Fact]
+    public void Unreadable_subfolder_counts_as_in_use()
+    {
+        var dir = Path.Combine(_root, "acl");
+        File(@"acl\open\a.txt"); File(@"acl\hidden\b.txt");
+        Old(dir);
+        var hidden = Path.Combine(dir, "hidden");
+        var me = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        var rule = new System.Security.AccessControl.FileSystemAccessRule(me, System.Security.AccessControl.FileSystemRights.ListDirectory,
+            System.Security.AccessControl.AccessControlType.Deny);
+        var di = new DirectoryInfo(hidden);
+        var acl = di.GetAccessControl();
+        acl.AddAccessRule(rule);
+        di.SetAccessControl(acl);
+        _denied.Add((hidden, rule));
+        Assert.NotNull(JunkSafety.WhyInUse(dir, Cutoff, Array.Empty<RunningProgram>()));
+    }
+
+    [Fact]
+    public async Task Program_running_from_a_temp_folder_keeps_it_whatever_the_path_spelling()
+    {
+        // The root is spelled one way (short 8.3 names on GitHub runners), the program started the other way.
+        var unit = Path.Combine(_root, "setup");
+        File(@"setup\payload.cab");
+        var shortRoot = ShortPath(_root);
+        var longRoot = KovertShield.Core.Native.SecureFile.LongPath(_root);
+        RunFrom(Path.Combine(longRoot, @"setup\setup.exe"));   // started by its long name...
+        Old(unit);
+
+        var cat = new JunkCategory { Name = "T", Roots = new[] { shortRoot }, MinAgeHours = 24, JudgeFolders = true };   // ...judged by its short one
+        await JunkCleaner.CleanAsync(cat);
+
+        Assert.True(System.IO.File.Exists(Path.Combine(unit, "payload.cab")));
+    }
+
+    [Fact]
+    public async Task Loose_files_beside_a_program_running_from_the_temp_root_are_kept()
+    {
+        var dat = File("tool.dat"); Old(dat);
+        RunFrom(Path.Combine(_root, "tool.exe"));
+
+        var cat = new JunkCategory { Name = "T", Roots = new[] { _root }, MinAgeHours = 24, JudgeFolders = true };
+        await JunkCleaner.CleanAsync(cat);
+
+        Assert.True(System.IO.File.Exists(dat));
+    }
+
+    [Fact]
+    public async Task Loose_file_open_with_delete_sharing_is_kept()
+    {
+        var log = File("app.log"); Old(log);
+        using var hold = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+        var cat = new JunkCategory { Name = "T", Roots = new[] { _root }, MinAgeHours = 24, JudgeFolders = true };
+        await JunkCleaner.CleanAsync(cat);
+
+        Assert.True(System.IO.File.Exists(log));
+    }
 
     // ------------------------------------------------------------------ Task 2: fast, link-proof deletion
 
