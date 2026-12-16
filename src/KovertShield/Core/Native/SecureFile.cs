@@ -114,6 +114,22 @@ public static class SecureFile
         return new Verified(h, final);
     }
 
+    /// <summary>
+    /// False when something holds the file or folder open without letting it be deleted: a program writing it, or a
+    /// process whose working folder it is (Windows keeps that folder open without delete sharing). A path that no longer
+    /// exists is true: there is nothing left to protect.
+    /// </summary>
+    public static bool CanOpenForDelete(string path, bool folder)
+    {
+        string full;
+        try { full = LongPath(path); } catch { return true; }
+        using var h = CreateFileW(full, DELETE, FILE_SHARE_ALL, IntPtr.Zero, OPEN_EXISTING,
+            FILE_FLAG_OPEN_REPARSE_POINT | (folder ? FILE_FLAG_BACKUP_SEMANTICS : 0), IntPtr.Zero);
+        if (!h.IsInvalid) return true;
+        var err = Marshal.GetLastWin32Error();
+        return err is 2 or 3; // ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND
+    }
+
     /// <summary>True if the folder (and every folder above it) is really where its path says.</summary>
     public static bool IsDirectFolder(string dir, out string? final)
     {
