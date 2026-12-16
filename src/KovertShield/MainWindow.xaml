@@ -278,8 +278,12 @@
                             <CheckBox IsChecked="{Binding Install.InstallOnFinish}">
                                 <TextBlock Text="Install Kovert Shield on this PC" Style="{StaticResource H3}" />
                             </CheckBox>
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12" TextWrapping="Wrap"
-                                       Text="Pick the drive it goes on. Only places that just administrators can change are allowed, so malware can't swap Kovert Shield out. You can move it later on the Protection page." />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                       Text="Pick the drive it goes on. You can move it later in Settings." />
+                            <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Text="Only places that just administrators can change are allowed, so malware can't swap Kovert Shield out." />
+                            </Expander>
                             <v:InstallPicker DataContext="{Binding Install}" IsEnabled="{Binding InstallOnFinish}" />
                         </StackPanel>
                         <TextBlock Text="How do you want to use it?" Style="{StaticResource H2}" Margin="0,28,0,12" />

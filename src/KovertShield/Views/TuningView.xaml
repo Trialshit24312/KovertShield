@@ -154,7 +154,11 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,4,0,0"
-                                       Text="Downloaded only from NVIDIA's or AMD's own servers, then checked: it must carry the maker's valid digital signature and pass Kovert Shield's scan before its installer opens." />
+                                       Text="Downloaded only from NVIDIA's or AMD's own servers." />
+                            <Expander Style="{StaticResource MoreInfo}">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Text="Before its installer opens, it must carry the maker's valid digital signature and pass Kovert Shield's scan." />
+                            </Expander>
                         </StackPanel>
                     </Border>
 

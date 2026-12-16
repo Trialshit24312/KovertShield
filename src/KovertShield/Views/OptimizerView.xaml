@@ -10,7 +10,11 @@
                     <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Optimizer" Style="{StaticResource H1}" />
                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                               Text="Remove bloatware, clear junk and control what starts with Windows. Everything removed is zipped to the Recovery Vault first." />
+                               Text="Remove bloatware, clear junk and control what starts with Windows." />
+                    <Expander Style="{StaticResource MoreInfo}">
+                        <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                   Text="Removed apps and the Recycle Bin are zipped to the Recovery Vault first; temporary files and caches are simply deleted." />
+                    </Expander>
                 </StackPanel>
                 </DockPanel>
                 <Button Style="{StaticResource PrimaryButton}" Grid.Column="1" Margin="16,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" Command="{Binding OneClickCommand}">
@@ -124,8 +128,12 @@
                                 <Button Style="{StaticResource DangerButton}" Padding="12,5" FontSize="12" Content="Remove selected" Command="{Binding RemoveBloatCommand}" Margin="8,0,0,0" />
                             </StackPanel>
                         </Grid>
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,12"
-                                   Text="&quot;Safe to remove&quot; items are pre-selected. Optional items are things some people use — tick them only if you don't. Xbox, Store, security, drivers and GPU control panels are never touched." />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0"
+                                   Text="&quot;Safe to remove&quot; items are pre-selected; tick optional ones only if you don't use them." />
+                        <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                       Text="Optional items are things some people use. Xbox, Store, security, drivers and GPU control panels are never touched." />
+                        </Expander>
                         <TextBlock Text="No known bloatware found 🎉" Foreground="{StaticResource Good}"
                                    Visibility="{Binding Bloat.Count, Converter={StaticResource HasValueVis}, ConverterParameter=invert}" />
                         <ItemsControl ItemsSource="{Binding Bloat}">

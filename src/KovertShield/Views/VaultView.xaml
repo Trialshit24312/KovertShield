@@ -30,7 +30,11 @@
                     <StackPanel Grid.Column="1" Margin="18,0,18,0">
                         <TextBlock Text="Nothing is ever deleted without a backup" Style="{StaticResource H3}" />
                         <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" FontSize="12.5"
-                                   Text="Before Kovert Shield removes a file, registry key, task, app or setting, it zips a copy here. Files inside are scrambled and renamed (*.kvault) so nothing can run or open — even if you unzip it. They only come back when you press Restore." />
+                                   Text="Before Kovert Shield removes something, it zips a copy here so you can restore it." />
+                        <Expander Style="{StaticResource MoreInfo}">
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                       Text="That covers files, registry keys, tasks, apps and settings. Files inside are scrambled and renamed (*.kvault) so nothing can run or open — even if you unzip it. They only come back when you press Restore." />
+                        </Expander>
                     </StackPanel>
                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

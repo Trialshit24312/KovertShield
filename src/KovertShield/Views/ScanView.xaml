@@ -14,7 +14,11 @@
             <StackPanel VerticalAlignment="Center">
             <TextBlock Text="Scan" Style="{StaticResource H1}" />
             <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
-                       Text="Checks updates, memory, startup, registry, files (including hidden folders), Defender exclusions and Windows settings, then scores everything with heuristics." />
+                       Text="Checks your PC for threats, weak settings and hidden problems." />
+            <Expander Style="{StaticResource MoreInfo}">
+                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                           Text="Checks updates, memory, startup, registry, files (including hidden folders), Defender exclusions and Windows settings, then scores everything with heuristics." />
+            </Expander>
         </StackPanel>
         </DockPanel>
 

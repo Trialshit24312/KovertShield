@@ -165,8 +165,12 @@
         <!-- intel sources -->
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Visibility="{Binding ShowSources, Converter={StaticResource BoolVis}}">
             <StackPanel>
-                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12"
-                           Text="Where Kovert Shield's verdicts come from. Reliability sets how much a match counts on its own; attack servers and blocked sites expire 30 days after the source last confirmed them, so an address that moved to someone else stops matching." />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,0"
+                           Text="Where Kovert Shield's verdicts come from." />
+                <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                               Text="Reliability sets how much a match counts on its own; attack servers and blocked sites expire 30 days after the source last confirmed them, so an address that moved to someone else stops matching." />
+                </Expander>
                 <ItemsControl ItemsSource="{Binding Sources}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

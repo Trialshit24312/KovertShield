@@ -32,7 +32,11 @@
                         <TextBlock Text="{Binding Updater.Status}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Visibility="{Binding Updater.Status, Converter={StaticResource HasValueVis}}" />
                         <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                   Text="New versions are checked when Kovert Shield starts and every 6 hours. Each update is verified with its SHA-256 checksum before it replaces the app." />
+                                   Text="Updates are checked at start-up and every 6 hours." />
+                        <Expander Style="{StaticResource MoreInfo}">
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                       Text="Each update is verified with its SHA-256 checksum before it replaces the app." />
+                        </Expander>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                             <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding AutoUpdate}" VerticalAlignment="Center" />
                             <TextBlock Text="Install updates automatically while Kovert Shield is in the tray" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -67,7 +71,11 @@
                             <StackPanel Grid.Column="1" Margin="14,0">
                                 <TextBlock Text="Game Optimizer" Style="{StaticResource H2}" />
                                 <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
-                                           Text="When a game starts (FiveM, GTA, Roblox, Valorant, CS2, Fortnite and 30 more), browsers, launchers and updaters are moved to spare CPU cores at lower priority and the game gets a boost. Everything goes back to normal when you quit. Voice chat, OBS and anti-cheats are never touched." />
+                                           Text="Gives your game the CPU and moves background apps aside while you play." />
+                                <Expander Style="{StaticResource MoreInfo}">
+                                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                               Text="When a game starts (FiveM, GTA, Roblox, Valorant, CS2, Fortnite and 30 more), browsers, launchers and updaters are moved to spare CPU cores at lower priority and the game gets a boost. Everything goes back to normal when you quit. Voice chat, OBS and anti-cheats are never touched." />
+                                </Expander>
                                 <TextBlock Text="{Binding Game.Status}" Foreground="{StaticResource Accent2}" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap" />
                             </StackPanel>
                             <CheckBox Grid.Column="2" Style="{StaticResource Switch}" IsChecked="{Binding Game.Enabled}" VerticalAlignment="Top" />
@@ -127,8 +135,12 @@
                                 <TextBlock Text="&#xE8D7;" Style="{StaticResource Icon}" Foreground="{StaticResource Warn}" />
                                 <TextBlock Text="Password leak check" Style="{StaticResource H2}" Margin="10,0,0,0" />
                             </StackPanel>
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,12"
-                                       Text="Checks whether a password appears in known data breaches. Your password never leaves this PC — only the first 5 characters of its SHA-1 fingerprint are sent (k-anonymity), and nothing is saved." />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0"
+                                       Text="Checks whether a password appears in known data breaches. Nothing is saved." />
+                            <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Text="Your password never leaves this PC — only the first 5 characters of its SHA-1 fingerprint are sent (k-anonymity)." />
+                            </Expander>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -151,7 +163,7 @@
                                     <TextBlock Text="&#xE787;" Style="{StaticResource Icon}" Foreground="{StaticResource InfoBlue}" />
                                     <TextBlock Text="Weekly automatic scan" Style="{StaticResource H2}" Margin="10,0,0,0" />
                                 </StackPanel>
-                                <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="Runs a quick scan every Sunday at noon in the background (read-only — nothing is changed). Results show on the Home page." />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="Runs a quick read-only scan every Sunday at noon; results show on Home." />
                             </StackPanel>
                             <CheckBox Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Top" IsChecked="{Binding Scheduled, Mode=OneWay}" Command="{Binding ToggleScheduleCommand}" />
                         </Grid>

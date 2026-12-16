@@ -50,7 +50,11 @@
                             <TextBlock Text="{Binding MetricsText}" Style="{StaticResource Caption}" Margin="0,3,0,0" TextWrapping="Wrap"
                                        Visibility="{Binding MetricsText, Converter={StaticResource HasValueVis}}" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" TextWrapping="Wrap"
-                                       Text="Real-time protection that runs alongside Microsoft Defender: it checks every program and script that lands on your PC, stops ransomware commands and hijacked Windows tools, catches commands pasted from fake &quot;verify you are human&quot; pages, warns when Defender is switched off or given an exclusion, and flags anything that adds itself to startup. Anything it removes is kept in the Recovery Vault." />
+                                       Text="Real-time protection that works alongside Microsoft Defender." />
+                            <Expander Style="{StaticResource MoreInfo}">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Text="It checks every program and script that lands on your PC, stops ransomware commands and hijacked Windows tools, catches commands pasted from fake &quot;verify you are human&quot; pages, warns when Defender is switched off or given an exclusion, and flags anything that adds itself to startup. Anything it removes is kept in the Recovery Vault." />
+                            </Expander>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                             <TextBlock Text="Real-time" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,10,0" />
@@ -244,7 +248,11 @@
                         <StackPanel Margin="0,0,140,0">
                             <TextBlock Text="Network activity" Style="{StaticResource H2}" />
                             <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                       Text="Programs talking to the internet right now, checked against known malware and hacking-tool servers. Block any program you don't want online." />
+                                       Text="Programs online right now, checked against known malware servers." />
+                            <Expander Style="{StaticResource MoreInfo}">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Text="Each connection is checked against known malware and hacking-tool servers. Block any program you don't want online." />
+                            </Expander>
                             <TextBlock Text="{Binding Summary}" Foreground="{StaticResource Accent2}" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -340,8 +348,12 @@
                 <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
                         <TextBlock Text="Microsoft Defender shields" Style="{StaticResource H2}" />
-                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,14"
-                                   Text="These run all the time — they block malicious websites, harmful downloads and malicious behaviour before it reaches your PC. Every change is recorded in the Recovery Vault." />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                   Text="Always-on shields that stop bad sites, downloads and behaviour before they reach your PC." />
+                        <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,14">
+                            <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                       Text="They block malicious websites, harmful downloads and malicious behaviour. Every change is recorded in the Recovery Vault." />
+                        </Expander>
                         <ItemsControl ItemsSource="{Binding Toggles}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -397,8 +409,12 @@
                     <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
                         <StackPanel>
                             <TextBlock Text="Defender exclusions" Style="{StaticResource H2}" />
-                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,12"
-                                       Text="Exclusions make Defender ignore files. Malware adds them to hide. Anything risky is flagged; removing one is saved in the vault so you can add it back." />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,4,0,0"
+                                       Text="Exclusions make Defender ignore files — malware adds them to hide." />
+                            <Expander Style="{StaticResource MoreInfo}" Margin="0,4,0,12">
+                                <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap"
+                                           Text="Anything risky is flagged. Removing one is saved in the vault so you can add it back." />
+                            </Expander>
                             <TextBlock Text="No exclusions — nothing is hidden from Defender." Foreground="{StaticResource Good}"
                                        Visibility="{Binding HasExclusions, Converter={StaticResource BoolVis}, ConverterParameter=invert}" />
                             <ItemsControl ItemsSource="{Binding Exclusions}">
