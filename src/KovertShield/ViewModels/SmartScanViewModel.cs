@@ -135,7 +135,7 @@ public sealed class SmartScanViewModel : ObservableBase
     {
         if (!Dialogs.Confirm("Fix everything?",
                 "Kovert Shield will quarantine threats, fix weak settings, clean junk, remove the bloatware marked \"safe to remove\" and apply the performance settings recommended for your PC.\n\n" +
-                "Everything is backed up to the Recovery Vault first, and a Windows restore point is created."))
+                "Fixes, removed apps and changed settings are backed up to the Recovery Vault first, and a Windows restore point is created. Temporary files and caches are simply deleted; anything still in use is left alone."))
             return;
         State = "Fixing";
         try
@@ -150,7 +150,7 @@ public sealed class SmartScanViewModel : ObservableBase
             if (_main.Optimizer.Bloat.Any(b => b.IsSelected)) await _main.Optimizer.RemoveBloatAsync(false);
             Headline = "Applying performance settings…";
             await _main.Tuning.ApplyRecommendedAsync(false);
-            Headline = "Done! Everything was backed up to the Recovery Vault.";
+            Headline = "Done! Fixes and removed apps are in the Recovery Vault if you need them back.";
             Fixable = 0;
             foreach (var s in Steps) { s.Level = 1; s.Result = "Fixed"; }
         }

@@ -228,12 +228,37 @@ public sealed class JunkCleanerTests : IDisposable
     public async Task Loose_file_open_with_delete_sharing_is_kept()
     {
         var log = File("app.log"); Old(log);
-        using var hold = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-
         var cat = new JunkCategory { Name = "T", Roots = new[] { _root }, MinAgeHours = 24, JudgeFolders = true };
-        await JunkCleaner.CleanAsync(cat);
+        using (new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            await JunkCleaner.CleanAsync(cat);
 
+        // A file marked for deletion lingers until its last handle closes: check after the holder lets go.
         Assert.True(System.IO.File.Exists(log));
+    }
+
+    [Fact]
+    public async Task Delete_pass_leaves_a_file_changed_after_judging()
+    {
+        var old = File(@"r\old.bin"); Old(old);
+        var touched = File(@"r\touched.bin");   // written "after" the folder was judged
+        var t = await JunkDelete.DeleteFilesAsync(new[] { old, touched }, CancellationToken.None, changedBefore: Cutoff);
+        Assert.False(System.IO.File.Exists(old));
+        Assert.True(System.IO.File.Exists(touched));
+        Assert.Equal(1, t.Skipped);
+    }
+
+    [Fact]
+    public void Empty_folder_reached_through_a_link_is_not_deleted()
+    {
+        var target = Outside();
+        var x = Directory.CreateDirectory(Path.Combine(target, "x")).FullName;
+        Junction(Path.Combine(_root, "link"), target);
+        Assert.False(KovertShield.Core.Native.SecureFile.DeleteEmptyFolderByHandle(Path.Combine(_root, @"link\x")));
+        Assert.True(Directory.Exists(x));
+
+        var plain = Directory.CreateDirectory(Path.Combine(_root, "empty")).FullName;
+        Assert.True(KovertShield.Core.Native.SecureFile.DeleteEmptyFolderByHandle(plain));
+        Assert.False(Directory.Exists(plain));
     }
 
     // ------------------------------------------------------------------ Task 2: fast, link-proof deletion
