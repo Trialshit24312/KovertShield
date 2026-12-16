@@ -1,3 +1,4 @@
+using System.IO;
 using System.Diagnostics;
 using KovertShield.Core.Tuning;
 using Xunit;
