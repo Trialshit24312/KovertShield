@@ -496,7 +496,7 @@ public static class FileAnalyzer
         if (seen == 0) return false;
         // Undecodable bytes alone don't make a file binary: a script saved in an old Windows code page (accented
         // text, the junk characters VBScript droppers pad themselves with) is full of them, yet has almost no control
-        // characters. Random bytes have about 11% (Dec 16 2026: 7 VBScript droppers lost every script check this way).
+        // characters. Random bytes have about 11%.
         return control * 20 > seen || (control * 100 > seen && (control + undecodable) * 20 > seen);
     }
 
