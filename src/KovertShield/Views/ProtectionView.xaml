@@ -153,10 +153,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Grid Width="34" Height="34" VerticalAlignment="Top">
-                        <Ellipse x:Name="SvcRing" Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
-                        <TextBlock Text="&#xE912;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
-                    </Grid>
+                    <Border Width="32" Height="32" CornerRadius="6" VerticalAlignment="Top" Background="{StaticResource Raised}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <TextBlock Text="&#xE912;" Style="{StaticResource Icon}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Text2}" />
+                    </Border>
                     <StackPanel Grid.Column="1" Margin="12,0,14,0">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Kovert Service" Style="{StaticResource H3}" />
@@ -183,10 +182,9 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <Grid Width="34" Height="34" VerticalAlignment="Top">
-                            <Ellipse Stroke="{StaticResource Text3}" StrokeThickness="1.4" />
-                            <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="15" HorizontalAlignment="Center" Foreground="{StaticResource Accent2}" />
-                        </Grid>
+                        <Border Width="32" Height="32" CornerRadius="6" VerticalAlignment="Top" Background="{StaticResource Raised}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                        <TextBlock Text="&#xEDA2;" Style="{StaticResource Icon}" FontSize="14" HorizontalAlignment="Center" Foreground="{StaticResource Text2}" />
+                    </Border>
                         <StackPanel Grid.Column="1" Margin="12,0,14,0">
                             <TextBlock Text="Install location" Style="{StaticResource H3}" />
                             <TextBlock Text="{Binding CurrentText}" Style="{StaticResource Caption}" Margin="0,4,0,0" TextWrapping="Wrap" />

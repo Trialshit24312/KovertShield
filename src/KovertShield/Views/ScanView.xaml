@@ -115,7 +115,7 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <Border Width="1" Background="{StaticResource Line}" HorizontalAlignment="Left" Margin="13.5,28,0,0" />
-                                        <Border Width="28" Height="28" CornerRadius="6" VerticalAlignment="Top" HorizontalAlignment="Left" Background="{StaticResource CardInset}"
+                                        <Border Width="28" Height="28" CornerRadius="14" VerticalAlignment="Top" HorizontalAlignment="Left" Background="{StaticResource CardInset}"
                                                 BorderBrush="{Binding Status, Converter={StaticResource PhaseBrush}}" BorderThickness="1.5">
                                             <TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="12" HorizontalAlignment="Center"
                                                        Foreground="{Binding Status, Converter={StaticResource PhaseBrush}}" />
