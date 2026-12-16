@@ -1,6 +1,6 @@
 {
  "version": 2026121618,
- "updated": "2026-12-16T18:35:47Z",
+ "updated": "2026-12-16T18:45:55Z",
  "notes": 2659,
  "rules": 19,
  "files": [
@@ -53,8 +53,8 @@
   },
   {
    "path": "build/kev.json",
-   "sha256": "f32f7440ff8cb9e013a689de8c0db1b82d4f5e1b291ffd9a723259e52a3078f0",
-   "items": 1828
+   "sha256": "ed16e9011dd5b1b6cba7cb0a9f94933d4154c9a1b2c7f01a7e894040c7fcb499",
+   "items": 1849
   },
   {
    "path": "build/releases.json",
@@ -88,7 +88,7 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "916c93ce947c5f89acb3cc3ffd0a0af69c670fe7fb86e400e2d72fe8326e01c6",
+   "sha256": "d0ace4df2b1150f4b4efb07df90a66cc1764583311124779db1ae085e813f650",
    "hashes": 17734
   },
   {
