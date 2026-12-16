@@ -159,8 +159,10 @@ public sealed class MainViewModel : ObservableBase
         else if (NavItems.Count > 0 && current is not null) Selected = NavItems[0];
         HubPages?.Refresh();
         OnPropertyChanged(nameof(ShowSubNav));
-        // The list was rebuilt, so the sidebar lost its selection even when the open page stayed the same.
+        // The list was rebuilt, so the sidebar lost its selection even when the open page stayed the same. The grouped
+        // list rebuilds its rows after this returns, so tell it again once it has.
         OnPropertyChanged(nameof(Selected));
+        Ui.Post(() => OnPropertyChanged(nameof(Selected)));
     }
     public ObservableCollection<NavItem> NavItems { get; }
 
