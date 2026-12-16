@@ -1,6 +1,6 @@
 using System.IO;
 using System.Text.RegularExpressions;
-using System.Windows.Media;
+using Color = System.Windows.Media.Color;
 using System.Xml.Linq;
 using KovertShield.Controls;
 using KovertShield.ViewModels;
@@ -112,7 +112,6 @@ public class UiPolishTests
             {
                 var label = b.Attribute("Content")?.Value
                             ?? string.Join(" ", b.Descendants().Select(d => d.Attribute("Text")?.Value).Where(t => t is not null && t.Length > 1 && !char.IsSurrogate(t[0]) && t[0] < ''));
-                if (label == "{Binding ActionLabel}") continue; // KovertGuard.ActionLabel: Remove / Quarantine / its undo label
                 Assert.Matches(verbs, label);
             }
     }
