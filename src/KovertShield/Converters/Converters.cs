@@ -176,7 +176,7 @@ public sealed class ApplyVisConverter : IMultiValueConverter
 public sealed class CountBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        Palette.Brush(Palette.CountColor(value is int n ? n : 0, parameter as string ?? ""));
+        KovertShield.Controls.Palette.Brush(KovertShield.Controls.Palette.CountColor(value is int n ? n : 0, parameter as string ?? ""));
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
 }
