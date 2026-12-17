@@ -137608,6 +137608,24 @@
    "backlinks": []
   },
   {
+   "id": "pikabot",
+   "title": "Pikabot",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/pikabot.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Pikabot\n\n> Auto-created by the intel pipeline: seen 319 times in abuse.ch feeds (first 2026-12-15, last 2026-12-17). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "potassium",
    "title": "Potassium",
    "type": "family",
@@ -138901,6 +138919,7 @@
     "phantomstealer",
     "phorpiex",
     "php-shin-webshell",
+    "pikabot",
     "potassium",
     "prometei",
     "purerat",
