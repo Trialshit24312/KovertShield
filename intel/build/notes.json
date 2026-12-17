@@ -137322,6 +137322,29 @@
    "backlinks": []
   },
   {
+   "id": "kongtuke",
+   "title": "KongTuke",
+   "type": "family",
+   "tags": [
+    "auto",
+    "Kongtuke",
+    "LandUpdate808",
+    "TAG-124",
+    "TDS",
+    "compromised-website"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/kongtuke.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# KongTuke\n\n> Auto-created by the intel pipeline: seen 314 times in abuse.ch feeds (first 2026-12-02, last 2026-12-17). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "kuiper",
    "title": "Kuiper",
    "type": "family",
@@ -138921,6 +138944,7 @@
     "iclickfix",
     "jackskid",
     "jalapeno",
+    "kongtuke",
     "kovert-intel",
     "kuiper",
     "lummastealer",
