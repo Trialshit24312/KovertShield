@@ -136920,6 +136920,27 @@
    "backlinks": []
   },
   {
+   "id": "darkcomet",
+   "title": "DarkComet",
+   "type": "family",
+   "tags": [
+    "auto",
+    "darkcomet",
+    "mwdb",
+    "shodan"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/darkcomet.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# DarkComet\n\n> Auto-created by the intel pipeline: seen 552 times in abuse.ch feeds (first 2026-12-08, last 2026-12-18). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "darktortilla",
    "title": "DarkTortilla",
    "type": "family",
@@ -138923,6 +138944,7 @@
     "contagiousdrop",
     "crossrat",
     "danabot",
+    "darkcomet",
     "darkgate",
     "darktortilla",
     "dcrat",

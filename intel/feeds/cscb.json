@@ -1,6 +1,11 @@
 {
 "certs": [
 {
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: SeroRAT)",
+"n": "Yishui Chenze E-Commerce Studio",
+"s": "73b0d5a9cbce85f16f82794b110779f3"
+},
+{
 "d": "Certificate used for digitally signing malware (abuse.ch CSCB: SnappyClient)",
 "n": "BG Sound",
 "s": "33000adc717b1590b1bd90eb090000000adc71"

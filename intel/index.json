@@ -1,7 +1,7 @@
 {
- "version": 2026121805,
- "updated": "2026-12-18T05:15:56Z",
- "notes": 2662,
+ "version": 2026121812,
+ "updated": "2026-12-18T12:38:58Z",
+ "notes": 2663,
  "rules": 19,
  "files": [
   {
@@ -10,7 +10,7 @@
   },
   {
    "path": "build/notes.json",
-   "sha256": "a1c6497ebd7f4a6ef61df78f30da113fdbb80ab32ed1feaab6ac86d84e200890"
+   "sha256": "e6ce3685d8590136734fc194f2443dced3ee81883690374935f8eef6ed761efd"
   },
   {
    "path": "build/indicators.json",
@@ -23,13 +23,13 @@
   },
   {
    "path": "build/extensions.json",
-   "sha256": "2713d95977c32b5ef103d02dd2010511726195f067d7b33e3e731f380a026a86",
-   "items": 9733
+   "sha256": "740b74f2a615a58b6cc86132852915e2de242f326d863643d871265e7ffc3a59",
+   "items": 9748
   },
   {
    "path": "build/network.json",
-   "sha256": "d6cfc1ef05aa2b21948bbf7ada0084b4858f2f75e668e593cce113aba90931eb",
-   "items": 18608
+   "sha256": "fac4a4c2d603c36a2c68927c9265df42e4ca82e2128d11aa444e4c400527a4d0",
+   "items": 19211
   },
   {
    "path": "build/rmm.json",
@@ -58,13 +58,13 @@
   },
   {
    "path": "build/releases.json",
-   "sha256": "358e48c4497de15090c56a5b28556e74ad6960744cb994fe177f3e6c267ff6e7",
+   "sha256": "36e4a0ce5668d7ebafd6f74a1e53768afef141efdaae200a8ed7c75c702ec42a",
    "items": 2855
   },
   {
    "path": "build/certs.json",
-   "sha256": "e4c03920ba5ac26c4c17ffa6010475721fa180606e985531aafd0241afc1f4a2",
-   "items": 1150
+   "sha256": "3d3a2bfae4961858e0b7200f4f3a1698f4635688bf53daefec60544476c5dc8e",
+   "items": 1151
   },
   {
    "path": "build/gpu-drivers.json",
@@ -88,12 +88,12 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "fd111f84ff228ce0589bb45d6d2826d07b99d7f2a1c3dbc6a8dc193e4656200c",
-   "hashes": 18827
+   "sha256": "f7bdfda4c7050d7f9e2fd376d7db4274a94a01e7f8d3ed8b86c8081b19704500",
+   "hashes": 18956
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "419d3b40934a24cdb06316337158a78814003f42385a3cfc6a887bc9d4d68e8e",
+   "sha256": "23e7be78f55e5078f16c7c217175705869039fcc6046e13948266455aeae9b26",
    "domains": 50000
   },
   {
