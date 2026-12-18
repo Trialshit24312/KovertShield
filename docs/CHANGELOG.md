@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (easy-install → main, 2026-12-18)
+### One-step install
+- **One command installs it:** `irm https://raw.githubusercontent.com/Trialshit24312/KovertShield/main/install.ps1 | iex` downloads the latest release, checks the ECDSA signature on version.json (the same key the app's updater trusts) and the exe's SHA-256 and size, asks for administrator rights once, installs to Program Files with shortcuts and opens the app. Nothing runs if a check fails. Works in Windows PowerShell 5.1 and PowerShell 7.
+- **`KovertShield.exe --install [--no-desktop-shortcut] [--no-launch]`:** a no-questions setup for scripts. It keeps an existing install's folder, and writes the result to `C:\ProgramData\KovertShield\install-result.txt`.
+- **README** opens with an Install section: the one-liner and a direct download link to the latest KovertShield.exe.
+- **CI** checks that install.ps1 carries the app's public key and that `install.ps1 -VerifyOnly` passes against the live release in both PowerShell editions.
+
 ## Unreleased (design-refine → main, 2026-12-16)
 ### Kovert Shield 2.1 "Aurora": a new layout and a deep navy theme
 - **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Definition status and a link to Settings sit at the bottom of the sidebar; the protection status, Settings and Help menu sit top right.

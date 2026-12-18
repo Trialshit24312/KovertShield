@@ -64,6 +64,19 @@ jobs:
               print(f"embedded {f['path']} ({len(data):,} bytes, {f.get('items', 0):,} items)")
           PY
 
+      - name: One-step installer checks the live release (Windows PowerShell 5.1 and PowerShell 7)
+        shell: pwsh
+        run: |
+          # install.ps1 must carry the same public key as the app, and its signature/hash checks must pass against the
+          # published "latest" release in both PowerShell editions users have.
+          $want = [regex]::Match((Get-Content src/KovertShield/Core/Security/ReleaseSignature.cs -Raw), 'PublicKey = "([^"]+)"').Groups[1].Value
+          $have = [regex]::Match((Get-Content install.ps1 -Raw), "\`$PublicKey = '([^']+)'").Groups[1].Value
+          if (-not $want -or $want -ne $have) { Write-Error "install.ps1's public key doesn't match ReleaseSignature.PublicKey"; exit 1 }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File install.ps1 -VerifyOnly
+          if ($LASTEXITCODE -ne 0) { Write-Error "install.ps1 -VerifyOnly failed in Windows PowerShell 5.1"; exit 1 }
+          pwsh -NoProfile -File install.ps1 -VerifyOnly
+          if ($LASTEXITCODE -ne 0) { Write-Error "install.ps1 -VerifyOnly failed in PowerShell 7"; exit 1 }
+
       - name: Restore
         run: dotnet restore src/KovertShield/KovertShield.csproj
 

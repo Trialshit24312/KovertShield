@@ -113,6 +113,18 @@ public partial class App : Application
             return;
         }
 
+        if (mode == "--install")
+        {
+            // One-step setup (install.ps1, or "KovertShield.exe --install" from an admin prompt): installs into the default
+            // admin-only folder with shortcuts, no questions, then opens the installed copy unless --no-launch is given.
+            Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
+            int code;
+            try { code = Task.Run(() => QuickSetup.RunAsync(e.Args)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { QuickSetup.WriteResult("Setup failed: " + ex.Message); code = 2; }
+            Shutdown(code);
+            return;
+        }
+
         if (mode == "--screenshots")
         {
             Ui.Initialize(SynchronizationContext.Current ?? new DispatcherSynchronizationContext(Dispatcher));
