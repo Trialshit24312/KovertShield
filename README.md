@@ -7,6 +7,31 @@ built-in protections, removes bloatware and junk, and tunes Windows, the mouse, 
 FiveM for the exact hardware it's running on. **Every change is backed up to the Recovery Vault first
 and can be undone.**
 
+## Install (one step)
+
+You need Windows 10 (version 2004 or newer) or Windows 11, 64-bit. Pick any way:
+
+**Option 1: the installer (easiest).** Download
+**[KovertShieldSetup.exe](https://github.com/Trialshit24312/KovertShield/releases/download/latest/KovertShieldSetup.exe)**
+from the [latest release](https://github.com/Trialshit24312/KovertShield/releases/tag/latest), open it and press
+**Install**. It downloads the newest Kovert Shield, checks its signature and SHA-256 against the signed release
+(nothing runs if they don't match), installs to `C:\Program Files\Kovert Shield` with Start menu and desktop
+shortcuts, and opens it.
+
+**Option 2: one command.** Open PowerShell (press Start, type `PowerShell`, press Enter) and paste:
+```powershell
+irm https://raw.githubusercontent.com/Trialshit24312/KovertShield/main/install.ps1 | iex
+```
+It does the same checks and install as the installer, without a window.
+
+**Option 3: just the app.** Download
+**[KovertShield.exe](https://github.com/Trialshit24312/KovertShield/releases/download/latest/KovertShield.exe)** and
+double-click it. The first screen asks where to install it and whether you want Simple or Advanced mode.
+
+Either way, Kovert Shield keeps itself up to date from the latest release, and only accepts updates signed by this
+project. Windows may show "Windows protected your PC" because the installer and the app aren't code-signed yet:
+choose **More info → Run anyway**.
+
 ## Features
 
 **Home & Smart Scan** — Security and Performance score rings, one-button Smart Scan (threats + junk + bloatware +
@@ -117,15 +142,23 @@ point is also created before the first batch of changes each session.
 
 ## Download / build
 
-Every push builds `KovertShield.exe` (self-contained, no .NET install needed) in **Actions → latest run → Artifacts**.
-Tag a version (`git tag v1.0.0 && git push --tags`) to publish it as a GitHub Release.
+### Developers: build it yourself
+
+Every push builds `KovertShield.exe` (self-contained, no .NET install needed) in **Actions → latest run → Artifacts**,
+and every push to `main` replaces the **latest** release. Tag a version (`git tag v1.0.0 && git push --tags`) to
+publish a numbered GitHub Release.
 
 Build locally (Windows, .NET 10 SDK):
 ```
 dotnet publish src/KovertShield/KovertShield.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
-The app requires administrator rights (it asks via UAC).
+Command-line setup, for scripts and admin prompts:
+```
+KovertShield.exe --install [--no-desktop-shortcut] [--no-launch]
+```
+It installs into the folder the app already uses (C:\Program Files\Kovert Shield for a new install) without asking
+anything, and writes the outcome to `C:\ProgramData\KovertShield\install-result.txt`. Exit code 0 means installed.
 
 ## Notes
 - **Code signing**: an unsigned exe that needs admin and changes Defender settings will trigger SmartScreen
