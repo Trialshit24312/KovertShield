@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using KovertShield.Core.Mvvm;
 
 namespace KovertShield.Core.Tuning;
@@ -16,7 +17,27 @@ public sealed class GameOptimizer : ObservableBase, IDisposable
         "EscapeFromTarkov", "RustClient", "Overwatch", "League of Legends", "dota2", "MarvelRivals-Win64-Shipping", "Minecraft.Windows",
         "RobloxPlayerBeta", "Cyberpunk2077", "eldenring", "bg3", "bg3_dx11", "TslGame", "RocketLeague", "GenshinImpact", "StarRail",
         "ZenlessZoneZero", "Warframe.x64", "destiny2", "Palworld-Win64-Shipping", "HuntGame", "ForzaHorizon5", "witcher3", "Starfield",
+        "ROB RUN", "gmod", "hl2", "SoTGame", "aces", "ReadyOrNot-Win64-Shipping", "DyingLightGame", "NeedForSpeedHeat",
+        "FallGuys_client_game", "Subnautica", "VRChat", "enlisted", "ContrabandPolice", "WardogsClient-Win64-Shipping", "PokerStarsVR",
+        "ChainedTogether-Win64-Shipping", "cod24-cod", "Marvel-Win64-Shipping",
     };
+
+    private static readonly Regex Helper = new(
+        @"^(crashpad_handler|UnityCrashHandler(32|64)|CrashReportClient|start_protected_game|EasyAntiCheat.*|BEService.*|.*launcher.*|.*setup.*|unins\d*|steamerrorreporter.*|REDprelauncher|vc_?redist.*|Battle\.net.*|Agent|RiotClient.*|vgc|vgtray|upc|UbisoftConnect.*|SocialClub.*|.*helper.*|.*updater?.*|.*crash.*|.*report.*|wallpaper.*|ui32|BongoCat|LosslessScaling|vr(server|monitor|compositor|dashboard|webhelper|startup)|LeagueClient.*|RockstarService)\.exe$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// True when a program's file lives inside a game library folder (Steam, Epic, Riot, Battle.net, …) and isn't a
+    /// launcher, installer, crash reporter or anti-cheat helper: a game, even one this list doesn't name.
+    /// </summary>
+    public static bool IsGameExe(string? exePath, IReadOnlyList<string> libraryRoots)
+    {
+        if (string.IsNullOrEmpty(exePath) || Helper.IsMatch(Path.GetFileName(exePath))) return false;
+        return libraryRoots.Any(r => exePath.StartsWith(r.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>True when a game from the named list should take the boost over from one found only by its folder.</summary>
+    internal static bool HandsOver(bool activeFromLibrary, string? namedGame) => activeFromLibrary && namedGame is not null;
 
     /// <summary>Apps that commonly eat CPU in the background. Voice chat, streaming tools and anti-cheats are never touched.</summary>
     public static readonly string[] BackgroundApps =
@@ -35,6 +56,8 @@ public sealed class GameOptimizer : ObservableBase, IDisposable
     private string _status = "Off";
     private string? _activeGame;
     private int _throttled;
+    private bool _activeFromLibrary;
+    private int _activePid;
 
     public GameOptimizer()
     {
@@ -75,8 +98,21 @@ public sealed class GameOptimizer : ObservableBase, IDisposable
         {
             try
             {
-                var game = GameProcesses.SelectMany(n => SafeGet(n)).FirstOrDefault()
-                           ?? Process.GetProcesses().FirstOrDefault(p => p.ProcessName.StartsWith("FiveM_b", StringComparison.OrdinalIgnoreCase));
+                var named = GameProcesses.SelectMany(n => SafeGet(n)).FirstOrDefault()
+                            ?? Process.GetProcesses().FirstOrDefault(p => p.ProcessName.StartsWith("FiveM_b", StringComparison.OrdinalIgnoreCase));
+                if (ActiveGame is not null && HandsOver(_activeFromLibrary, named?.ProcessName))
+                {
+                    // A game from the named list beats one guessed from its folder: give the boost back and move it.
+                    var old = _saved.FirstOrDefault(s => s.Pid == _activePid);
+                    if (old is not null)
+                    {
+                        try { using var proc = Process.GetProcessById(old.Pid); proc.PriorityClass = old.Priority; } catch { }
+                        _saved.Remove(old);
+                    }
+                    Log.Info($"{named!.ProcessName} started — moving the boost from {ActiveGame}.");
+                    ActiveGame = null;
+                }
+                var game = named ?? LibraryGame();
                 if (game is null)
                 {
                     if (_saved.Count > 0 || ActiveGame is not null)
@@ -92,6 +128,8 @@ public sealed class GameOptimizer : ObservableBase, IDisposable
                 if (ActiveGame is null)
                 {
                     ActiveGame = game.ProcessName;
+                    _activeFromLibrary = named is null;
+                    _activePid = game.Id;
                     try
                     {
                         _saved.Add(new Saved(game.Id, game.ProcessName, game.PriorityClass, game.ProcessorAffinity));
@@ -125,6 +163,36 @@ public sealed class GameOptimizer : ObservableBase, IDisposable
             }
             catch (Exception ex) { Log.Warn("Game Optimizer: " + ex.Message); }
         }
+    }
+
+    private List<string> _roots = new();
+    private DateTime _rootsAt;
+    private readonly Dictionary<int, bool> _checked = new();
+
+    /// <summary>A running program from a game library folder; library folders are re-read once a minute.</summary>
+    private Process? LibraryGame()
+    {
+        if (DateTime.UtcNow - _rootsAt > TimeSpan.FromMinutes(1))
+        {
+            try { _roots = GameLibraries.All(); } catch { _roots = new(); }
+            _rootsAt = DateTime.UtcNow;
+            _checked.Clear();
+        }
+        if (_roots.Count == 0) return null;
+        foreach (var p in Process.GetProcesses())
+        {
+            if (!_checked.TryGetValue(p.Id, out var isGame))
+            {
+                string? path = null;
+                try { path = p.MainModule?.FileName; } catch { }
+                _checked[p.Id] = isGame = IsGameExe(path, _roots);
+            }
+            bool windowed = false;
+            if (isGame) { try { windowed = p.MainWindowHandle != IntPtr.Zero; } catch { } }
+            if (windowed) return p;
+            p.Dispose();
+        }
+        return null;
     }
 
     private static Process[] SafeGet(string name)

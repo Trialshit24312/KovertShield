@@ -27,6 +27,9 @@ public static class SecureFile
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetLongPathNameW(string shortPath, StringBuilder buf, uint len);
 
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetShortPathNameW(string longPath, StringBuilder buf, uint len);
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool SetFileInformationByHandle(SafeFileHandle h, int infoClass, IntPtr info, uint size);
 
@@ -112,6 +115,55 @@ public static class SecureFile
             return null;
         }
         return new Verified(h, final);
+    }
+
+    /// <summary>
+    /// False when anything else has the file or folder open to read, write, run or delete it, whatever sharing it
+    /// allowed: the open asks to share nothing, so Windows refuses it while any such handle exists. That catches
+    /// programs that open files sharing delete (Node, Java, Python temp files) and a process whose working folder it
+    /// is. A path that no longer exists is true: there is nothing left to protect.
+    /// </summary>
+    public static bool CanOpenForDelete(string path, bool folder)
+    {
+        string full;
+        try { full = LongPath(path); } catch { return true; }
+        using var h = CreateFileW(full, DELETE | FILE_READ_ATTRIBUTES, 0, IntPtr.Zero, OPEN_EXISTING,
+            FILE_FLAG_OPEN_REPARSE_POINT | (folder ? FILE_FLAG_BACKUP_SEMANTICS : 0), IntPtr.Zero);
+        if (!h.IsInvalid) return true;
+        var err = Marshal.GetLastWin32Error();
+        return err is 2 or 3; // ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND
+    }
+
+    /// <summary>The 8.3 form of a path (C:\Users\RUNNER~1\...), or the path itself when it has none.</summary>
+    public static string ShortPath(string path)
+    {
+        var sb = new StringBuilder(1024);
+        var n = GetShortPathNameW(path, sb, (uint)sb.Capacity);
+        return n == 0 || n > sb.Capacity ? path : sb.ToString();
+    }
+
+    /// <summary>
+    /// Deletes an empty folder through a handle, only if that handle is exactly the folder the path names: a folder
+    /// swapped for a link on the way there (even to somewhere inside the profile) is refused. Windows refuses a folder
+    /// that isn't empty.
+    /// </summary>
+    public static bool DeleteEmptyFolderByHandle(string dir)
+    {
+        string expected;
+        try { expected = LongPath(dir); } catch { return false; }
+        using var h = CreateFileW(expected, DELETE | FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, IntPtr.Zero, OPEN_EXISTING,
+            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, IntPtr.Zero);
+        if (h.IsInvalid) return false;
+        var final = FinalPath(h);
+        if (final is null || IsInstallerRollbackFolder(final) || IsInstallerRollbackFolder(expected)
+            || !string.Equals(Norm(expected), Norm(final), StringComparison.OrdinalIgnoreCase)) return false;
+        var disp = Marshal.AllocHGlobal(4);
+        try
+        {
+            Marshal.WriteInt32(disp, 0, 1);
+            return SetFileInformationByHandle(h, FileDispositionInfo, disp, 4);
+        }
+        finally { Marshal.FreeHGlobal(disp); }
     }
 
     /// <summary>True if the folder (and every folder above it) is really where its path says.</summary>

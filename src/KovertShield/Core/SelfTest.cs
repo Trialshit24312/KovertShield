@@ -2009,7 +2009,18 @@ public static class SelfTest
         var clean = await Core.Ipc.ServiceClient.CallAsync("junk.clean", new { names = new[] { "Temporary files (you)" } }, 30 * 60_000);
         var cleaned = !File.Exists(junk);
         ok &= sizes.Count >= 5 && tempCat is { Files: > 0 } && cleaned;
-        notes.Add($"junk via service: {sizes.Count} categories measured, your temp files {tempCat?.Files} file(s); old test file cleaned: {cleaned} ({clean})");
+        var junkWhy = "";
+        if (!cleaned)
+        {
+            // Say which rule kept it, so a failure here can be read straight from the report.
+            var junkProgs = JunkSafety.RunningPrograms();
+            var beside = junkProgs.Where(rp => rp.ExecutablePath is { } rpExe && string.Equals(Path.GetDirectoryName(rpExe)?.TrimEnd('\\'), KnownLocations.Temp.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+                .Select(rp => Path.GetFileName(rp.ExecutablePath)).Distinct().Take(5);
+            junkWhy = $" [program running from Temp: {JunkSafety.ProgramRunsDirectlyFrom(KnownLocations.Temp, junkProgs)} ({string.Join(", ", beside)}); " +
+                  $"named by a program: {JunkSafety.UsedByProgram(junk, junkProgs)}; free to delete: {SecureFile.CanOpenForDelete(junk, false)}; " +
+                  $"temp: {KnownLocations.Temp}]";
+        }
+        notes.Add($"junk via service: {sizes.Count} categories measured, your temp files {tempCat?.Files} file(s); old test file cleaned: {cleaned}{junkWhy} ({clean})");
         try { File.Delete(junk); } catch { }
 
         // A machine-wide tweak applied and reverted by the service.

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased (more-games → main, 2026-12-16)
+### Best settings for 10 more games
+- **New games on the Performance page:** Valorant, Rainbow Six Siege, Rust, Call of Duty, Apex Legends, Red Dead Redemption 2, Cyberpunk 2077, Marvel Rivals, Overwatch and Rob Run, alongside Fortnite, GTA V/FiveM, Minecraft, Roblox and CS2. Settings follow the PC as before (frame cap from the monitor, textures from video memory, the rest from the graphics card's class). A game's own settings file is changed only while the game is closed, only for settings already in it, with a backup first and one-click Undo. Call of Duty's two settings copies are both changed and both restored, and a value the game's file doesn't list as allowed is never written. Byte-order marks, line endings, quotes and comments are kept.
+- **Rob Run** doesn't save its graphics quality on the PC, so only its screen settings are set: exclusive fullscreen at the monitor's refresh rate. **Valorant** syncs settings with Riot's servers, so a change can revert after signing in; the page says so.
+- **Game boost** now recognises any game in a Steam, Epic, Riot, Battle.net, Ubisoft or Rockstar library folder (not launchers, installers, crash reporters or anti-cheat helpers), plus Rob Run, Garry's Mod, Sea of Thieves, War Thunder, Ready or Not and more by name.
+- **New tweaks:** lower network delay for online games (only helps games that use TCP), stop Xbox Game Bar running in the background, and on two-GPU laptops every game found is pinned to the dedicated GPU (it used to be only FiveM/GTA V).
+
+## Unreleased (cleaner-safety → main, 2026-12-15)
+### Junk cleaning takes seconds, and leaves alone what's still in use
+- Cleaning temp files and caches takes seconds: they're deleted straight away instead of copied into the Recovery Vault first, and a temp folder is left alone if anything in it changed in the last day, is locked, or belongs to a running program. Shader caches wait until games are closed; Windows Update downloads wait until updates finish. The Recycle Bin is still backed up.
+
 ## Unreleased (design-refine → main, 2026-12-16)
 ### Kovert Shield 2.1 "Aurora": a new layout and a deep navy theme
 - **Sidebar navigation.** Every page is now in a left sidebar, grouped under Protect, Optimize and Insight, in place of the top bar's four hubs and the tab strip under it. Definition status and a link to Settings sit at the bottom of the sidebar; the protection status, Settings and Help menu sit top right.
