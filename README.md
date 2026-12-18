@@ -9,23 +9,28 @@ and can be undone.**
 
 ## Install (one step)
 
-You need Windows 10 (version 2004 or newer) or Windows 11, 64-bit. Pick either way:
+You need Windows 10 (version 2004 or newer) or Windows 11, 64-bit. Pick any way:
 
-**Option 1: one command.** Open PowerShell (press Start, type `PowerShell`, press Enter) and paste:
+**Option 1: the installer (easiest).** Download
+**[KovertShieldSetup.exe](https://github.com/Trialshit24312/KovertShield/releases/download/latest/KovertShieldSetup.exe)**
+from the [latest release](https://github.com/Trialshit24312/KovertShield/releases/tag/latest), open it and press
+**Install**. It downloads the newest Kovert Shield, checks its signature and SHA-256 against the signed release
+(nothing runs if they don't match), installs to `C:\Program Files\Kovert Shield` with Start menu and desktop
+shortcuts, and opens it.
+
+**Option 2: one command.** Open PowerShell (press Start, type `PowerShell`, press Enter) and paste:
 ```powershell
 irm https://raw.githubusercontent.com/Trialshit24312/KovertShield/main/install.ps1 | iex
 ```
-It downloads the newest build, checks its signature and SHA-256 against the signed release (nothing runs if they
-don't match), asks for administrator rights once, installs to `C:\Program Files\Kovert Shield` with Start menu and
-desktop shortcuts, and opens Kovert Shield.
+It does the same checks and install as the installer, without a window.
 
-**Option 2: download the file.** Get **[KovertShield.exe](https://github.com/Trialshit24312/KovertShield/releases/download/latest/KovertShield.exe)**
-from the [latest release](https://github.com/Trialshit24312/KovertShield/releases/tag/latest) and double-click it.
-The first screen asks where to install it and whether you want Simple or Advanced mode. That's the whole setup.
+**Option 3: just the app.** Download
+**[KovertShield.exe](https://github.com/Trialshit24312/KovertShield/releases/download/latest/KovertShield.exe)** and
+double-click it. The first screen asks where to install it and whether you want Simple or Advanced mode.
 
 Either way, Kovert Shield keeps itself up to date from the latest release, and only accepts updates signed by this
-project. Windows may show "Windows protected your PC" because the exe isn't code-signed yet: choose
-**More info → Run anyway**.
+project. Windows may show "Windows protected your PC" because the installer and the app aren't code-signed yet:
+choose **More info → Run anyway**.
 
 ## Features
 

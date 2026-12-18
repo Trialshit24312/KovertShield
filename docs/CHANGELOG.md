@@ -2,10 +2,11 @@
 
 ## Unreleased (easy-install → main, 2026-12-18)
 ### One-step install
+- **KovertShieldSetup.exe on the release page:** a small installer (built in CI from `tools/setup/Setup.cs` with the .NET Framework compiler that ships with Windows, so it needs nothing installed). Press Install: it downloads the newest KovertShield.exe, checks the signed version.json and the exe's SHA-256 and size, writes the verified file into an admin-only folder and runs `--install` from there, with a progress bar and options for the desktop shortcut and opening the app. `--verify-only` and `--quiet` for CI and scripts.
 - **One command installs it:** `irm https://raw.githubusercontent.com/Trialshit24312/KovertShield/main/install.ps1 | iex` downloads the latest release, checks the ECDSA signature on version.json (the same key the app's updater trusts) and the exe's SHA-256 and size, asks for administrator rights once, installs to Program Files with shortcuts and opens the app. Nothing runs if a check fails. Works in Windows PowerShell 5.1 and PowerShell 7.
 - **`KovertShield.exe --install [--no-desktop-shortcut] [--no-launch]`:** a no-questions setup for scripts. It keeps an existing install's folder, and writes the result to `C:\ProgramData\KovertShield\install-result.txt`.
-- **README** opens with an Install section: the one-liner and a direct download link to the latest KovertShield.exe.
-- **CI** checks that install.ps1 carries the app's public key and that `install.ps1 -VerifyOnly` passes against the live release in both PowerShell editions.
+- **README** opens with an Install section: the installer, the one-liner and a direct download link to the latest KovertShield.exe.
+- **CI** checks that install.ps1 and the installer carry the app's public key, and that `install.ps1 -VerifyOnly` (in both PowerShell editions) and `KovertShieldSetup.exe --verify-only` pass against the live release. The installer is scanned by Defender with the other binaries and published in every release.
 
 ## Unreleased (design-refine → main, 2026-12-16)
 ### Kovert Shield 2.1 "Aurora": a new layout and a deep navy theme

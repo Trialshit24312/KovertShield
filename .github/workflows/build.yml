@@ -36,6 +36,16 @@ jobs:
             /out:elevator\KovertShield.Elevate.exe /win32manifest:tools\elevator\elevate.manifest tools\elevator\Elevate.cs
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path elevator\KovertShield.Elevate.exe)) { Write-Error "Elevation helper didn't build"; exit 1 }
 
+      - name: Build the downloadable installer (KovertShieldSetup.exe)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force setup | Out-Null
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ `
+            /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll `
+            /win32icon:src\KovertShield\Assets\kovert.ico /win32manifest:tools\setup\setup.manifest `
+            /out:setup\KovertShieldSetup.exe tools\setup\Setup.cs
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path setup\KovertShieldSetup.exe)) { Write-Error "KovertShieldSetup.exe didn't build"; exit 1 }
+
       - name: Compile Kovert Intel vault (embedded in the exe)
         shell: bash
         run: |
@@ -64,7 +74,7 @@ jobs:
               print(f"embedded {f['path']} ({len(data):,} bytes, {f.get('items', 0):,} items)")
           PY
 
-      - name: One-step installer checks the live release (Windows PowerShell 5.1 and PowerShell 7)
+      - name: Installers check the live release (install.ps1 in PowerShell 5.1 and 7, KovertShieldSetup.exe)
         shell: pwsh
         run: |
           # install.ps1 must carry the same public key as the app, and its signature/hash checks must pass against the
@@ -76,6 +86,12 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error "install.ps1 -VerifyOnly failed in Windows PowerShell 5.1"; exit 1 }
           pwsh -NoProfile -File install.ps1 -VerifyOnly
           if ($LASTEXITCODE -ne 0) { Write-Error "install.ps1 -VerifyOnly failed in PowerShell 7"; exit 1 }
+          # KovertShieldSetup.exe carries the same key and must pass the same checks.
+          $setupKey = [regex]::Match((Get-Content tools/setup/Setup.cs -Raw), 'PublicKey = "([^"]+)"').Groups[1].Value
+          if ($want -ne $setupKey) { Write-Error "tools/setup/Setup.cs's public key doesn't match ReleaseSignature.PublicKey"; exit 1 }
+          $p = Start-Process -FilePath setup\KovertShieldSetup.exe -ArgumentList '--verify-only' -Wait -PassThru -RedirectStandardOutput setup-verify.txt
+          Get-Content setup-verify.txt
+          if ($p.ExitCode -ne 0) { Write-Error "KovertShieldSetup.exe --verify-only failed"; exit 1 }
 
       - name: Restore
         run: dotnet restore src/KovertShield/KovertShield.csproj
@@ -104,7 +120,7 @@ jobs:
         run: |
           $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
           if (-not $mp) { $mp = Get-Item "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
-          $targets = @((Resolve-Path publish\KovertShield.exe).Path, (Resolve-Path elevator\KovertShield.Elevate.exe).Path) + @(Get-ChildItem src\KovertShield\obj\Release, src\KovertShield\bin\Release -Recurse -Include KovertShield.dll, KovertShield.exe | ForEach-Object FullName)
+          $targets = @((Resolve-Path publish\KovertShield.exe).Path, (Resolve-Path elevator\KovertShield.Elevate.exe).Path, (Resolve-Path setup\KovertShieldSetup.exe).Path) + @(Get-ChildItem src\KovertShield\obj\Release, src\KovertShield\bin\Release -Recurse -Include KovertShield.dll, KovertShield.exe | ForEach-Object FullName)
           $bad = @()
           foreach ($t in $targets) {
             $out = & $mp.FullName -Scan -ScanType 3 -File $t -DisableRemediation 2>&1 | Out-String
@@ -216,7 +232,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: KovertShield-win-x64
-          path: publish/KovertShield.exe
+          path: |
+            publish/KovertShield.exe
+            setup/KovertShieldSetup.exe
 
       - name: Sign the update manifest (version.json.sig)
         if: success() && github.ref == 'refs/heads/main'
@@ -247,8 +265,9 @@ jobs:
         with:
           tag_name: latest
           name: Kovert Shield — latest build
-          body: "Automatic build of the newest commit on main (v1.0.${{ github.run_number }}). Download KovertShield.exe and run it (it asks for administrator rights). Installed copies update themselves from here."
+          body: "Automatic build of the newest commit on main (v1.0.${{ github.run_number }}). **To install, download KovertShieldSetup.exe and run it.** It downloads the newest Kovert Shield, checks it's genuine and installs it with Start menu and desktop shortcuts. KovertShield.exe is the app itself, if you'd rather run it directly. Installed copies update themselves from here."
           files: |
+            setup/KovertShieldSetup.exe
             publish/KovertShield.exe
             publish/version.json
             publish/version.json.sig
@@ -277,5 +296,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: publish/KovertShield.exe
+          files: |
+            setup/KovertShieldSetup.exe
+            publish/KovertShield.exe
           generate_release_notes: true
