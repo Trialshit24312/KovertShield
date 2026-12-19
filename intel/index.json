@@ -1,6 +1,6 @@
 {
- "version": 2026121822,
- "updated": "2026-12-18T22:08:34Z",
+ "version": 2026121905,
+ "updated": "2026-12-19T05:04:49Z",
  "notes": 2663,
  "rules": 19,
  "files": [
@@ -28,8 +28,8 @@
   },
   {
    "path": "build/network.json",
-   "sha256": "86aca1955ccff929332b1310cd30821f68a24a43dedddee854622829c89fa526",
-   "items": 19666
+   "sha256": "2d803d231cf3cf270f900e8eda70d8fb5c2de6b0a94a19dd21883f6b1c447392",
+   "items": 19930
   },
   {
    "path": "build/rmm.json",
@@ -53,8 +53,8 @@
   },
   {
    "path": "build/kev.json",
-   "sha256": "9eeac82bdcc790d4de04d21d086f859981245d661e0a621822dc4db584baa269",
-   "items": 1853
+   "sha256": "6a60a1ef70a2b3139b30628fb24669ec90d7f9365e5df654ee7119c1c948c13c",
+   "items": 1861
   },
   {
    "path": "build/releases.json",
@@ -68,7 +68,7 @@
   },
   {
    "path": "build/gpu-drivers.json",
-   "sha256": "bf9e570464542ed0432aa9fbd1330eb818f2ce652546ce9f2ca54b60e972b3fc",
+   "sha256": "e801aea61842ff8ce12befeaba8506f42e829754ffc28a019f5c15476e799872",
    "items": 0
   },
   {
@@ -88,12 +88,12 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "99f469c71683da8990a9fbd37d272be69eb92eefe2af3cd9d551ac590e897117",
-   "hashes": 19131
+   "sha256": "b2edf0c80f2a19a42fc934eb786e69edeb9746123ddcbc7fb09fa9125dd407a9",
+   "hashes": 19225
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "074705d8f9fefe5eaa61dcf513c4c4e8ca6e063dcbf2b0287f97ea7790526745",
+   "sha256": "3793b0a67531278e3d23ea42548ec1dd97fe4c0039c4d0cb9ed086d931da41df",
    "domains": 50000
   },
   {
