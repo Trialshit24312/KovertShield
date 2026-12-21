@@ -325,6 +325,7 @@
 121ae.rialona.at  # last-seen 2026-12-18
 121ae2.rialona.at  # last-seen 2026-12-07
 121ae3.rialona.at  # last-seen 2026-12-19
+121ae4.rialona.at  # last-seen 2026-12-21
 123.ywxww.net  # last-seen 2026-12-21
 123b-2026b.com  # last-seen 2026-12-18
 123bbookiebet.com  # last-seen 2026-12-18
@@ -360,11 +361,12 @@
 147-135-110-93.sslip.io  # last-seen 2026-12-15
 1480wqm.hair  # last-seen 2026-12-15
 14jbytg6.halabedi.org  # last-seen 2026-12-17
-150.co.il  # last-seen 2026-12-14
+150.co.il  # last-seen 2026-12-21
 1512priklayod.com  # last-seen 2026-12-21
 154829coinbase.com  # last-seen 2026-12-15
 156.108.205.92.host.secureserver.net  # last-seen 2026-12-21
 156.233.235.86.nip.io  # last-seen 2026-12-21
+1561airway.com  # last-seen 2026-12-21
 158-158-1-61.cprapid.com  # last-seen 2026-12-15
 15b7ed1b.lumaarredamenti.com  # last-seen 2026-12-15
 1628394.xyz  # last-seen 2026-12-21
@@ -374,7 +376,7 @@
 17096209.cc  # last-seen 2026-12-14
 1717.1000uc.com  # last-seen 2026-12-21
 178-83-121-204.cprapid.com  # last-seen 2026-12-08
-178.248.3.202.ll.sta.mana.pf  # last-seen 2026-12-20
+178.248.3.202.ll.sta.mana.pf  # last-seen 2026-12-21
 179.248.3.202.ll.sta.mana.pf  # last-seen 2026-12-19
 179.43.175.22.nip.io  # last-seen 2026-12-12
 17a39c34-e2bd-4eb4-8f4f-4a1d2f7496e5.atarimworker.dev  # last-seen 2026-12-19
@@ -492,6 +494,7 @@
 22kezantoria.website  # last-seen 2026-12-21
 22lp1.784bcct.life  # last-seen 2026-12-21
 22oximerato.website  # last-seen 2026-12-21
+22p6na86.enbank.net  # last-seen 2026-12-21
 22qq-client.com  # last-seen 2026-12-21
 22qqclient.com  # last-seen 2026-12-21
 23094583-wonder-products-fatyl.sitebeat.crazydomains.com  # last-seen 2026-12-21
@@ -692,6 +695,7 @@
 2jhwyt2.pics  # last-seen 2026-12-21
 2jywg2.lol  # last-seen 2026-12-09
 2kwwe2.cyou  # last-seen 2026-12-11
+2m83h33.cc  # last-seen 2026-12-21
 2navi.com  # last-seen 2026-12-21
 2navi.me  # last-seen 2026-12-21
 2nodsi9i.martiniluciano.com  # last-seen 2026-12-15
@@ -746,7 +750,7 @@
 367b6313-2b32-47dc-96e6-6c230801acdc.usrfiles.com  # last-seen 2026-12-21
 368056.us19.myftpupload.com  # last-seen 2026-12-16
 368881.xyz  # last-seen 2026-12-12
-3746566444.weebly.com  # last-seen 2026-12-20
+3746566444.weebly.com  # last-seen 2026-12-21
 38448f94.hobimveben.com  # last-seen 2026-12-13
 38476644.weebly.com  # last-seen 2026-12-21
 388e03bd-b022-4448-8099-79af0fda2f69.mailbutler.link  # last-seen 2026-12-21
@@ -811,6 +815,7 @@
 4453454-yeyrddxgxg--juanpila22222.replit.app  # last-seen 2026-12-21
 4484471d.orson.website  # last-seen 2026-12-21
 45.156.87.102.sslip.io  # last-seen 2026-12-21
+45.9.156.209.nip.io  # last-seen 2026-12-21
 459xyr.gazgrod.pl  # last-seen 2026-12-21
 45jsuiy8.hookuplens.org  # last-seen 2026-12-09
 4634-aanmelden.verificatie.qzz.io  # last-seen 2026-12-21
@@ -915,6 +920,7 @@
 637341.8b.io  # last-seen 2026-12-21
 637654.8b.io  # last-seen 2026-12-21
 638ca12d-ba2f-451c-8418-faf56b7de7ff.htmlcomponentservice.com  # last-seen 2026-12-21
+64.89.162.52.nip.io  # last-seen 2026-12-21
 6473.taplink.ws  # last-seen 2026-12-21
 649915.8b.io  # last-seen 2026-12-21
 652404de.hookuplens.org  # last-seen 2026-12-09
@@ -1906,6 +1912,7 @@ airbnb-clone-nar2.vercel.app  # last-seen 2026-12-08
 airbnb-clone-ptm25dx16-virangdalwadi.vercel.app  # last-seen 2026-12-09
 airbnb-clone-riyadh-dev.vercel.app  # last-seen 2026-12-08
 airbnb-clone-six-chi.vercel.app  # last-seen 2026-12-17
+airbnb-clone-tawny-ten.vercel.app  # last-seen 2026-12-21
 airbnb-housing.vercel.app  # last-seen 2026-12-16
 airbnb-next-mongodb.vercel.app  # last-seen 2026-12-11
 airbnb-web-clone.vercel.app  # last-seen 2026-12-18
@@ -3735,6 +3742,9 @@ amar777.net  # last-seen 2026-12-09
 amaranthslipway.live  # last-seen 2026-12-21
 amaranthworkshop.live  # last-seen 2026-12-21
 amarilogroup.com  # last-seen 2026-12-21
+amaz0n.com-verification-need-update.162-222-205-219.cpanel.site  # last-seen 2026-12-21
+amaz0n.com-verification-need-updateam4r.162-222-205-219.cpanel.site  # last-seen 2026-12-21
+amaz0n.com-verification-need-updateouay.162-222-205-219.cpanel.site  # last-seen 2026-12-21
 amazeproonline.wixstudio.com  # last-seen 2026-12-21
 amazingly-cuddly-eagle.edgecompute.app  # last-seen 2026-12-21
 amazingtileworks.com  # last-seen 2026-12-19
@@ -3744,12 +3754,15 @@ amazon-osaka.xyz  # last-seen 2026-12-21
 amazon-promo.one  # last-seen 2026-12-21
 amazon-s3-file-uploads.webflow.io  # last-seen 2026-12-21
 amazon-section-opal.vercel.app  # last-seen 2026-12-10
+amazon-shopping-website.vercel.app  # last-seen 2026-12-21
 amazon-slots.lol  # last-seen 2026-12-18
 amazon.162574-ledger.com  # last-seen 2026-12-21
 amazon.de.signin.verification.openid.5935156.globthirsgare.cf  # last-seen 2026-12-21
 amazon.signin-myspace.com  # last-seen 2026-12-21
 amazondayzero.ec-dev.co.uk  # last-seen 2026-12-10
 amazoneclone.devv.in  # last-seen 2026-12-12
+amazonn.com-verification-needed.162-222-205-219.cpanel.site  # last-seen 2026-12-21
+amazonn.com-verification-update-required.162-222-205-219.cpanel.site  # last-seen 2026-12-21
 amazonnworld.standard.us-east-1.oortstorages.com  # last-seen 2026-12-08
 amazukigame.repl.co  # last-seen 2026-12-21
 amber-sketch-badger-sloor.pro  # last-seen 2026-12-18
@@ -4366,6 +4379,7 @@ appnitro-discord.ru  # last-seen 2026-12-21
 appnitro-discord.ru.com  # last-seen 2026-12-21
 appnitrodiscord.ru  # last-seen 2026-12-21
 appnitrodiscord.ru.com  # last-seen 2026-12-21
+appoinment.elagonte.info  # last-seen 2026-12-21
 appointhjuh.komi.io  # last-seen 2026-12-21
 appopener.com  # last-seen 2026-12-21
 appp5srckspcew3bmalllintoadmscprurlreadillywilling.weebly.com  # last-seen 2026-12-21
@@ -4915,6 +4929,7 @@ auth.draft-frame30.work  # last-seen 2026-12-19
 auth.lindenquarter.work  # last-seen 2026-12-21
 auth.mxdvssm.icu  # last-seen 2026-12-17
 auth.properties  # last-seen 2026-12-16
+auth.re  # last-seen 2026-12-21
 auth.sellerjobchile.com  # last-seen 2026-12-21
 auth1.online  # last-seen 2026-12-17
 authdigiitale.firebaseapp.com  # last-seen 2026-12-21
@@ -5004,6 +5019,7 @@ avrasyakirtasiye.com.tr  # last-seen 2026-12-19
 avrasyakirtasiye.cyou  # last-seen 2026-12-19
 avsasan.com  # last-seen 2026-12-21
 avscan.info  # last-seen 2026-12-08
+aw.bolajoy.net  # last-seen 2026-12-21
 awanproperties.ae  # last-seen 2026-12-19
 awarddance.icu  # last-seen 2026-12-21
 awards-undefined-img-spotlight.trycloudflare.com  # last-seen 2026-12-08
@@ -5037,6 +5053,7 @@ ay.betslot2.org  # last-seen 2026-12-16
 ayhe5u6s7tdyijyhrstdzbnyjeksrjet1rgtsryaethaetdf.teemill.com  # last-seen 2026-12-21
 ayl0kr.webwave.dev  # last-seen 2026-12-21
 ayniplast.pe  # last-seen 2026-12-21
+ayo.boladiskon.org  # last-seen 2026-12-21
 ayos.kristinemaecruz.com  # last-seen 2026-12-09
 ayub.cptz.wtf  # last-seen 2026-12-21
 ayudadirecta.org  # last-seen 2026-12-21
@@ -5074,6 +5091,7 @@ b.betwings88.net  # last-seen 2026-12-17
 b.canatrace.com  # last-seen 2026-12-19
 b.clu-e.eu  # last-seen 2026-12-21
 b.mg788.org  # last-seen 2026-12-12
+b.pip33.org  # last-seen 2026-12-21
 b1.belati188.org  # last-seen 2026-12-12
 b1a4ff1255d9.blob.upstash.io  # last-seen 2026-12-21
 b1bdol.sbs  # last-seen 2026-12-21
@@ -5101,6 +5119,7 @@ b7n4w1v.pics  # last-seen 2026-12-21
 b8376mghi5d.jp.larksuite.com  # last-seen 2026-12-21
 b8439r.w3spaces.com  # last-seen 2026-12-21
 b8atx582.merry1.com  # last-seen 2026-12-15
+b9.bolataruhan.org  # last-seen 2026-12-21
 b9x5c2m.cyou  # last-seen 2026-12-21
 ba9kgc.icu  # last-seen 2026-12-15
 baainbw-vergabe.de  # last-seen 2026-12-21
@@ -5343,6 +5362,7 @@ bayarpilihan.shop  # last-seen 2026-12-12
 bayatogel.org  # last-seen 2026-12-08
 baycorp-a.icu  # last-seen 2026-12-16
 bazaarflipper.com  # last-seen 2026-12-21
+bb.binatang88.org  # last-seen 2026-12-21
 bb2c6-42dfkea8-9fhh47-927aebce12d4.fasterflogging.cc  # last-seen 2026-12-21
 bba.a-way.fr  # last-seen 2026-12-12
 bbaperegina.it  # last-seen 2026-12-07
@@ -5555,10 +5575,12 @@ best-nitro-discorde.com  # last-seen 2026-12-21
 best-nitro.com  # last-seen 2026-12-21
 best.obs.cn-sz1.ctyun.cn  # last-seen 2026-12-21
 bestchange-aml-scam.com  # last-seen 2026-12-21
+bestchange.co.com  # last-seen 2026-12-21
 bestchange.com.co  # last-seen 2026-12-21
 bestchange.net.ua  # last-seen 2026-12-21
 bestchange.ru-list.top  # last-seen 2026-12-20
 bestcheats.online  # last-seen 2026-12-21
+bestdog.cfd  # last-seen 2026-12-21
 bestebuikspieroefeningen.nl  # last-seen 2026-12-18
 bestesgrous.firebaseapp.com  # last-seen 2026-12-21
 bestesgrous.web.app  # last-seen 2026-12-21
@@ -5576,6 +5598,7 @@ bet365-hr.net  # last-seen 2026-12-13
 bet365-slots.it  # last-seen 2026-12-07
 bet365.riconvention2016.org  # last-seen 2026-12-21
 bet365101.cc  # last-seen 2026-12-14
+bet365361.vip  # last-seen 2026-12-21
 bet365bonus.it  # last-seen 2026-12-07
 bet365iran.app  # last-seen 2026-12-18
 bet365online.it  # last-seen 2026-12-07
@@ -5679,6 +5702,7 @@ bftrehs.wiki  # last-seen 2026-12-21
 bfwpdealservicefr.firebaseapp.com  # last-seen 2026-12-21
 bg-postbnkbg.firebaseapp.com  # last-seen 2026-12-21
 bg-postbnkbg.web.app  # last-seen 2026-12-21
+bg.boladiskon.org  # last-seen 2026-12-21
 bgcinqcbb3.firebaseapp.com  # last-seen 2026-12-21
 bgcinqcbb3.web.app  # last-seen 2026-12-21
 bgeneral-personas-web.firebaseapp.com  # last-seen 2026-12-21
@@ -5695,6 +5719,7 @@ bgrezcfglounha.firebaseapp.com  # last-seen 2026-12-21
 bgrezcfglounha.web.app  # last-seen 2026-12-21
 bgw-onlinye.de-lernportal.com  # last-seen 2026-12-21
 bh.belati188.org  # last-seen 2026-12-12
+bh.dingerepilobe.com  # last-seen 2026-12-21
 bhabanagarafoundation.org  # last-seen 2026-12-21
 bhaginidevelopers.com  # last-seen 2026-12-08
 bharti-infraconstructions.com  # last-seen 2026-12-18
@@ -5890,6 +5915,7 @@ blit.co.za  # last-seen 2026-12-21
 blluuepeak.weebly.com  # last-seen 2026-12-21
 blocfk-filogin.gitbook.io  # last-seen 2026-12-21
 block-filogenx.gitbook.io  # last-seen 2026-12-21
+blockchain-com-clone.gercel.app  # last-seen 2026-12-21
 blockchain-com-clone.vercel.app  # last-seen 2026-12-08
 blockchain-loigen.gitbook.io  # last-seen 2026-12-09
 blockchain-loigin.gitbook.io  # last-seen 2026-12-17
@@ -5902,6 +5928,7 @@ blockchnelogen.gitbook.io  # last-seen 2026-12-21
 blocked-payments.com  # last-seen 2026-12-21
 blockffe-logi.godaddysites.com  # last-seen 2026-12-21
 blockicfilogin.gitbook.io  # last-seen 2026-12-19
+blodantears.com  # last-seen 2026-12-21
 blog-roblox.com  # last-seen 2026-12-21
 blog.beneficioseideas.click  # last-seen 2026-12-13
 blog.brasseriepdx.com  # last-seen 2026-12-18
@@ -6054,12 +6081,17 @@ bofn-105761.square.site  # last-seen 2026-12-21
 bogazicitr.weebly.com  # last-seen 2026-12-21
 bogelitos.org  # last-seen 2026-12-21
 bogodukhov.com.ua  # last-seen 2026-12-18
+bogorbet.org  # last-seen 2026-12-21
 boilgyte.freehosting.dev  # last-seen 2026-12-21
 boisdargentbio-fabios.firebaseapp.com  # last-seen 2026-12-21
 boisdargentbio-fabios.web.app  # last-seen 2026-12-21
 boisseliersafi.com  # last-seen 2026-12-18
 boitim.oss-eu-west-2.aliyuncs.com  # last-seen 2026-12-21
 boke.btccry.com  # last-seen 2026-12-12
+boladiskon.org  # last-seen 2026-12-21
+bolafitaslot.org  # last-seen 2026-12-21
+bolajoy.net  # last-seen 2026-12-21
+bolataruhan.org  # last-seen 2026-12-21
 bold-prod-347011.firebaseapp.com  # last-seen 2026-12-21
 bold-prod-347011.web.app  # last-seen 2026-12-21
 boldnews.in  # last-seen 2026-12-21
@@ -6071,11 +6103,14 @@ bolsafamilia-g5onevw2d-adforce.vercel.app  # last-seen 2026-12-12
 bolson.site  # last-seen 2026-12-21
 boltonsadin.firebaseapp.com  # last-seen 2026-12-21
 boltonsadin.web.app  # last-seen 2026-12-21
+bom288.org  # last-seen 2026-12-21
 bomawin.com  # last-seen 2026-12-21
 bomaylanhat.devs.surf  # last-seen 2026-12-08
 bombaygoldanddiamonds.com  # last-seen 2026-12-21
 bomx3456789.vercel.app  # last-seen 2026-12-21
 bonailspatra.gr  # last-seen 2026-12-21
+bonansa99.com  # last-seen 2026-12-21
+bonanslot.org  # last-seen 2026-12-21
 bonanza1jpbos.site  # last-seen 2026-12-20
 bonavol.com  # last-seen 2026-12-21
 bonavol.info  # last-seen 2026-12-21
@@ -6098,7 +6133,7 @@ bonusdigital.online  # last-seen 2026-12-21
 bonushotlink.weeblysite.com  # last-seen 2026-12-21
 book.rollingvideogames.com  # last-seen 2026-12-21
 bookaan.com  # last-seen 2026-12-09
-bookchins.com  # last-seen 2026-12-20
+bookchins.com  # last-seen 2026-12-21
 bookholiyear.com  # last-seen 2026-12-21
 booking-confirmation301467app.online  # last-seen 2026-12-08
 booking-confirmation301469app.online  # last-seen 2026-12-08
@@ -7127,6 +7162,7 @@ c.kn666.org  # last-seen 2026-12-07
 c.mata1.net  # last-seen 2026-12-10
 c.mnd58.org  # last-seen 2026-12-16
 c.osw88.org  # last-seen 2026-12-20
+c.pip33.org  # last-seen 2026-12-21
 c.realintelligence360.com  # last-seen 2026-12-19
 c.tvbox2.org  # last-seen 2026-12-21
 c01e1348.hookuplens.org  # last-seen 2026-12-11
@@ -7194,6 +7230,7 @@ c8e7cbf86a.scan.leakix.org  # last-seen 2026-12-20
 c8uuie.cfd  # last-seen 2026-12-21
 c9.batu777login.org  # last-seen 2026-12-08
 c9.bdak178.org  # last-seen 2026-12-09
+c9.bolajoy.net  # last-seen 2026-12-21
 c93kbjij.moteljoanne.com  # last-seen 2026-12-16
 ca-app-50.info  # last-seen 2026-12-10
 ca-reactiv-info.bolt.host  # last-seen 2026-12-21
@@ -7214,6 +7251,7 @@ cabin-queue.web.app  # last-seen 2026-12-21
 cabincreekdesign.pro  # last-seen 2026-12-20
 cabinder.com  # last-seen 2026-12-17
 cabindress.trec.info  # last-seen 2026-12-09
+cabinet-division-pak.elagonte.info  # last-seen 2026-12-21
 cablewireltd.site  # last-seen 2026-12-21
 cableyun.cfd  # last-seen 2026-12-21
 cachacagaboardi.com.br  # last-seen 2026-12-07
@@ -7784,6 +7822,7 @@ centerofmetro.com  # last-seen 2026-12-21
 centeroxx.duckdns.org  # last-seen 2026-12-21
 central-servicos.paginas.email  # last-seen 2026-12-21
 centralcitybankonline.com  # last-seen 2026-12-21
+centraldasconsultasonline.space  # last-seen 2026-12-21
 centraldecotacao.online  # last-seen 2026-12-21
 centralinn.qa  # last-seen 2026-12-21
 centrbast.website  # last-seen 2026-12-18
@@ -7823,6 +7862,7 @@ cersop.help  # last-seen 2026-12-14
 cersop.top  # last-seen 2026-12-18
 cert-000049-0000c5.firebaseapp.com  # last-seen 2026-12-21
 cert-000049-0000c5.web.app  # last-seen 2026-12-21
+cert-gov-pk.elagonte.info  # last-seen 2026-12-21
 cert.hamperdinner.cc  # last-seen 2026-12-17
 certificado.vouserpai.com.br  # last-seen 2026-12-21
 certificadonetempresa.online  # last-seen 2026-12-21
@@ -8131,8 +8171,8 @@ ckdf.hypstok.info  # last-seen 2026-12-21
 ckdg.hypstok.info  # last-seen 2026-12-21
 ckdh.hypstok.info  # last-seen 2026-12-21
 ckdmcc.link  # last-seen 2026-12-21
-cl.s13.exct.net  # last-seen 2026-12-19
-cl.ssouy.com  # last-seen 2026-12-11
+cl.s13.exct.net  # last-seen 2026-12-21
+cl.ssouy.com  # last-seen 2026-12-21
 cl1lck.lat  # last-seen 2026-12-15
 claim-apecoin.com  # last-seen 2026-12-21
 claim-ceek.xyz  # last-seen 2026-12-21
@@ -8160,6 +8200,7 @@ claimrefunds-irs.misecure.com  # last-seen 2026-12-21
 claimrektarb.net  # last-seen 2026-12-21
 claims-hypesquad.com  # last-seen 2026-12-21
 claims-layerzero.site  # last-seen 2026-12-21
+claims-secure-esl.sbs  # last-seen 2026-12-21
 claims-service.network  # last-seen 2026-12-21
 claims-web3.website  # last-seen 2026-12-21
 claire.acces461632.pro  # last-seen 2026-12-21
@@ -8200,6 +8241,7 @@ click.swiftpage.marketing  # last-seen 2026-12-21
 clickaway.vercel.app  # last-seen 2026-12-17
 clickbank-pro.firebaseapp.com  # last-seen 2026-12-21
 clickbank-pro.web.app  # last-seen 2026-12-21
+clickhit.click  # last-seen 2026-12-21
 clickniadsforcheck.com  # last-seen 2026-12-17
 clickparatuaumento.potencialdirecto.com  # last-seen 2026-12-19
 clicks.wiki  # last-seen 2026-12-19
@@ -8217,6 +8259,7 @@ clients.devtux.com  # last-seen 2026-12-21
 clientsorgnet.netlify.app  # last-seen 2026-12-21
 clientwigthamanwebsitepages.weebly.com  # last-seen 2026-12-21
 cliffg.me  # last-seen 2026-12-21
+climaself.com  # last-seen 2026-12-21
 cliniquedentairehongrie.com  # last-seen 2026-12-16
 clinovotech.com  # last-seen 2026-12-18
 clinx.co.za  # last-seen 2026-12-21
@@ -8456,7 +8499,7 @@ comandnmoro.web.app  # last-seen 2026-12-21
 combmona.firebaseapp.com  # last-seen 2026-12-21
 combmona.web.app  # last-seen 2026-12-21
 combomilano.hostel.town  # last-seen 2026-12-08
-comcact.weebly.com  # last-seen 2026-12-20
+comcact.weebly.com  # last-seen 2026-12-21
 comcast-3-2.vercel.app  # last-seen 2026-12-21
 comcast-3.vercel.app  # last-seen 2026-12-21
 comcast-one.weebly.com  # last-seen 2026-12-21
@@ -8787,6 +8830,7 @@ continuar-verify365.kesug.com  # last-seen 2026-12-21
 contosodefenseguard.co  # last-seen 2026-12-13
 contractcomplianceservices.com  # last-seen 2026-12-21
 contrary-files-vocal-fever.trycloudflare.com  # last-seen 2026-12-08
+contration.freehosting.dev  # last-seen 2026-12-21
 contratolivmsn365acti.iceiy.com  # last-seen 2026-12-21
 contrbhdacctua893.iceiy.com  # last-seen 2026-12-21
 contribuinte-detranes.vercel.app  # last-seen 2026-12-21
@@ -8823,6 +8867,7 @@ cooperative-mind-323781.framer.app  # last-seen 2026-12-21
 coord77.tattoo  # last-seen 2026-12-21
 coordinadorc5i.weebly.com  # last-seen 2026-12-21
 coordinadores.ed-intra.com  # last-seen 2026-12-21
+copec.play-googlese.app  # last-seen 2026-12-21
 copiersnw.com  # last-seen 2026-12-21
 copilot-trials.cloudaipartner.com  # last-seen 2026-12-08
 copilotcli.co.com  # last-seen 2026-12-08
@@ -8830,6 +8875,7 @@ copilotcli.gr.com  # last-seen 2026-12-08
 copilotcli.us.com  # last-seen 2026-12-08
 copiose.org  # last-seen 2026-12-14
 copium.org  # last-seen 2026-12-21
+coplohty.freehosting.dev  # last-seen 2026-12-21
 copper-impossible-flea-8.mypinata.cloud  # last-seen 2026-12-08
 copperlark.cyou  # last-seen 2026-12-21
 copperreliquary.info  # last-seen 2026-12-08
@@ -8998,7 +9044,7 @@ crawl-149-56-150-112.dataproviderbot.com  # last-seen 2026-12-07
 crazy-down.ga  # last-seen 2026-12-21
 crazylittledudeserfr.firebaseapp.com  # last-seen 2026-12-21
 crazylittledudeserfr.web.app  # last-seen 2026-12-21
-crazywickedaddiction.com  # last-seen 2026-12-20
+crazywickedaddiction.com  # last-seen 2026-12-21
 creaplus.esma-edu.com  # last-seen 2026-12-21
 createopaoldjjcrtezrsrtzsdf-2468.twil.io  # last-seen 2026-12-21
 creatinagrowth.vercel.app  # last-seen 2026-12-21
@@ -9670,6 +9716,7 @@ cyuop.com  # last-seen 2026-12-12
 cyvoris.com  # last-seen 2026-12-21
 cz-100499.square.site  # last-seen 2026-12-21
 cz45144.tw1.ru  # last-seen 2026-12-21
+cz978886.tw1.ru  # last-seen 2026-12-21
 czarnolandia.world  # last-seen 2026-12-21
 czcaaacca.ccwu.cc  # last-seen 2026-12-21
 czcijctga.firebaseapp.com  # last-seen 2026-12-21
@@ -9700,6 +9747,7 @@ d.mata1.net  # last-seen 2026-12-09
 d.mdn68.org  # last-seen 2026-12-15
 d.mnd58.org  # last-seen 2026-12-16
 d.otw55.org  # last-seen 2026-12-19
+d.pen66.org  # last-seen 2026-12-21
 d.wanyouxi7.com  # last-seen 2026-12-21
 d.yzh.li  # last-seen 2026-12-21
 d0.belandafc.org  # last-seen 2026-12-11
@@ -9726,6 +9774,7 @@ d3bbdk04.eu1.hubspotlinksstarter.com  # last-seen 2026-12-21
 d3ecc9518c.scan.leakix.org  # last-seen 2026-12-17
 d4ht5z04.na1.hubspotlinksstarter.com  # last-seen 2026-12-21
 d4w7k3m.pics  # last-seen 2026-12-09
+d5.bolafitaslot.org  # last-seen 2026-12-21
 d582z504.na1.hubspotlinks.com  # last-seen 2026-12-21
 d5kxaqqlnyhmhe4sgoaulivgrhm4ghwqys64ahg6sui2bilr5nstdzyd.onion  # last-seen 2026-12-16
 d6.bikhoki.cc  # last-seen 2026-12-17
@@ -9990,7 +10039,9 @@ deepellumfair.com  # last-seen 2026-12-21
 deepp--bssniiees--674838.start.page  # last-seen 2026-12-21
 deeproutezx.top  # last-seen 2026-12-08
 defence-file-blvd-attempting.trycloudflare.com  # last-seen 2026-12-08
-defence-housing-authority.elagonte.info  # last-seen 2026-12-13
+defence-housing-authority.elagonte.info  # last-seen 2026-12-21
+defense-housing-authority.elagonte.info  # last-seen 2026-12-21
+defense-housing-authority.info-lanka.com  # last-seen 2026-12-21
 deffnelreports.bramblequarz.ru  # last-seen 2026-12-21
 defi-guardian.com  # last-seen 2026-12-21
 defiantpreciousdriver--five-nine.repl.co  # last-seen 2026-12-21
@@ -10259,6 +10310,7 @@ dh-lstrack771.web.app  # last-seen 2026-12-21
 dh.1121103.xyz  # last-seen 2026-12-21
 dh.bejitoto.org  # last-seen 2026-12-09
 dh5oyy.webwave.dev  # last-seen 2026-12-21
+dha.elagonte.info  # last-seen 2026-12-21
 dha6211.synology.me  # last-seen 2026-12-21
 dhapis.schleifenbach.de  # last-seen 2026-12-21
 dhasdasu.eu.cc  # last-seen 2026-12-19
@@ -10719,6 +10771,7 @@ dinerclub-ec.webcindario.com  # last-seen 2026-12-21
 dineroalinstante.com  # last-seen 2026-12-21
 dineroalinstanteviabcp.siponline.click  # last-seen 2026-12-12
 diners-corporate.lovable.app  # last-seen 2026-12-21
+dingerepilobe.com  # last-seen 2026-12-21
 dinirepasysvi.ml  # last-seen 2026-12-21
 dinochange.com  # last-seen 2026-12-21
 dinox.info  # last-seen 2026-12-21
@@ -15754,6 +15807,7 @@ e.msbet.org  # last-seen 2026-12-15
 e.msf77.org  # last-seen 2026-12-17
 e.new77.org  # last-seen 2026-12-17
 e.orkay.org  # last-seen 2026-12-19
+e.pen66.org  # last-seen 2026-12-21
 e.zonka.co  # last-seen 2026-12-21
 e01mzn3e.free.tryportwarp.cc  # last-seen 2026-12-19
 e1.bayangbola.org  # last-seen 2026-12-08
@@ -15905,7 +15959,6 @@ ecs-124-243-172-160.compute.hwclouds-dns.com  # last-seen 2026-12-14
 ecsite017.top  # last-seen 2026-12-21
 ecsite024.top  # last-seen 2026-12-21
 ecsite027.top  # last-seen 2026-12-21
-ecsite029.top  # last-seen 2026-12-06
 ecsite054.top  # last-seen 2026-12-08
 ecsite056.top  # last-seen 2026-12-12
 ecuador-2026--loguin.replit.app  # last-seen 2026-12-21
@@ -15932,20 +15985,17 @@ edge2.speedstest.org  # last-seen 2026-12-21
 edgecoinnews.com  # last-seen 2026-12-21
 edgewatermassagenewstar.com  # last-seen 2026-12-17
 edit-online.com-now.com  # last-seen 2026-12-21
-editeur.cameleon.media  # last-seen 2026-12-06
 edo-tensei.4fan.cz  # last-seen 2026-12-21
 edrone-me.sparkpost.edrone-click.me  # last-seen 2026-12-21
 eds.eu  # last-seen 2026-12-21
 edu-my.weebly.com  # last-seen 2026-12-21
 educaircentrefr.firebaseapp.com  # last-seen 2026-12-21
 educaircentrefr.web.app  # last-seen 2026-12-21
-educatecomputers.site  # last-seen 2026-12-06
 educationservicfr.firebaseapp.com  # last-seen 2026-12-21
 educationservicfr.web.app  # last-seen 2026-12-21
 educhat-15589.firebaseapp.com  # last-seen 2026-12-21
 educhat-15589.web.app  # last-seen 2026-12-21
 edufarm.com.np  # last-seen 2026-12-21
-eduinblanco.com  # last-seen 2026-12-06
 edward-davis.mvt.so  # last-seen 2026-12-21
 edwards-russell2026.weebly.com  # last-seen 2026-12-21
 edwardschilepersonaslogin.site  # last-seen 2026-12-18
@@ -16078,7 +16128,6 @@ eipc.ca-bretagne.oktave.co  # last-seen 2026-12-21
 eircomwebs.weebly.com  # last-seen 2026-12-21
 eiwfn.cfd  # last-seen 2026-12-08
 eiwfn.sbs  # last-seen 2026-12-08
-eixjaua.cfd  # last-seen 2026-12-06
 eixjaub.cfd  # last-seen 2026-12-21
 ejidoopopeo.com.mx  # last-seen 2026-12-08
 ejusdemfarin.firebaseapp.com  # last-seen 2026-12-21
@@ -16106,14 +16155,10 @@ elavution-login-ck-856213879846734125857.tk  # last-seen 2026-12-21
 elavution-login-ck-856213879846734125858.tk  # last-seen 2026-12-21
 elavution-login-ck-856213879846734125859.tk  # last-seen 2026-12-21
 elavution-login-ck-856213879846734125860.tk  # last-seen 2026-12-21
-elclubbulldog.com  # last-seen 2026-12-06
 elderly-turquoise-hare.myfilebase.com  # last-seen 2026-12-21
 elecfrunn.digital  # last-seen 2026-12-21
 electri.billregulator.com  # last-seen 2026-12-21
-electricosycontroles.com.agenciamaxplux.com  # last-seen 2026-12-06
-electro.htg.com.ua  # last-seen 2026-12-06
 electrocloude.es  # last-seen 2026-12-14
-electrosmog-conseil.ch  # last-seen 2026-12-06
 electrum-app.com  # last-seen 2026-12-21
 electum.online  # last-seen 2026-12-21
 elektro-kuros.si  # last-seen 2026-12-09
@@ -16153,7 +16198,6 @@ elonmuskevent.info  # last-seen 2026-12-21
 elonnews.info  # last-seen 2026-12-21
 elonpepe.org  # last-seen 2026-12-21
 elonxspace.com  # last-seen 2026-12-21
-elpibe.com.pe  # last-seen 2026-12-06
 elrianda.com  # last-seen 2026-12-21
 elrneba.com  # last-seen 2026-12-21
 elster-datenerneuerung.cc  # last-seen 2026-12-21
@@ -16168,7 +16212,6 @@ eltapackage.firebaseapp.com  # last-seen 2026-12-21
 eltapackage.web.app  # last-seen 2026-12-21
 elvorith.cfd  # last-seen 2026-12-21
 elwqelwqele.duckdns.org  # last-seen 2026-12-21
-elysiancreative.uk  # last-seen 2026-12-06
 elzarbx.pro  # last-seen 2026-12-21
 em.binatang88.org  # last-seen 2026-12-19
 ema4jz0bkzvsj-pages-dev.translate.goog  # last-seen 2026-12-21
@@ -16242,10 +16285,7 @@ empresascomseguranca.online  # last-seen 2026-12-11
 empresasjuridica.kinghost.net  # last-seen 2026-12-21
 empresasrubel.cl  # last-seen 2026-12-21
 emprestimo-nubank.vercel.app  # last-seen 2026-12-21
-emprestonufacil-steel.vercel.app  # last-seen 2026-12-06
-emprestonufacil-two.vercel.app  # last-seen 2026-12-06
 emwqkekwqmekwq.work.gd  # last-seen 2026-12-21
-emzy-li-dpb7940xq7sj.edgeone.dev  # last-seen 2026-12-06
 en-bridge-trezo-cdn.onrender.com  # last-seen 2026-12-21
 en-cryto-com.wixstudio.com  # last-seen 2026-12-21
 en-learn-trezstart.wixstudio.com  # last-seen 2026-12-14
@@ -16273,7 +16313,6 @@ endgroup.tonysepulveda.com  # last-seen 2026-12-14
 endocirugia.com.ar  # last-seen 2026-12-21
 endurohog.com  # last-seen 2026-12-21
 enerbizpower.com  # last-seen 2026-12-18
-energetische-healing.nl  # last-seen 2026-12-06
 enfindieubenira.firebaseapp.com  # last-seen 2026-12-21
 enfindieubenira.web.app  # last-seen 2026-12-21
 eng-okxx.wixstudio.com  # last-seen 2026-12-08
@@ -16285,20 +16324,17 @@ eng-wichita-regulated-sake.trycloudflare.com  # last-seen 2026-12-08
 engagerockets.com  # last-seen 2026-12-16
 engenhariacorreia.com  # last-seen 2026-12-07
 engineersclubindia.com  # last-seen 2026-12-21
-englisch-lernen.synlexis.de  # last-seen 2026-12-06
 english.mitc.edu.vn  # last-seen 2026-12-13
 enhd.es  # last-seen 2026-12-21
 enirvod.firebaseapp.com  # last-seen 2026-12-21
 enirvod.web.app  # last-seen 2026-12-21
 enjoymemes.com  # last-seen 2026-12-12
-enkafood.eu  # last-seen 2026-12-06
 enkrisi-enkrisis.firebaseapp.com  # last-seen 2026-12-11
 enlacedecertificacionout.zya.me  # last-seen 2026-12-21
 enlineabncrdigital-cr.bolt.host  # last-seen 2026-12-21
 enlineas.link  # last-seen 2026-12-16
 enlivened-hyacinth-048940.framer.app  # last-seen 2026-12-21
 enlivenremedialmassage.com.au  # last-seen 2026-12-18
-enlytepromostore.host  # last-seen 2026-12-06
 enlytrade.com  # last-seen 2026-12-21
 enncee.com  # last-seen 2026-12-17
 enoxius.com  # last-seen 2026-12-21
@@ -16337,7 +16373,6 @@ enterhypesquad.com  # last-seen 2026-12-21
 enterhypeteam.com  # last-seen 2026-12-21
 enterprise.gemini.google.arroz.site  # last-seen 2026-12-11
 entertainment-hypesquad.com  # last-seen 2026-12-21
-entityessence.com  # last-seen 2026-12-06
 entrafacil.com.py  # last-seen 2026-12-21
 entrance-for-hypesquad.com  # last-seen 2026-12-21
 entrar.enquete.gerenciagram.net  # last-seen 2026-12-21
@@ -16360,6 +16395,7 @@ eofic.cfd  # last-seen 2026-12-08
 eofic.sbs  # last-seen 2026-12-08
 eofiwc.cfd  # last-seen 2026-12-08
 eofiwc.sbs  # last-seen 2026-12-08
+eorpgsf.freehosting.dev  # last-seen 2026-12-21
 ep-mkfci13gzfi7an-eucagjfqhzftgdds.z01.azurefd.net  # last-seen 2026-12-12
 epanpano.com  # last-seen 2026-12-21
 epaper.asroypratidin.com  # last-seen 2026-12-07
@@ -16377,7 +16413,6 @@ epicgamesnitro.xyz  # last-seen 2026-12-21
 epicgtx.com  # last-seen 2026-12-21
 epicnitro.xyz  # last-seen 2026-12-21
 epicstargroup.com  # last-seen 2026-12-17
-epilepsyhere.org.uk  # last-seen 2026-12-06
 episodes.ghost.io  # last-seen 2026-12-21
 epistroffi-forou.firebaseapp.com  # last-seen 2026-12-21
 epistroffi-forou.web.app  # last-seen 2026-12-21
@@ -16410,18 +16445,17 @@ epstexsecutor.com  # last-seen 2026-12-21
 epuchy.com  # last-seen 2026-12-21
 epulze-tournament.ru  # last-seen 2026-12-21
 eqhvb-38ffe.firebaseapp.com  # last-seen 2026-12-17
-equalopportunitygivers.com  # last-seen 2026-12-06
 equatorialclumsyautotote--five-nine.repl.co  # last-seen 2026-12-21
 equigfy.biz  # last-seen 2026-12-17
 equinor-landingpage.my.canva.site  # last-seen 2026-12-12
 equiporemolque.com  # last-seen 2026-12-21
 equiposmedicos.mx  # last-seen 2026-12-21
 er-next.vercel.app  # last-seen 2026-12-21
+er.bonanslot.org  # last-seen 2026-12-21
 eraconseil.com  # last-seen 2026-12-21
 eraoflegends.com  # last-seen 2026-12-21
 erc20-mining.com  # last-seen 2026-12-21
 eree9.000webhostapp.com  # last-seen 2026-12-21
-ereifufyuqwwqq.weebly.com  # last-seen 2026-12-06
 erenobnp.firebaseapp.com  # last-seen 2026-12-21
 erenobnp.web.app  # last-seen 2026-12-21
 erfdfzsdfs-44122.portmap.host  # last-seen 2026-12-08
@@ -16461,7 +16495,6 @@ eseacsgo.net  # last-seen 2026-12-21
 esejgsfm.com  # last-seen 2026-12-17
 eservices-online.com  # last-seen 2026-12-13
 esibeta.com  # last-seen 2026-12-21
-esjaem.com  # last-seen 2026-12-06
 esjuneli.firebaseapp.com  # last-seen 2026-12-21
 esl-access.com  # last-seen 2026-12-21
 esl-csgo.cc  # last-seen 2026-12-21
@@ -16542,7 +16575,6 @@ essamsakran.org  # last-seen 2026-12-18
 essnezex.ru  # last-seen 2026-12-21
 esspace-lcients.firebaseapp.com  # last-seen 2026-12-21
 esspace-lcients.web.app  # last-seen 2026-12-21
-esstsas.net  # last-seen 2026-12-06
 estadisticas.neored.com  # last-seen 2026-12-21
 estarrcfe2.myportfolio.com  # last-seen 2026-12-21
 estatesync-dev-346221.firebaseapp.com  # last-seen 2026-12-21
@@ -16575,7 +16607,6 @@ ethctrx.gitbook.io  # last-seen 2026-12-21
 ethereum-electrum.com  # last-seen 2026-12-21
 etherwallet.mobilelab.vn  # last-seen 2026-12-21
 ethprifi.com  # last-seen 2026-12-20
-etipit.com  # last-seen 2026-12-06
 etrgjnrethdkjnjekfv.firebaseapp.com  # last-seen 2026-12-21
 etrgjnrethdkjnjekfv.web.app  # last-seen 2026-12-21
 etrthekidsteamworkspace.myclickfunnels.com  # last-seen 2026-12-21
@@ -16589,9 +16620,9 @@ eu.bebengtoto.org  # last-seen 2026-12-09
 eu.makeforms.io  # last-seen 2026-12-21
 eu.masterxseries.com  # last-seen 2026-12-21
 eu.orbitor.dev  # last-seen 2026-12-21
+euempzae.com  # last-seen 2026-12-21
 eufashionbd.com  # last-seen 2026-12-21
 eugene.com  # last-seen 2026-12-21
-eurofarb.com.br  # last-seen 2026-12-06
 eurofinn.com  # last-seen 2026-12-18
 euroimmobiliaretallinn.net  # last-seen 2026-12-21
 europeanholidays.ch  # last-seen 2026-12-09
@@ -16603,12 +16634,10 @@ euuomdrtk.web.app  # last-seen 2026-12-21
 ev-ae.com  # last-seen 2026-12-07
 ev.barber77login.org  # last-seen 2026-12-07
 evacompltd.site  # last-seen 2026-12-21
-evaeducation.org  # last-seen 2026-12-06
 evaluacionvehicularjuntosvamospormas.click  # last-seen 2026-12-16
 evaluacionvehicularjuntosvamospormas.online  # last-seen 2026-12-19
 evaluatesitehc.site  # last-seen 2026-12-21
 evalucionvehicular-solicitudes.click  # last-seen 2026-12-21
-evanalenceria.es  # last-seen 2026-12-06
 evenementlesinfos.firebaseapp.com  # last-seen 2026-12-21
 evenementlesinfos.web.app  # last-seen 2026-12-21
 evenhotterbabe723.duckdns.org  # last-seen 2026-12-21
@@ -16702,7 +16731,6 @@ evri-hub.firebaseapp.com  # last-seen 2026-12-21
 evri-hub.web.app  # last-seen 2026-12-21
 evsemchidul442.wpenginepowered.com  # last-seen 2026-12-21
 evvietnam.com  # last-seen 2026-12-21
-evworks.com.my  # last-seen 2026-12-06
 ew-lipsflowers.rest  # last-seen 2026-12-21
 ew-uniswap.vercel.app  # last-seen 2026-12-17
 ew4yin53-ozon.fishplr.com  # last-seen 2026-12-21
@@ -16843,9 +16871,7 @@ expressil-15323.firebaseapp.com  # last-seen 2026-12-21
 expressil-15323.web.app  # last-seen 2026-12-21
 expressil-a749b.firebaseapp.com  # last-seen 2026-12-21
 expressil-a749b.web.app  # last-seen 2026-12-21
-expressots.com.br  # last-seen 2026-12-06
 expressrelay.bolt.host  # last-seen 2026-12-21
-expungecrimes.com  # last-seen 2026-12-06
 exq.messag.life  # last-seen 2026-12-21
 exquisitegifts.work  # last-seen 2026-12-21
 ext-345064.pro  # last-seen 2026-12-21
@@ -16882,8 +16908,8 @@ ezurl.nl  # last-seen 2026-12-21
 ezvbuckz.com  # last-seen 2026-12-21
 f-cybersport.ru  # last-seen 2026-12-21
 f-nitro.xyz  # last-seen 2026-12-21
-f-rti.ru  # last-seen 2026-12-06
 f.bdy108.org  # last-seen 2026-12-10
+f.digital-sending.com  # last-seen 2026-12-21
 f.digitalmaillane.com  # last-seen 2026-12-19
 f.md386.org  # last-seen 2026-12-15
 f.mdn85.org  # last-seen 2026-12-11
@@ -16891,7 +16917,6 @@ f.mg788.org  # last-seen 2026-12-12
 f.msf77.org  # last-seen 2026-12-17
 f.orkay.org  # last-seen 2026-12-19
 f.otw4d.org  # last-seen 2026-12-19
-f006.backblazeb2.com  # last-seen 2026-12-06
 f08cfgds.r.us-east-1.awstrack.me  # last-seen 2026-12-21
 f0b1a9a7.headbots.team  # last-seen 2026-12-19
 f0n.bego777.org  # last-seen 2026-12-09
@@ -16937,7 +16962,6 @@ faarhanali.com  # last-seen 2026-12-21
 fabios-cafe.square.site  # last-seen 2026-12-21
 fable-shine.com  # last-seen 2026-12-21
 fabricabombillasmate.com  # last-seen 2026-12-07
-fabricadecancoes.com  # last-seen 2026-12-06
 fabricamalineaine.fwh.is  # last-seen 2026-12-21
 facai.buzz  # last-seen 2026-12-18
 facai.makaaop.cc  # last-seen 2026-12-21
@@ -16958,7 +16982,7 @@ facebook-clone-five-livid.vercel.app  # last-seen 2026-12-21
 facebook-eight-orcin.vercel.app  # last-seen 2026-12-21
 facebook-five-gamma.vercel.app  # last-seen 2026-12-10
 facebook-landing-page-clone.vercel.app  # last-seen 2026-12-07
-facebook-login-center.vercel.app  # last-seen 2026-12-19
+facebook-login-center.vercel.app  # last-seen 2026-12-21
 facebook-login-page-clone-bay.vercel.app  # last-seen 2026-12-19
 facebook-seven-lovat.vercel.app  # last-seen 2026-12-16
 facebook-seven-xi.vercel.app  # last-seen 2026-12-12
@@ -17074,7 +17098,6 @@ falseflag1.ru  # last-seen 2026-12-21
 falselection.shop  # last-seen 2026-12-21
 falsetry.com  # last-seen 2026-12-21
 familha.vercel.app  # last-seen 2026-12-21
-familia.buzato.com.br  # last-seen 2026-12-06
 familjenmorris.se  # last-seen 2026-12-13
 familyaddons.com  # last-seen 2026-12-21
 familyaddons.org  # last-seen 2026-12-21
@@ -17090,7 +17113,6 @@ fango-vf.com  # last-seen 2026-12-21
 fanhuntersagency.com  # last-seen 2026-12-21
 fanleestore.com  # last-seen 2026-12-20
 fanliwen123.xyz  # last-seen 2026-12-16
-fanpage-case.vercel.app  # last-seen 2026-12-06
 fantazyland.cz  # last-seen 2026-12-17
 faq-bridge-en-us.typedream.app  # last-seen 2026-12-21
 faq-ledger-logiin.typedream.app  # last-seen 2026-12-14
@@ -17129,7 +17151,6 @@ fastcup-play.ru  # last-seen 2026-12-21
 fastdrop.win  # last-seen 2026-12-21
 fastexe.com  # last-seen 2026-12-21
 fastingegoogru.vercel.app  # last-seen 2026-12-21
-fastingforgood.com  # last-seen 2026-12-06
 fastoninternational.com  # last-seen 2026-12-18
 fastpanther.space  # last-seen 2026-12-21
 fastpkg64.cc  # last-seen 2026-12-21
@@ -17152,7 +17173,6 @@ faucingdare.web.app  # last-seen 2026-12-21
 fautvoirpourcrois-9d6b1.firebaseapp.com  # last-seen 2026-12-21
 fautvoirpourcrois-9d6b1.web.app  # last-seen 2026-12-21
 favor-parameters-donna-filtering.trycloudflare.com  # last-seen 2026-12-08
-faybbfpp.eastdrayton.org  # last-seen 2026-12-06
 faze-clan.space  # last-seen 2026-12-21
 faze-cs.com  # last-seen 2026-12-21
 faze-cs.ru  # last-seen 2026-12-21
@@ -17220,6 +17240,7 @@ fbsuppport100203482348234.web.app  # last-seen 2026-12-21
 fbusinessfix.firebaseapp.com  # last-seen 2026-12-21
 fbusinessfix.web.app  # last-seen 2026-12-21
 fc.beartoto.net  # last-seen 2026-12-11
+fc.bom288.org  # last-seen 2026-12-21
 fc.yuo123.cc  # last-seen 2026-12-21
 fc0ivlqt.kunstmultimedia.nl  # last-seen 2026-12-12
 fc0nlinebank.weebly.com  # last-seen 2026-12-21
@@ -17227,7 +17248,6 @@ fc8.bikhoki.cc  # last-seen 2026-12-17
 fcbfhrtyuyikjjhdssacxvcbvftyrdf.top  # last-seen 2026-12-21
 fcccyk-yoourr-pitaaarass.info  # last-seen 2026-12-17
 fcitantibot.pro  # last-seen 2026-12-21
-fck-yuo-pidor-ru.info  # last-seen 2026-12-06
 fck-yur-mamasita.info  # last-seen 2026-12-21
 fclyzyc.com  # last-seen 2026-12-17
 fcmelle.de  # last-seen 2026-12-21
@@ -17241,7 +17261,6 @@ fd2.eu  # last-seen 2026-12-21
 fdghertherthrthertherthert.shop  # last-seen 2026-12-21
 fdiscord.com  # last-seen 2026-12-21
 fdkq-zcmp.maillist-manage.eu  # last-seen 2026-12-21
-fdnymuseumshop.org  # last-seen 2026-12-06
 fdshsjss.weebly.com  # last-seen 2026-12-21
 fdstat.vip  # last-seen 2026-12-19
 fdtyun.com  # last-seen 2026-12-16
@@ -17263,12 +17282,10 @@ feedilicious.com  # last-seen 2026-12-21
 feediskord.com  # last-seen 2026-12-21
 feedweave14.com  # last-seen 2026-12-21
 feel-lucky-havah.pro  # last-seen 2026-12-21
-feeldevops.com  # last-seen 2026-12-06
 feitunav7.buzz  # last-seen 2026-12-18
 felepmourice.com  # last-seen 2026-12-21
 felfecirdom.co  # last-seen 2026-12-21
 felzybit.com  # last-seen 2026-12-21
-fenmior.cfd  # last-seen 2026-12-06
 fenohebnpapp.firebaseapp.com  # last-seen 2026-12-21
 fenohebnpapp.web.app  # last-seen 2026-12-21
 fenouxltd.com  # last-seen 2026-12-21
@@ -17276,7 +17293,6 @@ fenzgard.com  # last-seen 2026-12-21
 feo-verse.xyz  # last-seen 2026-12-21
 feoverse.info  # last-seen 2026-12-21
 feoverse.vip  # last-seen 2026-12-21
-feritjukeboxband.cz  # last-seen 2026-12-06
 ferma1.top  # last-seen 2026-12-21
 fermacc.cc  # last-seen 2026-12-21
 fermuarlifletocepdikimi.com  # last-seen 2026-12-21
@@ -17294,8 +17310,6 @@ ferrovi.net  # last-seen 2026-12-21
 ferstingpostale.firebaseapp.com  # last-seen 2026-12-21
 ferstingpostale.web.app  # last-seen 2026-12-21
 fescocheckbill.online  # last-seen 2026-12-20
-festifools.org  # last-seen 2026-12-06
-fetchingforfreedom.com  # last-seen 2026-12-06
 fetinoco.com.br  # last-seen 2026-12-08
 fewrent.com  # last-seen 2026-12-18
 fex-galxe.site  # last-seen 2026-12-21
@@ -17371,9 +17385,9 @@ file-greview.firebaseapp.com  # last-seen 2026-12-21
 file-greview.web.app  # last-seen 2026-12-21
 file-installer.cc  # last-seen 2026-12-21
 file-loader.sbs  # last-seen 2026-12-21
-file.blackint3.com  # last-seen 2026-12-19
+file.blackint3.com  # last-seen 2026-12-21
 file.celciuscreditor.com  # last-seen 2026-12-21
-file.uhsea.com  # last-seen 2026-12-20
+file.uhsea.com  # last-seen 2026-12-21
 file0000info100autr.sbs  # last-seen 2026-12-21
 filebin.net  # last-seen 2026-12-18
 filecopepodpipeline.com  # last-seen 2026-12-13
@@ -17413,13 +17427,12 @@ financedailyvn.com  # last-seen 2026-12-07
 finances-belgium-spf.com  # last-seen 2026-12-21
 finances-horizon-distance-architects.trycloudflare.com  # last-seen 2026-12-21
 financesk.com  # last-seen 2026-12-21
-financieringvinden.nl  # last-seen 2026-12-06
 finch-caper-2wpl.squarespace.com  # last-seen 2026-12-21
 find-cloudb-us.help  # last-seen 2026-12-21
 find-device-phone.live  # last-seen 2026-12-15
 find-gps-help.info  # last-seen 2026-12-07
 find-icloud-app.click  # last-seen 2026-12-20
-findhaunts.com  # last-seen 2026-12-07
+findhaunts.com  # last-seen 2026-12-21
 findmyiforgot-fmi.cfd  # last-seen 2026-12-13
 findmynotice.help  # last-seen 2026-12-18
 findmynotifycations.help  # last-seen 2026-12-14
@@ -17480,7 +17493,6 @@ fix-error-page.firebaseapp.com  # last-seen 2026-12-21
 fix-error-page.web.app  # last-seen 2026-12-21
 fixcntt.com  # last-seen 2026-12-07
 fixcollab.land  # last-seen 2026-12-21
-fixifyhomesllc.com  # last-seen 2026-12-06
 fj.belati188.org  # last-seen 2026-12-12
 fj.benteng238.org  # last-seen 2026-12-15
 fjdk-onet.weebly.com  # last-seen 2026-12-21
@@ -17513,7 +17525,6 @@ flat-login-signup.webflow.io  # last-seen 2026-12-21
 flearmadness.com  # last-seen 2026-12-21
 flemmedot.firebaseapp.com  # last-seen 2026-12-21
 flemmedot.web.app  # last-seen 2026-12-21
-flex32.dk  # last-seen 2026-12-06
 flexprojetos.eng.br  # last-seen 2026-12-21
 flexroutegk.cc  # last-seen 2026-12-15
 flexsoftware.co.th  # last-seen 2026-12-21
@@ -17531,7 +17542,6 @@ floppaclient.com  # last-seen 2026-12-21
 floppaclient.org  # last-seen 2026-12-21
 florabrocuisine.com  # last-seen 2026-12-07
 floradeprata.com  # last-seen 2026-12-13
-florago.net  # last-seen 2026-12-06
 floralwhitelazymp3.fernando45.repl.co  # last-seen 2026-12-21
 floramarela.cfd  # last-seen 2026-12-09
 flordeitabo.com  # last-seen 2026-12-21
@@ -17563,7 +17573,6 @@ flvwdialog.de  # last-seen 2026-12-21
 flwngdc6.paperform.co  # last-seen 2026-12-21
 flxerros2.firebaseapp.com  # last-seen 2026-12-21
 flxerros2.web.app  # last-seen 2026-12-21
-fly-is.com  # last-seen 2026-12-06
 fly88i.ws  # last-seen 2026-12-18
 fly88vnm.com  # last-seen 2026-12-18
 flyaairlogis-dp1f8pq5osbp.edgeone.dev  # last-seen 2026-12-21
@@ -17611,134 +17620,6 @@ foamtek.ca  # last-seen 2026-12-21
 focojuridico.com.br  # last-seen 2026-12-21
 focused-assured-observe-diagram.trycloudflare.com  # last-seen 2026-12-08
 focusedsecondaryregression--five-nine.repl.co  # last-seen 2026-12-21
-foenfispopka1.live  # last-seen 2026-12-06
-foenfispopka11.live  # last-seen 2026-12-06
-foenfispopka110.live  # last-seen 2026-12-06
-foenfispopka1100.live  # last-seen 2026-12-06
-foenfispopka1101.live  # last-seen 2026-12-06
-foenfispopka1102.live  # last-seen 2026-12-06
-foenfispopka1103.live  # last-seen 2026-12-06
-foenfispopka1104.live  # last-seen 2026-12-06
-foenfispopka1105.live  # last-seen 2026-12-06
-foenfispopka1106.live  # last-seen 2026-12-06
-foenfispopka1107.live  # last-seen 2026-12-06
-foenfispopka1108.live  # last-seen 2026-12-06
-foenfispopka1109.live  # last-seen 2026-12-06
-foenfispopka111.live  # last-seen 2026-12-06
-foenfispopka1110.live  # last-seen 2026-12-06
-foenfispopka1111.live  # last-seen 2026-12-06
-foenfispopka1112.live  # last-seen 2026-12-06
-foenfispopka1113.live  # last-seen 2026-12-06
-foenfispopka1114.live  # last-seen 2026-12-06
-foenfispopka1115.live  # last-seen 2026-12-06
-foenfispopka1116.live  # last-seen 2026-12-06
-foenfispopka1117.live  # last-seen 2026-12-06
-foenfispopka1118.live  # last-seen 2026-12-06
-foenfispopka1119.live  # last-seen 2026-12-06
-foenfispopka112.live  # last-seen 2026-12-06
-foenfispopka1120.live  # last-seen 2026-12-06
-foenfispopka1121.live  # last-seen 2026-12-06
-foenfispopka1122.live  # last-seen 2026-12-06
-foenfispopka1123.live  # last-seen 2026-12-06
-foenfispopka1124.live  # last-seen 2026-12-06
-foenfispopka1125.live  # last-seen 2026-12-06
-foenfispopka1126.live  # last-seen 2026-12-06
-foenfispopka1127.live  # last-seen 2026-12-06
-foenfispopka1128.live  # last-seen 2026-12-06
-foenfispopka1129.live  # last-seen 2026-12-06
-foenfispopka113.live  # last-seen 2026-12-06
-foenfispopka1130.live  # last-seen 2026-12-06
-foenfispopka1131.live  # last-seen 2026-12-06
-foenfispopka1132.live  # last-seen 2026-12-06
-foenfispopka1133.live  # last-seen 2026-12-06
-foenfispopka1134.live  # last-seen 2026-12-06
-foenfispopka1135.live  # last-seen 2026-12-06
-foenfispopka1136.live  # last-seen 2026-12-06
-foenfispopka1137.live  # last-seen 2026-12-06
-foenfispopka1138.live  # last-seen 2026-12-06
-foenfispopka1139.live  # last-seen 2026-12-06
-foenfispopka114.live  # last-seen 2026-12-06
-foenfispopka1140.live  # last-seen 2026-12-06
-foenfispopka1141.live  # last-seen 2026-12-06
-foenfispopka1142.live  # last-seen 2026-12-06
-foenfispopka1143.live  # last-seen 2026-12-06
-foenfispopka1144.live  # last-seen 2026-12-06
-foenfispopka1145.live  # last-seen 2026-12-06
-foenfispopka1146.live  # last-seen 2026-12-06
-foenfispopka1147.live  # last-seen 2026-12-06
-foenfispopka1148.live  # last-seen 2026-12-06
-foenfispopka1149.live  # last-seen 2026-12-06
-foenfispopka115.live  # last-seen 2026-12-06
-foenfispopka1150.live  # last-seen 2026-12-06
-foenfispopka116.live  # last-seen 2026-12-06
-foenfispopka117.live  # last-seen 2026-12-06
-foenfispopka118.live  # last-seen 2026-12-06
-foenfispopka119.live  # last-seen 2026-12-06
-foenfispopka12.live  # last-seen 2026-12-06
-foenfispopka120.live  # last-seen 2026-12-06
-foenfispopka121.live  # last-seen 2026-12-06
-foenfispopka122.live  # last-seen 2026-12-06
-foenfispopka123.live  # last-seen 2026-12-06
-foenfispopka124.live  # last-seen 2026-12-06
-foenfispopka125.live  # last-seen 2026-12-06
-foenfispopka126.live  # last-seen 2026-12-06
-foenfispopka127.live  # last-seen 2026-12-06
-foenfispopka128.live  # last-seen 2026-12-06
-foenfispopka129.live  # last-seen 2026-12-06
-foenfispopka13.live  # last-seen 2026-12-06
-foenfispopka130.live  # last-seen 2026-12-06
-foenfispopka131.live  # last-seen 2026-12-06
-foenfispopka132.live  # last-seen 2026-12-06
-foenfispopka133.live  # last-seen 2026-12-06
-foenfispopka134.live  # last-seen 2026-12-06
-foenfispopka135.live  # last-seen 2026-12-06
-foenfispopka136.live  # last-seen 2026-12-06
-foenfispopka137.live  # last-seen 2026-12-06
-foenfispopka138.live  # last-seen 2026-12-06
-foenfispopka139.live  # last-seen 2026-12-06
-foenfispopka14.live  # last-seen 2026-12-06
-foenfispopka140.live  # last-seen 2026-12-06
-foenfispopka141.live  # last-seen 2026-12-06
-foenfispopka142.live  # last-seen 2026-12-06
-foenfispopka143.live  # last-seen 2026-12-06
-foenfispopka144.live  # last-seen 2026-12-06
-foenfispopka145.live  # last-seen 2026-12-06
-foenfispopka146.live  # last-seen 2026-12-06
-foenfispopka147.live  # last-seen 2026-12-06
-foenfispopka148.live  # last-seen 2026-12-06
-foenfispopka149.live  # last-seen 2026-12-06
-foenfispopka15.live  # last-seen 2026-12-06
-foenfispopka150.live  # last-seen 2026-12-06
-foenfispopka151.live  # last-seen 2026-12-06
-foenfispopka152.live  # last-seen 2026-12-06
-foenfispopka153.live  # last-seen 2026-12-06
-foenfispopka154.live  # last-seen 2026-12-06
-foenfispopka155.live  # last-seen 2026-12-06
-foenfispopka156.live  # last-seen 2026-12-06
-foenfispopka157.live  # last-seen 2026-12-06
-foenfispopka158.live  # last-seen 2026-12-06
-foenfispopka159.live  # last-seen 2026-12-06
-foenfispopka16.live  # last-seen 2026-12-06
-foenfispopka160.live  # last-seen 2026-12-06
-foenfispopka161.live  # last-seen 2026-12-06
-foenfispopka162.live  # last-seen 2026-12-06
-foenfispopka163.live  # last-seen 2026-12-06
-foenfispopka164.live  # last-seen 2026-12-06
-foenfispopka165.live  # last-seen 2026-12-06
-foenfispopka166.live  # last-seen 2026-12-06
-foenfispopka167.live  # last-seen 2026-12-06
-foenfispopka168.live  # last-seen 2026-12-06
-foenfispopka169.live  # last-seen 2026-12-06
-foenfispopka17.live  # last-seen 2026-12-06
-foenfispopka170.live  # last-seen 2026-12-06
-foenfispopka171.live  # last-seen 2026-12-06
-foenfispopka172.live  # last-seen 2026-12-06
-foenfispopka173.live  # last-seen 2026-12-06
-foenfispopka174.live  # last-seen 2026-12-06
-foenfispopka175.live  # last-seen 2026-12-06
-foenfispopka176.live  # last-seen 2026-12-06
-foenfispopka177.live  # last-seen 2026-12-06
-foenfispopka178.live  # last-seen 2026-12-06
 foenfispopka179.live  # last-seen 2026-12-06
 foenfispopka18.live  # last-seen 2026-12-06
 foenfispopka180.live  # last-seen 2026-12-06
@@ -17800,6 +17681,7 @@ forb-fbookcom-854101193154.ctiaspire.com  # last-seen 2026-12-21
 forb-fbookcom-867649776823.ctiaspire.com  # last-seen 2026-12-21
 forbes.legal  # last-seen 2026-12-21
 forbhumi.com  # last-seen 2026-12-18
+force.disc-whatsapp.com.cn  # last-seen 2026-12-21
 forceful-forms-528662.framer.app  # last-seen 2026-12-21
 forcetools.co.in  # last-seen 2026-12-18
 forecobatservicefr.firebaseapp.com  # last-seen 2026-12-21
@@ -18270,7 +18152,7 @@ fredis-nitro.gq  # last-seen 2026-12-21
 fredis.pro  # last-seen 2026-12-21
 fredsontorres.com.br  # last-seen 2026-12-16
 free-5285816.webadorsite.com  # last-seen 2026-12-21
-free-5453212.webadorsite.com  # last-seen 2026-12-07
+free-5453212.webadorsite.com  # last-seen 2026-12-21
 free-5464113.webadorsite.com  # last-seen 2026-12-17
 free-5479882.webadorsite.com  # last-seen 2026-12-20
 free-5493597.webadorsite.com  # last-seen 2026-12-21
@@ -18428,6 +18310,7 @@ frkytw.web.app  # last-seen 2026-12-21
 frogdance.com  # last-seen 2026-12-21
 frojbdawmiojfg.sytes.net  # last-seen 2026-12-16
 from-ia.com  # last-seen 2026-12-21
+from.bride-whatsapp.com.cn  # last-seen 2026-12-21
 from.eve-whatsapp.com.cn  # last-seen 2026-12-19
 frontend-clone-alkosto.vercel.app  # last-seen 2026-12-21
 frontend.ticketnexus.com.br  # last-seen 2026-12-12
@@ -18562,6 +18445,7 @@ fuzzy-giggle-eta.vercel.app  # last-seen 2026-12-06
 fuzzyasteroid.xyz  # last-seen 2026-12-07
 fv.belgia88.org  # last-seen 2026-12-13
 fv5-4.files.fm  # last-seen 2026-12-21
+fvbi.cc  # last-seen 2026-12-21
 fvkdesign.com  # last-seen 2026-12-06
 fw2744.craftum.io  # last-seen 2026-12-21
 fwaws23q.divaboutiquesulmona.com  # last-seen 2026-12-09
@@ -18595,6 +18479,8 @@ g.lurus.net  # last-seen 2026-12-09
 g.met29.org  # last-seen 2026-12-12
 g.nasfilms.com  # last-seen 2026-12-17
 g.ne4d.org  # last-seen 2026-12-16
+g.pip33.org  # last-seen 2026-12-21
+g.piv77.org  # last-seen 2026-12-21
 g0h30bpd.r.eu-west-1.awstrack.me  # last-seen 2026-12-21
 g17ll.r.ag.d.sendibm3.com  # last-seen 2026-12-21
 g1auto.vn  # last-seen 2026-12-07
@@ -18616,7 +18502,7 @@ g3c7m2k.pics  # last-seen 2026-12-08
 g4-valley.vercel.app  # last-seen 2026-12-21
 g40kvg.webwave.dev  # last-seen 2026-12-21
 g465tg.cyou  # last-seen 2026-12-14
-g5.lu  # last-seen 2026-12-19
+g5.lu  # last-seen 2026-12-21
 g50jvd.webwave.dev  # last-seen 2026-12-21
 g5dbjbzn2hifmgssxar66xn34wjnt5mco7crmmdhj4kqbvuwooba5fyd.onion  # last-seen 2026-12-15
 g5vdy71n5qe.typeform.com  # last-seen 2026-12-21
@@ -18780,6 +18666,7 @@ gbgroupltd.com  # last-seen 2026-12-07
 gboutros.howto.rocks  # last-seen 2026-12-21
 gbtksnerkdfnhsn.weebly.com  # last-seen 2026-12-21
 gc.bauhyged.com  # last-seen 2026-12-21
+gc.bonansa99.com  # last-seen 2026-12-21
 gchbhy.weebly.com  # last-seen 2026-12-21
 gcpaexp.my.site.com  # last-seen 2026-12-21
 gcxuiuhsrydtukhcr-sryuju7i6rertjy.teemill.com  # last-seen 2026-12-21
@@ -18816,6 +18703,7 @@ gemiminngolig.gitbook.io  # last-seen 2026-12-21
 gemimni-logen.gitbook.io  # last-seen 2026-12-21
 gemincxologin.gitbook.io  # last-seen 2026-12-21
 gemini-alarmes.com  # last-seen 2026-12-21
+gemini-exchanxe.gitbook.io  # last-seen 2026-12-21
 gemini-login-account.gitbook.io  # last-seen 2026-12-08
 gemini-sailing-charters.square.site  # last-seen 2026-12-08
 gemini.alybot.dpdns.org  # last-seen 2026-12-17
@@ -19734,6 +19622,7 @@ gv8bjqoftd55e7es.87-106-236-104.plesk.page  # last-seen 2026-12-16
 gvdr.jdevcloud.com  # last-seen 2026-12-13
 gve.emb.mybluehost.me  # last-seen 2026-12-07
 gvosgroup.com  # last-seen 2026-12-07
+gvz.bolataruhan.org  # last-seen 2026-12-21
 gw.bengawan87.org  # last-seen 2026-12-11
 gw.mlb8.org  # last-seen 2026-12-15
 gwed-g.org  # last-seen 2026-12-18
@@ -19919,6 +19808,7 @@ hellokittikat.info  # last-seen 2026-12-09
 hellpdesk.net  # last-seen 2026-12-20
 heloledgedownload.weebly.com  # last-seen 2026-12-21
 help-base-start-sso.typedream.app  # last-seen 2026-12-21
+help-center.cv  # last-seen 2026-12-21
 help-contact-757643.vercel.app  # last-seen 2026-12-21
 help-en----trezor.gitbook.io  # last-seen 2026-12-08
 help-exods-wallet.wasmer.app  # last-seen 2026-12-21
@@ -20014,6 +19904,7 @@ hennando.lol  # last-seen 2026-12-09
 hepislot88.co  # last-seen 2026-12-18
 heramoziyeasystems.click  # last-seen 2026-12-21
 hercarresf.firebaseapp.com  # last-seen 2026-12-21
+herculesfly.s3-website.pl-waw.scw.cloud  # last-seen 2026-12-21
 herculinible.firebaseapp.com  # last-seen 2026-12-21
 herculinible.web.app  # last-seen 2026-12-21
 heredrika.com.br  # last-seen 2026-12-07
@@ -21290,6 +21181,7 @@ hypsquad-join.gq  # last-seen 2026-12-21
 hyr105.wixstudio.com  # last-seen 2026-12-21
 hystericproject.xyz  # last-seen 2026-12-21
 hzwbl.com  # last-seen 2026-12-21
+i-instagram.pl  # last-seen 2026-12-21
 i-nfo-xqgkqzqx.weeblysite.com  # last-seen 2026-12-16
 i-ticket-az.site  # last-seen 2026-12-21
 i-wyomingcommunity.firebaseapp.com  # last-seen 2026-12-21
@@ -21298,6 +21190,7 @@ i.basos188.org  # last-seen 2026-12-07
 i.beartoto.net  # last-seen 2026-12-11
 i.berlian989.org  # last-seen 2026-12-15
 i.betogel168.xyz  # last-seen 2026-12-15
+i.bonansa99.com  # last-seen 2026-12-21
 i.gal  # last-seen 2026-12-10
 i.ibb.co  # last-seen 2026-12-15
 i.jiancai008.com  # last-seen 2026-12-21
@@ -21323,6 +21216,7 @@ i7j67t.topdetailer.pl  # last-seen 2026-12-21
 i8.ae  # last-seen 2026-12-21
 i9cru2wc.miriamjangmd.com  # last-seen 2026-12-15
 i9re88eu.pics  # last-seen 2026-12-21
+ia.bom288.org  # last-seen 2026-12-21
 iadigital.com.br  # last-seen 2026-12-21
 iadmexico-actualizar.weebly.com  # last-seen 2026-12-21
 iadsasihy.firebaseapp.com  # last-seen 2026-12-21
@@ -21500,7 +21394,7 @@ ifswgtofuxi.firebaseapp.com  # last-seen 2026-12-21
 ifswgtofuxi.web.app  # last-seen 2026-12-21
 ift9j683.hookuplens.org  # last-seen 2026-12-21
 ifub74.webwave.dev  # last-seen 2026-12-21
-ig-clone-react.vercel.app  # last-seen 2026-12-19
+ig-clone-react.vercel.app  # last-seen 2026-12-21
 ig-gaming.mom  # last-seen 2026-12-21
 ig.darklabs.2bd.net  # last-seen 2026-12-15
 ig5794.craftum.io  # last-seen 2026-12-21
@@ -21712,6 +21606,7 @@ info-hypesquad.ga  # last-seen 2026-12-21
 info-hypesquad.gq  # last-seen 2026-12-21
 info-hypesquad.tk  # last-seen 2026-12-21
 info-io-trezo.typedream.app  # last-seen 2026-12-21
+info-lanka.com  # last-seen 2026-12-21
 info-log88data-centerpoin.start.page  # last-seen 2026-12-21
 info-moderation-academy.com  # last-seen 2026-12-21
 info-ok-x-walle-t.typedream.app  # last-seen 2026-12-06
@@ -22240,6 +22135,7 @@ it-harting.com  # last-seen 2026-12-19
 it-modulo.eu.cc  # last-seen 2026-12-21
 it-pos.mx  # last-seen 2026-12-17
 it.beng303.org  # last-seen 2026-12-16
+it.bolajoy.net  # last-seen 2026-12-21
 it.edasnut.es  # last-seen 2026-12-10
 it.one-axa.com  # last-seen 2026-12-17
 it.sslport.net  # last-seen 2026-12-14
@@ -22256,6 +22152,7 @@ itau.granometrics.io  # last-seen 2026-12-21
 itbakersfield.com  # last-seen 2026-12-21
 itcarehub.org  # last-seen 2026-12-18
 itco.pe  # last-seen 2026-12-21
+itdeskhub.com  # last-seen 2026-12-21
 itdeskio.net  # last-seen 2026-12-17
 itdiscount.org  # last-seen 2026-12-09
 itdkbgit8.firebaseapp.com  # last-seen 2026-12-21
@@ -22329,11 +22226,14 @@ j.mio68.org  # last-seen 2026-12-15
 j.mnd58.org  # last-seen 2026-12-16
 j03pw4n-n13h8w0z.start.page  # last-seen 2026-12-21
 j1.batu777login.org  # last-seen 2026-12-08
+j1n53av5.hookuplens.org  # last-seen 2026-12-21
 j1pplp.top  # last-seen 2026-12-21
+j1v.bogorbet.org  # last-seen 2026-12-21
 j1y2hw.cyou  # last-seen 2026-12-09
 j2uy32.cyou  # last-seen 2026-12-21
 j4x8p2.lat  # last-seen 2026-12-11
 j5.belok4d.org  # last-seen 2026-12-14
+j5.bogorbet.org  # last-seen 2026-12-21
 j5c9n4x.pics  # last-seen 2026-12-19
 j5h8gg.webwave.dev  # last-seen 2026-12-21
 j6.betpaus138.org  # last-seen 2026-12-17
@@ -22454,6 +22354,7 @@ jhgfdgf774.w3spaces.com  # last-seen 2026-12-21
 jhghjjhjkj.w3spaces.com  # last-seen 2026-12-21
 jhucgajukrvhauskjvuweyi-wgsxjyhjhwcs.teemill.com  # last-seen 2026-12-21
 jhvhglg1oxhxf6sa.public.blob.vercel-storage.com  # last-seen 2026-12-21
+ji.bolajoy.net  # last-seen 2026-12-21
 ji5uzb.secureeastfirstcenter.cc  # last-seen 2026-12-21
 jialingzuwu.cfd  # last-seen 2026-12-19
 jiangpudianji.cfd  # last-seen 2026-12-21
@@ -22480,6 +22381,7 @@ jkhujp.xyz  # last-seen 2026-12-18
 jklhj-3f968.firebaseapp.com  # last-seen 2026-12-21
 jklhj-3f968.web.app  # last-seen 2026-12-21
 jklmmnu.info  # last-seen 2026-12-20
+jl2351.craftum.io  # last-seen 2026-12-21
 jlcadv.com.br  # last-seen 2026-12-07
 jltx.cc.cd  # last-seen 2026-12-12
 jm8.56b.mytemp.website  # last-seen 2026-12-16
@@ -22737,6 +22639,7 @@ joinfor-applyed.gq  # last-seen 2026-12-21
 joinfor-hypesquad.com  # last-seen 2026-12-21
 joinfor-moderator.com  # last-seen 2026-12-21
 joinfor-the-hypesquad-events.com  # last-seen 2026-12-21
+joinghrt.freehosting.dev  # last-seen 2026-12-21
 joinhypesquad-apply.com  # last-seen 2026-12-21
 joinhypesquad-discord.com  # last-seen 2026-12-21
 joinhypesquad-discord.gq  # last-seen 2026-12-21
@@ -22922,8 +22825,10 @@ k.leo78.org  # last-seen 2026-12-08
 k.mata1.net  # last-seen 2026-12-10
 k.md386.org  # last-seen 2026-12-15
 k.opa86.org  # last-seen 2026-12-19
+k.piv55.com  # last-seen 2026-12-21
 k.vietnam852.com  # last-seen 2026-12-21
 k0101.asia  # last-seen 2026-12-21
+k0h.boladiskon.org  # last-seen 2026-12-21
 k1z8q5v.pics  # last-seen 2026-12-21
 k2266.cc  # last-seen 2026-12-15
 k2x7b5v.cyou  # last-seen 2026-12-21
@@ -23260,6 +23165,7 @@ ko.bentol76.org  # last-seen 2026-12-15
 ko.u3sa.com  # last-seen 2026-12-13
 ko155.net  # last-seen 2026-12-07
 kobika.tripod.com  # last-seen 2026-12-21
+kocoenlogien.gitbook.io  # last-seen 2026-12-21
 kocoenlogun.gitbook.io  # last-seen 2026-12-06
 kodaimatsuda.com  # last-seen 2026-12-21
 kodera.jp  # last-seen 2026-12-21
@@ -23511,6 +23417,7 @@ l.kpods.org  # last-seen 2026-12-07
 l.mata1.net  # last-seen 2026-12-09
 l.msbet.org  # last-seen 2026-12-15
 l.orkay.org  # last-seen 2026-12-20
+l.piv55.com  # last-seen 2026-12-21
 l.ze.io  # last-seen 2026-12-21
 l0g.advanced-site.com  # last-seen 2026-12-17
 l0g0nuiccu0nlinepr0file.weebly.com  # last-seen 2026-12-09
@@ -23643,6 +23550,7 @@ launchpadjr.com  # last-seen 2026-12-07
 launchsuite-trezorsuite.com  # last-seen 2026-12-11
 laurentwinkin.be  # last-seen 2026-12-07
 laurine.rjvs5783067.pro  # last-seen 2026-12-21
+lavazemtahrirabrang.ir  # last-seen 2026-12-21
 lavilifescience.com  # last-seen 2026-12-21
 lavishbathcalgary.ca  # last-seen 2026-12-18
 lavneusmagri.firebaseapp.com  # last-seen 2026-12-21
@@ -23821,6 +23729,7 @@ leisureconnecting.com  # last-seen 2026-12-21
 leito.com.br  # last-seen 2026-12-21
 lejiane.com  # last-seen 2026-12-21
 lemarge.org  # last-seen 2026-12-07
+lembagaonline.top  # last-seen 2026-12-21
 lemizenbnps.firebaseapp.com  # last-seen 2026-12-21
 lemizenbnps.web.app  # last-seen 2026-12-21
 lemon-kiwi.co  # last-seen 2026-12-18
@@ -23866,6 +23775,7 @@ lesvoixdelapaix-94d95.firebaseapp.com  # last-seen 2026-12-21
 lesvoixdelapaix-94d95.web.app  # last-seen 2026-12-21
 letfinishthisonceagain.weebly.com  # last-seen 2026-12-21
 letnomanworks.com  # last-seen 2026-12-21
+letschange.ru-exchange.cfd  # last-seen 2026-12-21
 letsexchange.top  # last-seen 2026-12-21
 letspac.in  # last-seen 2026-12-07
 letsupconfig.sbs  # last-seen 2026-12-21
@@ -23887,6 +23797,7 @@ lgv0qw.webwave.dev  # last-seen 2026-12-21
 lhanw.xyz  # last-seen 2026-12-21
 lhittledeluxe.com  # last-seen 2026-12-18
 lhttps-www--roblox.com  # last-seen 2026-12-08
+lhttps-www-roblox.co  # last-seen 2026-12-21
 lhv-auth.wishforthefuture.com  # last-seen 2026-12-14
 lianagomes.com.br  # last-seen 2026-12-21
 lianswimwear.de  # last-seen 2026-12-07
@@ -24097,6 +24008,8 @@ livledgerlog.framer.media  # last-seen 2026-12-21
 livrare.live  # last-seen 2026-12-21
 lizcjordan.com  # last-seen 2026-12-09
 lj.baton69.com  # last-seen 2026-12-07
+lj.boladiskon.org  # last-seen 2026-12-21
+lj.bolafitaslot.org  # last-seen 2026-12-21
 ljabsd.webwave.dev  # last-seen 2026-12-21
 ljanskoret.no  # last-seen 2026-12-16
 ljo1zh.csb.app  # last-seen 2026-12-21
@@ -24121,6 +24034,7 @@ lloydsbank.online-security-auth-verify.com  # last-seen 2026-12-21
 lloydsbank.personal-login-secure-payee.com  # last-seen 2026-12-21
 llzaix.webwave.dev  # last-seen 2026-12-21
 lm.batu777login.org  # last-seen 2026-12-08
+lm9fcmdk.hookupbuzz.org  # last-seen 2026-12-21
 lmcuacesmainsecureorg.weebly.com  # last-seen 2026-12-20
 lmein.elister.de-erstellen.com  # last-seen 2026-12-21
 lmitchseelllaw.com  # last-seen 2026-12-21
@@ -24247,7 +24161,7 @@ login-hypesquadevent.com  # last-seen 2026-12-21
 login-hypesquadevents-team.com  # last-seen 2026-12-21
 login-hypesquads.com  # last-seen 2026-12-21
 login-hypevents-ads.com  # last-seen 2026-12-21
-login-iik3100.vercel.app  # last-seen 2026-12-20
+login-iik3100.vercel.app  # last-seen 2026-12-21
 login-in-new-event.com  # last-seen 2026-12-21
 login-inevents.gq  # last-seen 2026-12-21
 login-live.com-s02.net  # last-seen 2026-12-21
@@ -24378,6 +24292,7 @@ lorenubii002.hstn.me  # last-seen 2026-12-21
 lorie.bdll457877.pro  # last-seen 2026-12-16
 los40.com.gt  # last-seen 2026-12-21
 lotericacaixabrasil.com  # last-seen 2026-12-21
+loty.website  # last-seen 2026-12-21
 loud-breakfast-633565.framer.app  # last-seen 2026-12-21
 louddechargingbest.firebaseapp.com  # last-seen 2026-12-21
 louddechargingbest.web.app  # last-seen 2026-12-21
@@ -24902,6 +24817,7 @@ mail-chettinad-com.weebly.com  # last-seen 2026-12-21
 mail-events-applications.gq  # last-seen 2026-12-21
 mail-fme-vutbr-cz.weebly.com  # last-seen 2026-12-21
 mail-hypesquad.com  # last-seen 2026-12-21
+mail-kpt-gov-pk.elagonte.info  # last-seen 2026-12-21
 mail-ksp-gov-in.weebly.com  # last-seen 2026-12-21
 mail-live.net-s03.net  # last-seen 2026-12-21
 mail-organizer-updater.weebly.com  # last-seen 2026-12-06
@@ -25030,6 +24946,7 @@ main.fidelitynexor.com  # last-seen 2026-12-17
 main.lahoreshoes.com  # last-seen 2026-12-07
 main.verify-tracker.com  # last-seen 2026-12-14
 maindoeuvrecanada.org  # last-seen 2026-12-18
+mainejews.org  # last-seen 2026-12-21
 mainnethub-protocol.firebaseapp.com  # last-seen 2026-12-21
 mainnethub-protocol.web.app  # last-seen 2026-12-21
 maint4nce331nfo398.start.page  # last-seen 2026-12-21
@@ -25492,6 +25409,7 @@ mcvs.web.id  # last-seen 2026-12-17
 mcw.kids  # last-seen 2026-12-18
 mcwcc.com  # last-seen 2026-12-18
 mcwjomx.com  # last-seen 2026-12-21
+md.boladiskon.org  # last-seen 2026-12-21
 md386.org  # last-seen 2026-12-15
 mdiscord.com  # last-seen 2026-12-21
 mdn68.org  # last-seen 2026-12-15
@@ -25652,6 +25570,7 @@ meesredirects.com  # last-seen 2026-12-21
 meetamaskkloginn.gitbook.io  # last-seen 2026-12-21
 meeting-bonus.firebaseapp.com  # last-seen 2026-12-21
 meeting-bonus.web.app  # last-seen 2026-12-21
+meeting.elagonte.info  # last-seen 2026-12-21
 meetyoursoulmatenow.webflow.io  # last-seen 2026-12-21
 mega-basterd-files.site  # last-seen 2026-12-21
 mega-finans.weebly.com  # last-seen 2026-12-21
@@ -25994,6 +25913,7 @@ mg788.org  # last-seen 2026-12-12
 mgifts.net  # last-seen 2026-12-21
 mgmagaji.com  # last-seen 2026-12-21
 mgnacrrrta.cfd  # last-seen 2026-12-17
+mgsginvestments.com  # last-seen 2026-12-21
 mgw4ob.webwave.dev  # last-seen 2026-12-21
 mh011-servicee001.weebly.com  # last-seen 2026-12-21
 mh5q6t0ro5iws-pages-dev.translate.goog  # last-seen 2026-12-21
@@ -26014,6 +25934,7 @@ miamitoypoodles.com  # last-seen 2026-12-18
 micato.co.uk  # last-seen 2026-12-21
 michael-eta-lime.vercel.app  # last-seen 2026-12-16
 michaeldddd-51996.portmap.host  # last-seen 2026-12-08
+michaelwebermd.com  # last-seen 2026-12-21
 michelle.grv826151.pro  # last-seen 2026-12-08
 michiganfirst-online.firebaseapp.com  # last-seen 2026-12-21
 michiganfirst-online.web.app  # last-seen 2026-12-21
@@ -26048,12 +25969,14 @@ micuentabac.help  # last-seen 2026-12-21
 micupoextra.potencialdirecto.com  # last-seen 2026-12-19
 micupoextra.ventajadirecta.com  # last-seen 2026-12-21
 mid6vi.eventzones.de  # last-seen 2026-12-14
+mid9zj.eventzones.de  # last-seen 2026-12-21
 mida.cam  # last-seen 2026-12-21
 midafw.eventzones.de  # last-seen 2026-12-19
 midas-buy.eventzones.de  # last-seen 2026-12-06
 midas-cz.eventzones.de  # last-seen 2026-12-07
 midas-event.cc.cd  # last-seen 2026-12-08
 midas-xgame.eventzones.de  # last-seen 2026-12-06
+midas-ys.eventzones.de  # last-seen 2026-12-21
 midasboy.in  # last-seen 2026-12-21
 midasbuy-event-reward-news.cc.cd  # last-seen 2026-12-08
 midasbuy-free-reward.cc.cd  # last-seen 2026-12-19
@@ -26111,6 +26034,7 @@ minabuilders.site  # last-seen 2026-12-06
 minadiscord.000webhostapp.com  # last-seen 2026-12-21
 mindful-presentations-270723.framer.app  # last-seen 2026-12-21
 mindrix.top  # last-seen 2026-12-21
+minecraf-server-world.io.vn  # last-seen 2026-12-21
 minecraf-world-register.io.vn  # last-seen 2026-12-20
 minecraft-cheats.com  # last-seen 2026-12-18
 minecraft-vip.top  # last-seen 2026-12-21
@@ -26126,9 +26050,9 @@ minimal-learning-360612.framer.app  # last-seen 2026-12-21
 minimesactivities.com  # last-seen 2026-12-11
 mininews.kpzip.com  # last-seen 2026-12-21
 ministredudimanche.fr  # last-seen 2026-12-07
-ministry-of-energy.elagonte.info  # last-seen 2026-12-13
-ministry-of-industires-and-production.elagonte.info  # last-seen 2026-12-13
-ministry-of-industries-and-production.elagonte.info  # last-seen 2026-12-13
+ministry-of-energy.elagonte.info  # last-seen 2026-12-21
+ministry-of-industires-and-production.elagonte.info  # last-seen 2026-12-21
+ministry-of-industries-and-production.elagonte.info  # last-seen 2026-12-21
 ministryofmanpower.com  # last-seen 2026-12-18
 minnarasanen.com  # last-seen 2026-12-21
 minosdrieve.fr  # last-seen 2026-12-21
@@ -26804,13 +26728,14 @@ moonliteconstruction.com  # last-seen 2026-12-16
 moonpro.pro  # last-seen 2026-12-09
 moprf-3331cyura.firebaseapp.com  # last-seen 2026-12-21
 moprf-3331cyura.web.app  # last-seen 2026-12-21
+mora.elagonte.info  # last-seen 2026-12-21
 morad-2a537.firebaseapp.com  # last-seen 2026-12-21
 morad-2a537.web.app  # last-seen 2026-12-21
 moraimamatta.hstn.me  # last-seen 2026-12-21
 moralismvp.s.gy  # last-seen 2026-12-08
 more-root-411216.framer.app  # last-seen 2026-12-21
 morelstorage.com  # last-seen 2026-12-06
-moresearch.biz  # last-seen 2026-12-07
+moresearch.biz  # last-seen 2026-12-21
 morgenland.pt  # last-seen 2026-12-21
 moringafamily.com  # last-seen 2026-12-08
 morningsafaridubai.ae  # last-seen 2026-12-07
@@ -26919,6 +26844,7 @@ msgn9372.pro  # last-seen 2026-12-21
 msicenterservice.com  # last-seen 2026-12-09
 msidelivsys.com  # last-seen 2026-12-21
 mslaxi.uk.cc  # last-seen 2026-12-21
+mslogin.vpn-service.ch  # last-seen 2026-12-21
 msn-azure-portal.firebaseapp.com  # last-seen 2026-12-21
 msn-azure-portal.web.app  # last-seen 2026-12-21
 msofficemessagescenter-1.mfs.gg  # last-seen 2026-12-21
@@ -27278,6 +27204,7 @@ mypageofficemailcheck.myportfolio.com  # last-seen 2026-12-21
 mypblife.com  # last-seen 2026-12-13
 mypcs-maj.servebbs.com  # last-seen 2026-12-21
 mypepto.com  # last-seen 2026-12-07
+mypicsartmodapk.com  # last-seen 2026-12-21
 mypmgrca-dpq4xiqwj2ki.edgeone.dev  # last-seen 2026-12-21
 mypoints-shop.autos  # last-seen 2026-12-21
 mypoints-shop.beauty  # last-seen 2026-12-21
@@ -27362,6 +27289,7 @@ n.kty4d.org  # last-seen 2026-12-08
 n.mas67.org  # last-seen 2026-12-09
 n.mata1.net  # last-seen 2026-12-09
 n.opa86.org  # last-seen 2026-12-18
+n.pen66.org  # last-seen 2026-12-21
 n.uguu.se  # last-seen 2026-12-21
 n.vs108.com  # last-seen 2026-12-21
 n0.bejototto.org  # last-seen 2026-12-10
@@ -27937,6 +27865,7 @@ new-teams-hypesquad.com  # last-seen 2026-12-21
 new-test-eventshypesquad.com  # last-seen 2026-12-21
 new-test-moderations.com  # last-seen 2026-12-21
 new-tracking.top  # last-seen 2026-12-18
+new-web-netcoins.square.site  # last-seen 2026-12-21
 new-web3-exdoss.teachable.com  # last-seen 2026-12-21
 new-zone.club  # last-seen 2026-12-15
 new.atsspb.ru  # last-seen 2026-12-20
@@ -28029,6 +27958,7 @@ nfduewjg.one  # last-seen 2026-12-21
 nffile.weebly.com  # last-seen 2026-12-21
 nfodndsl.info  # last-seen 2026-12-21
 nfsaqplmtd.net  # last-seen 2026-12-11
+nfscrb.xyz  # last-seen 2026-12-21
 nfshgu.top  # last-seen 2026-12-21
 nft-bayc.com  # last-seen 2026-12-21
 nft-presale.live  # last-seen 2026-12-21
@@ -28618,6 +28548,7 @@ nsolutionsquarantine.web.app  # last-seen 2026-12-21
 nspmedia.com.au  # last-seen 2026-12-12
 nswinfotec.net.au  # last-seen 2026-12-12
 nt2072.craftum.io  # last-seen 2026-12-19
+ntm-bd.elagonte.info  # last-seen 2026-12-21
 ntp-sync-wan.com  # last-seen 2026-12-10
 ntqfotreqts.com  # last-seen 2026-12-17
 ntrospromotions.com  # last-seen 2026-12-21
@@ -28645,6 +28576,7 @@ nusantara88-maxwin.com  # last-seen 2026-12-20
 nusendaciuerasor.weebly.com  # last-seen 2026-12-13
 nutriqula.com  # last-seen 2026-12-21
 nutrisc.com.br  # last-seen 2026-12-10
+nuvellarkon37.pro  # last-seen 2026-12-21
 nv-box.com  # last-seen 2026-12-21
 nv-drop.com  # last-seen 2026-12-21
 nvavid.com  # last-seen 2026-12-21
@@ -28673,6 +28605,7 @@ nzfd4n.csb.app  # last-seen 2026-12-21
 o-design.heteml.net  # last-seen 2026-12-13
 o.belati188.org  # last-seen 2026-12-12
 o.bengawanjp88.org  # last-seen 2026-12-11
+o.bom288.org  # last-seen 2026-12-21
 o.mas67.org  # last-seen 2026-12-11
 o.met29.org  # last-seen 2026-12-12
 o.mlb8.org  # last-seen 2026-12-15
@@ -28689,6 +28622,7 @@ o2-payments.com  # last-seen 2026-12-21
 o2.blctoto.org  # last-seen 2026-12-20
 o2.review-update.com  # last-seen 2026-12-21
 o2op2p.com  # last-seen 2026-12-21
+o4guy10n.marshalassociates.com  # last-seen 2026-12-21
 o4rypm.one  # last-seen 2026-12-11
 o505lyw4d0okd-pages-dev.translate.goog  # last-seen 2026-12-21
 o5hinsxo.goldkeybenefits.com  # last-seen 2026-12-07
@@ -28699,6 +28633,7 @@ o8ur74.sbs  # last-seen 2026-12-17
 o9.beribu168.org  # last-seen 2026-12-15
 o9013.sbs  # last-seen 2026-12-21
 o90cf63i.futureproofsa.com  # last-seen 2026-12-06
+oa.ophionborish.cfd  # last-seen 2026-12-21
 oabuelanenas.com  # last-seen 2026-12-06
 oaklandpsychiatricfacility.com  # last-seen 2026-12-15
 oakwoodmontessorischool.com  # last-seen 2026-12-21
@@ -29027,6 +28962,7 @@ olxcomprasegura.vercel.app  # last-seen 2026-12-21
 olxpagamento.vercel.app  # last-seen 2026-12-18
 olxpagamentos.vercel.app  # last-seen 2026-12-17
 olymp-stake.com  # last-seen 2026-12-21
+om.bonansa99.com  # last-seen 2026-12-21
 omarlavrei.com  # last-seen 2026-12-20
 omavero-fi.firebaseapp.com  # last-seen 2026-12-21
 omavero-fi.web.app  # last-seen 2026-12-21
@@ -29448,6 +29384,7 @@ p.leo78.org  # last-seen 2026-12-08
 p.met29.org  # last-seen 2026-12-11
 p.orkay.org  # last-seen 2026-12-19
 p.urbanprostage.com  # last-seen 2026-12-19
+p0.bolataruhan.org  # last-seen 2026-12-21
 p1.bejototto.org  # last-seen 2026-12-10
 p1.bilik4dlogin.org  # last-seen 2026-12-18
 p13rt.csb.app  # last-seen 2026-12-21
@@ -29669,6 +29606,7 @@ payfasttrust.firebaseapp.com  # last-seen 2026-12-21
 payfasttrust.web.app  # last-seen 2026-12-21
 paym-cbm-fr.tiiny.site  # last-seen 2026-12-17
 payme-paypal.com  # last-seen 2026-12-21
+payme-tools.vercel.app  # last-seen 2026-12-21
 payment-92423.bubbleapps.io  # last-seen 2026-12-21
 payment-confirmation.flagofficials.org  # last-seen 2026-12-15
 payment-rosy-phi.vercel.app  # last-seen 2026-12-16
@@ -29680,6 +29618,7 @@ paypai.auth-online-usershield.com  # last-seen 2026-12-21
 paypai.personal-user-protectdata.com  # last-seen 2026-12-21
 paypal-4389id.icu  # last-seen 2026-12-21
 paypal-merchant.ru  # last-seen 2026-12-21
+paypal-sicherheits-check.com  # last-seen 2026-12-21
 paypal-support-portal.com  # last-seen 2026-12-16
 paypal-verify.vercel.app  # last-seen 2026-12-10
 paypal.auth-online-usershield.com  # last-seen 2026-12-21
@@ -29700,6 +29639,7 @@ pbg-xsuit.eventzones.de  # last-seen 2026-12-15
 pbncerserxe.firebaseapp.com  # last-seen 2026-12-21
 pbncerserxe.web.app  # last-seen 2026-12-21
 pbuivz.com  # last-seen 2026-12-14
+pc.bonansa99.com  # last-seen 2026-12-21
 pcaa-va.org  # last-seen 2026-12-21
 pcampbelldd2f.myportfolio.com  # last-seen 2026-12-21
 pcdkbgpc9.firebaseapp.com  # last-seen 2026-12-21
@@ -29715,6 +29655,7 @@ pcsa.nu  # last-seen 2026-12-21
 pcupd.com  # last-seen 2026-12-21
 pcupdate.click  # last-seen 2026-12-09
 pcz-3.weebly.com  # last-seen 2026-12-21
+pd.bolafitaslot.org  # last-seen 2026-12-21
 pdcyr2.webwave.dev  # last-seen 2026-12-21
 pdf-editore.com  # last-seen 2026-12-06
 pdf-viewer-edit-5.s3.eu-central-3.ionoscloud.com  # last-seen 2026-12-21
@@ -29750,6 +29691,7 @@ peivax.com  # last-seen 2026-12-21
 pelmenkina-saselkina.info  # last-seen 2026-12-17
 pemepk.com  # last-seen 2026-12-21
 pemulihanakun-gopay.cllcn.biz.id  # last-seen 2026-12-06
+pen66.org  # last-seen 2026-12-21
 pencabcetelem.firebaseapp.com  # last-seen 2026-12-21
 pencabcetelem.web.app  # last-seen 2026-12-21
 penkarhomegroup.in  # last-seen 2026-12-21
@@ -29900,6 +29842,7 @@ pineisland.ga  # last-seen 2026-12-21
 pineislands.org  # last-seen 2026-12-21
 pinewoodchristian.screenconnect.com  # last-seen 2026-12-06
 ping-test.buzz  # last-seen 2026-12-08
+ping.pxvndvnwss.top  # last-seen 2026-12-21
 pingl.vip  # last-seen 2026-12-21
 pinguino.hamaqueamos.com.tr  # last-seen 2026-12-08
 pinjem.topup-diamonds.com  # last-seen 2026-12-11
@@ -29910,6 +29853,7 @@ pinnacleplaywayschool.com  # last-seen 2026-12-18
 pins-talks-towns-yes.trycloudflare.com  # last-seen 2026-12-21
 pintailpointestate.com  # last-seen 2026-12-07
 piovecosmetics.com  # last-seen 2026-12-21
+pip33.org  # last-seen 2026-12-21
 pir2.com.au  # last-seen 2026-12-07
 pis-pasep.vercel.app  # last-seen 2026-12-21
 pistbanlo.firebaseapp.com  # last-seen 2026-12-21
@@ -29917,6 +29861,8 @@ pistbanlo.web.app  # last-seen 2026-12-21
 pitchayacarrent.net  # last-seen 2026-12-07
 pitsm.eu.cc  # last-seen 2026-12-21
 pittur.pitimbu.pb.gov.br  # last-seen 2026-12-21
+piv55.com  # last-seen 2026-12-21
+piv77.org  # last-seen 2026-12-21
 pix-zero.org.ru  # last-seen 2026-12-21
 pixel.gerhodd.com  # last-seen 2026-12-21
 pixel94.gerhodd.com  # last-seen 2026-12-21
@@ -30058,6 +30004,7 @@ pluswsports.ru  # last-seen 2026-12-21
 ply-cfbindiana.firebaseapp.com  # last-seen 2026-12-21
 ply-cfbindiana.web.app  # last-seen 2026-12-21
 pn.qenix.sbs  # last-seen 2026-12-21
+pnc-online-verify.sbs  # last-seen 2026-12-21
 pngup.com  # last-seen 2026-12-21
 po-c27117new-order.weebly.com  # last-seen 2026-12-21
 poagroz.firebaseapp.com  # last-seen 2026-12-21
@@ -30578,6 +30525,7 @@ progams-from-hypesquad.com  # last-seen 2026-12-21
 progams-of-hypesquad.com  # last-seen 2026-12-21
 progams-of-hypeteams.com  # last-seen 2026-12-21
 progarage.lt  # last-seen 2026-12-07
+program-26.my.id  # last-seen 2026-12-21
 program-app-discord.com  # last-seen 2026-12-21
 program-hypesquad-event.com  # last-seen 2026-12-21
 program-hypesquad-events.com  # last-seen 2026-12-21
@@ -31997,6 +31945,7 @@ pz6qcp.webwave.dev  # last-seen 2026-12-21
 q.mdn68.org  # last-seen 2026-12-15
 q.mg788.org  # last-seen 2026-12-12
 q.osw88.org  # last-seen 2026-12-20
+q.piv77.org  # last-seen 2026-12-21
 q1-238.firebaseapp.com  # last-seen 2026-12-21
 q1-238.web.app  # last-seen 2026-12-21
 q1a2w1.lol  # last-seen 2026-12-21
@@ -32045,6 +31994,7 @@ qflipper.org  # last-seen 2026-12-19
 qg.mlb8.org  # last-seen 2026-12-15
 qgb08khd.martiniluciano.com  # last-seen 2026-12-12
 qh.bogelitos.org  # last-seen 2026-12-21
+qh.bolafitaslot.org  # last-seen 2026-12-21
 qh88xi.com  # last-seen 2026-12-18
 qhia.com.ar  # last-seen 2026-12-17
 qhj39hfxqftr.clickfunnels.com  # last-seen 2026-12-21
@@ -32119,6 +32069,7 @@ quantum72.gerhodd.com  # last-seen 2026-12-21
 quantumcatwinders.tdnicol.com  # last-seen 2026-12-08
 quanxinyin.com  # last-seen 2026-12-21
 quarantine29042022app-1311615844.cos.ap-chengdu.myqcloud.com  # last-seen 2026-12-21
+quartz-opal.com  # last-seen 2026-12-21
 quartz-pearl.com  # last-seen 2026-12-21
 quartzemberlyn.pro  # last-seen 2026-12-12
 quedeszonepositide.firebaseapp.com  # last-seen 2026-12-21
@@ -32174,6 +32125,7 @@ quracom.nl  # last-seen 2026-12-07
 quvanel.sbs  # last-seen 2026-12-21
 quwzl.com  # last-seen 2026-12-09
 qvs.ryd.mybluehostin.me  # last-seen 2026-12-21
+qvzxen.com  # last-seen 2026-12-21
 qwarbem.lat  # last-seen 2026-12-21
 qwb.wpoler.help  # last-seen 2026-12-21
 qwe.santa-clara-1.storage.gcore.dev  # last-seen 2026-12-21
@@ -32228,6 +32180,7 @@ r61549.webwave.dev  # last-seen 2026-12-21
 r639s8de.hookuplens.org  # last-seen 2026-12-16
 r6dcytmq.chesterbulkleyhouse.com  # last-seen 2026-12-06
 r70p8r0t7odq23ef0789iyut6d8vsf08zx2srd5286920wwy8sx097gtv.weebly.com  # last-seen 2026-12-21
+r78lo0hv.michaelwebermd.com  # last-seen 2026-12-21
 r7988-8t7jb6-u-1324992141.cos.ap-jakarta.myqcloud.com  # last-seen 2026-12-21
 r80q9c.webwave.dev  # last-seen 2026-12-21
 r8blox.com  # last-seen 2026-12-21
@@ -32503,6 +32456,7 @@ recevoir-mon-paiementleboncoin.firebaseapp.com  # last-seen 2026-12-21
 recevoir-mon-paiementleboncoin.web.app  # last-seen 2026-12-21
 recibehoy.tufinanciacionsegura.click  # last-seen 2026-12-21
 recimass.cl  # last-seen 2026-12-07
+recipesprotocol.club  # last-seen 2026-12-21
 recklessdarkreddefragment--five-nine.repl.co  # last-seen 2026-12-21
 recogesrl.it  # last-seen 2026-12-07
 recognitiploifundeftcheck.info  # last-seen 2026-12-09
@@ -32801,6 +32755,7 @@ regularisation-energie.com  # last-seen 2026-12-12
 regularizarcpf-govbr.org  # last-seen 2026-12-21
 regularize-agora.casa  # last-seen 2026-12-21
 regulations-bridal-brown-villas.trycloudflare.com  # last-seen 2026-12-08
+rehdainstitute.com  # last-seen 2026-12-21
 rehellp-businescentre.start.page  # last-seen 2026-12-21
 rehobothcatania.it  # last-seen 2026-12-08
 reid-social-suit-publisher.trycloudflare.com  # last-seen 2026-12-08
@@ -33149,6 +33104,7 @@ ricardoandradeseguros.com.br  # last-seen 2026-12-06
 rich-media-alpha.vercel.app  # last-seen 2026-12-21
 rick-volunteers-disks-basket.trycloudflare.com  # last-seen 2026-12-08
 rickburgettphoto.com  # last-seen 2026-12-07
+riddastore.com  # last-seen 2026-12-21
 rideguardpro.in  # last-seen 2026-12-09
 riderspin.com  # last-seen 2026-12-21
 ridgewaykite.com  # last-seen 2026-12-21
@@ -33248,6 +33204,7 @@ rmv-887957336.adventistgh.org  # last-seen 2026-12-21
 rmv-899999877.adventistgh.org  # last-seen 2026-12-21
 rmv-961665928.adventistgh.org  # last-seen 2026-12-21
 rmv-995470242.adventistgh.org  # last-seen 2026-12-21
+rn.bonansa99.com  # last-seen 2026-12-21
 rnarkdills52-my-cheetah-website.site.builderallsite.com  # last-seen 2026-12-21
 rnashblogs.com  # last-seen 2026-12-07
 rnblox.com  # last-seen 2026-12-21
@@ -33597,6 +33554,7 @@ roofoveryourhead.com  # last-seen 2026-12-13
 room21.net  # last-seen 2026-12-07
 roopaseshadri.com  # last-seen 2026-12-18
 root5.tattoo  # last-seen 2026-12-20
+rope.plane-whatsapp-8.com.cn  # last-seen 2026-12-21
 rophbibhoodlogin.webflow.io  # last-seen 2026-12-19
 ropost15.xyz  # last-seen 2026-12-21
 roptik.com  # last-seen 2026-12-17
@@ -33618,6 +33576,7 @@ roswellatwork.com  # last-seen 2026-12-07
 roswellcac.com  # last-seen 2026-12-07
 rotaryacicastello.it  # last-seen 2026-12-07
 roteccionalcliente.click  # last-seen 2026-12-21
+rotigjspfmb.freehosting.dev  # last-seen 2026-12-21
 roughcutlodge.com  # last-seen 2026-12-20
 roughly-file-oxford-august.trycloudflare.com  # last-seen 2026-12-08
 roughrgjerfkjeg.weebly.com  # last-seen 2026-12-21
@@ -33899,6 +33858,7 @@ s.bejototto.org  # last-seen 2026-12-10
 s.betslot2.org  # last-seen 2026-12-16
 s.bettambak.org  # last-seen 2026-12-17
 s.blackrockzhon.top  # last-seen 2026-12-08
+s.boladiskon.org  # last-seen 2026-12-21
 s.eu.premiumisp.net  # last-seen 2026-12-21
 s.itoeste.com  # last-seen 2026-12-21
 s.kemkes.go.id  # last-seen 2026-12-21
@@ -33912,6 +33872,7 @@ s.packshaomai.com  # last-seen 2026-12-21
 s.przelewy24.pl  # last-seen 2026-12-21
 s.qrlink.nl  # last-seen 2026-12-21
 s.stis.ac.id  # last-seen 2026-12-21
+s.team-kf.cc  # last-seen 2026-12-21
 s.team-xm.com  # last-seen 2026-12-21
 s.team-yr.com  # last-seen 2026-12-12
 s.teambqi.com  # last-seen 2026-12-15
@@ -34053,7 +34014,7 @@ sandiegomobiletire.com  # last-seen 2026-12-21
 sandrahairtech.com  # last-seen 2026-12-07
 sandrapaynecoach.com  # last-seen 2026-12-21
 sandybeachesandsunsets.com  # last-seen 2026-12-21
-sanghyun.nfile.net  # last-seen 2026-12-19
+sanghyun.nfile.net  # last-seen 2026-12-21
 sanissimi.ch  # last-seen 2026-12-10
 sanitatesse.com  # last-seen 2026-12-07
 sanjinshuli.0r7jy9.info  # last-seen 2026-12-06
@@ -34067,7 +34028,7 @@ santanderweb.dothome.co.kr  # last-seen 2026-12-21
 santhividyalayaicse.com  # last-seen 2026-12-17
 santos-99117.firebaseapp.com  # last-seen 2026-12-21
 santos-99117.web.app  # last-seen 2026-12-21
-saomaibt.com  # last-seen 2026-12-06
+saomaibt.com  # last-seen 2026-12-21
 sapitplokogoto.vercel.app  # last-seen 2026-12-21
 sapo-ptmail.weebly.com  # last-seen 2026-12-21
 saps.casaleciarrocca.it  # last-seen 2026-12-21
@@ -34266,6 +34227,7 @@ sderudition.in  # last-seen 2026-12-18
 sdf-fatfat.de  # last-seen 2026-12-21
 sdfgete.eu.cc  # last-seen 2026-12-21
 sdfghkjhcv.weebly.com  # last-seen 2026-12-21
+sdfgkljdfgawtima.pro  # last-seen 2026-12-21
 sdfgre.eu.cc  # last-seen 2026-12-13
 sdghdfghsdret32q4t23agfsd.xyz  # last-seen 2026-12-21
 sdh3df.qpon  # last-seen 2026-12-09
@@ -34354,7 +34316,7 @@ secure-web-ndxxa-cdns.typedream.app  # last-seen 2026-12-09
 secure-webrez.com  # last-seen 2026-12-21
 secure.douk.online  # last-seen 2026-12-08
 secure.eicar.org  # last-seen 2026-12-21
-secure.na2.adobesign.com  # last-seen 2026-12-15
+secure.na2.adobesign.com  # last-seen 2026-12-21
 secure.runascape.com-ro.ru  # last-seen 2026-12-21
 secure.runascape.com-vc.ru  # last-seen 2026-12-21
 secure.runascape.com-vzla.ru  # last-seen 2026-12-21
@@ -34369,6 +34331,7 @@ secureaunthentificattion.w3spaces.com  # last-seen 2026-12-21
 secured-document-authenticator.bolt.host  # last-seen 2026-12-06
 secured-share-server-gmfsteelgroup-1note.myportfolio.com  # last-seen 2026-12-21
 secured-shareserver-gmfsteelgroup-1note.myportfolio.com  # last-seen 2026-12-21
+secured-voting.com  # last-seen 2026-12-21
 secured.landbankphiaccess.com  # last-seen 2026-12-11
 securedfirstcommunitybankhtml.weebly.com  # last-seen 2026-12-21
 securefileproof.date  # last-seen 2026-12-21
@@ -34504,6 +34467,7 @@ seletionshypesquad.com  # last-seen 2026-12-21
 sellbuzz.co.uk  # last-seen 2026-12-06
 sellingtheemirates.tv  # last-seen 2026-12-17
 seltectedformy-hypesquad.com  # last-seen 2026-12-21
+selusogrowh.com  # last-seen 2026-12-21
 selvamedic.com  # last-seen 2026-12-21
 semantictic.cfd  # last-seen 2026-12-21
 semei-city.club  # last-seen 2026-12-17
@@ -35897,6 +35861,7 @@ sonidosvivos.com  # last-seen 2026-12-21
 soniya.us.cc  # last-seen 2026-12-21
 sonjaleiningersteamf4061.myclickfunnels.com  # last-seen 2026-12-21
 sonnoao.it  # last-seen 2026-12-21
+soo.bolafitaslot.org  # last-seen 2026-12-21
 sooyun-hongkong.com.cn  # last-seen 2026-12-21
 sooyun-yun.com.cn  # last-seen 2026-12-21
 soporte-gps.com  # last-seen 2026-12-17
@@ -36015,6 +35980,7 @@ soynativa.mx  # last-seen 2026-12-18
 sozialstationen-emmendingen.de  # last-seen 2026-12-07
 sp-3f839.firebaseapp.com  # last-seen 2026-12-21
 sp-3f839.web.app  # last-seen 2026-12-21
+sp.bolajoy.net  # last-seen 2026-12-21
 sp.negrrwe.info  # last-seen 2026-12-21
 sp1-d.jp  # last-seen 2026-12-21
 sp159778.sitebeat.crazydomains.com  # last-seen 2026-12-21
@@ -45139,6 +45105,7 @@ sudutjangkang.id  # last-seen 2026-12-18
 sueamcommunity.com  # last-seen 2026-12-21
 sueamconmunity.com  # last-seen 2026-12-21
 sugacaxe.space  # last-seen 2026-12-21
+sugage.com  # last-seen 2026-12-21
 sugarandspicepopup.com  # last-seen 2026-12-21
 sugarfreedcup.co.za  # last-seen 2026-12-21
 sugarfreedcupcake.co.za  # last-seen 2026-12-21
@@ -45152,6 +45119,7 @@ suitetresor.wixstudio.com  # last-seen 2026-12-21
 suivi-colis-consigne.com  # last-seen 2026-12-21
 suivi5537r.serv4571563.pro  # last-seen 2026-12-21
 suivi5687s.serv4571563.pro  # last-seen 2026-12-21
+suivienlignech.info  # last-seen 2026-12-21
 suivipersonnalise.com  # last-seen 2026-12-21
 suivre-mon-colis-service.com  # last-seen 2026-12-21
 sujznqrapzugi.firebaseapp.com  # last-seen 2026-12-21
@@ -45272,7 +45240,7 @@ support-trezuresuties-home.aura.build  # last-seen 2026-12-21
 support-utilisateur-navig.com  # last-seen 2026-12-21
 support-utilisateurabonnementfamily.com  # last-seen 2026-12-09
 support-verification-login.com  # last-seen 2026-12-21
-support-wallet-ledger-live-login-cd-five.vercel.app  # last-seen 2026-12-20
+support-wallet-ledger-live-login-cd-five.vercel.app  # last-seen 2026-12-21
 support-wallet-ledger-live-login-cd-lyart.vercel.app  # last-seen 2026-12-13
 support-wallet-ledger-live-logincdn.vercel.app  # last-seen 2026-12-21
 support.clz.kr  # last-seen 2026-12-21
@@ -45387,6 +45355,7 @@ swiftfusion.tech  # last-seen 2026-12-20
 swiftonyx16.com  # last-seen 2026-12-21
 swifttechmma.com  # last-seen 2026-12-18
 swiiff.com  # last-seen 2026-12-07
+swing.serve-whatsapp-8.com.cn  # last-seen 2026-12-21
 swingerwives.com  # last-seen 2026-12-21
 swipstore.cc  # last-seen 2026-12-18
 swish-ld.firebaseapp.com  # last-seen 2026-12-21
@@ -45564,6 +45533,7 @@ talktalkemail.plutio.com  # last-seen 2026-12-21
 talktalkfor-everyone-108496.square.site  # last-seen 2026-12-21
 talktalkinfo1.weebly.com  # last-seen 2026-12-21
 talktalknotificationupdate1.weebly.com  # last-seen 2026-12-21
+talktostranger.live  # last-seen 2026-12-21
 tallktalk-101064.weeblysite.com  # last-seen 2026-12-08
 tame-company-791375.framer.app  # last-seen 2026-12-06
 tameconv.eu.com  # last-seen 2026-12-18
@@ -45712,6 +45682,7 @@ tech333-guradian-cu-555.web.app  # last-seen 2026-12-21
 techalik.com.pk  # last-seen 2026-12-18
 techbud.ro  # last-seen 2026-12-19
 techhelp-desktop.wixstudio.com  # last-seen 2026-12-21
+techlabbangladesh.com  # last-seen 2026-12-21
 techliftdigital.com  # last-seen 2026-12-18
 techmomentum.org  # last-seen 2026-12-06
 technoscan3d.com  # last-seen 2026-12-07
@@ -46229,7 +46200,7 @@ tophelmetcams.com  # last-seen 2026-12-21
 topical-tadpole.10web.site  # last-seen 2026-12-21
 topicosdaculturadacanaiac.com.br  # last-seen 2026-12-08
 topkitss.icu  # last-seen 2026-12-21
-topmusic.jp  # last-seen 2026-12-14
+topmusic.jp  # last-seen 2026-12-21
 topoffers.independentearners.com  # last-seen 2026-12-08
 toprankrenovation.com  # last-seen 2026-12-07
 toprobux.site  # last-seen 2026-12-21
@@ -46286,7 +46257,7 @@ townhallpro.myportfolio.com  # last-seen 2026-12-21
 toy.baraka4drtp.org  # last-seen 2026-12-06
 toystodolls.com  # last-seen 2026-12-21
 tplzb.com  # last-seen 2026-12-17
-tpp.om-stock.com  # last-seen 2026-12-20
+tpp.om-stock.com  # last-seen 2026-12-21
 tq.betwings88.net  # last-seen 2026-12-17
 tr.bahisimm.com  # last-seen 2026-12-18
 tra-srt09923.firebaseapp.com  # last-seen 2026-12-21
@@ -46811,7 +46782,7 @@ two-hitchhikers.ru  # last-seen 2026-12-21
 two-locally-village-specify.trycloudflare.com  # last-seen 2026-12-08
 twopagans.com  # last-seen 2026-12-21
 twoscoutgeeks.prototypeproduction.net  # last-seen 2026-12-08
-twu-hwt.org  # last-seen 2026-12-20
+twu-hwt.org  # last-seen 2026-12-21
 twwqzf.webwave.dev  # last-seen 2026-12-21
 tx.efxdg.cam  # last-seen 2026-12-08
 tx.gov-osg.help  # last-seen 2026-12-06
@@ -46854,6 +46825,7 @@ u.lurus.net  # last-seen 2026-12-09
 u.md386.org  # last-seen 2026-12-15
 u.msbet.org  # last-seen 2026-12-15
 u.otw4d.org  # last-seen 2026-12-19
+u.pen66.org  # last-seen 2026-12-21
 u.pone.rs  # last-seen 2026-12-21
 u0.banteng32.org  # last-seen 2026-12-06
 u001elastore7kajp2.duckdns.org  # last-seen 2026-12-16
@@ -47114,7 +47086,7 @@ uphxldloginm.gitbook.io  # last-seen 2026-12-09
 upload-wefiles.com  # last-seen 2026-12-18
 upload.filehost.lol  # last-seen 2026-12-21
 uploads.codesandbox.io  # last-seen 2026-12-21
-uploads.strikinglycdn.com  # last-seen 2026-12-08
+uploads.strikinglycdn.com  # last-seen 2026-12-21
 upnorthhomesteader.com  # last-seen 2026-12-21
 upohold-logiinus.godaddysites.com  # last-seen 2026-12-21
 uposp.com  # last-seen 2026-12-20
@@ -47125,7 +47097,7 @@ ups-ebc-764603794666.us-central1.run.app  # last-seen 2026-12-08
 ups-zeta.vercel.app  # last-seen 2026-12-06
 upsc.ind.in  # last-seen 2026-12-06
 upsv-zcmp.campaign-view.eu  # last-seen 2026-12-21
-uptoapp.com  # last-seen 2026-12-14
+uptoapp.com  # last-seen 2026-12-21
 upwardly-nala-670.rehost.page  # last-seen 2026-12-08
 uq.bintang018.com  # last-seen 2026-12-18
 uqyoeur.eu.cc  # last-seen 2026-12-19
@@ -47147,6 +47119,7 @@ url.dalel.org  # last-seen 2026-12-11
 url.emailprotection.link  # last-seen 2026-12-21
 url.in.th  # last-seen 2026-12-21
 url338.concontown.com  # last-seen 2026-12-21
+url4084.muncha.com  # last-seen 2026-12-21
 url4369.plusportals.com  # last-seen 2026-12-17
 url8798.bookvid.com  # last-seen 2026-12-08
 urlc-oypn.bolt.host  # last-seen 2026-12-21
@@ -47230,6 +47203,7 @@ utryxw2uiisd1jkydtry2-tuad1qujscfd73ewusj.teemill.com  # last-seen 2026-12-21
 utytjhgrht33.forum  # last-seen 2026-12-21
 uu.bais66993.com  # last-seen 2026-12-21
 uu.v2raynapps.com.cn  # last-seen 2026-12-21
+uu1qd33e.desasementara.com  # last-seen 2026-12-21
 uudhuede.w3spaces.com  # last-seen 2026-12-21
 uuphollddllooqoginnus.godaddysites.com  # last-seen 2026-12-21
 uurl.at  # last-seen 2026-12-21
@@ -47310,11 +47284,13 @@ v6.baton69.com  # last-seen 2026-12-07
 v6992y.webwave.dev  # last-seen 2026-12-21
 v7ujgjhgyjgyu.komi.io  # last-seen 2026-12-21
 v7yp4wts.fourstarcampground.com  # last-seen 2026-12-11
+v8.bolataruhan.org  # last-seen 2026-12-21
 v8fvmxa.shop  # last-seen 2026-12-12
 v8x3k5r.cyou  # last-seen 2026-12-11
 v9w9kogs.landscapewebpros.com  # last-seen 2026-12-14
 va.amir.cam  # last-seen 2026-12-17
 va.permata.bankslemansyariah.co.id  # last-seen 2026-12-21
+va7ifqyr.mypicsartmodapk.com  # last-seen 2026-12-21
 vaamsmgfreocmroe-1342087530.cos.sa-saopaulo.myqcloud.com  # last-seen 2026-12-21
 vackerpower.com  # last-seen 2026-12-18
 vaganetka.ru  # last-seen 2026-12-16
@@ -47496,6 +47472,8 @@ verificar-micuenta-micros0ft2026l.zya.me  # last-seen 2026-12-21
 verificar-pendencias.vercel.app  # last-seen 2026-12-21
 verification-account.start.page  # last-seen 2026-12-21
 verification-account.tk  # last-seen 2026-12-21
+verification-amaz0n-u8aw2.162-222-205-219.cpanel.site  # last-seen 2026-12-21
+verification-amaz0n-udebx.162-222-205-219.cpanel.site  # last-seen 2026-12-21
 verification-blueticks-fb23.vercel.app  # last-seen 2026-12-21
 verification-discord.cf  # last-seen 2026-12-21
 verification-discord.com  # last-seen 2026-12-21
@@ -47837,12 +47815,14 @@ vivvvivo.weebly.com  # last-seen 2026-12-21
 vizyonuniversitesi.com.tr  # last-seen 2026-12-21
 vizyonuniversitesi.web.tr  # last-seen 2026-12-21
 vj.og55.org  # last-seen 2026-12-19
+vjdoigsfer.freehosting.dev  # last-seen 2026-12-21
 vjsuawi.co  # last-seen 2026-12-08
 vjyr5ujcry56iyjgsr3qasrhre1yu79oyjdhndsaq1w5uiyku.teemill.com  # last-seen 2026-12-21
 vk.api-cdn.net  # last-seen 2026-12-21
 vk2sd-5aaaa-aaaad-qao6a-cai.icp0.io  # last-seen 2026-12-21
 vk88-vn.net  # last-seen 2026-12-18
 vkfplatform.com  # last-seen 2026-12-21
+vl.bolafitaslot.org  # last-seen 2026-12-21
 vless1.413141.xyz  # last-seen 2026-12-17
 vlodsad.firebaseapp.com  # last-seen 2026-12-21
 vlodsad.web.app  # last-seen 2026-12-21
@@ -47884,6 +47864,7 @@ vnd88.us.org  # last-seen 2026-12-18
 vnd88.world  # last-seen 2026-12-18
 vnd88apk.cam  # last-seen 2026-12-18
 vnd88web.cam  # last-seen 2026-12-18
+vndienluc.com  # last-seen 2026-12-21
 voba.hilfeberater.com  # last-seen 2026-12-09
 voblox.com  # last-seen 2026-12-21
 voblox.fun  # last-seen 2026-12-21
@@ -47955,6 +47936,8 @@ voxuv.com  # last-seen 2026-12-21
 vp3s0bkysan.jp.larksuite.com  # last-seen 2026-12-21
 vp8106.asia  # last-seen 2026-12-21
 vpn-online-free.click  # last-seen 2026-12-21
+vpn-relax.ru  # last-seen 2026-12-21
+vpn-vektor.online  # last-seen 2026-12-21
 vpn260552711.softether.net  # last-seen 2026-12-21
 vpn287980672.softether.net  # last-seen 2026-12-21
 vpn56yvd.kitesurfcaboverde.com  # last-seen 2026-12-11
@@ -47966,6 +47949,7 @@ vq3768.craftum.io  # last-seen 2026-12-15
 vq96gkt3.lordnking.com  # last-seen 2026-12-17
 vqettxkzi.firebaseapp.com  # last-seen 2026-12-21
 vqettxkzi.web.app  # last-seen 2026-12-21
+vr.bonansa99.com  # last-seen 2026-12-21
 vr.securegoupdate.com  # last-seen 2026-12-21
 vr.securehilfe.info  # last-seen 2026-12-21
 vr3fninl.rajaeropaclutch.xyz  # last-seen 2026-12-18
@@ -48064,6 +48048,7 @@ w20zuy.webwave.dev  # last-seen 2026-12-21
 w34uuokc.marknicholsoninc.com  # last-seen 2026-12-12
 w3bj0xp2.hookupbuzz.org  # last-seen 2026-12-07
 w3c-validation.live  # last-seen 2026-12-21
+w4.bolataruhan.org  # last-seen 2026-12-21
 w4r8c1z.cyou  # last-seen 2026-12-10
 w5.betpaus138.org  # last-seen 2026-12-17
 w5mfsuy74pa22153.dk0vx6zbx9jy.sbs  # last-seen 2026-12-15
@@ -48214,6 +48199,7 @@ web-zmail-iitm-ac-in-zimbra.weebly.com  # last-seen 2026-12-21
 web.beneficiosbconline.lat  # last-seen 2026-12-11
 web.creditodigitalbcp2026.online  # last-seen 2026-12-21
 web.hansang.me  # last-seen 2026-12-09
+web.lrdger.en-e.cc  # last-seen 2026-12-21
 web.pancake.run  # last-seen 2026-12-21
 web.slotsuper456.com  # last-seen 2026-12-18
 web.solicitud-plataformamultired.click  # last-seen 2026-12-21
@@ -48447,6 +48433,7 @@ whats-app-verification.vercel.app  # last-seen 2026-12-21
 whats-apps.cn  # last-seen 2026-12-19
 whatsapp-adeline-amara-angelica.vercel.app  # last-seen 2026-12-21
 whatsapp-main.vercel.app  # last-seen 2026-12-06
+whatsapp.libreriavidalatam.tech  # last-seen 2026-12-21
 whatsapp.my.canvasite.cn  # last-seen 2026-12-17
 whatsapp.tamil.bid  # last-seen 2026-12-10
 whatsapp.viewclass.com  # last-seen 2026-12-10
@@ -48473,6 +48460,7 @@ whouaquessequesais.web.app  # last-seen 2026-12-21
 whpayment.ru  # last-seen 2026-12-21
 whrc.ru  # last-seen 2026-12-21
 whreceiverrrrrrrrr.ru  # last-seen 2026-12-21
+whsatsapp.my  # last-seen 2026-12-21
 whstaqq.com  # last-seen 2026-12-15
 whtasaqq.com  # last-seen 2026-12-15
 whuduyan.com  # last-seen 2026-12-21
@@ -48982,6 +48970,7 @@ www.firmwaresystemupdate.com  # last-seen 2026-12-09
 www.flexartam.com.br  # last-seen 2026-12-16
 www.fordfischer.com  # last-seen 2026-12-08
 www.forevercare360.com  # last-seen 2026-12-08
+www.fref.elagonte.info  # last-seen 2026-12-21
 www.gbvft.com  # last-seen 2026-12-12
 www.gelo.co.za  # last-seen 2026-12-08
 www.gitaoxygenco.com  # last-seen 2026-12-18
@@ -49061,6 +49050,7 @@ www.mhrdsecurity.org  # last-seen 2026-12-19
 www.mikeajonesonline.com  # last-seen 2026-12-19
 www.misspearl-international.com  # last-seen 2026-12-09
 www.mobile-energy.com  # last-seen 2026-12-09
+www.mydcj.com  # last-seen 2026-12-21
 www.nartugan.com.tr  # last-seen 2026-12-06
 www.negozimobiliasti.realizzazionidinterni.it  # last-seen 2026-12-09
 www.new-tracking.top  # last-seen 2026-12-18
@@ -49074,6 +49064,7 @@ www.nuyuhouseofhair.com  # last-seen 2026-12-08
 www.nvgh.nl  # last-seen 2026-12-18
 www.oidos.net  # last-seen 2026-12-08
 www.onfegyelemakademia.hu  # last-seen 2026-12-15
+www.option.com  # last-seen 2026-12-21
 www.oritharel.com  # last-seen 2026-12-08
 www.osteopathe37.fr  # last-seen 2026-12-08
 www.oticavipaespecialista.com.br  # last-seen 2026-12-19
@@ -49209,6 +49200,7 @@ wwwmaxisess.vip  # last-seen 2026-12-21
 wwwmaxlsc.xyz  # last-seen 2026-12-21
 wwwmaxmy.top  # last-seen 2026-12-21
 wwwroblox.com.pl  # last-seen 2026-12-21
+wwwrobloxcom.sbs  # last-seen 2026-12-21
 wwwv--roblox.com  # last-seen 2026-12-21
 wwwv-roblox.xyz  # last-seen 2026-12-21
 wwwvww-roblox.com  # last-seen 2026-12-21
@@ -49334,6 +49326,7 @@ xfinity-106534.square.site  # last-seen 2026-12-21
 xfinity-account-access.weebly.com  # last-seen 2026-12-21
 xfinity-com-auths.weebly.com  # last-seen 2026-12-11
 xfinity-restore.weebly.com  # last-seen 2026-12-21
+xfinity-signin-page-102500.weeblysite.com  # last-seen 2026-12-21
 xfinityecure.weebly.com  # last-seen 2026-12-21
 xfinityinfoltdorgltd.weebly.com  # last-seen 2026-12-21
 xfinityjiiiuriur.weebly.com  # last-seen 2026-12-21
@@ -49357,6 +49350,7 @@ xflnitycomcast.weeblysite.com  # last-seen 2026-12-21
 xflnltycomcast.weebly.com  # last-seen 2026-12-06
 xfmobile-mail.weebly.com  # last-seen 2026-12-08
 xfnty-102907.square.site  # last-seen 2026-12-21
+xfntyloign.weebly.com  # last-seen 2026-12-21
 xfwebmailsdss.weebly.com  # last-seen 2026-12-21
 xg.bintang018.com  # last-seen 2026-12-18
 xg1br2ttjcg.barrakudafirewallcheck.cloud  # last-seen 2026-12-19
@@ -49384,7 +49378,7 @@ ximploreno.pro  # last-seen 2026-12-08
 xin88.osaka  # last-seen 2026-12-09
 xinma3.shop  # last-seen 2026-12-16
 xinq1.com  # last-seen 2026-12-16
-xinwenlook.com  # last-seen 2026-12-20
+xinwenlook.com  # last-seen 2026-12-21
 xiuph.com  # last-seen 2026-12-21
 xiyx5h.webwave.dev  # last-seen 2026-12-21
 xjchxbcccc.carrd.co  # last-seen 2026-12-21
@@ -49464,6 +49458,7 @@ xplorationstudios.com  # last-seen 2026-12-09
 xpromo-discord.com  # last-seen 2026-12-21
 xptspecielty.com  # last-seen 2026-12-21
 xq.bettambak.org  # last-seen 2026-12-16
+xq.bom288.org  # last-seen 2026-12-21
 xq9858q1.r.ap-southeast-1.awstrack.me  # last-seen 2026-12-21
 xqwuinesqoi.vercel.app  # last-seen 2026-12-21
 xrfej.com  # last-seen 2026-12-21
@@ -49532,6 +49527,8 @@ y.mg788.org  # last-seen 2026-12-12
 y.mnd58.org  # last-seen 2026-12-16
 y.ne4d.org  # last-seen 2026-12-16
 y.osw88.org  # last-seen 2026-12-21
+y.pen66.org  # last-seen 2026-12-21
+y0.bom288.org  # last-seen 2026-12-21
 y06gwc.webwave.dev  # last-seen 2026-12-21
 y1.beta180.org  # last-seen 2026-12-15
 y1.og55.org  # last-seen 2026-12-19
@@ -49628,6 +49625,7 @@ yl.basos188.org  # last-seen 2026-12-07
 ym4.bion189.org  # last-seen 2026-12-19
 ymbbbklz4w24ikhj.public.blob.vercel-storage.com  # last-seen 2026-12-21
 yn.betung4d.org  # last-seen 2026-12-17
+yn.bolajoy.net  # last-seen 2026-12-21
 ynsua.com  # last-seen 2026-12-19
 yoauction.com  # last-seen 2026-12-21
 yocopayme.firebaseapp.com  # last-seen 2026-12-21
@@ -49729,6 +49727,7 @@ z.mc180.org  # last-seen 2026-12-12
 z.mdn68.org  # last-seen 2026-12-15
 z.msf77.org  # last-seen 2026-12-16
 z.ne4d.org  # last-seen 2026-12-15
+z.pen66.org  # last-seen 2026-12-21
 z1.baton69.com  # last-seen 2026-12-08
 z1.binatang88.org  # last-seen 2026-12-19
 z2nr7i.webwave.dev  # last-seen 2026-12-21
@@ -49985,6 +49984,7 @@ zw.baraka4drtp.org  # last-seen 2026-12-06
 zwakiste.firebaseapp.com  # last-seen 2026-12-21
 zx.barakuda78.org  # last-seen 2026-12-07
 zx174xk75q3fd.style-shop.shop  # last-seen 2026-12-19
+zx2.bolataruhan.org  # last-seen 2026-12-21
 zxcv00-po123.firebaseapp.com  # last-seen 2026-12-21
 zxcv00-po123.web.app  # last-seen 2026-12-21
 zxcvb-24208.firebaseapp.com  # last-seen 2026-12-21
