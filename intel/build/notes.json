@@ -137809,6 +137809,24 @@
    "backlinks": []
   },
   {
+   "id": "foxveil",
+   "title": "Foxveil",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/foxveil.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Foxveil\n\n> Auto-created by the intel pipeline: seen 448 times in abuse.ch feeds (first 2026-12-16, last 2026-12-24). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "funstealer",
    "title": "FunStealer",
    "type": "family",
@@ -139662,6 +139680,7 @@
     "dshbackdoor",
     "fakeupdates",
     "formbook",
+    "foxveil",
     "funstealer",
     "gafgyt",
     "gammaload",
