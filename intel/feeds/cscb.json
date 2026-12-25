@@ -1,6 +1,11 @@
 {
 "certs": [
 {
+"d": "Certificate used for digitally signing malware (abuse.ch CSCB: ConnectWise)",
+"n": "Randall Johnson",
+"s": "3300105830c6f3ff45480fdfb4000000105830"
+},
+{
 "d": "Certificate used for digitally signing malware (abuse.ch CSCB: SeroRAT)",
 "n": "Yishui Chenze E-Commerce Studio",
 "s": "73b0d5a9cbce85f16f82794b110779f3"
