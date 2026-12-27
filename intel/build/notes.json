@@ -138128,6 +138128,30 @@
    "backlinks": []
   },
   {
+   "id": "magecart",
+   "title": "magecart",
+   "type": "family",
+   "tags": [
+    "auto",
+    "ClickFix",
+    "EPASA-analyticsgtm",
+    "EPASA-cachesecure",
+    "KghRtc",
+    "Magecart",
+    "PornHub"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/magecart.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# magecart\n\n> Auto-created by the intel pipeline: seen 514 times in abuse.ch feeds (first 2026-12-02, last 2026-12-27). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "mass-logger",
    "title": "MASS Logger",
    "type": "family",
@@ -139697,6 +139721,7 @@
     "kovert-intel",
     "kuiper",
     "lummastealer",
+    "magecart",
     "mass-logger",
     "masslogger",
     "meterpreter",
