@@ -1,6 +1,6 @@
 {
- "version": 2026122920,
- "updated": "2026-12-29T20:14:29Z",
+ "version": 2026123006,
+ "updated": "2026-12-30T06:14:17Z",
  "notes": 2675,
  "rules": 19,
  "files": [
@@ -23,13 +23,13 @@
   },
   {
    "path": "build/extensions.json",
-   "sha256": "8d54c97296d6f31839b548c03d65a9146177de4aff73dfc364120473ad460301",
-   "items": 9810
+   "sha256": "a9c96c69d255ed08e6862d77446ec8de8de4e1a2980d4d50793d000212c7aa1c",
+   "items": 9811
   },
   {
    "path": "build/network.json",
-   "sha256": "935533547cd6d21de8ea41454403f85e494f01e3e4588fa7025892d91e3bb1f2",
-   "items": 28848
+   "sha256": "e3aa519e953a67b815cbd1882c564343e0a6472b70df03707cb124a2fa02f4c0",
+   "items": 29504
   },
   {
    "path": "build/rmm.json",
@@ -58,7 +58,7 @@
   },
   {
    "path": "build/releases.json",
-   "sha256": "16b859eddcdd8bbb222c394787f8ea9a9139f1d1e3a9af07529815683792b7e7",
+   "sha256": "49e1fb7ca786b5ed4226bc1972fbdedb26a79724221f11c06eced45fd42af14a",
    "items": 2863
   },
   {
@@ -68,13 +68,13 @@
   },
   {
    "path": "build/gpu-drivers.json",
-   "sha256": "ac971b73f1013e510b9d701435822b43f9f20baf3aba39d2579f21aa11d0b8d8",
+   "sha256": "8845cdd858f4cc19ce814e426e46704017d60f74779287246abf00997ab672fa",
    "items": 0
   },
   {
    "path": "build/yara.json.gz",
-   "sha256": "12e2f178482c3801d97c800ad4263bbc585d64b6dcfade9bd99670c6815e8ce2",
-   "items": 2943
+   "sha256": "60e556928bc77f885e74626db9d25b2c01af06710b88992d9e0c665436072b7b",
+   "items": 2945
   },
   {
    "path": "build/sigma.json.gz",
@@ -88,12 +88,12 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "f668024a60322a9237bd882dd252f033ad0505b7f4d0a2867f05b2bd4f267045",
-   "hashes": 23152
+   "sha256": "96379d2ddce4f31a5971fd6a5f3c00d9f509b989c1cc9467498232f57a9fb559",
+   "hashes": 23339
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "02b2595b5f797db9bc4b965c7df9ce9db7fb80ff1fdbf6526e58f35d62400343",
+   "sha256": "d3dc6d51421a43aaf4cb726c98a3e4eb56d1d5f481de00251912f2220281a03b",
    "domains": 50000
   },
   {
