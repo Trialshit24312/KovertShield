@@ -137399,6 +137399,24 @@
    "backlinks": []
   },
   {
+   "id": "arechclient2",
+   "title": "Arechclient2",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/arechclient2.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# Arechclient2\n\n> Auto-created by the intel pipeline: seen 4004 times in abuse.ch feeds (first 2026-12-08, last 2026-12-31). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "bankbot",
    "title": "BankBot",
    "type": "family",
@@ -137878,6 +137896,24 @@
     "malware-families"
    ],
    "body": "# GammaLoad\n\n> Auto-created by the intel pipeline: seen 498 times in abuse.ch feeds (first 2026-12-07, last 2026-12-08). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
+   "id": "ghostbatrat",
+   "title": "GhostBatRAT",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/ghostbatrat.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# GhostBatRAT\n\n> Auto-created by the intel pipeline: seen 645 times in abuse.ch feeds (first 2026-12-22, last 2026-12-31). Research it and replace this stub.\n\nRelated: [[malware-families]]",
    "backlinks": []
   },
   {
@@ -139683,6 +139719,7 @@
     "amadey",
     "amos",
     "amosstealer",
+    "arechclient2",
     "bankbot",
     "bashlite",
     "btmob-rat",
@@ -139708,6 +139745,7 @@
     "funstealer",
     "gafgyt",
     "gammaload",
+    "ghostbatrat",
     "gozi",
     "guloader",
     "hajime",
