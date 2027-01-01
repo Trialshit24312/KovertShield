@@ -1,8 +1,8 @@
 {
  "Mirai": {
-  "total": 59567,
+  "total": 60738,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ARM",
    "AS36352",
@@ -27,9 +27,9 @@
   ]
  },
  "VShell": {
-  "total": 11532,
+  "total": 11577,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ARM",
    "AS26383",
@@ -54,9 +54,9 @@
   ]
  },
  "Remus": {
-  "total": 10147,
+  "total": 10148,
   "firstSeen": "2026-12-03",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ClickFix",
    "Discord",
@@ -87,9 +87,9 @@
   "tags": []
  },
  "Prometei": {
-  "total": 7701,
+  "total": 7803,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "RC4",
    "backup-c2",
@@ -105,15 +105,15 @@
   ]
  },
  "VisionBot": {
-  "total": 7338,
+  "total": 7346,
   "firstSeen": "2026-12-08",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "Unknown Loader": {
-  "total": 6549,
+  "total": 6598,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "0ysho",
    "ADB",
@@ -137,10 +137,16 @@
    "CVE-2025-32432"
   ]
  },
+ "Arechclient2": {
+  "total": 6000,
+  "firstSeen": "2026-12-08",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "Vidar": {
-  "total": 5166,
+  "total": 5217,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ClickFix",
    "Vidar",
@@ -155,9 +161,9 @@
   ]
  },
  "Cobalt Strike": {
-  "total": 4879,
+  "total": 4888,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "132203",
    "197769",
@@ -182,9 +188,9 @@
   ]
  },
  "AMOS": {
-  "total": 4607,
+  "total": 4629,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "Amos",
    "AtomicStealer",
@@ -208,10 +214,37 @@
    "cube"
   ]
  },
- "AsyncRAT": {
-  "total": 4350,
+ "ClearFake": {
+  "total": 4388,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "11December2026",
+   "12December2026",
+   "14December2026",
+   "15December2026",
+   "16December2026",
+   "17December2026",
+   "18December2026",
+   "19December2026",
+   "1January2027",
+   "20December2026",
+   "21December2026",
+   "22December2026",
+   "23December2026",
+   "24December2026",
+   "25December2026",
+   "26December2026",
+   "27December2026",
+   "28December2026",
+   "29December2026",
+   "2December2026"
+  ]
+ },
+ "AsyncRAT": {
+  "total": 4357,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
   "tags": [
    "40861",
    "AS197769",
@@ -235,49 +268,10 @@
    "modat"
   ]
  },
- "ClearFake": {
-  "total": 4339,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "11December2026",
-   "12December2026",
-   "14December2026",
-   "15December2026",
-   "16December2026",
-   "17December2026",
-   "18December2026",
-   "19December2026",
-   "20December2026",
-   "21December2026",
-   "22December2026",
-   "23December2026",
-   "24December2026",
-   "25December2026",
-   "26December2026",
-   "27December2026",
-   "28December2026",
-   "29December2026",
-   "2December2026",
-   "30December2026"
-  ]
- },
- "Arechclient2": {
-  "total": 4004,
-  "firstSeen": "2026-12-08",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
- "CoinMiner": {
-  "total": 3998,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
  "Mozi": {
-  "total": 3973,
+  "total": 4194,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "BlackfishDefended",
    "CVE-2018-10561",
@@ -301,10 +295,16 @@
    "web"
   ]
  },
- "Unknown Stealer": {
-  "total": 3670,
+ "CoinMiner": {
+  "total": 4028,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
+ "Unknown Stealer": {
+  "total": 3689,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
   "tags": [
    "3ds-relay",
    "AI-Hulud",
@@ -329,9 +329,9 @@
   ]
  },
  "IClickFix": {
-  "total": 3529,
+  "total": 3542,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "AES",
    "BSC-testnet",
@@ -354,15 +354,15 @@
   ]
  },
  "Snowlight": {
-  "total": 3419,
+  "total": 3424,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "WARDENStealer": {
-  "total": 2831,
+  "total": 2893,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "CTF1",
    "ClickFix",
@@ -376,9 +376,9 @@
   ]
  },
  "SalatStealer": {
-  "total": 2496,
+  "total": 2500,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "RUST",
    "SalatStealer",
@@ -395,9 +395,9 @@
   ]
  },
  "Unknown RAT": {
-  "total": 2386,
+  "total": 2405,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    ".NET",
    "ARM",
@@ -422,9 +422,9 @@
   ]
  },
  "Remcos": {
-  "total": 2154,
+  "total": 2158,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "CVE-2017-0199",
    "Donut",
@@ -449,9 +449,9 @@
   ]
  },
  "StrelaStealer": {
-  "total": 2018,
+  "total": 2019,
   "firstSeen": "2026-12-03",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "StrelaStealer",
    "js",
@@ -459,9 +459,9 @@
   ]
  },
  "Sliver": {
-  "total": 1852,
+  "total": 1858,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "197769",
    "210083",
@@ -486,9 +486,9 @@
   ]
  },
  "SNOWLIGHT": {
-  "total": 1846,
+  "total": 1856,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "China",
    "Hong Kong",
@@ -518,15 +518,15 @@
   "tags": []
  },
  "RemusStealer": {
-  "total": 1697,
+  "total": 1711,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "ValleyRAT": {
-  "total": 1500,
+  "total": 1507,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "BYOVD",
    "DLL-sideloading",
@@ -549,21 +549,21 @@
   ]
  },
  "AgentTesla": {
-  "total": 1488,
+  "total": 1490,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "njrat": {
-  "total": 1438,
+  "total": 1470,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "AdaptixC2": {
-  "total": 1351,
+  "total": 1360,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "14061",
    "16509",
@@ -588,9 +588,9 @@
   ]
  },
  "RemcosRAT": {
-  "total": 1286,
+  "total": 1287,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "DDoSAgent": {
@@ -599,23 +599,10 @@
   "lastSeen": "2026-12-25",
   "tags": []
  },
- "Formbook": {
-  "total": 1148,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "Dropper",
-   "FUD-build",
-   "Formbook",
-   "Loader",
-   "ps1",
-   "xloader"
-  ]
- },
  "PureRAT": {
-  "total": 1133,
+  "total": 1150,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "265919",
    "32097",
@@ -637,6 +624,35 @@
    "roblox"
   ]
  },
+ "Formbook": {
+  "total": 1149,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "Dropper",
+   "FUD-build",
+   "Formbook",
+   "Loader",
+   "ps1",
+   "xloader"
+  ]
+ },
+ "Coinminer": {
+  "total": 1075,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "CoinMiner",
+   "Sh",
+   "cryptominer",
+   "etherhiding",
+   "exe",
+   "maimai",
+   "reverse-shell",
+   "upx",
+   "xmrig"
+  ]
+ },
  "MopsStealer": {
   "total": 1074,
   "firstSeen": "2026-12-02",
@@ -651,38 +667,16 @@
    "sync-localhost"
   ]
  },
- "Coinminer": {
-  "total": 1066,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "CoinMiner",
-   "Sh",
-   "cryptominer",
-   "etherhiding",
-   "exe",
-   "maimai",
-   "reverse-shell",
-   "upx",
-   "xmrig"
-  ]
- },
- "ConnectWise": {
-  "total": 1052,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
  "Foxveil": {
-  "total": 1045,
+  "total": 1066,
   "firstSeen": "2026-12-16",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "Amadey": {
-  "total": 1018,
+  "total": 1062,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "Amadey",
    "ClickFix",
@@ -700,10 +694,16 @@
    "op-2026-020"
   ]
  },
+ "ConnectWise": {
+  "total": 1055,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "Potassium": {
-  "total": 1012,
+  "total": 1014,
   "firstSeen": "2026-12-03",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "DDoS",
    "Mirai",
@@ -713,9 +713,9 @@
   ]
  },
  "XMRIG": {
-  "total": 921,
+  "total": 932,
   "firstSeen": "2026-12-04",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ARM",
    "BlackfishSecurity",
@@ -740,9 +740,9 @@
   ]
  },
  "Gafgyt": {
-  "total": 887,
+  "total": 898,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "stealler": {
@@ -752,9 +752,9 @@
   "tags": []
  },
  "Stealc": {
-  "total": 874,
+  "total": 875,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ClickFix",
    "Github",
@@ -769,9 +769,9 @@
   ]
  },
  "Meterpreter": {
-  "total": 859,
+  "total": 861,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "AS198953",
    "AS211486",
@@ -801,34 +801,10 @@
   "lastSeen": "2026-12-31",
   "tags": []
  },
- "Drifter": {
-  "total": 750,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-21",
-  "tags": [
-   "Android",
-   "DDoS",
-   "botnet",
-   "dongfeng",
-   "drifter",
-   "honeypot"
-  ]
- },
- "Hajime": {
-  "total": 731,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "India",
-   "elf",
-   "hajime",
-   "telnet"
-  ]
- },
  "NjRAT": {
-  "total": 711,
+  "total": 772,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "0.7d",
    "Bladabindi",
@@ -852,6 +828,36 @@
    "trojan"
   ]
  },
+ "Hajime": {
+  "total": 752,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "India",
+   "elf",
+   "hajime",
+   "telnet"
+  ]
+ },
+ "GhostBatRAT": {
+  "total": 752,
+  "firstSeen": "2026-12-22",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
+ "Drifter": {
+  "total": 750,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2026-12-21",
+  "tags": [
+   "Android",
+   "DDoS",
+   "botnet",
+   "dongfeng",
+   "drifter",
+   "honeypot"
+  ]
+ },
  "LummaStealer": {
   "total": 698,
   "firstSeen": "2026-12-02",
@@ -865,9 +871,9 @@
   "tags": []
  },
  "XWorm": {
-  "total": 678,
+  "total": 679,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "BlackfishDefended",
    "DarkFibr",
@@ -887,9 +893,9 @@
   ]
  },
  "DCRat": {
-  "total": 660,
+  "total": 661,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "36903",
    "CN",
@@ -906,16 +912,10 @@
    "msi"
   ]
  },
- "MassLogger": {
-  "total": 652,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-28",
-  "tags": []
- },
  "DanaBot": {
-  "total": 652,
+  "total": 654,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "DanBot",
    "danabot",
@@ -923,16 +923,16 @@
    "modat"
   ]
  },
- "GhostBatRAT": {
-  "total": 645,
-  "firstSeen": "2026-12-22",
-  "lastSeen": "2026-12-31",
+ "MassLogger": {
+  "total": 652,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2026-12-28",
   "tags": []
  },
  "Bashlite": {
-  "total": 626,
+  "total": 636,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "Bashlite",
    "BlackfishSecurity",
@@ -954,9 +954,9 @@
   ]
  },
  "magecart": {
-  "total": 584,
+  "total": 591,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ClickFix",
    "EPASA-analyticsgtm",
@@ -980,6 +980,12 @@
    "p1-cross-slice"
   ]
  },
+ "Raven Stealer": {
+  "total": 591,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "DarkComet": {
   "total": 576,
   "firstSeen": "2026-12-08",
@@ -990,10 +996,10 @@
    "shodan"
   ]
  },
- "Raven Stealer": {
-  "total": 555,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+ "RatHat": {
+  "total": 507,
+  "firstSeen": "2026-12-17",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "SmartLoader": {
@@ -1020,10 +1026,30 @@
   "lastSeen": "2026-12-08",
   "tags": []
  },
+ "RevStealer": {
+  "total": 469,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "Github",
+   "Nightmare",
+   "REF2859",
+   "RevStealer",
+   "SetupCenter",
+   "YouTube",
+   "crypter",
+   "dead-drop",
+   "exe",
+   "fake-cheat",
+   "game-cheat",
+   "stealer",
+   "telegraph"
+  ]
+ },
  "php.shin_webshell": {
-  "total": 464,
+  "total": 467,
   "firstSeen": "2026-12-06",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "Cloudflare",
    "PHP",
@@ -1034,12 +1060,6 @@
    "wp-admin"
   ]
  },
- "RatHat": {
-  "total": 464,
-  "firstSeen": "2026-12-17",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
  "BankBot": {
   "total": 462,
   "firstSeen": "2026-12-10",
@@ -1047,9 +1067,9 @@
   "tags": []
  },
  "Quasar RAT": {
-  "total": 459,
+  "total": 461,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "214351",
    "214366",
@@ -1073,28 +1093,10 @@
    "fofa"
   ]
  },
- "RevStealer": {
-  "total": 454,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "Github",
-   "Nightmare",
-   "REF2859",
-   "RevStealer",
-   "SetupCenter",
-   "YouTube",
-   "crypter",
-   "exe",
-   "fake-cheat",
-   "game-cheat",
-   "stealer"
-  ]
- },
  "Havoc": {
-  "total": 447,
+  "total": 453,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "14061",
    "212238",
@@ -1113,9 +1115,9 @@
   ]
  },
  "SilentNet": {
-  "total": 436,
+  "total": 438,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "NeedleHDRAT": {
@@ -1131,9 +1133,9 @@
   "tags": []
  },
  "Ngioweb": {
-  "total": 380,
+  "total": 385,
   "firstSeen": "2026-12-04",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "Gafgyt",
    "Mirai",
@@ -1142,9 +1144,9 @@
   ]
  },
  "Phorpiex": {
-  "total": 370,
+  "total": 371,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "Clipper",
    "Download",
@@ -1156,27 +1158,21 @@
   ]
  },
  "SoWaT": {
-  "total": 348,
+  "total": 357,
   "firstSeen": "2026-12-28",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "WannaCry": {
-  "total": 338,
+  "total": 342,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
- "NetWire RC": {
-  "total": 325,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-30",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "Agent Tesla": {
-  "total": 325,
+  "total": 326,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "AgentTesla",
    "CnC",
@@ -1195,10 +1191,34 @@
    "ventas-mx"
   ]
  },
+ "NetWire RC": {
+  "total": 325,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2026-12-30",
+  "tags": []
+ },
+ "Jackskid": {
+  "total": 325,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "DDoS",
+   "Jackskid",
+   "Mirai",
+   "botnet",
+   "rctea"
+  ]
+ },
  "Pikabot": {
   "total": 319,
   "firstSeen": "2026-12-15",
   "lastSeen": "2026-12-17",
+  "tags": []
+ },
+ "Venus Stealer": {
+  "total": 318,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "KongTuke": {
@@ -1234,22 +1254,10 @@
   "lastSeen": "2026-12-29",
   "tags": []
  },
- "Jackskid": {
-  "total": 302,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "DDoS",
-   "Jackskid",
-   "Mirai",
-   "botnet",
-   "rctea"
-  ]
- },
  "SnappyClient": {
-  "total": 296,
+  "total": 301,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "HijackLoader",
    "SilabRAT",
@@ -1273,12 +1281,6 @@
   "total": 290,
   "firstSeen": "2026-12-02",
   "lastSeen": "2026-12-29",
-  "tags": []
- },
- "Venus Stealer": {
-  "total": 285,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
   "tags": []
  },
  "Ghost RAT": {
@@ -1380,6 +1382,12 @@
    "tofsee"
   ]
  },
+ "EfsPotato": {
+  "total": 212,
+  "firstSeen": "2026-12-28",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "OtterCandy": {
   "total": 208,
   "firstSeen": "2026-12-05",
@@ -1409,9 +1417,9 @@
   "tags": []
  },
  "Evilginx": {
-  "total": 192,
+  "total": 194,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "22612",
    "EvilGinx",
@@ -1422,12 +1430,6 @@
    "evilginx-panel-teamserver",
    "fofa"
   ]
- },
- "EfsPotato": {
-  "total": 191,
-  "firstSeen": "2026-12-28",
-  "lastSeen": "2026-12-31",
-  "tags": []
  },
  "Aisuru": {
   "total": 188,
@@ -1466,9 +1468,9 @@
   "tags": []
  },
  "SmartApeSG": {
-  "total": 160,
+  "total": 161,
   "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "ClickFix",
    "EPASA-irisossuary",
@@ -1511,9 +1513,9 @@
   "tags": []
  },
  "CobaltStrike": {
-  "total": 149,
+  "total": 151,
   "firstSeen": "2026-12-09",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "ChromElevator": {
@@ -1557,6 +1559,12 @@
   "lastSeen": "2026-12-17",
   "tags": []
  },
+ "RN Stealer": {
+  "total": 139,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "PureLogsStealer": {
   "total": 136,
   "firstSeen": "2026-12-02",
@@ -1576,16 +1584,10 @@
    "Worm"
   ]
  },
- "RN Stealer": {
-  "total": 130,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
  "SideWinder": {
-  "total": 127,
+  "total": 128,
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": [
    "OOXML",
    "RemoteTemplate",
@@ -1608,6 +1610,29 @@
    "malware",
    "payload",
    "trojan"
+  ]
+ },
+ "BTMOB RAT": {
+  "total": 125,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "Android",
+   "BTMOB",
+   "BTMOB RAT",
+   "BTMOBRAT",
+   "BadPack",
+   "Dropper",
+   "FakeGooglePlay",
+   "PrivaraUnmask",
+   "RAT",
+   "TAJAPPS",
+   "VIGIA",
+   "Websocket",
+   "android-lab",
+   "apk",
+   "banker",
+   "static-config"
   ]
  },
  "ACR Stealer": {
@@ -1682,16 +1707,16 @@
   "lastSeen": "2026-12-24",
   "tags": []
  },
+ "Efimer": {
+  "total": 113,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "VIPKeylogger": {
   "total": 111,
   "firstSeen": "2026-12-02",
   "lastSeen": "2026-12-23",
-  "tags": []
- },
- "Efimer": {
-  "total": 111,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
   "tags": []
  },
  "a310Logger": {
@@ -1700,34 +1725,32 @@
   "lastSeen": "2026-12-11",
   "tags": []
  },
+ "Hermes (Stealer)": {
+  "total": 110,
+  "firstSeen": "2026-12-04",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "ClickFix",
+   "DesktopStreamClient",
+   "HermesStealer",
+   "Hvnc",
+   "Lold",
+   "MaaS",
+   "SyncService",
+   "ViriBack",
+   "abe-bypass",
+   "com-hijacking",
+   "hermes",
+   "hermes-stealer",
+   "infostealer",
+   "loader-c2"
+  ]
+ },
  "SystemBC": {
   "total": 108,
   "firstSeen": "2026-12-15",
   "lastSeen": "2026-12-17",
   "tags": []
- },
- "BTMOB RAT": {
-  "total": 106,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "Android",
-   "BTMOB",
-   "BTMOB RAT",
-   "BTMOBRAT",
-   "BadPack",
-   "Dropper",
-   "FakeGooglePlay",
-   "PrivaraUnmask",
-   "RAT",
-   "TAJAPPS",
-   "VIGIA",
-   "Websocket",
-   "android-lab",
-   "apk",
-   "banker",
-   "static-config"
-  ]
  },
  "OskiStealer": {
   "total": 104,
@@ -1752,9 +1775,15 @@
   "tags": []
  },
  "AveMariaRAT": {
-  "total": 98,
+  "total": 99,
   "firstSeen": "2026-12-15",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
+ "BtmobRAT": {
+  "total": 99,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "Gh0stRAT": {
@@ -1763,31 +1792,16 @@
   "lastSeen": "2026-12-30",
   "tags": []
  },
- "Hermes (Stealer)": {
-  "total": 97,
-  "firstSeen": "2026-12-04",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "ClickFix",
-   "DesktopStreamClient",
-   "HermesStealer",
-   "Hvnc",
-   "Lold",
-   "MaaS",
-   "SyncService",
-   "ViriBack",
-   "abe-bypass",
-   "com-hijacking",
-   "hermes",
-   "hermes-stealer",
-   "infostealer",
-   "loader-c2"
-  ]
- },
  "PhemedroneStealer": {
   "total": 96,
   "firstSeen": "2026-12-15",
   "lastSeen": "2026-12-17",
+  "tags": []
+ },
+ "CatStorm": {
+  "total": 95,
+  "firstSeen": "2026-12-16",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "MASS Logger": {
@@ -1889,18 +1903,6 @@
    "telemetry",
    "x64"
   ]
- },
- "BtmobRAT": {
-  "total": 88,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
- "CatStorm": {
-  "total": 86,
-  "firstSeen": "2026-12-16",
-  "lastSeen": "2026-12-31",
-  "tags": []
  },
  "AetherC2": {
   "total": 84,
@@ -2042,9 +2044,15 @@
   "tags": []
  },
  "Metasploit": {
-  "total": 67,
+  "total": 68,
   "firstSeen": "2026-12-15",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
+ "Dakkatoni": {
+  "total": 68,
+  "firstSeen": "2026-12-03",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "CoffLoader": {
@@ -2073,12 +2081,6 @@
   "lastSeen": "2026-12-27",
   "tags": []
  },
- "Dakkatoni": {
-  "total": 63,
-  "firstSeen": "2026-12-03",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
  "Bundestrojaner": {
   "total": 62,
   "firstSeen": "2026-12-21",
@@ -2100,6 +2102,21 @@
   "lastSeen": "2026-12-31",
   "tags": []
  },
+ "Phantom Stealer": {
+  "total": 62,
+  "firstSeen": "2026-12-16",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "Github",
+   "Phantom",
+   "PhantomStealer",
+   "Polygon",
+   "Ukraine",
+   "etherhiding",
+   "phantom-c2",
+   "stealer"
+  ]
+ },
  "AgentOSX": {
   "total": 60,
   "firstSeen": "2026-12-12",
@@ -2116,20 +2133,11 @@
    "shodan"
   ]
  },
- "Phantom Stealer": {
-  "total": 56,
-  "firstSeen": "2026-12-16",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "Github",
-   "Phantom",
-   "PhantomStealer",
-   "Polygon",
-   "Ukraine",
-   "etherhiding",
-   "phantom-c2",
-   "stealer"
-  ]
+ "Kuiper": {
+  "total": 57,
+  "firstSeen": "2026-12-02",
+  "lastSeen": "2027-01-01",
+  "tags": []
  },
  "AZORult": {
   "total": 55,
@@ -2163,6 +2171,12 @@
   "lastSeen": "2026-12-26",
   "tags": []
  },
+ "DICELOADER": {
+  "total": 54,
+  "firstSeen": "2026-12-28",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "MeshAgent": {
   "total": 53,
   "firstSeen": "2026-12-02",
@@ -2173,12 +2187,6 @@
   "total": 52,
   "firstSeen": "2026-12-02",
   "lastSeen": "2026-12-17",
-  "tags": []
- },
- "Kuiper": {
-  "total": 51,
-  "firstSeen": "2026-12-02",
-  "lastSeen": "2026-12-31",
   "tags": []
  },
  "VoidRAT": {
@@ -2229,12 +2237,6 @@
   "lastSeen": "2026-12-29",
   "tags": []
  },
- "DICELOADER": {
-  "total": 48,
-  "firstSeen": "2026-12-28",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
  "Kimsuky": {
   "total": 47,
   "firstSeen": "2026-12-03",
@@ -2274,9 +2276,15 @@
   "tags": []
  },
  "ZigClipper": {
-  "total": 43,
+  "total": 44,
   "firstSeen": "2026-12-08",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
+ "SideLoadMiner": {
+  "total": 43,
+  "firstSeen": "2026-12-27",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "MimiKatz": {
@@ -2331,12 +2339,6 @@
   "total": 38,
   "firstSeen": "2026-12-03",
   "lastSeen": "2026-12-27",
-  "tags": []
- },
- "SideLoadMiner": {
-  "total": 38,
-  "firstSeen": "2026-12-27",
-  "lastSeen": "2026-12-31",
   "tags": []
  },
  "Coper": {
@@ -2767,6 +2769,12 @@
    "ssh"
   ]
  },
+ "Sality": {
+  "total": 24,
+  "firstSeen": "2026-12-23",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "GhostPulse": {
   "total": 23,
   "firstSeen": "2026-12-05",
@@ -2942,10 +2950,10 @@
   "lastSeen": "2026-12-31",
   "tags": []
  },
- "Sality": {
+ "ArcticRAT": {
   "total": 20,
-  "firstSeen": "2026-12-23",
-  "lastSeen": "2026-12-31",
+  "firstSeen": "2026-12-29",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "FleetAgent": {
@@ -3052,6 +3060,12 @@
   "total": 18,
   "firstSeen": "2026-12-30",
   "lastSeen": "2026-12-31",
+  "tags": []
+ },
+ "Clientor": {
+  "total": 18,
+  "firstSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "SharkBot": {
@@ -3176,12 +3190,6 @@
  "MintsLoader": {
   "total": 16,
   "firstSeen": "2026-12-12",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
- "ArcticRAT": {
-  "total": 16,
-  "firstSeen": "2026-12-29",
   "lastSeen": "2026-12-31",
   "tags": []
  },
@@ -3362,6 +3370,12 @@
    "a310Logger",
    "exe"
   ]
+ },
+ "ConnectBack": {
+  "total": 14,
+  "firstSeen": "2026-12-20",
+  "lastSeen": "2027-01-01",
+  "tags": []
  },
  "GolstaStealer": {
   "total": 13,
@@ -3638,6 +3652,12 @@
    "shellcode"
   ]
  },
+ "PGBSLoader": {
+  "total": 11,
+  "firstSeen": "2026-12-30",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "TangleBot": {
   "total": 10,
   "firstSeen": "2026-12-02",
@@ -3701,16 +3721,16 @@
   "lastSeen": "2026-12-15",
   "tags": []
  },
- "PGBSLoader": {
+ "PureCrypter": {
   "total": 10,
-  "firstSeen": "2026-12-30",
-  "lastSeen": "2026-12-31",
+  "firstSeen": "2026-12-18",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
- "ConnectBack": {
+ "Redosdru": {
   "total": 10,
-  "firstSeen": "2026-12-20",
-  "lastSeen": "2026-12-31",
+  "firstSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "CartaStrap": {
@@ -3984,10 +4004,10 @@
   "lastSeen": "2026-12-31",
   "tags": []
  },
- "Clientor": {
+ "Guildma": {
   "total": 9,
-  "firstSeen": "2026-12-31",
-  "lastSeen": "2026-12-31",
+  "firstSeen": "2026-12-09",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "Bitter RAT": {
@@ -4170,16 +4190,10 @@
    "lockbit5"
   ]
  },
- "Guildma": {
+ "Timinp": {
   "total": 8,
-  "firstSeen": "2026-12-09",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
- "PureCrypter": {
-  "total": 8,
-  "firstSeen": "2026-12-18",
-  "lastSeen": "2026-12-31",
+  "firstSeen": "2026-12-30",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "Protopterus": {
@@ -4257,6 +4271,19 @@
   "firstSeen": "2026-12-06",
   "lastSeen": "2026-12-23",
   "tags": []
+ },
+ "Collection RAT": {
+  "total": 7,
+  "firstSeen": "2026-12-27",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "GomoRAT",
+   "RAT",
+   "Sheet Rat",
+   "gomorat 1.8",
+   "remote access trojan",
+   "stealer"
+  ]
  },
  "proteus": {
   "total": 6,
@@ -4507,29 +4534,16 @@
   "lastSeen": "2026-12-31",
   "tags": []
  },
- "Collection RAT": {
-  "total": 6,
-  "firstSeen": "2026-12-27",
-  "lastSeen": "2026-12-31",
-  "tags": [
-   "GomoRAT",
-   "RAT",
-   "Sheet Rat",
-   "gomorat 1.8",
-   "remote access trojan",
-   "stealer"
-  ]
- },
- "Timinp": {
+ "BPFDoor": {
   "total": 6,
   "firstSeen": "2026-12-30",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
- "Redosdru": {
+ "Clipper": {
   "total": 6,
   "firstSeen": "2026-12-31",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "Katana": {
@@ -4722,12 +4736,6 @@
  "SweetPotato": {
   "total": 5,
   "firstSeen": "2026-12-29",
-  "lastSeen": "2026-12-31",
-  "tags": []
- },
- "BPFDoor": {
-  "total": 5,
-  "firstSeen": "2026-12-30",
   "lastSeen": "2026-12-31",
   "tags": []
  },
@@ -4932,6 +4940,12 @@
   "lastSeen": "2026-12-31",
   "tags": []
  },
+ "AzaleaAgent": {
+  "total": 4,
+  "firstSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
+  "tags": []
+ },
  "Supershell": {
   "total": 3,
   "firstSeen": "2026-12-03",
@@ -5092,10 +5106,10 @@
   "lastSeen": "2026-12-30",
   "tags": []
  },
- "Clipper": {
+ "EvolutionRAT": {
   "total": 3,
   "firstSeen": "2026-12-31",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
  "GLINBACKDOOR": {
@@ -5219,17 +5233,42 @@
    "emotet"
   ]
  },
- "EvolutionRAT": {
+ "AteraAgent": {
   "total": 2,
   "firstSeen": "2026-12-31",
-  "lastSeen": "2026-12-31",
+  "lastSeen": "2027-01-01",
   "tags": []
  },
- "AzaleaAgent": {
+ "Stop": {
   "total": 2,
-  "firstSeen": "2026-12-31",
-  "lastSeen": "2026-12-31",
+  "firstSeen": "2027-01-01",
+  "lastSeen": "2027-01-01",
   "tags": []
+ },
+ "Smominru": {
+  "total": 2,
+  "firstSeen": "2027-01-01",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "MyKings",
+   "bootkit",
+   "cve-2026-142748",
+   "dll",
+   "encrypted",
+   "etherhiding"
+  ]
+ },
+ "STOP": {
+  "total": 2,
+  "firstSeen": "2027-01-01",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "DDoS",
+   "botnet",
+   "cve-2026-142748",
+   "exe",
+   "golang"
+  ]
  },
  "Unidentified 022 (Ransom)": {
   "total": 1,
@@ -5288,10 +5327,15 @@
   "lastSeen": "2026-12-26",
   "tags": []
  },
- "AteraAgent": {
+ "Hakbit": {
   "total": 1,
-  "firstSeen": "2026-12-31",
-  "lastSeen": "2026-12-31",
-  "tags": []
+  "firstSeen": "2027-01-01",
+  "lastSeen": "2027-01-01",
+  "tags": [
+   "Ransomware",
+   "energy",
+   "hakbit",
+   "thanos"
+  ]
  }
 }
