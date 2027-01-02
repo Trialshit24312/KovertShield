@@ -1,6 +1,6 @@
 {
- "version": 2027010119,
- "updated": "2027-01-01T19:49:05Z",
+ "version": 2027010206,
+ "updated": "2027-01-02T06:18:17Z",
  "notes": 2677,
  "rules": 19,
  "files": [
@@ -28,8 +28,8 @@
   },
   {
    "path": "build/network.json",
-   "sha256": "865bf3b556c16e0a63bb2aa057c62204fc5f19ba1effec6ab30a91f0369f8a1d",
-   "items": 31404
+   "sha256": "8ee6e65743cf467cd89aa9ad0f2ab0c2c286f0d2922758d312ee73a91e78db8d",
+   "items": 30796
   },
   {
    "path": "build/rmm.json",
@@ -68,7 +68,7 @@
   },
   {
    "path": "build/gpu-drivers.json",
-   "sha256": "deb5022624a7e1e687629425ca230c6fdeab0a911f60737e1756a6fd326ed30a",
+   "sha256": "f7806a0e5c10a41a0d947a394b137fa20f7c9d257508befdf6f31d31f48da621",
    "items": 0
   },
   {
@@ -88,31 +88,31 @@
   },
   {
    "path": "feeds/abusech-sha256.txt",
-   "sha256": "d9aa33d900fd26a69cabe28316ee68f4ac7a180c7695e6c938e3b88e250cda16",
-   "hashes": 26589
+   "sha256": "ac51a1421b8349675081b55c5e22121e93c1184f12b39f20423e997363c60ae7",
+   "hashes": 26843
   },
   {
    "path": "web/blocklist.txt",
-   "sha256": "7dbdc8e2e5e00e3cf01fa67217ea6d91584171016c157ca850bd145288a035fb",
+   "sha256": "19d9cdacac4b45d9f6ba4cfd2cecfd7657fe4dbe7dfd8d20605edcb69c915221",
    "domains": 50000
   },
   {
    "path": "big/domains.txt.gz",
-   "sha256": "8cc4ff37a534b0a60ebd918eba5fb9c082324fbda6754bb36481d718eb9fd8d6",
-   "items": 1489026,
-   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/domains-8cc4ff37a534.txt.gz"
+   "sha256": "b9b156648f4d7e80bd7061fb0a5e8a9deff19339ed5063971e5bf930d0e1b51a",
+   "items": 1488219,
+   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/domains-b9b156648f4d.txt.gz"
   },
   {
    "path": "big/ips.txt.gz",
-   "sha256": "4362d2f59f2256f47bcde80a668e85b1600a699f497539e234a5a1a92854abf7",
-   "items": 64751,
-   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/ips-4362d2f59f22.txt.gz"
+   "sha256": "3507d2f5aa31f37b2768d42d175e7e275c863ae6de78924a484675d3c7568f8a",
+   "items": 68356,
+   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/ips-3507d2f5aa31.txt.gz"
   },
   {
    "path": "big/hashes.bin.gz",
-   "sha256": "d78bcd5e49dfc1645c45381623294833a5c802f417e5d8c6f7e088feb5e380e3",
-   "items": 1226721,
-   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/hashes-d78bcd5e49df.bin.gz"
+   "sha256": "fab132b7fccd9b517280faa5124bf6db4d05175ded64032601c7a8a0d54be13c",
+   "items": 1228331,
+   "url": "https://github.com/Trialshit24312/KovertShield/releases/download/intel-feeds/hashes-fab132b7fccd.bin.gz"
   },
   {
    "path": "big/hashes-named.txt.gz",
