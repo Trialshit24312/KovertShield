@@ -138555,6 +138555,24 @@
    "backlinks": []
   },
   {
+   "id": "rathat",
+   "title": "RatHat",
+   "type": "family",
+   "tags": [
+    "auto"
+   ],
+   "aliases": [],
+   "severity": null,
+   "status": "stub",
+   "source": null,
+   "path": "notes/families/auto/rathat.md",
+   "links": [
+    "malware-families"
+   ],
+   "body": "# RatHat\n\n> Auto-created by the intel pipeline: seen 735 times in abuse.ch feeds (first 2026-12-17, last 2027-01-02). Research it and replace this stub.\n\nRelated: [[malware-families]]",
+   "backlinks": []
+  },
+  {
    "id": "raven-stealer",
    "title": "Raven Stealer",
    "type": "family",
@@ -139779,6 +139797,7 @@
     "prometei",
     "purerat",
     "quasarrat",
+    "rathat",
     "raven-stealer",
     "remcos",
     "remcosrat",
